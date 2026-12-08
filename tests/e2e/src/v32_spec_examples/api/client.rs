@@ -264,10 +264,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
@@ -319,10 +316,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
@@ -450,10 +444,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
@@ -518,10 +509,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
@@ -610,10 +598,7 @@ impl Client {
         if status == 204 {
             Ok(ops::server_sent_event_streams::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

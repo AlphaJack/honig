@@ -73,10 +73,7 @@ impl Client {
             ::honig::__private::json_decode(Some(status), &body)
                 .map(ops::put_file::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

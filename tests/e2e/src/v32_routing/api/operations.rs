@@ -89,10 +89,7 @@ pub mod search_orders {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -185,10 +182,7 @@ pub mod update_order {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -261,10 +255,7 @@ pub mod status_at {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -373,10 +364,7 @@ pub mod status_by_key {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -449,10 +437,7 @@ pub mod latest_meta {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -562,10 +547,7 @@ pub mod file_raw {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -678,10 +660,7 @@ pub mod file_ext {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -771,10 +750,7 @@ pub mod mix_literal_tail {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -885,10 +861,7 @@ pub mod mix_mixed_tail {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -977,10 +950,7 @@ pub mod mix_var_tail {
         if status == 202 {
             Ok(self::Response::Accepted)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

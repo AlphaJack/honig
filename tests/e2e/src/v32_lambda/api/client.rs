@@ -88,10 +88,7 @@ impl Client {
             )?;
             Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn put_blob_stream(
@@ -147,10 +144,7 @@ impl Client {
             )?;
             Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

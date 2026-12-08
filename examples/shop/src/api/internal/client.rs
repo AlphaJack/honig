@@ -151,12 +151,7 @@ impl Client {
             match status {
                 204 => Ok(ops::stream_product_events::Response::NoContent),
                 409 => Ok(ops::stream_product_events::Response::Conflict),
-                _ => {
-                    Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    })
-                }
+                _ => ::honig::__private::unexpected_status(head.status, body),
             }
         };
         let again = ::honig::__private::resendable(&req);
@@ -217,10 +212,10 @@ impl Client {
         let resp = ::honig::send(&self.transport, req).await?;
         if !conditional && resp.status() == 304 {
             let (head, body) = resp.into_parts();
-            return Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body: body.into_parts().0,
-            });
+            return ::honig::__private::unexpected_status(
+                head.status,
+                body.into_parts().0,
+            );
         }
         ops::get_product::decode_response(resp.map(|body| body.into_parts().0))
     }
@@ -320,12 +315,7 @@ impl Client {
                 })
             }
             404 => Ok(ops::get_product_photo::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
     pub async fn put_product_photo(
@@ -372,12 +362,7 @@ impl Client {
             204 => Ok(ops::put_product_photo::Response::NoContent),
             404 => Ok(ops::put_product_photo::Response::NotFound),
             412 => Ok(ops::put_product_photo::Response::PreconditionFailed),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
     pub async fn import_products(
@@ -421,10 +406,7 @@ impl Client {
             ::honig::__private::json_decode(Some(status), &body)
                 .map(ops::import_products::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn put_label(
@@ -634,10 +616,7 @@ impl WebhookClient {
         if status == 204 {
             Ok(ops::export_ready::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

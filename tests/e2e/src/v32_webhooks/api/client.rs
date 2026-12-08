@@ -141,12 +141,7 @@ impl WebhookClient {
         match status {
             200 => Ok(ops::new_product::Response::Ok),
             410 => Ok(ops::new_product::Response::Gone),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
     pub async fn on_event(
@@ -179,10 +174,7 @@ impl WebhookClient {
         if status == 204 {
             Ok(ops::on_event::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

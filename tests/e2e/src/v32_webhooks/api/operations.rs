@@ -111,10 +111,7 @@ pub mod subscribe {
         if status == 201 {
             Ok(self::Response::Created)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

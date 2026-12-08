@@ -160,10 +160,7 @@ pub mod get_event {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

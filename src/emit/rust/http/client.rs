@@ -867,7 +867,7 @@ pub(crate) fn client_response(
         let (head, body) = resp.into_parts();
         let (body, #rest) = body.into_parts();
     };
-    let unexpected = quote!(Err(::honig::ClientError::UnexpectedStatus { status: head.status, body }));
+    let unexpected = quote!(::honig::__private::unexpected_status(head.status, body));
     if kept.is_empty() {
         return quote! { #parts #guard #unexpected };
     }
@@ -951,7 +951,7 @@ fn response_arm(
                 let e = status_enum(r);
                 quote! {
                     let Ok(typed) = #op_mod::#e::try_from(status) else {
-                        return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
+                        return ::honig::__private::unexpected_status(head.status, body);
                     };
                 }
             });
@@ -1023,7 +1023,7 @@ fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
     let fields = conditions.iter().map(|p| snake_ident(&p.name));
     let not_modified = Literal::u16_unsuffixed(StatusCode::NOT_MODIFIED.as_u16());
     Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
-        return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body });
+        return ::honig::__private::unexpected_status(head.status, body);
     }))
 }
 
@@ -1042,7 +1042,7 @@ fn sent_condition_guard(op: &Operation) -> Option<TokenStream> {
     Some(quote! {
         if !conditional && resp.status() == #not_modified {
             let (head, body) = resp.into_parts();
-            return Err(::honig::ClientError::UnexpectedStatus { status: head.status, body: body.into_parts().0 });
+            return ::honig::__private::unexpected_status(head.status, body.into_parts().0);
         }
     })
 }

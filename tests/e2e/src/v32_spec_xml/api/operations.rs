@@ -102,10 +102,7 @@ pub mod no_xml_object {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -195,10 +192,7 @@ pub mod no_xml_object_array {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -300,10 +294,7 @@ pub mod xml_attribute_prefix_and_namespace {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -393,10 +384,7 @@ pub mod xml_array_item_names {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -486,10 +474,7 @@ pub mod xml_array_name_without_wrapper {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -579,10 +564,7 @@ pub mod xml_array_wrapped {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -672,10 +654,7 @@ pub mod xml_array_wrapped_item_names {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -765,10 +744,7 @@ pub mod xml_array_wrapped_renamed {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -857,10 +833,7 @@ pub mod elements_with_attributes_and_text {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -950,10 +923,7 @@ pub mod referenced_element_with_cdata {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -1042,10 +1012,7 @@ pub mod ordered_elements {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -1134,10 +1101,7 @@ pub mod ordered_elements_and_text {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -1227,10 +1191,7 @@ pub mod xml_with_null_values {
             ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
             ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
