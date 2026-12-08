@@ -406,51 +406,63 @@ where
 }
 
 /// Returns route, check credentials and run the layers and the operation, in the span of the request.
-async fn respond<O, S>(shared: Arc<Shared<O>>, mut stack: S, head: http::request::Parts, body: Body) -> Response
+#[expect(
+    clippy::manual_async_fn,
+    reason = "a block and not an `async fn`: the arguments are not copied into the future a second time"
+)]
+fn respond<O, S>(
+    shared: Arc<Shared<O>>,
+    mut stack: S,
+    head: http::request::Parts,
+    body: Body,
+) -> impl Future<Output = Response>
 where
     O: Operations,
     S: Service<OperationRequest<O::Operation, O::Value>, Response = Response>,
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
-    let config = &shared.config;
-    let (path, raw_query) = split_uri(&head.uri);
-    let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
-        Ok(routed) => routed,
-        Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
-    };
-    let op = crate::Operation::op(operation);
-    let method = head.method.clone();
-    let event = Event::new(Some(op), &method);
-    Remote::of(&head.headers).adopt(event.span());
-    let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
-        return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
-    };
-    // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
-    let accept = accept_of(&head.headers);
-    let uri = head.uri.clone();
-    let conditions = Conditions::of(&head);
-    let ranges = Ranges::of(&head, op.ranges);
-    let req = Request::from_parts(head, body);
-    let (passed, alternative) = match authorize(&*shared.ops, &req, op.security, &satisfied.auth).await {
-        Ok(passed) => passed,
-        Err(reason) => return refused(config, operation, &method, &event, reason, accept),
-    };
-    let mut satisfied = satisfied;
-    satisfied.keep(alternative);
-    event.security(&satisfied);
-    let matched = MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
-    let req = OperationRequest { request: req, operation, passed, matched };
-    let through = async {
-        std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;
-        stack.call(req).await.map_err(ApiError::of_layer)
-    };
-    let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
-        Ok(resp) => ranges.answer(conditions.answer(resp)),
-        Err(e) => return refused(config, operation, &method, &event, Reason::Denied(e), accept),
-    };
-    // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
-    challenge(&mut resp, op.security);
-    event.finish(for_method(&method, resp))
+    async move {
+        let config = &shared.config;
+        let (path, raw_query) = split_uri(&head.uri);
+        let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
+            Ok(routed) => routed,
+            Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
+        };
+        let op = crate::Operation::op(operation);
+        let method = head.method.clone();
+        let event = Event::new(Some(op), &method);
+        Remote::of(&head.headers).adopt(event.span());
+        let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
+            return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
+        };
+        // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
+        let accept = accept_of(&head.headers);
+        let uri = head.uri.clone();
+        let conditions = Conditions::of(&head);
+        let ranges = Ranges::of(&head, op.ranges);
+        let req = Request::from_parts(head, body);
+        let (passed, alternative) = match authorize(&*shared.ops, &req, op.security, &satisfied.auth).await {
+            Ok(passed) => passed,
+            Err(reason) => return refused(config, operation, &method, &event, reason, accept),
+        };
+        let mut satisfied = satisfied;
+        satisfied.keep(alternative);
+        event.security(&satisfied);
+        let matched =
+            MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
+        let req = OperationRequest { request: req, operation, passed, matched };
+        let through = async {
+            std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;
+            stack.call(req).await.map_err(ApiError::of_layer)
+        };
+        let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
+            Ok(resp) => ranges.answer(conditions.answer(resp)),
+            Err(e) => return refused(config, operation, &method, &event, Reason::Denied(e), accept),
+        };
+        // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
+        challenge(&mut resp, op.security);
+        event.finish(for_method(&method, resp))
+    }
 }
 
 /// Returns the answer to a request that its credentials did not let through, and records why on its span.

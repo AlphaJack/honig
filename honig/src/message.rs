@@ -162,12 +162,12 @@ pub fn content_type_of(headers: &http::HeaderMap) -> &str {
 }
 
 /// Returns the first line of header `name` as text. Bytes that are not UTF-8 are decoded as ISO-8859-1.
-pub fn first_header<'h>(headers: &'h http::HeaderMap, name: &str) -> Option<Cow<'h, str>> {
+pub fn first_header(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> Option<Cow<'_, str>> {
     lines(headers, name).next()
 }
 
 /// Returns every line of header `name` in order as text.
-fn lines<'h>(headers: &'h http::HeaderMap, name: &str) -> impl Iterator<Item = Cow<'h, str>> {
+fn lines(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> impl Iterator<Item = Cow<'_, str>> {
     headers.get_all(name).into_iter().map(|v| header_text(v.as_bytes()))
 }
 
@@ -177,7 +177,7 @@ fn lines<'h>(headers: &'h http::HeaderMap, name: &str) -> impl Iterator<Item = C
 /// `X: a` + `X: b` the same as `X: a,b` (3.2 Header Object "Representing the
 /// `Set-Cookie` Header"). So a list-valued header decodes the same either way.
 /// Borrowed when there is one line. Not for `Set-Cookie` ([`header_lines`]).
-pub fn joined_header<'h>(headers: &'h http::HeaderMap, name: &str) -> Option<Cow<'h, str>> {
+pub fn joined_header(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> Option<Cow<'_, str>> {
     let mut lines = lines(headers, name);
     let first = lines.next()?;
     match lines.next() {

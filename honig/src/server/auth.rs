@@ -159,7 +159,7 @@ pub fn check_auth(
         return Some(SatisfiedSecurity::default());
     }
     let header = |name: &str| crate::message::first_header(headers, name);
-    let auth = header("authorization").unwrap_or_default();
+    let auth = crate::message::first_header(headers, http::header::AUTHORIZATION).unwrap_or_default();
     let (mut g, mut satisfied) = (SatisfiedSecurity::default(), false);
     'alt: for alt in requirements {
         // Credentials of this requirement that no earlier one presented: dropped again unless every one is present.

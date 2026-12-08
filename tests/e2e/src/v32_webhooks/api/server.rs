@@ -152,7 +152,7 @@ pub mod webhooks {
         }
         fn call(
             self: ::std::sync::Arc<Self>,
-            req: ::honig::Request,
+            mut req: ::honig::Request,
             call: ::honig::__private::Call<
                 Option<::honig::PassedSecurity<()>>,
                 Operation,
@@ -160,7 +160,6 @@ pub mod webhooks {
         ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
             Box::pin(async move {
                 let api = &*self.api;
-                let mut req = req;
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = ::honig::__private::Routed {
@@ -338,11 +337,10 @@ impl<A: Api> ::honig::__private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        req: ::honig::Request,
+        mut req: ::honig::Request,
         call: ::honig::__private::Call<Option<::honig::PassedSecurity<()>>, Operation>,
     ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
         Box::pin(async move {
-            let mut req = req;
             let uri = call.uri().clone();
             let (path, raw_query) = ::honig::__private::split_uri(&uri);
             let path = ::honig::__private::normalize_path(path);

@@ -11,8 +11,8 @@ use super::event::Event;
 use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
-    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme, message::Message,
-    params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
+    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme, params::Query,
+    reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
 };
 
 /// What the server does besides routing and your layers: the builder options of [`Server`](crate::Server). `Id` is
@@ -162,6 +162,11 @@ impl<C, Id: Copy> Call<C, Id> {
     }
 }
 
+/// Returns the `Accept` header as text.
+fn accept_text(headers: &http::HeaderMap) -> Option<std::borrow::Cow<'_, str>> {
+    crate::message::first_header(headers, http::header::ACCEPT)
+}
+
 /// The `Accept` of a request: all that the error renderer gets of its headers.
 pub(crate) fn accept_of(headers: &http::HeaderMap) -> Option<http::HeaderValue> {
     headers.get(http::header::ACCEPT).cloned()
@@ -292,7 +297,7 @@ pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, step
     let media = if op.produces.is_empty() {
         0
     } else {
-        match crate::media::negotiate(request.header("accept").as_deref(), op.produces) {
+        match crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces) {
             Some(i) => i,
             None => {
                 return fail(accept_of(request.headers()), Reason::NotAcceptable(op.produces.to_vec()));
