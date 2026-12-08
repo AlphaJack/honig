@@ -1,7 +1,7 @@
 use crate::api /*ops*/;
 
 /// Connects to the API at `addr` and calls one operation.
-pub async fn run(addr: &str) -> Result<(), api::ClientError> {
+pub async fn call(addr: &str) -> Result<(), api::ClientError> {
     let client = connect(addr /*key_arg*/)?;
     __op__(&client).await
 }

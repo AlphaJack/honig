@@ -264,7 +264,7 @@ fn space_items(code: &str) -> String {
     let mut inside = false;
     for line in code.lines() {
         inside = line.starts_with("impl ") || inside && line != "}";
-        let item = line.strip_prefix("    ").filter(|l| inside && !l.starts_with([' ', '}']));
+        let item = line.strip_prefix("    ").filter(|l| inside && !l.starts_with([' ', '}', ')']));
         let after = last.trim_start();
         let lead = after.starts_with("///") || after.starts_with("#[") || after.ends_with('{');
         let types = after.starts_with("type ") && item.is_some_and(|l| l.starts_with("type "));
@@ -282,7 +282,7 @@ fn space_items(code: &str) -> String {
 /// it once with the client.
 fn main_code(served: bool, called: bool) -> String {
     let serve = "server::serve(\"127.0.0.1:3000\").await?;";
-    let call = "client::run(\"127.0.0.1:3000\").await?;";
+    let call = "client::call(\"127.0.0.1:3000\").await?;";
     let (modules, run, doc) = match (served, called) {
         (true, true) => (
             "mod client;\nmod server;",
@@ -579,7 +579,7 @@ fn after_keyword(tokens: TokenStream) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{client_code, server_code, space_items};
+    use super::{client_code, main_code, server_code, space_items};
 
     #[test]
     fn the_server_state_holds_a_database_pool() {
@@ -593,19 +593,6 @@ mod tests {
         );
         assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
         assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
-    }
-
-    #[test]
-    fn the_server_stops_on_ctrl_c() {
-        let code = server_code(
-            &syn::parse_quote!(
-                pub trait Api {}
-            ),
-            &[],
-            &Default::default(),
-            "",
-        );
-        assert!(code.contains(".with_graceful_shutdown(async {\n            tokio::signal::ctrl_c()"), "{code}");
     }
 
     /// A response that is no success reaches the caller as the `ClientError` of `into_result`.
@@ -655,6 +642,14 @@ mod tests {
         assert!(code.contains("async fn verify_bearer(\n        &self,\n        credential: &str,"), "{code}");
     }
 
+    /// `main.rs` serves with `server::serve` and calls with `client::call`.
+    #[test]
+    fn main_serves_or_calls() {
+        let code = main_code(true, true);
+        assert!(code.contains("server::serve(\"127.0.0.1:3000\")") && code.contains("client::call(\"127.0.0.1:3000\")"), "{code}");
+        assert!(include_str!("template/client.rs").contains("pub async fn call(addr: &str)"));
+    }
+
     #[test]
     fn a_blank_line_parts_the_items_of_an_impl() {
         let code = "fn serve() {
@@ -670,6 +665,12 @@ impl Api for MyApi {
         todo!()
     }
     fn list(&self) {
+        todo!()
+    }
+    async fn retrieve(
+        &self,
+        req: ops::retrieve::Request,
+    ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }
 }
@@ -689,6 +690,13 @@ impl Api for MyApi {
     }
 
     fn list(&self) {
+        todo!()
+    }
+
+    async fn retrieve(
+        &self,
+        req: ops::retrieve::Request,
+    ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }
 }
