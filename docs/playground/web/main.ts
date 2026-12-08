@@ -1,6 +1,6 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
-import { definitions } from "./search.ts";
+import { definitions, skipper } from "./search.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
@@ -24,6 +24,8 @@ interface File {
   lines?: string[];
   lower?: string[];
   spaced?: string[];
+  text?: string;
+  offsets?: number[];
 }
 interface Place {
   file: string;
@@ -434,6 +436,7 @@ function renderList(k: Kind) {
 function renderSearch(q: string) {
   const needle = q.toLowerCase().split(/\s+/).join(" ");
   const words = needle.split(" ");
+  const probe = words.reduce((a, b) => (b.length > a.length ? b : a));
   const hits: {
     key: string;
     file: string;
@@ -447,6 +450,15 @@ function renderSearch(q: string) {
     f.lines ??= f.code.split("\n");
     f.lower ??= f.code.toLowerCase().split("\n");
     f.spaced ??= f.items.map((i) => spaced(i.name));
+    f.text ??= f.code.toLowerCase();
+    if (!f.offsets) {
+      let at = 0;
+      f.offsets = f.lines.map((l) => {
+        const start = at;
+        at += l.length + 1;
+        return start;
+      });
+    }
   }
   // A path such as `ops::pokemon_list::Request` finds where it is defined first.
   const files = out!.files as Required<File>[];
@@ -464,9 +476,11 @@ function renderSearch(q: string) {
   }
   search: for (const f of files) {
     const starts = f.items.map((i) => i.line - 1);
+    const next = skipper({ text: f.text, offsets: f.offsets, starts, names: f.spaced }, probe);
     let last = null;
     let k = -1;
-    for (const [n, l] of f.lines.entries()) {
+    for (let n = next(0); n < f.lines.length; n = next(n + 1)) {
+      const l = f.lines[n]!;
       while (k + 1 < starts.length && starts[k + 1]! <= n) k++;
       const owner = f.items[k] ?? null;
       const name = owner ? f.spaced[k]! : "";
