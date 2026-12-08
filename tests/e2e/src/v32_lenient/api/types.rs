@@ -316,7 +316,52 @@ impl From<Courier> for DeliveryVariants {
         Self::Courier(branch)
     }
 }
-pub type DeliveryRequestVariants = DeliveryVariants;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeliveryRequestVariants {
+    Pickup(Pickup),
+    Courier(Courier),
+}
+::honig::union_serialize!(DeliveryRequestVariants { Courier, Pickup });
+::honig::tagged_deserialize!(DeliveryRequestVariants);
+impl<'de> ::honig::__private::TaggedUnion<'de> for DeliveryRequestVariants {
+    const TAG: &'static str = "kind";
+    fn knows(tag: &str) -> bool {
+        matches!(tag, "pickup" | "courier")
+    }
+    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+        match tag {
+            "pickup" => <Pickup as serde::Deserialize>::deserialize(d).map(Self::Pickup),
+            "courier" => {
+                <Courier as serde::Deserialize>::deserialize(d).map(Self::Courier)
+            }
+            _ => Err(serde::de::Error::custom("unknown discriminator")),
+        }
+    }
+    fn from_content(
+        v: ::honig::__private::Content<'de>,
+    ) -> Result<Self, serde_json::Error> {
+        let which = match v.tag("kind").as_deref() {
+            Some("pickup") => 0,
+            Some("courier") => 1,
+            _ => 2,
+        };
+        match which {
+            0 => v.decode_into(Self::Pickup),
+            1 => v.decode_into(Self::Courier),
+            _ => Err(serde::de::Error::custom("matches no variant")),
+        }
+    }
+}
+impl From<Pickup> for DeliveryRequestVariants {
+    fn from(branch: Pickup) -> Self {
+        Self::Pickup(branch)
+    }
+}
+impl From<Courier> for DeliveryRequestVariants {
+    fn from(branch: Courier) -> Self {
+        Self::Courier(branch)
+    }
+}
 pub mod builders {
     use super as types;
     ::honig::typestate_builder! {

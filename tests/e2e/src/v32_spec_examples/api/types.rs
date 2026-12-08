@@ -260,7 +260,18 @@ impl FormDataExtra {
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LogEntryLevel(pub(super) i64);
-impl TryFrom<i64> for LogEntryLevel {
+::honig::checked_twin!(LogEntryLevel, EventRetry, i64);
+impl LogEntryLevel {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 0 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(LogEntryLevel, i64);
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct EventRetry(pub(super) i64);
+impl TryFrom<i64> for EventRetry {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -281,17 +292,6 @@ impl TryFrom<i64> for LogEntryLevel {
             .map_err(::honig::BuildError::value)
     }
 }
-impl LogEntryLevel {
-    #[must_use]
-    pub const fn new(value: i64) -> Option<Self> {
-        if value >= 0 { Some(Self(value)) } else { None }
-    }
-}
-::honig::checked_num_impls!(LogEntryLevel, i64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct EventRetry(pub(super) i64);
-::honig::checked_twin!(EventRetry, LogEntryLevel, i64);
 impl EventRetry {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
@@ -354,7 +354,7 @@ impl ParameterExamplesCookie {
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ParameterExamplesCookieCode(pub(super) i64);
-::honig::checked_twin!(ParameterExamplesCookieCode, LogEntryLevel, i64);
+::honig::checked_twin!(ParameterExamplesCookieCode, EventRetry, i64);
 impl ParameterExamplesCookieCode {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {

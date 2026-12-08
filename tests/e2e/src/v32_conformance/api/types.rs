@@ -127,12 +127,7 @@ impl ProductJar {
         }
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ProductJarKind;
-impl ProductJarKind {
-    pub const VALUE: &'static str = "Jar";
-}
-::honig::const_impls!(ProductJarKind, VALUE);
+pub use JarKind as ProductJarKind;
 ::honig::object! {
     /// Candle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -155,14 +150,19 @@ impl ProductCandle {
         }
     }
 }
+pub use CandleKind as ProductCandleKind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ProductCandleKind;
-impl ProductCandleKind {
+pub struct JarKind;
+impl JarKind {
+    pub const VALUE: &'static str = "Jar";
+}
+::honig::const_impls!(JarKind, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct CandleKind;
+impl CandleKind {
     pub const VALUE: &'static str = "Candle";
 }
-::honig::const_impls!(ProductCandleKind, VALUE);
-pub use ProductJarKind as JarKind;
-pub use ProductCandleKind as CandleKind;
+::honig::const_impls!(CandleKind, VALUE);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBody {

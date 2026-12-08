@@ -1591,7 +1591,7 @@ impl TryFrom<PairProperties> for Pair {
         )]
         pub name: Option<String>,
         #[serde(flatten, deserialize_with = "Settings::read_pattern_1")]
-        pub pattern_1: std::collections::BTreeMap<String, SettingsPattern1>,
+        pub pattern_1: std::collections::BTreeMap<String, LabelsPattern1>,
         #[serde(flatten, deserialize_with = "Settings::read_pattern_2")]
         pub pattern_2: std::collections::BTreeMap<String, SettingsPattern2>,
         #[serde(flatten, deserialize_with = "Settings::read_additional_properties")]
@@ -1602,7 +1602,7 @@ impl Settings {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> Result<std::collections::BTreeMap<String, SettingsPattern1>, D::Error> {
+    ) -> Result<std::collections::BTreeMap<String, LabelsPattern1>, D::Error> {
         ::honig::__private::pattern_entries(d, &["^x_", "_n$"], 0usize)
     }
     #[doc(hidden)]
@@ -2123,7 +2123,41 @@ pub struct SlugWordSlug(pub(super) String);
 impl SlugWordSlug {
     pub const PATTERN: &'static str = "^[a-z]+$";
 }
-impl TryFrom<String> for SlugWordSlug {
+::honig::checked_twin!(SlugWordSlug, CodeWordCode, String);
+::honig::checked_str_impls!(SlugWordSlug);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct NarrowStampAt(pub(super) ::std::borrow::Cow<'static, str>);
+::honig::checked_twin!(NarrowStampAt, BadgeLabel, String);
+impl NarrowStampAt {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 5u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(NarrowStampAt);
+/// ShortCode
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CodeShortCode(pub(super) ::std::borrow::Cow<'static, str>);
+::honig::checked_twin!(CodeShortCode, LineNote, String);
+impl CodeShortCode {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(CodeShortCode);
+/// WordCode
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CodeWordCode(pub(super) String);
+impl CodeWordCode {
+    pub const PATTERN: &'static str = "^[a-z]+$";
+}
+impl TryFrom<String> for CodeWordCode {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -2146,80 +2180,6 @@ impl TryFrom<String> for SlugWordSlug {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_str_impls!(SlugWordSlug);
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct NarrowStampAt(pub(super) ::std::borrow::Cow<'static, str>);
-impl TryFrom<String> for NarrowStampAt {
-    type Error = ::honig::BuildError;
-    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(5),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
-    }
-}
-impl NarrowStampAt {
-    #[must_use]
-    pub const fn from_static(value: &'static str) -> Option<Self> {
-        let n = ::honig::__private::char_count(value) as u64;
-        if n <= 5u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
-    }
-}
-::honig::checked_str_impls!(NarrowStampAt);
-/// ShortCode
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct CodeShortCode(pub(super) ::std::borrow::Cow<'static, str>);
-impl TryFrom<String> for CodeShortCode {
-    type Error = ::honig::BuildError;
-    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(3),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
-    }
-}
-impl CodeShortCode {
-    #[must_use]
-    pub const fn from_static(value: &'static str) -> Option<Self> {
-        let n = ::honig::__private::char_count(value) as u64;
-        if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
-    }
-}
-::honig::checked_str_impls!(CodeShortCode);
-/// WordCode
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct CodeWordCode(pub(super) String);
-impl CodeWordCode {
-    pub const PATTERN: &'static str = "^[a-z]+$";
-}
-::honig::checked_twin!(CodeWordCode, SlugWordSlug, String);
 ::honig::checked_str_impls!(CodeWordCode);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
@@ -2385,7 +2345,7 @@ impl DegenerateHalf {
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<IfObjectKind>,
+        pub kind: Option<LooseKindKindAKind>,
     }
 }
 impl LooseKindKindA {
@@ -2405,12 +2365,7 @@ impl ::honig::__private::XmlShape for LooseKindKindA {
         &NODE
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct IfObjectKind;
-impl IfObjectKind {
-    pub const VALUE: &'static str = "a";
-}
-::honig::const_impls!(IfObjectKind, VALUE);
+pub use IfObjectKind as LooseKindKindAKind;
 ::honig::object! {
     /// KindB
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -2606,7 +2561,27 @@ pub type EntryLines = Vec<Line>;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LineNote(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(LineNote, CodeShortCode, String);
+impl TryFrom<String> for LineNote {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                n,
+                None,
+                Some(3),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
 impl LineNote {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -2630,7 +2605,27 @@ pub enum ProblemCode {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct BadgeLabel(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(BadgeLabel, NarrowStampAt, String);
+impl TryFrom<String> for BadgeLabel {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                n,
+                None,
+                Some(5),
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
 impl BadgeLabel {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -2714,206 +2709,24 @@ impl ShipmentInternationalKind {
     pub const VALUE: &'static str = "international";
 }
 ::honig::const_impls!(ShipmentInternationalKind, VALUE);
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ShipmentInternationalMeta {
-    Object(MetaObject),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(ShipmentInternationalMeta { Object, Other });
-::honig::by_kind_deserialize!(
-    ShipmentInternationalMeta {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<MetaObject> for ShipmentInternationalMeta {
-    fn from(branch: MetaObject) -> Self {
-        Self::Object(branch)
-    }
-}
-::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct MetaObject {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub count: Option<i64>,
-    }
-}
-impl MetaObject {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self { count: None }
-    }
-}
-impl ::honig::__private::XmlShape for MetaObject {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "MetaObject",
-            namespace: "",
-            prefix: "",
-            fields: &[::honig::__private::XmlField::new("count")],
-        };
-        &NODE
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentInternationalLabel(pub(super) ::std::borrow::Cow<'static, str>);
-impl TryFrom<String> for ShipmentInternationalLabel {
-    type Error = ::honig::BuildError;
-    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(4),
-                None,
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
-    }
-}
-impl ShipmentInternationalLabel {
-    #[must_use]
-    pub const fn from_static(value: &'static str) -> Option<Self> {
-        let n = ::honig::__private::char_count(value) as u64;
-        if n >= 4u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
-    }
-}
-::honig::checked_str_impls!(ShipmentInternationalLabel);
-::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ParcelsItem {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub fragile: Option<bool>,
-    }
-}
-impl ParcelsItem {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self { fragile: None }
-    }
-}
-impl ::honig::__private::XmlShape for ParcelsItem {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "ParcelsItem",
-            namespace: "",
-            prefix: "",
-            fields: &[::honig::__private::XmlField::new("fragile")],
-        };
-        &NODE
-    }
-}
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentInternationalScoresValue(pub(super) i64);
-impl TryFrom<i64> for ShipmentInternationalScoresValue {
-    type Error = ::honig::BuildError;
-    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-impl ShipmentInternationalScoresValue {
-    #[must_use]
-    pub const fn new(value: i64) -> Option<Self> {
-        if value >= 0 { Some(Self(value)) } else { None }
-    }
-}
-::honig::checked_num_impls!(ShipmentInternationalScoresValue, i64);
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentInternationalPriority(pub(super) f64);
-impl TryFrom<f64> for ShipmentInternationalPriority {
-    type Error = ::honig::BuildError;
-    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0.0),
-                    max: Some(2.0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_num_impls!(ShipmentInternationalPriority, f64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentInternationalWeight(pub(super) i64);
-impl TryFrom<i64> for ShipmentInternationalWeight {
-    type Error = ::honig::BuildError;
-    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(256),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-impl ShipmentInternationalWeight {
-    #[must_use]
-    pub const fn new(value: i64) -> Option<Self> {
-        if value >= 256 { Some(Self(value)) } else { None }
-    }
-}
-::honig::checked_num_impls!(ShipmentInternationalWeight, i64);
+pub type ShipmentInternationalMeta = ShipmentElseMeta;
+pub type ShipmentInternationalMetaObject = MetaObject;
+pub type ShipmentInternationalLabel = ShipmentElseLabel;
+pub type ShipmentInternationalParcelsItem = ParcelsItem;
+pub type ShipmentInternationalScoresValue = ScoresValue;
+pub type ShipmentInternationalPriority = ShipmentElsePriority;
+pub type ShipmentInternationalWeight = ShipmentElseWeight;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentInternationalLabels(pub(super) LabelsProperties);
-::honig::checked_deserialize!(ShipmentInternationalLabels, LabelsProperties);
-impl TryFrom<LabelsProperties> for ShipmentInternationalLabels {
+pub struct ShipmentInternationalLabels(pub(super) ShipmentInternationalLabelsProperties);
+::honig::checked_deserialize!(
+    ShipmentInternationalLabels, ShipmentInternationalLabelsProperties
+);
+impl TryFrom<ShipmentInternationalLabelsProperties> for ShipmentInternationalLabels {
     type Error = ::honig::BuildError;
-    fn try_from(value: LabelsProperties) -> Result<Self, ::honig::BuildError> {
+    fn try_from(
+        value: ShipmentInternationalLabelsProperties,
+    ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -2955,19 +2768,10 @@ impl TryFrom<LabelsProperties> for ShipmentInternationalLabels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(ShipmentInternationalLabels, LabelsProperties);
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
-#[serde(transparent)]
-pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(LabelsPattern1, CodeShortCode, String);
-impl LabelsPattern1 {
-    #[must_use]
-    pub const fn from_static(value: &'static str) -> Option<Self> {
-        let n = ::honig::__private::char_count(value) as u64;
-        if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
-    }
-}
-::honig::checked_str_impls!(LabelsPattern1);
+::honig::checked_impls!(
+    ShipmentInternationalLabels, ShipmentInternationalLabelsProperties
+);
+pub type ShipmentInternationalLabelsPattern1 = LabelsPattern1;
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElse(pub(super) ShipmentElseProperties);
@@ -3011,22 +2815,176 @@ pub enum ShipmentElseKind {
 ::honig::str_enum_impls!(
     ShipmentElseKind { Domestic => "domestic", International => "international" }
 );
-pub type ShipmentElseMeta = ShipmentInternationalMeta;
-pub type ShipmentElseMetaObject = MetaObject;
-pub type ShipmentElseLabel = ShipmentInternationalLabel;
-pub type ShipmentElseParcelsItem = ParcelsItem;
-pub type ShipmentElseScoresValue = ShipmentInternationalScoresValue;
-pub type ShipmentElsePriority = ShipmentInternationalPriority;
-pub type ShipmentElseWeight = ShipmentInternationalWeight;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShipmentElseMeta {
+    Object(MetaObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(ShipmentElseMeta { Object, Other });
+::honig::by_kind_deserialize!(
+    ShipmentElseMeta {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<MetaObject> for ShipmentElseMeta {
+    fn from(branch: MetaObject) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct MetaObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub count: Option<i64>,
+    }
+}
+impl MetaObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { count: None }
+    }
+}
+impl ::honig::__private::XmlShape for MetaObject {
+    fn xml() -> &'static ::honig::__private::XmlNode {
+        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+            name: "MetaObject",
+            namespace: "",
+            prefix: "",
+            fields: &[::honig::__private::XmlField::new("count")],
+        };
+        &NODE
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentElseLabel(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for ShipmentElseLabel {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            let n = (value.as_str()).chars().count();
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                n,
+                Some(4),
+                None,
+                "characters",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value.into()))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl ShipmentElseLabel {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n >= 4u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(ShipmentElseLabel);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelsItem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub fragile: Option<bool>,
+    }
+}
+impl ParcelsItem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { fragile: None }
+    }
+}
+impl ::honig::__private::XmlShape for ParcelsItem {
+    fn xml() -> &'static ::honig::__private::XmlNode {
+        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+            name: "ParcelsItem",
+            namespace: "",
+            prefix: "",
+            fields: &[::honig::__private::XmlField::new("fragile")],
+        };
+        &NODE
+    }
+}
+pub type ShipmentElseScoresValue = ScoresValue;
+#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentElsePriority(pub(super) f64);
+impl TryFrom<f64> for ShipmentElsePriority {
+    type Error = ::honig::BuildError;
+    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    min: Some(0.0),
+                    max: Some(2.0),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_num_impls!(ShipmentElsePriority, f64);
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentElseWeight(pub(super) i64);
+impl TryFrom<i64> for ShipmentElseWeight {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    min: Some(256),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl ShipmentElseWeight {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 256 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(ShipmentElseWeight, i64);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentElseLabels(pub(super) ShipmentElseLabelsProperties);
-::honig::checked_deserialize!(ShipmentElseLabels, ShipmentElseLabelsProperties);
-impl TryFrom<ShipmentElseLabelsProperties> for ShipmentElseLabels {
+pub struct ShipmentElseLabels(pub(super) LabelsProperties);
+::honig::checked_deserialize!(ShipmentElseLabels, LabelsProperties);
+impl TryFrom<LabelsProperties> for ShipmentElseLabels {
     type Error = ::honig::BuildError;
-    fn try_from(
-        value: ShipmentElseLabelsProperties,
-    ) -> Result<Self, ::honig::BuildError> {
+    fn try_from(value: LabelsProperties) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
         {
             let out = &mut violations;
@@ -3068,13 +3026,24 @@ impl TryFrom<ShipmentElseLabelsProperties> for ShipmentElseLabels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(ShipmentElseLabels, ShipmentElseLabelsProperties);
+::honig::checked_impls!(ShipmentElseLabels, LabelsProperties);
 pub type ShipmentElseLabelsPattern1 = LabelsPattern1;
-pub type SettingsPattern1 = LabelsPattern1;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
+::honig::checked_twin!(LabelsPattern1, LineNote, String);
+impl LabelsPattern1 {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = ::honig::__private::char_count(value) as u64;
+        if n <= 3u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(LabelsPattern1);
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct SettingsPattern2(pub(super) i64);
-::honig::checked_twin!(SettingsPattern2, ShipmentInternationalScoresValue, i64);
+::honig::checked_twin!(SettingsPattern2, ScoresValue, i64);
 impl SettingsPattern2 {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
@@ -3082,7 +3051,37 @@ impl SettingsPattern2 {
     }
 }
 ::honig::checked_num_impls!(SettingsPattern2, i64);
-pub type ScoresValue = ShipmentInternationalScoresValue;
+#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ScoresValue(pub(super) i64);
+impl TryFrom<i64> for ScoresValue {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value,
+                ::honig::__private::Bounds {
+                    min: Some(0),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+impl ScoresValue {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 0 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(ScoresValue, i64);
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct PriceAmount(pub(super) f64);
@@ -3244,7 +3243,7 @@ impl TryFrom<f64> for CustomerScore {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerTagsItem(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(CustomerTagsItem, CodeShortCode, String);
+::honig::checked_twin!(CustomerTagsItem, LineNote, String);
 impl CustomerTagsItem {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -3317,7 +3316,7 @@ impl CustomerLoyaltyInteger1 {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerLoyaltyString1(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(CustomerLoyaltyString1, CodeShortCode, String);
+::honig::checked_twin!(CustomerLoyaltyString1, LineNote, String);
 impl CustomerLoyaltyString1 {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -3330,7 +3329,7 @@ pub type CustomerNote = CustomerNote2;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerNote2(pub(super) ::std::borrow::Cow<'static, str>);
-::honig::checked_twin!(CustomerNote2, NarrowStampAt, String);
+::honig::checked_twin!(CustomerNote2, BadgeLabel, String);
 impl CustomerNote2 {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
@@ -3383,7 +3382,7 @@ pub struct CreateCustomerXTeam(pub(super) String);
 impl CreateCustomerXTeam {
     pub const PATTERN: &'static str = "^[a-z]+$";
 }
-::honig::checked_twin!(CreateCustomerXTeam, SlugWordSlug, String);
+::honig::checked_twin!(CreateCustomerXTeam, CodeWordCode, String);
 ::honig::checked_str_impls!(CreateCustomerXTeam);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindedIf {
@@ -3411,7 +3410,7 @@ impl From<IfObject> for KindedIf {
             skip_serializing_if = "Option::is_none",
             deserialize_with = "::honig::__private::not_null"
         )]
-        pub kind: Option<KindedIfObjectKind>,
+        pub kind: Option<IfObjectKind>,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
@@ -3436,7 +3435,12 @@ impl ::honig::__private::XmlShape for IfObject {
         &NODE
     }
 }
-pub use IfObjectKind as KindedIfObjectKind;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct IfObjectKind;
+impl IfObjectKind {
+    pub const VALUE: &'static str = "a";
+}
+::honig::const_impls!(IfObjectKind, VALUE);
 pub type TwoElsesAllOf0If = KindedIf;
 pub type TwoElsesAllOf0IfObject = IfObject;
 pub use IfObjectKind as TwoElsesAllOf0IfObjectKind;
@@ -3579,9 +3583,75 @@ impl ShipmentInternationalParcelsContainsObjectFragile {
 ::honig::const_impls!(ShipmentInternationalParcelsContainsObjectFragile, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentInternationalNot(pub(super) NotVariants);
-::honig::checked_deserialize!(ShipmentInternationalNot, NotVariants, once);
+pub struct ShipmentInternationalNot(pub(super) ShipmentInternationalNotVariants);
+::honig::checked_deserialize!(
+    ShipmentInternationalNot, ShipmentInternationalNotVariants, once
+);
 impl ShipmentInternationalNot {
+    fn checked(
+        value: ShipmentInternationalNotVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(n) = json {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.iter().any(|(k, _)| k == name),
+                        &["customs", "insurer"],
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ShipmentInternationalNot, ShipmentInternationalNotVariants);
+::honig::checked_impls!(ShipmentInternationalNot, ShipmentInternationalNotVariants);
+pub type ShipmentInternationalNotObject = NotObject;
+pub use NotObjectCustoms as ShipmentInternationalNotObjectCustoms;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentElseNot(pub(super) ShipmentElseNotVariants);
+::honig::checked_deserialize!(ShipmentElseNot, ShipmentElseNotVariants, once);
+impl ShipmentElseNot {
+    fn checked(
+        value: ShipmentElseNotVariants,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let ::honig::__private::Content::Map(n) = json {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.iter().any(|(k, _)| k == name),
+                        &["customs", "insurer"],
+                    );
+                }
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ShipmentElseNot, ShipmentElseNotVariants);
+::honig::checked_impls!(ShipmentElseNot, ShipmentElseNotVariants);
+pub type ShipmentElseNotObject = NotObject;
+pub use NotObjectCustoms as ShipmentElseNotObjectCustoms;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentNot(pub(super) NotVariants);
+::honig::checked_deserialize!(ShipmentNot, NotVariants, once);
+impl ShipmentNot {
     fn checked(
         value: NotVariants,
         json: &::honig::__private::Content<'_>,
@@ -3605,8 +3675,8 @@ impl ShipmentInternationalNot {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ShipmentInternationalNot, NotVariants);
-::honig::checked_impls!(ShipmentInternationalNot, NotVariants);
+::honig::checked_json!(ShipmentNot, NotVariants);
+::honig::checked_impls!(ShipmentNot, NotVariants);
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -3647,70 +3717,6 @@ impl NotObjectCustoms {
     pub const VALUE: &'static str = "none";
 }
 ::honig::const_impls!(NotObjectCustoms, VALUE);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentElseNot(pub(super) ShipmentElseNotVariants);
-::honig::checked_deserialize!(ShipmentElseNot, ShipmentElseNotVariants, once);
-impl ShipmentElseNot {
-    fn checked(
-        value: ShipmentElseNotVariants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let ::honig::__private::Content::Map(n) = json {
-                    ::honig::__private::check_required(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        |name| n.iter().any(|(k, _)| k == name),
-                        &["customs", "insurer"],
-                    );
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(ShipmentElseNot, ShipmentElseNotVariants);
-::honig::checked_impls!(ShipmentElseNot, ShipmentElseNotVariants);
-pub type ShipmentElseNotObject = NotObject;
-pub use NotObjectCustoms as ShipmentElseNotObjectCustoms;
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentNot(pub(super) ShipmentNotVariants);
-::honig::checked_deserialize!(ShipmentNot, ShipmentNotVariants, once);
-impl ShipmentNot {
-    fn checked(
-        value: ShipmentNotVariants,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let ::honig::__private::Content::Map(n) = json {
-                    ::honig::__private::check_required(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        |name| n.iter().any(|(k, _)| k == name),
-                        &["customs", "insurer"],
-                    );
-                }
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(ShipmentNot, ShipmentNotVariants);
-::honig::checked_impls!(ShipmentNot, ShipmentNotVariants);
-pub type ShipmentNotObject = NotObject;
-pub use NotObjectCustoms as ShipmentNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct VoucherDependentSchemasCode(pub(super) VoucherDependentSchemasCodeVariants);
@@ -4453,50 +4459,7 @@ impl ::honig::__private::XmlShape for ShipmentInternationalProperties {
         &NODE
     }
 }
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct LabelsProperties {
-        #[serde(flatten, deserialize_with = "LabelsProperties::read_pattern_1")]
-        pub pattern_1: std::collections::BTreeMap<String, LabelsPattern1>,
-        #[serde(flatten, deserialize_with = "LabelsProperties::read_additional_properties")]
-        pub additional_properties: std::collections::BTreeMap<String, String>,
-    }
-}
-impl LabelsProperties {
-    #[doc(hidden)]
-    pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<std::collections::BTreeMap<String, LabelsPattern1>, D::Error> {
-        ::honig::__private::pattern_entries(d, &["^x"], 0usize)
-    }
-    #[doc(hidden)]
-    pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
-        ::honig::__private::other_entries(d, &["^x"])
-    }
-}
-impl LabelsProperties {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            pattern_1: std::collections::BTreeMap::new(),
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-impl ::honig::__private::XmlShape for LabelsProperties {
-    fn xml() -> &'static ::honig::__private::XmlNode {
-        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-            name: "LabelsProperties",
-            namespace: "",
-            prefix: "",
-            fields: &[],
-        };
-        &NODE
-    }
-}
+pub type ShipmentInternationalLabelsProperties = LabelsProperties;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ShipmentElseProperties {
@@ -4610,7 +4573,53 @@ impl ::honig::__private::XmlShape for ShipmentElseProperties {
         &NODE
     }
 }
-pub type ShipmentElseLabelsProperties = LabelsProperties;
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct LabelsProperties {
+        #[serde(flatten, deserialize_with = "LabelsProperties::read_pattern_1")]
+        pub pattern_1: std::collections::BTreeMap<String, ShipmentElseLabelsPattern1>,
+        #[serde(flatten, deserialize_with = "LabelsProperties::read_additional_properties")]
+        pub additional_properties: std::collections::BTreeMap<String, String>,
+    }
+}
+impl LabelsProperties {
+    #[doc(hidden)]
+    pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<
+        std::collections::BTreeMap<String, ShipmentElseLabelsPattern1>,
+        D::Error,
+    > {
+        ::honig::__private::pattern_entries(d, &["^x"], 0usize)
+    }
+    #[doc(hidden)]
+    pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
+        ::honig::__private::other_entries(d, &["^x"])
+    }
+}
+impl LabelsProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+impl ::honig::__private::XmlShape for LabelsProperties {
+    fn xml() -> &'static ::honig::__private::XmlNode {
+        static NODE: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+            name: "LabelsProperties",
+            namespace: "",
+            prefix: "",
+            fields: &[],
+        };
+        &NODE
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShipmentInternationalParcelsContainsVariants {
     Object(ShipmentInternationalParcelsContainsObject),
@@ -4631,6 +4640,8 @@ for ShipmentInternationalParcelsContainsVariants {
         Self::Object(branch)
     }
 }
+pub type ShipmentInternationalNotVariants = NotVariants;
+pub type ShipmentElseNotVariants = NotVariants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotVariants {
     Object(NotObject),
@@ -4648,8 +4659,6 @@ impl From<NotObject> for NotVariants {
         Self::Object(branch)
     }
 }
-pub type ShipmentElseNotVariants = NotVariants;
-pub type ShipmentNotVariants = NotVariants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VoucherDependentSchemasCodeVariants {
     Object(VoucherDependentSchemasCodeObject),
@@ -4865,42 +4874,18 @@ impl TryFrom<serde_json::Value> for VoucherDependentSchemasCodeObjectAmount {
 }
 ::honig::checked_impls!(VoucherDependentSchemasCodeObjectAmount, serde_json::Value);
 pub type BadgeRequestHolders = BadgeHolders;
+pub type ShipmentInternationalRating = ShipmentElseRating;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentInternationalRating(pub(super) serde_json::Value);
-::honig::checked_deserialize!(ShipmentInternationalRating, serde_json::Value);
-impl TryFrom<serde_json::Value> for ShipmentInternationalRating {
-    type Error = ::honig::BuildError;
-    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_decimal_range(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    ::honig::__private::Bounds {
-                        min: Some("1"),
-                        ..::honig::__private::Bounds::NONE
-                    },
-                );
-            }
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_impls!(ShipmentInternationalRating, serde_json::Value);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct ShipmentInternationalParcels(pub(super) Vec<ParcelsItem>);
-::honig::checked_deserialize!(ShipmentInternationalParcels, Vec < ParcelsItem >, once);
+pub struct ShipmentInternationalParcels(
+    pub(super) Vec<ShipmentInternationalParcelsItem>,
+);
+::honig::checked_deserialize!(
+    ShipmentInternationalParcels, Vec < ShipmentInternationalParcelsItem >, once
+);
 impl ShipmentInternationalParcels {
     fn checked(
-        value: Vec<ParcelsItem>,
+        value: Vec<ShipmentInternationalParcelsItem>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -4937,8 +4922,12 @@ impl ShipmentInternationalParcels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ShipmentInternationalParcels, Vec < ParcelsItem >);
-::honig::checked_impls!(ShipmentInternationalParcels, Vec < ParcelsItem >);
+::honig::checked_json!(
+    ShipmentInternationalParcels, Vec < ShipmentInternationalParcelsItem >
+);
+::honig::checked_impls!(
+    ShipmentInternationalParcels, Vec < ShipmentInternationalParcelsItem >
+);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentInternationalScores(
@@ -4981,16 +4970,42 @@ for ShipmentInternationalScores {
 ::honig::checked_impls!(
     ShipmentInternationalScores, std::collections::BTreeMap<String, ShipmentInternationalScoresValue>
 );
-pub type ShipmentElseRating = ShipmentInternationalRating;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ShipmentElseParcels(pub(super) Vec<ShipmentElseParcelsItem>);
-::honig::checked_deserialize!(
-    ShipmentElseParcels, Vec < ShipmentElseParcelsItem >, once
-);
+pub struct ShipmentElseRating(pub(super) serde_json::Value);
+::honig::checked_deserialize!(ShipmentElseRating, serde_json::Value);
+impl TryFrom<serde_json::Value> for ShipmentElseRating {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            if let serde_json::Value::Number(n) = &value {
+                let text = n.to_string();
+                ::honig::__private::check_decimal_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    text.as_str(),
+                    ::honig::__private::Bounds {
+                        min: Some("1"),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            }
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_impls!(ShipmentElseRating, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShipmentElseParcels(pub(super) Vec<ParcelsItem>);
+::honig::checked_deserialize!(ShipmentElseParcels, Vec < ParcelsItem >, once);
 impl ShipmentElseParcels {
     fn checked(
-        value: Vec<ShipmentElseParcelsItem>,
+        value: Vec<ParcelsItem>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -5027,8 +5042,8 @@ impl ShipmentElseParcels {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ShipmentElseParcels, Vec < ShipmentElseParcelsItem >);
-::honig::checked_impls!(ShipmentElseParcels, Vec < ShipmentElseParcelsItem >);
+::honig::checked_json!(ShipmentElseParcels, Vec < ParcelsItem >);
+::honig::checked_impls!(ShipmentElseParcels, Vec < ParcelsItem >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElseScores(
@@ -5466,7 +5481,7 @@ pub mod builders {
         plain LooseKindKindA => super::LooseKindKindA;
         required {}
         optional {
-            kind(kind): types::IfObjectKind = "kind" => some, None,
+            kind(kind): types::LooseKindKindAKind = "kind" => some, None,
         }
         fixed {}
     }
@@ -5539,23 +5554,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain MetaObject => super::MetaObject;
-        required {}
-        optional {
-            count(count): i64 = "count" => some, None,
-        }
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        plain ParcelsItem => super::ParcelsItem;
-        required {}
-        optional {
-            fragile(fragile): bool = "fragile" => some, None,
-        }
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        ShipmentInternationalLabels => super::LabelsProperties, try_from super::ShipmentInternationalLabels;
+        ShipmentInternationalLabels => super::ShipmentInternationalLabelsProperties, try_from super::ShipmentInternationalLabels;
         required {}
         optional {}
         fixed {
@@ -5585,7 +5584,23 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ShipmentElseLabels => super::ShipmentElseLabelsProperties, try_from super::ShipmentElseLabels;
+        plain MetaObject => super::MetaObject;
+        required {}
+        optional {
+            count(count): i64 = "count" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ParcelsItem => super::ParcelsItem;
+        required {}
+        optional {
+            fragile(fragile): bool = "fragile" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        ShipmentElseLabels => super::LabelsProperties, try_from super::ShipmentElseLabels;
         required {}
         optional {}
         fixed {
@@ -5597,7 +5612,7 @@ pub mod builders {
         plain IfObject => super::IfObject;
         required {}
         optional {
-            kind(kind): types::KindedIfObjectKind = "kind" => some, None,
+            kind(kind): types::IfObjectKind = "kind" => some, None,
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5745,15 +5760,6 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain LabelsProperties => super::LabelsProperties;
-        required {}
-        optional {}
-        fixed {
-            pattern_1: std::collections::BTreeMap::new(),
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
         ShipmentElseProperties => super::ShipmentElseProperties;
         required {
             kind(kind): R0: types::ShipmentElseKind = "kind",
@@ -5773,5 +5779,14 @@ pub mod builders {
             labels(labels): types::ShipmentElseLabels = "labels" => some, None,
         }
         fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain LabelsProperties => super::LabelsProperties;
+        required {}
+        optional {}
+        fixed {
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
 }

@@ -14,7 +14,7 @@ use super::keywords::{
     MAX_SCHEMA_DEPTH, annotation, both, dependent_names, property_examples, regex, struct_patterns, type_set,
     union_keyword, value_kind,
 };
-use crate::ir::names::{Name, reserved, unique, unique_sorted};
+use crate::ir::names::{Name, reserved, shortest_first, unique, unique_sorted};
 use crate::json;
 use crate::json::{escape_token, join, pointer};
 
@@ -238,6 +238,10 @@ impl Builder<'_> {
         let i = *self.subschema_index.borrow_mut().entry((at.clone(), schema.to_string())).or_insert(n);
         if i == n {
             subschemas.push((schema.clone(), at, named));
+        } else if let Some(queued) = subschemas.get_mut(i).filter(|q| shortest_first(&named) < shortest_first(&q.2)) {
+            // One schema queued from several places is named after the shortest of their pointers, then the first in
+            // order, whichever came first.
+            queued.2 = named;
         }
         i
     }

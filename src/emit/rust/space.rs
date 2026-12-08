@@ -1,9 +1,9 @@
 //! The type space as the Rust emitter sees it. That is the types of the IR with what only Rust output depends on.
 
 use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 
 use crate::ir::TypeSpace;
+use crate::ir::names::shortest_first;
 use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
 
@@ -29,22 +29,25 @@ pub(crate) struct Space<'a> {
     checked_firsts: Vec<Option<TypeId>>,
 }
 
-/// The first checked type of each base and keywords, for each later one: see [`Space::checked_first`]. Keywords hold
-/// floats and so no hash: their text is the key, as for the inline twins.
+/// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
+/// each set the one with the shortest name, then the first in order, checks: the order of the description decides
+/// none. Keywords hold floats and so no hash: their text is the key, as for the inline twins.
 fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
-    let mut seen: BTreeMap<String, TypeId> = BTreeMap::new();
-    let first = |(i, def): (usize, &crate::ir::types::TypeDef)| {
+    let key = |def: &crate::ir::types::TypeDef| {
         let Kind::Checked(c) = &def.kind else { return None };
-        let key = format!("{:?}|{:?}", c.base, c.constraints);
-        match seen.entry(key) {
-            Entry::Occupied(earlier) => Some(*earlier.get()),
-            Entry::Vacant(slot) => {
-                if def.rust_type.is_none() {
-                    slot.insert(TypeId(i));
-                }
-                None
+        Some(format!("{:?}|{:?}", c.base, c.constraints))
+    };
+    let mut kept: BTreeMap<String, usize> = BTreeMap::new();
+    for (i, def) in types.defs.iter().enumerate().filter(|(_, d)| d.rust_type.is_none()) {
+        if let Some(key) = key(def) {
+            let first = kept.entry(key).or_insert(i);
+            if shortest_first(&def.name.key()) < shortest_first(&types.defs[*first].name.key()) {
+                *first = i;
             }
         }
+    }
+    let first = |(i, def): (usize, &crate::ir::types::TypeDef)| {
+        kept.get(&key(def)?).copied().filter(|first| *first != i).map(TypeId)
     };
     types.defs.iter().enumerate().map(first).collect()
 }
