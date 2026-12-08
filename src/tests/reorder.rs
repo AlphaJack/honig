@@ -31,7 +31,7 @@ fn reversed(value: &Value) -> Value {
                 .collect(),
         ),
         Value::Array(items) => Value::Array(items.iter().map(reversed).collect()),
-        _ => value.clone(),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => value.clone(),
     }
 }
 
@@ -131,16 +131,21 @@ impl Surface {
                         TraitItem::Type(ty) if shown(&ty.attrs) => {
                             self.lines.insert(format!("{path}::{}::{}", t.ident, tokens(ty)));
                         }
-                        _ => {}
+                        // `TraitItem` is non-exhaustive.
+                        TraitItem::Const(_)
+                        | TraitItem::Fn(_)
+                        | TraitItem::Type(_)
+                        | TraitItem::Macro(_)
+                        | TraitItem::Verbatim(_)
+                        | _ => {}
                     }
                 }
             }
             Item::Impl(i) if shown(&i.attrs) => {
                 let of = i.trait_.as_ref().map(|(t, _)| tokens(t)).unwrap_or_default();
                 let owner = format!("{path}::impl {of} for {}", tokens(&i.self_ty));
-                let reached = |vis: &Visibility, attrs: &[Attribute]| {
-                    shown(attrs) && (i.trait_.is_some() || public(vis, attrs))
-                };
+                let reached =
+                    |vis: &Visibility, attrs: &[Attribute]| shown(attrs) && (i.trait_.is_some() || public(vis, attrs));
                 for item in &i.items {
                     match item {
                         ImplItem::Fn(f) if reached(&f.vis, &f.attrs) => {
@@ -152,11 +157,33 @@ impl Surface {
                         ImplItem::Type(t) if shown(&t.attrs) => {
                             self.lines.insert(format!("{owner}::{} = {}", t.ident, tokens(&t.ty)));
                         }
-                        _ => {}
+                        // `ImplItem` is non-exhaustive.
+                        ImplItem::Const(_)
+                        | ImplItem::Fn(_)
+                        | ImplItem::Type(_)
+                        | ImplItem::Macro(_)
+                        | ImplItem::Verbatim(_)
+                        | _ => {}
                     }
                 }
             }
-            _ => {}
+            // `Item` is non-exhaustive.
+            Item::Const(_)
+            | Item::Enum(_)
+            | Item::ExternCrate(_)
+            | Item::Fn(_)
+            | Item::ForeignMod(_)
+            | Item::Impl(_)
+            | Item::Mod(_)
+            | Item::Static(_)
+            | Item::Struct(_)
+            | Item::Trait(_)
+            | Item::TraitAlias(_)
+            | Item::Type(_)
+            | Item::Union(_)
+            | Item::Use(_)
+            | Item::Verbatim(_)
+            | _ => {}
         }
     }
 
@@ -229,8 +256,11 @@ impl Surface {
             let (head, rest) = written.split_once(' ').unwrap_or((&written, ""));
             let head = same
                 .iter()
-                .find(|(k, _)| head == k.as_str() || head.starts_with(&format!("{k}::")) || head.starts_with(&format!("{k}.")))
-                .map_or_else(|| head.to_owned(), |(k, v)| format!("{v}{}", &head[k.len()..]));
+                .find_map(|(k, v)| {
+                    let tail = head.strip_prefix(k.as_str())?;
+                    (tail.is_empty() || tail.starts_with("::") || tail.starts_with('.')).then(|| format!("{v}{tail}"))
+                })
+                .unwrap_or_else(|| head.to_owned());
             if rest.strip_prefix("= ").is_some_and(|target| name(&head) == target) {
                 continue;
             }
