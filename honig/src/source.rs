@@ -692,6 +692,13 @@ impl Body {
     }
 }
 
+/// Returns the head of `resp`, the bytes of its body in memory and the chunks still to come.
+pub fn response_parts<B: Into<Body>>(resp: http::Response<B>) -> (http::response::Parts, bytes::Bytes, ByteStream) {
+    let (head, body) = resp.into_parts();
+    let (bytes, stream) = body.into().into_parts();
+    (head, bytes, stream)
+}
+
 impl From<Vec<u8>> for Body {
     fn from(v: Vec<u8>) -> Self {
         Self::new(v)

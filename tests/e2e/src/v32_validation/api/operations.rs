@@ -70,17 +70,14 @@ pub mod get_mode {
             );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
@@ -259,17 +256,14 @@ pub mod create_customer {
         );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             201 => {
@@ -388,17 +382,14 @@ pub mod create_shipment {
         );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             201 => Ok(self::Response::Created),
@@ -494,17 +485,14 @@ pub mod login {
         );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
@@ -594,17 +582,14 @@ pub mod add_customer {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
@@ -700,17 +685,14 @@ pub mod add_closed {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
@@ -807,17 +789,14 @@ pub mod add_badge {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        let (head, body) = req.into_parts();
-        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+        Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let resp = resp.map(::honig::Body::new);
-        let (head, body) = resp.into_parts();
-        let (body, _) = body.into_parts();
+        let (head, body, _) = ::honig::__private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)

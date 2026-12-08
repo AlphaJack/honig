@@ -12,6 +12,8 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("checked value", "let mut violations: Vec<::honig::__private::Violation>"),
     ("decode error", "ClientError::Decode {"),
     ("call type", "call: ::honig::__private::Call<"),
+    ("split response", " = body.into_parts();"),
+    ("rebuilt request", "from_parts(head, body.into_parts().0)"),
 ];
 
 /// Doc lines that say nothing the item's name does not.
