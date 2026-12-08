@@ -359,6 +359,7 @@ dependencies = [
  "quote",
  "serde_json",
  "syn",
+ "toml_edit",
  "wasm-bindgen",
 ]
 

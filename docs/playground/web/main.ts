@@ -1,6 +1,8 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { definitions } from "./search.ts";
+import init, { with_description } from "../pkg/honig_playground.js";
+import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
 import publicYaml from "../../../examples/shop/public.yaml?raw";
@@ -41,9 +43,8 @@ interface Output {
   types: number;
   yours?: Record<string, string>;
   output?: string;
-  needed?: string[] | null;
   runtime?: string | null;
-  version?: string;
+  settings?: string | null;
 }
 interface Finished {
   out?: string;
@@ -65,7 +66,9 @@ function startWorker() {
   // A failure that the worker cannot catch, such as a module that does not load: the run ends with it.
   worker.onerror = (e) => {
     e.preventDefault();
-    finished({ data: { unloaded: e.message || "the generator's module did not load", ms: 0 } });
+    finished({
+      data: { unloaded: e.message || "the generator's module did not load", ms: 0 },
+    });
   };
 }
 
@@ -770,22 +773,9 @@ function finished({ data }: { data: Finished }) {
   }
   const o: Output = JSON.parse(data.out!);
   out = o;
-  // A crate fresh from an example gets the version of the generator and the features that its description needs. They
-  // change no generated code, so the run stands. Any other crate shows why its dependency does not fit.
-  const settings = docs.get(SETTINGS);
-  const empty = /^honig = \{ features = \[\] \}$/m;
-  if (o.needed && settings && empty.test(settings.getValue())) {
-    const features = [...new Set(["axum", "reqwest", ...o.needed])]
-      .map((f) => JSON.stringify(f))
-      .join(", ");
-    settings.setValue(
-      settings
-        .getValue()
-        .replace(empty, `honig = { version = "=${o.version}", features = [${features}] }`),
-    );
-  } else if (o.runtime) {
-    o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
-  }
+  // The version and the features of a fresh crate change no generated code, so the run stands.
+  if (o.settings) docs.get(SETTINGS)?.setValue(o.settings);
+  if (o.runtime) o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
   showStats(Math.round(data.ms));
   renderDiags();
   render();
@@ -817,6 +807,10 @@ function loadExample(files: Record<string, string>) {
   run();
 }
 
+// The page edits `Cargo.toml` with the module too, so that its comments and layout stay. It loads it on the first edit:
+// the worker runs its own.
+let toml: Promise<unknown> | undefined;
+
 // Adds the description at `url` as a file and lists it in `descriptions`. With `merge` it joins the open descriptions
 // into one API, else it replaces them.
 async function addUrl(url: string, merge: boolean) {
@@ -830,21 +824,14 @@ async function addUrl(url: string, merge: boolean) {
     while (docs.has(name)) name = name.replace(/(\.\w+)?$/, (ext) => `-2${ext}`);
     docs.set(name, newDoc(name, body));
     const settings = docs.get(SETTINGS)!;
-    settings.setValue(
-      settings
-        .getValue()
-        .replace(
-          /^descriptions = \[(.*)\]$/m,
-          (_, list: string) =>
-            `descriptions = [${merge && list ? `${list}, ` : ""}${JSON.stringify(name)}]`,
-        ),
-    );
+    await (toml ??= init({ module_or_path: wasm }));
+    settings.setValue(with_description(settings.getValue(), name, merge));
     open(name);
     busy = false;
     run();
   } catch (e) {
     idle();
-    $("stats").textContent = `Cannot fetch ${url}: ${reason(e)}`;
+    $("stats").textContent = `Cannot add ${url}: ${reason(e)}`;
   }
 }
 
