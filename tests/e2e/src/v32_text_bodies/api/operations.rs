@@ -115,12 +115,11 @@ pub mod add_note {
                             .map(::honig::__private::json_header),
                         "/header/X-Count",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             ::honig::__private::unexpected_status(head.status, body)

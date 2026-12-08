@@ -320,20 +320,18 @@ pub mod list_products {
                                 ::honig::__private::Shape::Primitive,
                                 false,
                             )
-                            .map_err(|e| ::honig::ClientError::Decode {
-                                status: Some(head.status),
-                                message: e.to_string(),
-                                body: body.clone(),
-                                pointer: String::new(),
-                            })?,
+                            .map_err(|e| ::honig::__private::header_error(
+                                head.status,
+                                &body,
+                                e,
+                            ))?,
                         "/header/X-Next",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
@@ -1090,20 +1088,18 @@ pub mod get_product {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/ETag",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             304 => {
@@ -1117,20 +1113,18 @@ pub mod get_product {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/ETag",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             404 => {
@@ -1391,20 +1385,18 @@ pub mod get_product_photo {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/ETag",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             404 => Ok(self::Response::NotFound),

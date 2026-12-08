@@ -331,20 +331,18 @@ pub mod get_manifest {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/ETag",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                     last_modified: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
                                     ::honig::__private::joined_header(
@@ -357,20 +355,18 @@ pub mod get_manifest {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/Last-Modified",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             404 => Ok(self::Response::NotFound),

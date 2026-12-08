@@ -1403,12 +1403,11 @@ pub mod collection_with_links {
                         ),
                         "/header/Link",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             ::honig::__private::unexpected_status(head.status, body)

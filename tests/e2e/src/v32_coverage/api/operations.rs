@@ -822,20 +822,18 @@ pub mod list_products {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/X-Next",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                     x_total: ::honig::__private::from_param(
                             ::honig::__private::decode_header(
                                     ::honig::__private::joined_header(&head.headers, "X-Total")
@@ -845,20 +843,18 @@ pub mod list_products {
                                     ::honig::__private::Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
+                                .map_err(|e| ::honig::__private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
                             "/header/X-Total",
                         )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
+                        .map_err(|e| ::honig::__private::header_error(
+                            head.status,
+                            &body,
+                            e,
+                        ))?,
                 })
             }
             s if (200..300).contains(&s) => {
@@ -4027,20 +4023,18 @@ pub mod add_note {
                                 ::honig::__private::Shape::Primitive,
                                 false,
                             )
-                            .map_err(|e| ::honig::ClientError::Decode {
-                                status: Some(head.status),
-                                message: e.to_string(),
-                                body: body.clone(),
-                                pointer: String::new(),
-                            })?,
+                            .map_err(|e| ::honig::__private::header_error(
+                                head.status,
+                                &body,
+                                e,
+                            ))?,
                         "/header/X-Count",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
                 x_tags: ::honig::__private::from_param(
                         ::honig::__private::decode_header(
                                 ::honig::__private::joined_header(&head.headers, "X-Tags")
@@ -4050,20 +4044,18 @@ pub mod add_note {
                                 ::honig::__private::Shape::Object,
                                 true,
                             )
-                            .map_err(|e| ::honig::ClientError::Decode {
-                                status: Some(head.status),
-                                message: e.to_string(),
-                                body: body.clone(),
-                                pointer: String::new(),
-                            })?,
+                            .map_err(|e| ::honig::__private::header_error(
+                                head.status,
+                                &body,
+                                e,
+                            ))?,
                         "/header/X-Tags",
                     )
-                    .map_err(|e| ::honig::ClientError::Decode {
-                        status: Some(head.status),
-                        message: e.to_string(),
-                        body: body.clone(),
-                        pointer: String::new(),
-                    })?,
+                    .map_err(|e| ::honig::__private::header_error(
+                        head.status,
+                        &body,
+                        e,
+                    ))?,
             })
         } else {
             ::honig::__private::unexpected_status(head.status, body)
