@@ -1,7 +1,5 @@
 //! `application/x-www-form-urlencoded` bodies.
 
-use std::borrow::Cow;
-
 use serde::Serialize;
 use serde::de::value::StrDeserializer;
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, Visitor};
@@ -12,7 +10,7 @@ use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::json_type;
-use crate::params::encode_query_value;
+use crate::params::{Pair, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{decode_err, decode_err_at, utf8_text};
 use crate::{
@@ -164,7 +162,7 @@ fn form_fields(
     }
     let styled =
         |k: &str| styles.iter().any(|(n, ..)| k == *n || k.strip_prefix(*n).is_some_and(|r| r.starts_with('[')));
-    for (k, v) in pairs {
+    for (k, v, _) in pairs {
         if !styled(&k) {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
@@ -198,7 +196,7 @@ pub fn form_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
 
 /// Returns the fields of a form sorted by name, so a repeated field's values are next to each other. The sort is
 /// stable. So a repeated field keeps its values in order.
-fn sorted_pairs(text: &str) -> Vec<(Cow<'_, str>, Cow<'_, str>)> {
+fn sorted_pairs(text: &str) -> Vec<Pair<'_>> {
     let mut pairs = parse_query(text);
     pairs.sort_by(|a, b| a.0.cmp(&b.0));
     pairs
@@ -206,13 +204,13 @@ fn sorted_pairs(text: &str) -> Vec<(Cow<'_, str>, Cow<'_, str>)> {
 
 /// The fields of a form sorted by name and decoded as their object. A field once is its text. A repeated one is the
 /// list of its texts. Each goes through [`Coerce`] as a `Value` would but without the object or its keys.
-struct Form<'a>(Vec<(Cow<'a, str>, Cow<'a, str>)>);
+struct Form<'a>(Vec<Pair<'a>>);
 
 impl Form<'_> {
     /// Returns the object of the fields for a type that decodes the form as something else than an object.
     fn object(self) -> Coerce {
         let mut o = Map::new();
-        for (k, v) in self.0 {
+        for (k, v, _) in self.0 {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
         Coerce(Value::Object(o))
@@ -303,7 +301,7 @@ impl<'de> Deserializer<'de> for Form<'_> {
 
 /// The fields of a form one name at a time. The run of pairs with that name is its value.
 struct Fields<'a> {
-    pairs: std::iter::Peekable<std::vec::IntoIter<(Cow<'a, str>, Cow<'a, str>)>>,
+    pairs: std::iter::Peekable<std::vec::IntoIter<Pair<'a>>>,
     value: Option<Value>,
 }
 
@@ -311,9 +309,9 @@ impl<'de> MapAccess<'de> for Fields<'_> {
     type Error = CoerceError;
 
     fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, CoerceError> {
-        let Some((name, first)) = self.pairs.next() else { return Ok(None) };
+        let Some((name, first, _)) = self.pairs.next() else { return Ok(None) };
         let mut more = vec![];
-        while let Some((_, v)) = self.pairs.next_if(|(k, _)| *k == name) {
+        while let Some((_, v, _)) = self.pairs.next_if(|(k, _, _)| *k == name) {
             more.push(Value::String(v.into_owned()));
         }
         let first = Value::String(first.into_owned());
@@ -377,7 +375,7 @@ mod tests {
     fn through_object<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
         let text = utf8_text(None, body).map_err(|e| e.to_string())?;
         let mut o = Map::new();
-        for (k, v) in parse_query(text) {
+        for (k, v, _) in parse_query(text) {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
         T::deserialize(Coerce(Value::Object(o))).map_err(|e| e.to_string())

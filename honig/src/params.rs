@@ -113,6 +113,19 @@ mod tests {
         assert_eq!(query("c=a,", Style::Form), Some(serde_json::json!(["a", ""])));
     }
 
+    /// A comma inside an item is sent escaped (`%2C`), so it stays in the item. So does a `+`, which is a space.
+    #[test]
+    fn an_escaped_comma_stays_inside_its_item() {
+        assert_eq!(
+            query("c=summary,photos%2C+2024", Style::Form),
+            Some(serde_json::json!(["summary", "photos, 2024"]))
+        );
+        assert_eq!(query("c=a,b&c=c%2Cd", Style::Form), Some(serde_json::json!(["a", "b", "c,d"])));
+        let pairs = parse_query("c=size,10%2C5,unit%2C,cm");
+        let object = decode_query(&pairs, "c", "/query/c", Style::Form, Shape::Object, false);
+        assert_eq!(object, Ok(Some(serde_json::json!({"size": "10,5", "unit,": "cm"}))));
+    }
+
     #[test]
     fn an_empty_value_is_the_empty_list() {
         assert_eq!(query("c=", Style::Form), Some(serde_json::json!([])));

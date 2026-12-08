@@ -53,8 +53,8 @@ impl Exchange<'_> {
                 let query = req.uri().query().unwrap_or_default();
                 return parse_query(query)
                     .into_iter()
-                    .find(|(k, _)| k == name)
-                    .map(|(_, v)| Value::String(v.into_owned()));
+                    .find(|(k, _, _)| k == name)
+                    .map(|(_, v, _)| Value::String(v.into_owned()));
             }
             return rest.strip_prefix("body").and_then(|ptr| body(req.body().bytes(), ptr));
         }
