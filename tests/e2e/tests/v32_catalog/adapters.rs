@@ -56,13 +56,11 @@ where
 }
 // ANCHOR_END: hyper
 
-// ANCHOR: ureq
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
     let client = api::Client::new(base_url, UreqTransport::new()).unwrap().with_bearer("secret");
     honig::block_on(client.list_products(ops::list_products::Params::new()))
 }
-// ANCHOR_END: ureq
 
 #[tokio::test]
 async fn hyper_serves_the_catalog_and_ureq_calls_it() {
@@ -127,7 +125,6 @@ async fn a_request_in_flight_at_shutdown_gets_its_answer() {
     assert!(tokio::net::TcpStream::connect(addr).await.is_err(), "the listener is closed");
 }
 
-// ANCHOR: loopback
 /// A client wired straight to the server with no socket.
 fn in_memory_client() -> api::Client {
     let service = api::Server::new(Shop::default()).into_service();
@@ -148,7 +145,6 @@ async fn a_product_is_created_read_back_and_deleted() {
     let gone = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
     assert!(matches!(gone, ops::get_product::Response::NotFound(_)), "still there: {gone:?}");
 }
-// ANCHOR_END: loopback
 
 /// The error of `into_result` keeps the body that the server sent: its message reaches the caller through `?`.
 #[tokio::test]
@@ -161,7 +157,6 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
     assert_eq!(error.to_string(), r#"status 404 (NotFound): {"message":"no such product"}"#);
 }
 
-// ANCHOR: client
 /// The client of the catalog. It gives up on a connection after ten seconds and on a response that sends nothing for
 /// thirty. That is longer than the fifteen seconds between the heartbeats of an event stream: a total timeout would end
 /// each stream too. It says which program sends its requests and gives each a request ID. An error here is one of the
@@ -175,9 +170,7 @@ fn client(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {
     let transport = tower::ServiceBuilder::new().layer(request_id()).service(ReqwestTransport::with_client(http));
     Ok(api::Client::new(base_url, transport)?.with_bearer("secret"))
 }
-// ANCHOR_END: client
 
-// ANCHOR: request-id
 /// A transport is any tower `Service`, so tower's layers wrap one. This one gives every request an ID of its own.
 fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request> {
     tower::util::MapRequestLayer::new(|mut req: api::Request| {
@@ -187,7 +180,6 @@ fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request
         req
     })
 }
-// ANCHOR_END: request-id
 
 #[tokio::test]
 async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Error>> {
@@ -203,12 +195,10 @@ async fn the_client_sends_its_request_id() -> Result<(), Box<dyn std::error::Err
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
     let router = axum::Router::new().fallback_service(service);
     tokio::spawn(async move { axum::serve(listener, router).await });
-    // ANCHOR: client-call
     let found = client(&base_url)?.get_product(ops::get_product::Params::new(0)).await?;
     assert_matches!(found, ops::get_product::Response::NotFound(_));
     let id = seen.lock().unwrap().clone();
     assert!(id.is_some_and(|id| id.as_bytes().starts_with(b"req-")), "the server sees the request ID");
-    // ANCHOR_END: client-call
     Ok(())
 }
 

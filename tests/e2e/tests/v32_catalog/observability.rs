@@ -105,14 +105,12 @@ async fn a_request_continues_the_callers_trace() {
     assert_eq!(*seen.lock().unwrap(), Some(sender));
 }
 
-// ANCHOR: axum-fallback
 /// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
 /// event. Routes of your own added with `.route(..)` still win over the fallback.
 fn api_as_fallback() -> axum::Router {
     let service = api::Server::new(Shop::default()).into_service();
     axum::Router::new().fallback_service(service)
 }
-// ANCHOR_END: axum-fallback
 
 #[tokio::test]
 async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
