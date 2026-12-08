@@ -223,13 +223,14 @@ async fn get_mode<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.get_mode(r)),
-        encode: |r, _| ops::get_mode::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.get_mode(r)).await?;
+        done.encode(|r, _| ops::get_mode::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static CREATE_CUSTOMER_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -250,13 +251,14 @@ async fn create_customer<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::create_customer::decode_request,
-        call: |a, r| Box::pin(a.create_customer(r)),
-        encode: |r, _| ops::create_customer::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::create_customer::decode_request)?;
+        let done = req.call(|r| api.create_customer(r)).await?;
+        done.encode(|r, _| ops::create_customer::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
     error_media: |status| match status {
@@ -276,13 +278,14 @@ async fn create_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::create_shipment::decode_request,
-        call: |a, r| Box::pin(a.create_shipment(r)),
-        encode: |r, _| ops::create_shipment::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::create_shipment::decode_request)?;
+        let done = req.call(|r| api.create_shipment(r)).await?;
+        done.encode(|r, _| ops::create_shipment::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static LOGIN_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -293,13 +296,14 @@ async fn login<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::login::decode_request,
-        call: |a, r| Box::pin(a.login(r)),
-        encode: |r, _| ops::login::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::login::decode_request)?;
+        let done = req.call(|r| api.login(r)).await?;
+        done.encode(|r, _| ops::login::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static ADD_CUSTOMER_OP: __private::Op = __private::Op::new(
     "add_customer",
@@ -313,13 +317,14 @@ async fn add_customer<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::add_customer::decode_request,
-        call: |a, r| Box::pin(a.add_customer(r)),
-        encode: |r, _| Ok(ops::add_customer::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::add_customer::decode_request)?;
+        let done = req.call(|r| api.add_customer(r)).await?;
+        done.encode(|r, _| Ok(ops::add_customer::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static ADD_CLOSED_OP: __private::Op = __private::Op::new(
     "add_closed",
@@ -333,13 +338,14 @@ async fn add_closed<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::add_closed::decode_request,
-        call: |a, r| Box::pin(a.add_closed(r)),
-        encode: |r, _| Ok(ops::add_closed::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::add_closed::decode_request)?;
+        let done = req.call(|r| api.add_closed(r)).await?;
+        done.encode(|r, _| Ok(ops::add_closed::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static ADD_BADGE_OP: __private::Op = __private::Op::new(
     "add_badge",
@@ -353,11 +359,12 @@ async fn add_badge<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::add_badge::decode_request,
-        call: |a, r| Box::pin(a.add_badge(r)),
-        encode: |r, _| Ok(ops::add_badge::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::add_badge::decode_request)?;
+        let done = req.call(|r| api.add_badge(r)).await?;
+        done.encode(|r, _| Ok(ops::add_badge::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

@@ -295,6 +295,26 @@ pub mod list_orders {
             _ => __private::unexpected_status(head.status, body),
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => {
+                Some(
+                    self::Security::ApiKeyAndTenant(
+                        values.next()?.api_key()?,
+                        values.next()?.tenant()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -598,6 +618,26 @@ pub mod create_order {
             }
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => {
+                Some(
+                    self::Security::ApiKeyAndTenant(
+                        values.next()?.api_key()?,
+                        values.next()?.tenant()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -896,6 +936,26 @@ pub mod get_order {
             }
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => {
+                Some(
+                    self::Security::ApiKeyAndTenant(
+                        values.next()?.api_key()?,
+                        values.next()?.tenant()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1048,6 +1108,26 @@ pub mod upload_document {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => {
+                Some(
+                    self::Security::ApiKeyAndTenant(
+                        values.next()?.api_key()?,
+                        values.next()?.tenant()?,
+                    ),
+                )
+            }
+            _ => None,
         }
     }
     /// Returns the parameters of a request that the server received. A value that breaks the description is

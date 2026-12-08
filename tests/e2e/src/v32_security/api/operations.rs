@@ -225,6 +225,18 @@ pub mod me {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -302,6 +314,18 @@ pub mod list_deals {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
@@ -383,6 +407,19 @@ pub mod read {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Oauth2(values.next()?.oauth2()?)),
+            1usize => Some(self::Security::ApiKey(values.next()?.api_key()?)),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -449,6 +486,18 @@ pub mod write {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.oauth2()?),
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
@@ -530,6 +579,25 @@ pub mod checkout {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::ApiKeyAndCookieKey(
+                        values.next()?.api_key()?,
+                        values.next()?.cookie_key()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -609,6 +677,19 @@ pub mod login {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Basic(values.next()?.basic()?)),
+            1usize => Some(self::Security::QueryKey(values.next()?.query_key()?)),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -677,6 +758,18 @@ pub mod cert {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.mtls()?),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -743,6 +836,18 @@ pub mod oidc {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.oidc()?),
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.

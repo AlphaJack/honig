@@ -446,13 +446,14 @@ fn serves_ranges(op: &Operation) -> bool {
     op.method == "GET" && binary && !own_206 && !own_range
 }
 
-/// Returns `decode_request` and `encode_response` of `op` for its module: the parameters of a request that the server
-/// received and the HTTP response that it sends.
-pub(crate) fn server_codec(space: &Space<'_>, op: &Operation) -> TokenStream {
+/// Returns `security`, `decode_request` and `encode_response` of `op` for its module: who sent a request, the parameters
+/// that the server received and the HTTP response that it sends.
+pub(crate) fn server_codec(space: &Space<'_>, api: &Api, op: &Operation) -> TokenStream {
     let (m, bx) = (quote!(self), boxing(space, op));
     let decode = (!takes_nothing(op)).then(|| server_params(space, op, &m, &param_inputs(op), &bx));
     let encode = server_encode(space, op, &m, &bx);
-    quote!(#decode #encode)
+    let security = (!op.security.is_empty()).then(|| security_of(api, op));
+    quote!(#security #decode #encode)
 }
 
 pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
@@ -489,12 +490,10 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
-    let call = quote!(|a, r| Box::pin(a.#name(r)));
-    let serve = if op.security.is_empty() {
-        quote!(::honig::__private::serve(routed, call.map(|_| ()), &steps).await)
+    let arrived = if op.security.is_empty() {
+        quote!(::honig::__private::Arrived::new(routed, call.map(|_| ())))
     } else {
-        let security = security_of(api, op, &m);
-        quote!(::honig::__private::serve_signed_in(routed, call.map(#security), &steps).await)
+        quote!(::honig::__private::Arrived::new(routed, call.map(#m::security)).signed_in()?)
     };
     // Only what differs from `Op::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
@@ -515,8 +514,14 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
         ) -> ::honig::Response {
-            let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
-            #serve
+            let served = async {
+                let req = #arrived;
+                let req = req.read_body().await?;
+                let req = req.decode(#decode)?;
+                let done = req.call(|r| api.#name(r)).await?;
+                done.encode(#encode)
+            };
+            served.await.unwrap_or_else(|refused| refused)
         }
     }
 }

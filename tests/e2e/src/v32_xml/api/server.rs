@@ -168,13 +168,14 @@ async fn create_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::create_shipment::decode_request,
-        call: |a, r| Box::pin(a.create_shipment(r)),
-        encode: ops::create_shipment::encode_response,
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::create_shipment::decode_request)?;
+        let done = req.call(|r| api.create_shipment(r)).await?;
+        done.encode(ops::create_shipment::encode_response)
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static LIST_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
@@ -185,13 +186,14 @@ async fn list_parcels<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.list_parcels(r)),
-        encode: |r, _| ops::list_parcels::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.list_parcels(r)).await?;
+        done.encode(|r, _| ops::list_parcels::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static LABEL_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
@@ -208,13 +210,14 @@ async fn label_parcels<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::label_parcels::decode_request,
-        call: |a, r| Box::pin(a.label_parcels(r)),
-        encode: |r, _| ops::label_parcels::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::label_parcels::decode_request)?;
+        let done = req.call(|r| api.label_parcels(r)).await?;
+        done.encode(|r, _| ops::label_parcels::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static GET_SHIPMENT_OP: __private::Op = __private::Op {
     produces: &["application/json", "application/xml", "text/plain"],
@@ -235,11 +238,12 @@ async fn get_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::get_shipment::decode_request(&i),
-        call: |a, r| Box::pin(a.get_shipment(r)),
-        encode: ops::get_shipment::encode_response,
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::get_shipment::decode_request(&i))?;
+        let done = req.call(|r| api.get_shipment(r)).await?;
+        done.encode(ops::get_shipment::encode_response)
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

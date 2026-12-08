@@ -176,13 +176,14 @@ async fn a<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::a::decode_request,
-        call: |a, r| Box::pin(a.a(r)),
-        encode: |r, _| Ok(ops::a::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::a::decode_request)?;
+        let done = req.call(|r| api.a(r)).await?;
+        done.encode(|r, _| Ok(ops::a::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static B_OP: __private::Op = __private::Op::new(
     "b",
@@ -196,13 +197,14 @@ async fn b<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::b::decode_request,
-        call: |a, r| Box::pin(a.b(r)),
-        encode: |r, _| Ok(ops::b::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::b::decode_request)?;
+        let done = req.call(|r| api.b(r)).await?;
+        done.encode(|r, _| Ok(ops::b::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static C_OP: __private::Op = __private::Op::new(
     "c",
@@ -216,11 +218,12 @@ async fn c<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::c::decode_request,
-        call: |a, r| Box::pin(a.c(r)),
-        encode: |r, _| Ok(ops::c::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::c::decode_request)?;
+        let done = req.call(|r| api.c(r)).await?;
+        done.encode(|r, _| Ok(ops::c::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

@@ -83,6 +83,18 @@ pub mod private {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.mtls()?),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
@@ -149,6 +161,18 @@ pub mod token {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
@@ -228,6 +252,25 @@ pub mod keyed {
             Ok(self::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::BasicAuthAndQueryKey(
+                        values.next()?.basic_auth()?,
+                        values.next()?.query_key()?,
+                    ),
+                )
+            }
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.

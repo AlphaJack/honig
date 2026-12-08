@@ -184,13 +184,14 @@ async fn upload<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::upload::decode_request,
-        call: |a, r| Box::pin(a.upload(r)),
-        encode: |r, _| Ok(ops::upload::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::upload::decode_request)?;
+        let done = req.call(|r| api.upload(r)).await?;
+        done.encode(|r, _| Ok(ops::upload::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static PUT_ICON_OP: __private::Op = __private::Op::new(
     "put_icon",
@@ -204,13 +205,14 @@ async fn put_icon<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::put_icon::decode_request,
-        call: |a, r| Box::pin(a.put_icon(r)),
-        encode: |r, _| Ok(ops::put_icon::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::put_icon::decode_request)?;
+        let done = req.call(|r| api.put_icon(r)).await?;
+        done.encode(|r, _| Ok(ops::put_icon::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static UPLOAD_SCAN_OP: __private::Op = __private::Op::new(
     "upload_scan",
@@ -224,13 +226,14 @@ async fn upload_scan<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::upload_scan::decode_request,
-        call: |a, r| Box::pin(a.upload_scan(r)),
-        encode: |r, _| Ok(ops::upload_scan::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::upload_scan::decode_request)?;
+        let done = req.call(|r| api.upload_scan(r)).await?;
+        done.encode(|r, _| Ok(ops::upload_scan::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static DEPLOY_OP: __private::Op = __private::Op::new(
     "deploy",
@@ -244,11 +247,12 @@ async fn deploy<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::deploy::decode_request,
-        call: |a, r| Box::pin(a.deploy(r)),
-        encode: |r, _| Ok(ops::deploy::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::deploy::decode_request)?;
+        let done = req.call(|r| api.deploy(r)).await?;
+        done.encode(|r, _| Ok(ops::deploy::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

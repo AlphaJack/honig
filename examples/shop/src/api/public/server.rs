@@ -432,13 +432,14 @@ async fn list_products<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.list_products(r)),
-        encode: |r, _| ops::list_products::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.list_products(r)).await?;
+        done.encode(|r, _| ops::list_products::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static GET_PRODUCT_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -456,13 +457,14 @@ async fn get_product<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::get_product::decode_request(&i),
-        call: |a, r| Box::pin(a.get_product(r)),
-        encode: |r, _| ops::get_product::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::get_product::decode_request(&i))?;
+        let done = req.call(|r| api.get_product(r)).await?;
+        done.encode(|r, _| ops::get_product::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static AUTHORIZE_OP: __private::Op = __private::Op {
     produces: &["text/html"],
@@ -480,13 +482,14 @@ async fn authorize<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::authorize::decode_request(&i),
-        call: |a, r| Box::pin(a.authorize(r)),
-        encode: |r, _| ops::authorize::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::authorize::decode_request(&i))?;
+        let done = req.call(|r| api.authorize(r)).await?;
+        done.encode(|r, _| ops::authorize::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static TOKEN_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -504,13 +507,14 @@ async fn token<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::token::decode_request,
-        call: |a, r| Box::pin(a.token(r)),
-        encode: |r, _| ops::token::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::token::decode_request)?;
+        let done = req.call(|r| api.token(r)).await?;
+        done.encode(|r, _| ops::token::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static AUTHORIZE_DEVICE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -528,13 +532,14 @@ async fn authorize_device<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::authorize_device::decode_request,
-        call: |a, r| Box::pin(a.authorize_device(r)),
-        encode: |r, _| ops::authorize_device::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::authorize_device::decode_request)?;
+        let done = req.call(|r| api.authorize_device(r)).await?;
+        done.encode(|r, _| ops::authorize_device::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static CREATE_ACCOUNT_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -552,13 +557,14 @@ async fn create_account<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::create_account::decode_request,
-        call: |a, r| Box::pin(a.create_account(r)),
-        encode: |r, _| ops::create_account::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::create_account::decode_request)?;
+        let done = req.call(|r| api.create_account(r)).await?;
+        done.encode(|r, _| ops::create_account::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static SIGN_IN_OP: __private::Op = __private::Op {
     error_media: |_| &["application/json"],
@@ -569,13 +575,14 @@ async fn sign_in<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::sign_in::decode_request,
-        call: |a, r| Box::pin(a.sign_in(r)),
-        encode: |r, _| ops::sign_in::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::sign_in::decode_request)?;
+        let done = req.call(|r| api.sign_in(r)).await?;
+        done.encode(|r, _| ops::sign_in::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static SIGN_OUT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
@@ -593,33 +600,15 @@ async fn sign_out<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.sign_out(r)),
-        encode: |r, _| ops::sign_out::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::sign_out::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.sign_out(r)).await?;
+        done.encode(|r, _| ops::sign_out::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::sign_out::Security::CsrfAndSession(
-                                    values.next()?.csrf()?,
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static LIST_DEALS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
@@ -632,34 +621,15 @@ async fn list_deals<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.list_deals(r)),
-        encode: |r, _| ops::list_deals::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::list_deals::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.list_deals(r)).await?;
+        done.encode(|r, _| ops::list_deals::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let Some(passed) = passed else {
-                        return Some(ops::list_deals::Security::Anonymous)
-                    };
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        1usize => {
-                            Some(
-                                ops::list_deals::Security::Session(
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static CHECKOUT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
@@ -672,33 +642,15 @@ async fn checkout<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::checkout::decode_request,
-        call: |a, r| Box::pin(a.checkout(r)),
-        encode: |r, _| ops::checkout::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::checkout::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(ops::checkout::decode_request)?;
+        let done = req.call(|r| api.checkout(r)).await?;
+        done.encode(|r, _| ops::checkout::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::checkout::Security::CsrfAndSession(
-                                    values.next()?.csrf()?,
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static LIST_ORDERS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
@@ -711,39 +663,15 @@ async fn list_orders<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.list_orders(r)),
-        encode: |r, _| ops::list_orders::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::list_orders::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.list_orders(r)).await?;
+        done.encode(|r, _| ops::list_orders::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::list_orders::Security::Session(
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        1usize..=2usize => {
-                            Some(
-                                ops::list_orders::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static ORDER_EVENTS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_3,
@@ -762,39 +690,15 @@ async fn order_events<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.order_events(r)),
-        encode: |r, _| ops::order_events::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::order_events::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.order_events(r)).await?;
+        done.encode(|r, _| ops::order_events::encode_response(r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::order_events::Security::Session(
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        1usize => {
-                            Some(
-                                ops::order_events::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static CANCEL_ORDER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_4,
@@ -812,40 +716,15 @@ async fn cancel_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::cancel_order::decode_request(&i),
-        call: |a, r| Box::pin(a.cancel_order(r)),
-        encode: |r, _| ops::cancel_order::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::cancel_order::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::cancel_order::decode_request(&i))?;
+        let done = req.call(|r| api.cancel_order(r)).await?;
+        done.encode(|r, _| ops::cancel_order::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::cancel_order::Security::CsrfAndSession(
-                                    values.next()?.csrf()?,
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        1usize => {
-                            Some(
-                                ops::cancel_order::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static SET_GIFT_NOTE_OP: __private::Op = __private::Op {
     security: ops::SECURITY_4,
@@ -863,38 +742,13 @@ async fn set_gift_note<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::set_gift_note::decode_request,
-        call: |a, r| Box::pin(a.set_gift_note(r)),
-        encode: |r, _| ops::set_gift_note::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::set_gift_note::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(ops::set_gift_note::decode_request)?;
+        let done = req.call(|r| api.set_gift_note(r)).await?;
+        done.encode(|r, _| ops::set_gift_note::encode_response(&r))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::set_gift_note::Security::CsrfAndSession(
-                                    values.next()?.csrf()?,
-                                    values.next()?.session()?,
-                                ),
-                            )
-                        }
-                        1usize => {
-                            Some(
-                                ops::set_gift_note::Security::Account(
-                                    values.next()?.account()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }

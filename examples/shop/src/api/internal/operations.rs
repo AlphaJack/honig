@@ -329,6 +329,18 @@ pub mod list_products {
             })
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -587,6 +599,18 @@ pub mod create_product {
             }
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -738,6 +762,18 @@ pub mod create_export {
             __private::json_decode(Some(status), &body).map(self::Response::Accepted)
         } else {
             __private::unexpected_status(head.status, body)
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
         }
     }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
@@ -900,6 +936,18 @@ pub mod export_products {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received.
     #[must_use]
     pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
@@ -1008,6 +1056,18 @@ pub mod stream_product_events {
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
     }
     /// Returns the HTTP response that the server sends for `resp`.
     pub fn encode_response(
@@ -1237,6 +1297,18 @@ pub mod get_product {
             _ => __private::unexpected_status(head.status, body),
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1408,6 +1480,18 @@ pub mod delete_product {
             _ => __private::unexpected_status(head.status, body),
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1570,6 +1654,18 @@ pub mod get_product_photo {
             _ => __private::unexpected_status(head.status, body),
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1691,6 +1787,18 @@ pub mod put_product_photo {
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1781,6 +1889,18 @@ pub mod import_products {
     }
     pub type Security<A> = <A as super::super::server::Api>::Staff;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.staff()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -1907,6 +2027,18 @@ pub mod put_label {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.staff()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -2015,6 +2147,18 @@ pub mod report_stock {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.warehouse()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -2087,6 +2231,20 @@ pub mod export_ready {
         Security<A>,
         super::WebhookOperation,
     >;
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::webhooks::Api>(
+        passed: Option<
+            ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
+        >,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(

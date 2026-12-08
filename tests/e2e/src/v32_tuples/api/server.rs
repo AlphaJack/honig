@@ -150,11 +150,12 @@ async fn plan<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::plan::decode_request,
-        call: |a, r| Box::pin(a.plan(r)),
-        encode: |r, _| ops::plan::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::plan::decode_request)?;
+        let done = req.call(|r| api.plan(r)).await?;
+        done.encode(|r, _| ops::plan::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

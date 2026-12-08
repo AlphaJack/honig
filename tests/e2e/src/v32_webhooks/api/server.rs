@@ -190,13 +190,14 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        let steps = __private::Steps {
-            api,
-            decode: ops::new_product::decode_request,
-            call: |a, r| Box::pin(a.new_product(r)),
-            encode: |r, _| Ok(ops::new_product::encode_response(&r)),
+        let served = async {
+            let req = __private::Arrived::new(routed, call.map(|_| ()));
+            let req = req.read_body().await?;
+            let req = req.decode(ops::new_product::decode_request)?;
+            let done = req.call(|r| api.new_product(r)).await?;
+            done.encode(|r, _| Ok(ops::new_product::encode_response(&r)))
         };
-        __private::serve(routed, call.map(|_| ()), &steps).await
+        served.await.unwrap_or_else(|refused| refused)
     }
     static ON_EVENT_OP: __private::Op = __private::Op::new(
         "on_event",
@@ -210,13 +211,14 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        let steps = __private::Steps {
-            api,
-            decode: ops::on_event::decode_request,
-            call: |a, r| Box::pin(a.on_event(r)),
-            encode: |r, _| Ok(ops::on_event::encode_response(&r)),
+        let served = async {
+            let req = __private::Arrived::new(routed, call.map(|_| ()));
+            let req = req.read_body().await?;
+            let req = req.decode(ops::on_event::decode_request)?;
+            let done = req.call(|r| api.on_event(r)).await?;
+            done.encode(|r, _| Ok(ops::on_event::encode_response(&r)))
         };
-        __private::serve(routed, call.map(|_| ()), &steps).await
+        served.await.unwrap_or_else(|refused| refused)
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::Subscribe)]];
@@ -331,11 +333,12 @@ async fn subscribe<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::subscribe::decode_request,
-        call: |a, r| Box::pin(a.subscribe(r)),
-        encode: |r, _| Ok(ops::subscribe::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::subscribe::decode_request)?;
+        let done = req.call(|r| api.subscribe(r)).await?;
+        done.encode(|r, _| Ok(ops::subscribe::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

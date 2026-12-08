@@ -326,26 +326,15 @@ async fn private<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.private(r)),
-        encode: |r, _| Ok(ops::private::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::private::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.private(r)).await?;
+        done.encode(|r, _| Ok(ops::private::encode_response(&r)))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => Some(values.next()?.mtls()?),
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static TOKEN_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
@@ -356,26 +345,15 @@ async fn token<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.token(r)),
-        encode: |r, _| Ok(ops::token::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::token::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.token(r)).await?;
+        done.encode(|r, _| Ok(ops::token::encode_response(&r)))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => Some(values.next()?.bearer()?),
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static KEYED_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
@@ -386,31 +364,13 @@ async fn keyed<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.keyed(r)),
-        encode: |r, _| Ok(ops::keyed::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(ops::keyed::security))
+            .signed_in()?;
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.keyed(r)).await?;
+        done.encode(|r, _| Ok(ops::keyed::encode_response(&r)))
     };
-    __private::serve_signed_in(
-            routed,
-            call
-                .map(|passed: Option<::honig::PassedSecurity<_>>| {
-                    let passed = passed?;
-                    let mut values = passed.values.into_iter();
-                    match passed.alternative {
-                        0usize => {
-                            Some(
-                                ops::keyed::Security::BasicAuthAndQueryKey(
-                                    values.next()?.basic_auth()?,
-                                    values.next()?.query_key()?,
-                                ),
-                            )
-                        }
-                        _ => None,
-                    }
-                }),
-            &steps,
-        )
-        .await
+    served.await.unwrap_or_else(|refused| refused)
 }
