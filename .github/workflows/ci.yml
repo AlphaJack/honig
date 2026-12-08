@@ -148,8 +148,7 @@ jobs:
   # The page of the playground: its format, lint and types, its editor in two browsers and its build with the module.
   playground:
     if: github.event.pull_request.draft != true
-    # `playwright install --with-deps` installs packages that ubuntu-26.04 no longer has.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: docs/playground
@@ -190,8 +189,11 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # The fonts of the browsers are in `universe`, which the image of ubuntu-26.04 leaves out.
       - name: Install the browsers of the tests
-        run: pnpm exec playwright install --with-deps chromium firefox
+        run: |
+          sudo add-apt-repository -y universe
+          pnpm exec playwright install --with-deps chromium firefox
       - name: Check format, lint and types
         run: pnpm check
       - name: Test
