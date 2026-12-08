@@ -166,7 +166,6 @@ async fn without_the_layer_authentication_refuses() {
     assert_eq!(list(serve()).await.status(), 401);
 }
 
-// ANCHOR: accounts
 /// A shop of several accounts. Each account has a token and products of its own.
 struct Accounts {
     /// The account that each token belongs to, by the SHA-256 of the token. The shop stores no token.
@@ -179,14 +178,12 @@ struct Accounts {
 fn digest(key: &str) -> [u8; 32] {
     sha2::Sha256::digest(key).into()
 }
-// ANCHOR_END: accounts
 
 impl api::Api for Accounts {
     fn error_response(rejection: api::Rejection) -> api::Response {
         super::error_body(rejection)
     }
 
-    // ANCHOR: credentials
     type Bearer = String;
 
     /// The account that the token belongs to, with no role. `None` for a token that nobody has: the server answers 401.
@@ -197,9 +194,7 @@ impl api::Api for Accounts {
     ) -> Result<Option<api::Granted<String, ops::BearerScope>>, api::ApiError> {
         Ok(self.tokens.get(&digest(key)).map(|account| account.clone().into()))
     }
-    // ANCHOR_END: credentials
 
-    // ANCHOR: per-user
     /// The products of the account who sent the request, and of no other account.
     async fn list_products(
         &self,
@@ -208,7 +203,6 @@ impl api::Api for Accounts {
         let body = self.products.get(&req.security).cloned().unwrap_or_default();
         Ok(ops::list_products::Response::Ok { body, x_next: None })
     }
-    // ANCHOR_END: per-user
 
     not_here!(
         create_product,

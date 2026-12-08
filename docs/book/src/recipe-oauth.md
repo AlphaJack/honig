@@ -19,7 +19,7 @@ sequenceDiagram
 
 ## Describe it
 
-The [public API](authentication.md#two-credentials-at-once) of the honey shop declares the flow on its scheme `account`:
+The [public API](authentication.md#read-the-credential-in-a-handler) of the honey shop declares the flow on its scheme `account`:
 
 ```yaml
 {{#include ../../../examples/shop/public.yaml:oauth}}

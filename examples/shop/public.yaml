@@ -190,7 +190,6 @@ paths:
         default:
           $ref: '#/components/responses/ShopError'
   # ANCHOR_END: sign-in
-  # ANCHOR: deals
   /deals:
     get:
       operationId: listDeals
@@ -209,8 +208,6 @@ paths:
                   $ref: '#/components/schemas/Deal'
         default:
           $ref: '#/components/responses/ShopError'
-  # ANCHOR_END: deals
-  # ANCHOR: checkout
   /checkout:
     post:
       operationId: checkout
@@ -239,8 +236,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         default:
           $ref: '#/components/responses/ShopError'
-  # ANCHOR_END: checkout
-  # ANCHOR: orders
   /orders:
     get:
       operationId: listOrders
@@ -311,7 +306,6 @@ paths:
           description: The account has no such order
         default:
           $ref: '#/components/responses/ShopError'
-  # ANCHOR_END: orders
   # ANCHOR: gift-note
   /orders/{orderId}/gift-note:
     put:
