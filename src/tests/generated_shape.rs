@@ -1039,7 +1039,10 @@ fn operations_carry_their_otel_span_name() {
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let server = common::file(&files, "server.rs");
     let operations = common::squash(common::file(&files, "operations.rs"));
-    assert!(operations.contains(r#"pubconstMETHOD:&str="GET";pubconstPATH:&str="/products/{productId}";"#), "{operations}");
+    assert!(
+        operations.contains(r#"pubconstMETHOD:&str="GET";pubconstPATH:&str="/products/{productId}";"#),
+        "{operations}"
+    );
     // `op!` joins the span from those consts when the crate builds.
     assert!(common::squash(server).contains("::honig::op!(ops::get_product,error_schema)"), "{server}");
     // The span itself is Honig's `tracing` feature: generated code never refers to `tracing`.
