@@ -224,57 +224,52 @@ async fn list_items<A: Api>(
                     .transpose()?,
                 "/path/ids",
             )?,
-            csv: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            csv: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "csv",
                     "/query/csv",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/csv",
             )?,
-            ssv: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            ssv: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "ssv",
                     "/query/ssv",
                     ::honig::__private::Style::SpaceDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/ssv",
             )?,
-            tsv: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            tsv: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "tsv",
                     "/query/tsv",
                     ::honig::__private::Style::TabDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/tsv",
             )?,
-            pipes: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            pipes: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "pipes",
                     "/query/pipes",
                     ::honig::__private::Style::PipeDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/pipes",
             )?,
-            multi: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            multi: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "multi",
                     "/query/multi",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     true,
                 )?,
                 "/query/multi",

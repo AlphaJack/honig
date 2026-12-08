@@ -408,6 +408,59 @@ pub fn query_text<'q>(pairs: &'q Query<'_>, name: &str, at: &str) -> Result<Opti
     Ok(first.map(Cow::Borrowed))
 }
 
+/// Returns the items of an array query parameter, each decoded, as [`decode_query`] splits them. `None` when it is not
+/// sent.
+///
+/// # Errors
+/// A delimited parameter is sent more than once, or an item is not UTF-8.
+pub fn query_list<'q>(
+    pairs: &'q Query<'_>,
+    name: &str,
+    at: &str,
+    style: Style,
+    explode: bool,
+) -> Result<Option<Vec<Cow<'q, str>>>, Reason> {
+    let mut sent = pairs.iter().filter(|(k, _, _)| k == name).peekable();
+    if sent.peek().is_none() {
+        return Ok(None);
+    }
+    let split = |v: &'q str, sep| v.split(sep).filter(move |_| !v.is_empty());
+    let delimiter = match style {
+        Style::SpaceDelimited => ' ',
+        Style::PipeDelimited => '|',
+        Style::TabDelimited => '\t',
+        Style::Form | Style::Simple | Style::Label | Style::Matrix | Style::DeepObject | Style::Cookie => {
+            return if explode {
+                Ok(Some(sent.map(|(_, v, _)| Cow::Borrowed(v.as_ref())).collect()))
+            } else {
+                // Split as sent, then decoded: an escaped comma (`%2C`) stays inside its item.
+                let decoded = |item: &'q str| {
+                    if item.contains(['%', '+']) {
+                        form_text(item).map_err(|_not_utf8| malformed(at))
+                    } else {
+                        Ok(Cow::Borrowed(item))
+                    }
+                };
+                let items = sent.flat_map(|(_, _, s)| split(s, ',')).map(decoded);
+                items.collect::<Result<_, _>>().map(Some)
+            };
+        }
+    };
+    let (_, v, _) = sent.next().ok_or_else(|| malformed(at))?;
+    if sent.next().is_some() {
+        return Err(repeated(at));
+    }
+    Ok(Some(split(v, delimiter).map(Cow::Borrowed).collect()))
+}
+
+/// Creates [`from_param`] for an array parameter given as its decoded items, as [`from_text`] does for a scalar.
+pub fn from_list<T: DeserializeOwned>(items: Option<Vec<Cow<'_, str>>>, at: &str) -> Result<T, Reason> {
+    match items {
+        None => from_param(None, at),
+        Some(items) => T::deserialize(List(items)).map_err(|e| refused(at, e)),
+    }
+}
+
 /// Returns a parameter at `at` that carries one value but is sent more than once.
 fn repeated(at: &str) -> Reason {
     Reason::invalid(at, "is sent more than once, but it carries one value")
@@ -444,6 +497,46 @@ pub fn cookie_text<'h>(
 /// Returns [`pct_decode`] that borrows when there is no `%`.
 fn pct_decode_cow(s: &str) -> Option<Cow<'_, str>> {
     if s.contains('%') { pct_decode(s).map(Cow::Owned) } else { Some(Cow::Borrowed(s)) }
+}
+
+/// The methods of a deserializer of text that decode a struct, a tuple or an enum: as [`Coerce`] decodes the text.
+macro_rules! coerced_compounds {
+    () => {
+        fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
+            self.coerce().deserialize_unit_struct(name, v)
+        }
+
+        fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, CoerceError> {
+            self.coerce().deserialize_tuple(len, v)
+        }
+
+        fn deserialize_tuple_struct<V: Visitor<'de>>(
+            self,
+            name: &'static str,
+            len: usize,
+            v: V,
+        ) -> Result<V::Value, CoerceError> {
+            self.coerce().deserialize_tuple_struct(name, len, v)
+        }
+
+        fn deserialize_struct<V: Visitor<'de>>(
+            self,
+            name: &'static str,
+            fields: &'static [&'static str],
+            v: V,
+        ) -> Result<V::Value, CoerceError> {
+            self.coerce().deserialize_struct(name, fields, v)
+        }
+
+        fn deserialize_enum<V: Visitor<'de>>(
+            self,
+            name: &'static str,
+            variants: &'static [&'static str],
+            v: V,
+        ) -> Result<V::Value, CoerceError> {
+            self.coerce().deserialize_enum(name, variants, v)
+        }
+    };
 }
 
 /// The deserializer of [`from_text`].
@@ -497,43 +590,78 @@ impl<'de> Deserializer<'de> for Text<'_> {
         deserialize_ignored_any
     );
 
-    fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_unit_struct(name, v)
-    }
-
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
         self.coerce().deserialize_newtype_struct(name, v)
     }
 
-    fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_tuple(len, v)
+    coerced_compounds!();
+}
+
+/// The deserializer of [`from_list`]: a sequence of [`Text`].
+struct List<'a>(Vec<Cow<'a, str>>);
+
+impl List<'_> {
+    fn coerce(self) -> Coerce {
+        Coerce(Value::Array(self.0.into_iter().map(|s| Value::String(s.into_owned())).collect()))
+    }
+}
+
+impl<'de> Deserializer<'de> for List<'_> {
+    type Error = CoerceError;
+
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+        let mut items = serde::de::value::SeqDeserializer::new(self.0.into_iter().map(Text));
+        let out = v.visit_seq(&mut items)?;
+        items.end()?;
+        Ok(out)
     }
 
-    fn deserialize_tuple_struct<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        len: usize,
-        v: V,
-    ) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_tuple_struct(name, len, v)
+    fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+        self.deserialize_any(v)
     }
 
-    fn deserialize_struct<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        fields: &'static [&'static str],
-        v: V,
-    ) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_struct(name, fields, v)
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+        v.visit_some(self)
     }
 
-    fn deserialize_enum<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        variants: &'static [&'static str],
-        v: V,
-    ) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_enum(name, variants, v)
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, CoerceError> {
+        v.visit_newtype_struct(self)
+    }
+
+    deserialize_through!(
+        |this, v| this.coerce(), v;
+        deserialize_bool,
+        deserialize_i8,
+        deserialize_i16,
+        deserialize_i32,
+        deserialize_i64,
+        deserialize_i128,
+        deserialize_u8,
+        deserialize_u16,
+        deserialize_u32,
+        deserialize_u64,
+        deserialize_u128,
+        deserialize_f32,
+        deserialize_f64,
+        deserialize_char,
+        deserialize_str,
+        deserialize_string,
+        deserialize_bytes,
+        deserialize_byte_buf,
+        deserialize_unit,
+        deserialize_map,
+        deserialize_identifier,
+        deserialize_ignored_any
+    );
+
+    coerced_compounds!();
+}
+
+impl serde::de::IntoDeserializer<'_, CoerceError> for Text<'_> {
+    type Deserializer = Self;
+
+    fn into_deserializer(self) -> Self {
+        self
     }
 }
 

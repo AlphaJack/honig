@@ -345,13 +345,12 @@ async fn list_orders<A: Api>(
     ) -> Result<ops::list_orders::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { query, .. } = *incoming;
         Ok(ops::list_orders::Params {
-            status: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            status: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "status",
                     "/query/status",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/status",

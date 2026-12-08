@@ -525,13 +525,12 @@ async fn parameter_examples<A: Api>(
                 ::honig::__private::Style::Simple,
                 "/path/username",
             )?,
-            thing: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            thing: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "thing",
                     "/query/thing",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     true,
                 )?,
                 "/query/thing",

@@ -1306,13 +1306,12 @@ async fn list_products<A: Api>(
                 ::honig::__private::query_text(query, "limit", "/query/limit")?,
                 "/query/limit",
             )?,
-            tags: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            tags: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "tags",
                     "/query/tags",
                     ::honig::__private::Style::PipeDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/tags",

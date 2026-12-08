@@ -616,6 +616,18 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path {
+        name: "query_list",
+        prepare: |size| {
+            let query = format!("q={}", long_list(size));
+            let decode = |q: &String| {
+                let pairs = runtime::parse_query(q);
+                let items = runtime::query_list(&pairs, "q", "/query/q", runtime::Style::Form, false);
+                items.ok().flatten().map(|l| l.len())
+            };
+            (query.len(), on(query, decode))
+        },
+    },
+    Path {
         name: "mixed_decode",
         prepare: |size| {
             let (content_type, body) = built(runtime::mixed_encode(&items(size), "multipart/mixed", &[]));
@@ -897,6 +909,14 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let items: Value = long_list(size).split(',').map(|i| Value::String(i.to_owned())).collect();
             (size, on(items, |v| runtime::from_param::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
+        },
+    },
+    Path {
+        name: "from_list",
+        prepare: |size| {
+            let items: Vec<std::borrow::Cow<'static, str>> =
+                long_list(size).split(',').map(|i| i.to_owned().into()).collect();
+            (size, on(items, |v| runtime::from_list::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
         },
     },
     Path {
