@@ -1,5 +1,6 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
+import { seconds } from "./format.ts";
 import { definitions, skipper } from "./search.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
@@ -765,8 +766,7 @@ function showStats(ms: number) {
   const lines = o.files.reduce((n, f) => n + f.code.split("\n").length, 0);
   const fmt = (n: number) => n.toLocaleString("en").replaceAll(",", " ");
   const count = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
-  // Up to 10 seconds in milliseconds, longer in seconds: `9 572 ms`, `10.4 s`.
-  const took = ms < 10000 ? `${fmt(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+  const took = seconds(ms);
   $("stats").textContent = o.files.length
     ? `${count(lines, "line")}, ${count(warnings, "warning")} in ${took}`
     : `${count(errors, "error")} in ${took}`;
