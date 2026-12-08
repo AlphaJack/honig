@@ -157,6 +157,12 @@ pub mod public {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod me {
     use ::honig::__private;
@@ -218,6 +224,12 @@ pub mod me {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod list_deals {
@@ -292,6 +304,12 @@ pub mod list_deals {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod read {
     use ::honig::__private;
@@ -365,6 +383,12 @@ pub mod read {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod write {
     use ::honig::__private;
@@ -426,6 +450,12 @@ pub mod write {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod checkout {
@@ -500,6 +530,12 @@ pub mod checkout {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod login {
     use ::honig::__private;
@@ -573,6 +609,12 @@ pub mod login {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod cert {
     use ::honig::__private;
@@ -635,6 +677,12 @@ pub mod cert {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod oidc {
     use ::honig::__private;
@@ -696,5 +744,11 @@ pub mod oidc {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

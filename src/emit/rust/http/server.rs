@@ -446,10 +446,18 @@ fn serves_ranges(op: &Operation) -> bool {
     op.method == "GET" && binary && !own_206 && !own_range
 }
 
+/// Returns `decode_request` and `encode_response` of `op` for its module: the parameters of a request that the server
+/// received and the HTTP response that it sends.
+pub(crate) fn server_codec(space: &Space<'_>, op: &Operation) -> TokenStream {
+    let (m, bx) = (quote!(self), boxing(space, op));
+    let decode = (!takes_nothing(op)).then(|| server_params(space, op, &m, &param_inputs(op), &bx));
+    let encode = server_encode(space, op, &m, &bx);
+    quote!(#decode #encode)
+}
+
 pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
     let m = op_path(op);
     let name = snake_ident(&op.name);
-    let bx = boxing(space, op);
     let inputs = param_inputs(op);
     let empty = takes_nothing(op);
     let security = sec.of(api, op);
@@ -458,8 +466,7 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = inputs.take;
-    // The helpers live in the handler, where no name of another operation reaches them.
-    let (params_fn, encode_fn) = (ident("params"), ident("to_response"));
+    let (params_fn, encode_fn) = (quote!(#m::decode_request), quote!(#m::encode_response));
     // Decoding borrows the request unless it moves the body out; encoding borrows a response that carries nothing.
     let decode = match (empty, inputs.fallible, inputs.body) {
         (true, ..) => quote!(|_| Ok(())),
@@ -479,8 +486,6 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
         (false, false, true) => quote!(|r, m| Ok(#encode_fn(&r, m))),
         (false, false, false) => quote!(|r, _| Ok(#encode_fn(&r))),
     };
-    let params_def = (!empty).then(|| server_params(space, op, &m, &inputs, &bx));
-    let encode_def = server_encode(space, op, &m, &bx);
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
@@ -510,8 +515,6 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
         ) -> ::honig::Response {
-            #params_def
-            #encode_def
             let steps = ::honig::__private::Steps { api, decode: #decode, call: #call, encode: #encode };
             #serve
         }

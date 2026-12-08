@@ -198,6 +198,7 @@ pub(crate) fn operation_mod(
 ) -> TokenStream {
     let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
+    let server_codec = serves.then(|| super::server::server_codec(space, op));
     let params = params_struct(space, op, conveniences);
     let mut items = vec![params];
     if let Some(body) = &op.body
@@ -233,6 +234,7 @@ pub(crate) fn operation_mod(
             #types_import
             #(#items)*
             #codec
+            #server_codec
         }
     }
 }

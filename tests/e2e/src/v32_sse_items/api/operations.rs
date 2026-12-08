@@ -79,6 +79,26 @@ pub mod hive_stream {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        Ok(
+            match resp {
+                self::Response::Ok(body) => {
+                    let mut r = __private::new_response(200);
+                    __private::set_items(
+                        &mut r,
+                        "text/event-stream",
+                        body,
+                        ::honig::Framing::Sse,
+                    )?;
+                    r
+                }
+                self::Response::Conflict => __private::new_response(409),
+            },
+        )
+    }
 }
 pub mod hive_lines {
     use ::honig::__private;
@@ -138,6 +158,22 @@ pub mod hive_lines {
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok({
+            let mut r = __private::new_response(200);
+            __private::set_items(
+                &mut r,
+                "application/jsonl",
+                body,
+                ::honig::Framing::JsonLines,
+            )?;
+            r
+        })
     }
 }
 pub mod hive_updates {
@@ -200,6 +236,22 @@ pub mod hive_updates {
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok({
+            let mut r = __private::new_response(200);
+            __private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
     }
 }
 pub mod support_stream {
@@ -267,8 +319,25 @@ pub mod support_stream {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok({
+            let mut r = __private::new_response(200);
+            __private::set_items(
+                &mut r,
+                "text/event-stream",
+                body,
+                ::honig::Framing::Sse,
+            )?;
+            r
+        })
+    }
 }
 pub mod hive_batch {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/hives/batch";
@@ -313,6 +382,34 @@ pub mod hive_batch {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, stream, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/jsonl"],
+        )?;
+        Ok(self::Params {
+            body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)
+                .and_then(|items| {
+                    items
+                        .limited(__private::Limits {
+                            min: Some(2),
+                            max: Some(3),
+                            unique: true,
+                        })
+                })?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod hive_top {
     use ::honig::__private;
@@ -372,5 +469,21 @@ pub mod hive_top {
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok({
+            let mut r = __private::new_response(200);
+            __private::set_items(
+                &mut r,
+                "application/jsonl",
+                body,
+                ::honig::Framing::JsonLines,
+            )?;
+            r
+        })
     }
 }

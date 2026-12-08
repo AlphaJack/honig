@@ -162,31 +162,11 @@ async fn get_subscription<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_subscription::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::get_subscription::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_subscription::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_subscription::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_subscription::decode_request(&i),
         call: |a, r| Box::pin(a.get_subscription(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_subscription::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

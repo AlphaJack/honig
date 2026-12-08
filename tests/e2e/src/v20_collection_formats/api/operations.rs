@@ -219,6 +219,131 @@ pub mod list_items {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, caps, query, .. } = *incoming;
+        Ok(self::Params {
+            ids: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/ids",
+                        __private::Style::Simple,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/ids",
+            )?,
+            csv: __private::from_list(
+                __private::query_list(
+                    query,
+                    "csv",
+                    "/query/csv",
+                    __private::Style::Form,
+                    false,
+                )?,
+                "/query/csv",
+            )?,
+            ssv: __private::from_list(
+                __private::query_list(
+                    query,
+                    "ssv",
+                    "/query/ssv",
+                    __private::Style::SpaceDelimited,
+                    false,
+                )?,
+                "/query/ssv",
+            )?,
+            tsv: __private::from_list(
+                __private::query_list(
+                    query,
+                    "tsv",
+                    "/query/tsv",
+                    __private::Style::TabDelimited,
+                    false,
+                )?,
+                "/query/tsv",
+            )?,
+            pipes: __private::from_list(
+                __private::query_list(
+                    query,
+                    "pipes",
+                    "/query/pipes",
+                    __private::Style::PipeDelimited,
+                    false,
+                )?,
+                "/query/pipes",
+            )?,
+            multi: __private::from_list(
+                __private::query_list(
+                    query,
+                    "multi",
+                    "/query/multi",
+                    __private::Style::Form,
+                    true,
+                )?,
+                "/query/multi",
+            )?,
+            x_tags: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "X-Tags").as_deref(),
+                    "/header/X-Tags",
+                    __private::Style::Simple,
+                    __private::Shape::Array,
+                    false,
+                )?,
+                "/header/X-Tags",
+            )?,
+            flag: __private::from_param(
+                __private::empty_value(
+                    __private::decode_query(
+                        query,
+                        "flag",
+                        "/query/flag",
+                        __private::Style::Form,
+                        __private::Shape::Primitive,
+                        true,
+                    )?,
+                    true,
+                    false,
+                ),
+                "/query/flag",
+            )?,
+            page: __private::from_param(
+                __private::empty_value(
+                    __private::decode_query(
+                        query,
+                        "page",
+                        "/query/page",
+                        __private::Style::Form,
+                        __private::Shape::Primitive,
+                        true,
+                    )?,
+                    false,
+                    false,
+                ),
+                "/query/page",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }
 pub mod upload {
     use ::honig::__private;
@@ -296,6 +421,30 @@ pub mod upload {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(self::Params {
+            body: __private::multipart_decode(
+                None,
+                __private::Message::content_type(req),
+                body.clone(),
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod tag {
@@ -406,6 +555,51 @@ pub mod tag {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/x-www-form-urlencoded"],
+        )?;
+        Ok(self::Params {
+            body: if body.is_empty()
+                && __private::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    __private::form_decode_styled(
+                        None,
+                        &body,
+                        &[
+                            (
+                                "ids",
+                                __private::Style::Form,
+                                __private::Shape::Array,
+                                false,
+                            ),
+                            (
+                                "pipes",
+                                __private::Style::PipeDelimited,
+                                __private::Shape::Array,
+                                false,
+                            ),
+                        ],
+                    )?,
+                )
+            },
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod rows {
@@ -551,6 +745,90 @@ pub mod rows {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, caps, .. } = *incoming;
+        Ok(self::Params {
+            ssv: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/ssv",
+                        __private::Style::SpaceDelimited,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/ssv",
+            )?,
+            pipes: __private::from_param(
+                caps
+                    .get(1)
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/pipes",
+                        __private::Style::PipeDelimited,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/pipes",
+            )?,
+            tsv: __private::from_param(
+                caps
+                    .get(2)
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/tsv",
+                        __private::Style::TabDelimited,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/tsv",
+            )?,
+            x_ssv: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "X-Ssv").as_deref(),
+                    "/header/X-Ssv",
+                    __private::Style::SpaceDelimited,
+                    __private::Shape::Array,
+                    false,
+                )?,
+                "/header/X-Ssv",
+            )?,
+            x_pipes: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "X-Pipes").as_deref(),
+                    "/header/X-Pipes",
+                    __private::Style::PipeDelimited,
+                    __private::Shape::Array,
+                    false,
+                )?,
+                "/header/X-Pipes",
+            )?,
+            x_tsv: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "X-Tsv").as_deref(),
+                    "/header/X-Tsv",
+                    __private::Style::TabDelimited,
+                    __private::Shape::Array,
+                    false,
+                )?,
+                "/header/X-Tsv",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod list_keys {
     use ::honig::__private;
@@ -628,5 +906,18 @@ pub mod list_keys {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
     }
 }

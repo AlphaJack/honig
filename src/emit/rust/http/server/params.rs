@@ -185,7 +185,7 @@ pub(crate) fn server_params(
     inputs: &ParamInputs,
     bx: &Boxing,
 ) -> TokenStream {
-    let f = format_ident!("params");
+    let f = format_ident!("decode_request");
     let read = [
         (inputs.req, quote!(request: req)),
         (inputs.caps, quote!(caps)),
@@ -292,7 +292,9 @@ fn decoder(
     };
     if inputs.fallible {
         quote! {
-            fn #f(#param) -> Result<#m::Params, ::honig::Reason> {
+            /// Returns the parameters of a request that the server received. A value that breaks the description is
+            /// refused.
+            pub fn #f(#param) -> Result<#m::Params, ::honig::Reason> {
                 #bind
                 #media_check
                 Ok(#value)
@@ -302,7 +304,9 @@ fn decoder(
         // With nothing to decode except the media type that `Accept` chose it is copied out. That is a `const fn`.
         let constness = (op.params.is_empty() && op.body.is_none()).then(|| quote!(const));
         quote! {
-            #constness fn #f(#param) -> #m::Params {
+            /// Returns the parameters of a request that the server received.
+            #[must_use]
+            pub #constness fn #f(#param) -> #m::Params {
                 #bind
                 #value
             }

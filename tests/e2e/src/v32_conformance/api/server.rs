@@ -325,15 +325,11 @@ async fn open<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::open::Response) -> ::honig::Response {
-        let ops::open::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.open(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::open::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -346,15 +342,11 @@ async fn inherits<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::inherits::Response) -> ::honig::Response {
-        let ops::inherits::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.inherits(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::inherits::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -383,15 +375,11 @@ async fn ping<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::ping::Response) -> ::honig::Response {
-        let ops::ping::Response::Successful { status } = resp;
-        __private::new_response(status.as_u16())
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.ping(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::ping::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -412,45 +400,11 @@ async fn get_item<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_item::Params, ::honig::Reason> {
-        let __private::Incoming { caps, query, .. } = *incoming;
-        Ok(ops::get_item::Params {
-            limit: __private::from_text(
-                __private::query_text(query, "limit", "/query/limit")?,
-                "/query/limit",
-            )?,
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_item::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                ops::get_item::Response::Successful { status, body } => {
-                    __private::body_response(
-                        status.as_u16(),
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-                ops::get_item::Response::Default { status, body } => {
-                    __private::body_response(
-                        status.as_u16(),
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_item::decode_request(&i),
         call: |a, r| Box::pin(a.get_item(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_item::encode_response(&r),
     };
     __private::serve_signed_in(
             routed,
@@ -476,27 +430,11 @@ async fn post_closed<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::post_closed::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::post_closed::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::post_closed::Response) -> ::honig::Response {
-        let ops::post_closed::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::post_closed::decode_request,
         call: |a, r| Box::pin(a.post_closed(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::post_closed::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -528,33 +466,11 @@ async fn optional_body<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::optional_body::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::optional_body::Params {
-            body: if body.is_empty()
-                && __private::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn to_response(resp: &ops::optional_body::Response) -> ::honig::Response {
-        let ops::optional_body::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::optional_body::decode_request,
         call: |a, r| Box::pin(a.optional_body(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::optional_body::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -586,27 +502,11 @@ async fn post_product<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::post_product::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::post_product::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::post_product::Response) -> ::honig::Response {
-        let ops::post_product::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::post_product::decode_request,
         call: |a, r| Box::pin(a.post_product(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::post_product::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -632,31 +532,11 @@ async fn upload<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::upload::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::upload::Params {
-            body: __private::multipart_decode(
-                None,
-                __private::Message::content_type(req),
-                body.clone(),
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::upload::Response) -> ::honig::Response {
-        let ops::upload::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::upload::decode_request,
         call: |a, r| Box::pin(a.upload(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::upload::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -682,23 +562,11 @@ async fn cookies<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::cookies::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::cookies::Response::NoContent { set_cookie } = resp;
-        Ok({
-            let mut r = __private::new_response(204);
-            for h in __private::encode_header_lines(&set_cookie)? {
-                __private::Message::set_header(&mut r, "Set-Cookie", h)?;
-            }
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.cookies(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::cookies::encode_response(&r),
     };
     __private::serve_signed_in(
             routed,
@@ -724,40 +592,11 @@ async fn filter<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::filter::Params, ::honig::Reason> {
-        let __private::Incoming { query, .. } = *incoming;
-        Ok(ops::filter::Params {
-            where_: __private::from_param(
-                __private::without_keys(
-                    __private::decode_query(
-                        query,
-                        "where",
-                        "/query/where",
-                        __private::Style::Form,
-                        __private::Shape::Object,
-                        true,
-                    )?,
-                    &["page"],
-                ),
-                "/query/where",
-            )?,
-            page: __private::from_text(
-                __private::query_text(query, "page", "/query/page")?,
-                "/query/page",
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::filter::Response) -> ::honig::Response {
-        let ops::filter::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::filter::decode_request(&i),
         call: |a, r| Box::pin(a.filter(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::filter::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,

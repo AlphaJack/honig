@@ -84,6 +84,19 @@ pub mod list_products {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }
 pub mod tag_tree {
     use ::honig::__private;
@@ -161,6 +174,19 @@ pub mod tag_tree {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
     }
 }
 pub mod order_page {
@@ -240,6 +266,19 @@ pub mod order_page {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }
 pub mod any_page {
     use ::honig::__private;
@@ -317,5 +356,18 @@ pub mod any_page {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
     }
 }

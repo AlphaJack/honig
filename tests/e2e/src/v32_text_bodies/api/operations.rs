@@ -119,6 +119,37 @@ pub mod add_note {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(__private::Message::content_type(req), &["text/plain"])?;
+        Ok(self::Params {
+            body: __private::text_decode_as(None, &body)?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok { body, x_count } = resp;
+        Ok({
+            let mut r = __private::new_response(200);
+            if let Some(h) = __private::encode_json_header(
+                &__private::to_value(&x_count)?,
+            ) {
+                __private::Message::set_header(&mut r, "X-Count", h)?;
+            }
+            __private::Message::set_body(
+                &mut r,
+                "text/plain",
+                __private::text_encode_as(body)?,
+            );
+            r
+        })
+    }
 }
 pub mod set_grade {
     use ::honig::__private;
@@ -199,5 +230,22 @@ pub mod set_grade {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(__private::Message::content_type(req), &["text/plain"])?;
+        Ok(self::Params {
+            body: __private::text_decode_as(None, &body)?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

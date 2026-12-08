@@ -256,15 +256,11 @@ async fn list_orders<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::list_orders::Response) -> ::honig::Response {
-        let ops::list_orders::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_orders(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::list_orders::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -290,15 +286,11 @@ async fn create_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::create_order::Response) -> ::honig::Response {
-        let ops::create_order::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.create_order(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::create_order::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -324,15 +316,11 @@ async fn list_refunds<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::list_refunds::Response) -> ::honig::Response {
-        let ops::list_refunds::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_refunds(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::list_refunds::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -364,15 +352,11 @@ async fn create_refund<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::create_refund::Response) -> ::honig::Response {
-        let ops::create_refund::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.create_refund(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::create_refund::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -401,15 +385,11 @@ async fn open<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::open::Response) -> ::honig::Response {
-        let ops::open::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.open(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::open::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

@@ -65,4 +65,37 @@ pub mod put_file {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/octet-stream"],
+        )?;
+        Ok(self::Params {
+            name: __private::path_param(
+                caps,
+                0,
+                __private::Style::Simple,
+                "/path/name",
+            )?,
+            body: ::honig::Blob::received(body, &stream),
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }

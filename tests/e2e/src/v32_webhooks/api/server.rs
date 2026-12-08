@@ -190,29 +190,11 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        fn params(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<ops::new_product::Params, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
-            Ok(ops::new_product::Params {
-                body: __private::json_decode(None, &body)?,
-            })
-        }
-        fn to_response(resp: &ops::new_product::Response) -> ::honig::Response {
-            match resp {
-                ops::new_product::Response::Ok => __private::new_response(200),
-                ops::new_product::Response::Gone => __private::new_response(410),
-            }
-        }
         let steps = __private::Steps {
             api,
-            decode: params,
+            decode: ops::new_product::decode_request,
             call: |a, r| Box::pin(a.new_product(r)),
-            encode: |r, _| Ok(to_response(&r)),
+            encode: |r, _| Ok(ops::new_product::encode_response(&r)),
         };
         __private::serve(routed, call.map(|_| ()), &steps).await
     }
@@ -228,27 +210,11 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        fn params(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<ops::on_event::Params, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
-            Ok(ops::on_event::Params {
-                body: __private::json_decode(None, &body)?,
-            })
-        }
-        fn to_response(resp: &ops::on_event::Response) -> ::honig::Response {
-            let ops::on_event::Response::NoContent = resp;
-            __private::new_response(204)
-        }
         let steps = __private::Steps {
             api,
-            decode: params,
+            decode: ops::on_event::decode_request,
             call: |a, r| Box::pin(a.on_event(r)),
-            encode: |r, _| Ok(to_response(&r)),
+            encode: |r, _| Ok(ops::on_event::encode_response(&r)),
         };
         __private::serve(routed, call.map(|_| ()), &steps).await
     }
@@ -365,27 +331,11 @@ async fn subscribe<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::subscribe::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::subscribe::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::subscribe::Response) -> ::honig::Response {
-        let ops::subscribe::Response::Created = resp;
-        __private::new_response(201)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::subscribe::decode_request,
         call: |a, r| Box::pin(a.subscribe(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::subscribe::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

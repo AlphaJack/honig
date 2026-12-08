@@ -44,7 +44,7 @@ pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
 
 /// Encodes the implementation's response.
 pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &Boxing) -> TokenStream {
-    let fn_name = format_ident!("to_response");
+    let fn_name = format_ident!("encode_response");
     let (fallible, carries) = (encode_fallible(op), carries_data(op));
     let produces = produces(op);
     // (bindings + types + body, patterns). Variants that bind the same types
@@ -182,14 +182,17 @@ fn encode_fn(
     let media = by_media.then(|| quote!(, media: usize));
     if fallible {
         quote! {
-            fn #name(resp: #resp #media) -> Result<::honig::Response, ::honig::ClientError> {
+            /// Returns the HTTP response that the server sends for `resp`.
+            pub fn #name(resp: #resp #media) -> Result<::honig::Response, ::honig::ClientError> {
                 #bind
                 Ok(#expr)
             }
         }
     } else {
         quote! {
-            fn #name(resp: #resp #media) -> ::honig::Response {
+            /// Returns the HTTP response that the server sends for `resp`.
+            #[must_use]
+            pub fn #name(resp: #resp #media) -> ::honig::Response {
                 #bind
                 #expr
             }

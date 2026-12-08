@@ -5,6 +5,7 @@ pub enum WebhookOperation {
     OrderShipped,
 }
 pub mod order_shipped {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
@@ -49,4 +50,24 @@ pub mod order_shipped {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(self::Params {
+            body: __private::json_decode(None, &body)?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }

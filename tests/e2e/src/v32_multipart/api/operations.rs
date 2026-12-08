@@ -128,6 +128,62 @@ pub mod upload {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(self::Params {
+            image_x_checksum: __private::from_param(
+                __private::decode_header(
+                    __private::part_header(
+                            __private::Message::content_type(req),
+                            &body,
+                            "image",
+                            "X-Checksum",
+                        )
+                        .as_deref(),
+                    "/body/image/X-Checksum",
+                    __private::Style::Simple,
+                    __private::Shape::Primitive,
+                    false,
+                )?,
+                "/body/image/X-Checksum",
+            )?,
+            meta_x_revision: __private::from_param(
+                __private::decode_header(
+                    __private::part_header(
+                            __private::Message::content_type(req),
+                            &body,
+                            "meta",
+                            "X-Revision",
+                        )
+                        .as_deref(),
+                    "/body/meta/X-Revision",
+                    __private::Style::Simple,
+                    __private::Shape::Primitive,
+                    false,
+                )?,
+                "/body/meta/X-Revision",
+            )?,
+            body: __private::multipart_decode(
+                None,
+                __private::Message::content_type(req),
+                body.clone(),
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::Created = resp;
+        __private::new_response(201)
+    }
 }
 pub mod put_icon {
     use ::honig::__private;
@@ -222,6 +278,31 @@ pub mod put_icon {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(self::Params {
+            body: __private::multipart_decode(
+                None,
+                __private::Message::content_type(req),
+                body.clone(),
+            )?,
+            part_types: ::honig::PartTypes::new(),
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod upload_scan {
     use ::honig::__private;
@@ -304,6 +385,30 @@ pub mod upload_scan {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(self::Params {
+            body: __private::multipart_decode(
+                None,
+                __private::Message::content_type(req),
+                body.clone(),
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod deploy {
@@ -393,5 +498,37 @@ pub mod deploy {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["multipart/form-data"],
+        )?;
+        Ok(self::Params {
+            body: if body.is_empty()
+                && __private::Message::header(req, "content-type").is_none()
+            {
+                None
+            } else {
+                Some(
+                    __private::multipart_decode(
+                        None,
+                        __private::Message::content_type(req),
+                        body.clone(),
+                    )?,
+                )
+            },
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

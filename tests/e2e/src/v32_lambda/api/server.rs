@@ -167,55 +167,11 @@ async fn get_item<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_item::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, query, .. } = *incoming;
-        Ok(ops::get_item::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-            tag: __private::from_list(
-                __private::query_list(
-                    query,
-                    "tag",
-                    "/query/tag",
-                    __private::Style::Form,
-                    true,
-                )?,
-                "/query/tag",
-            )?,
-            x_trace: __private::from_text(
-                __private::joined_header(req.headers(), "X-Trace")
-                    .map(__private::trimmed_header),
-                "/header/X-Trace",
-            )?,
-            session: __private::from_text(
-                __private::cookie_text(
-                    __private::Message::header(req, "cookie").as_deref(),
-                    "session",
-                    "/cookie/session",
-                    __private::Style::Form,
-                )?,
-                "/cookie/session",
-            )?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_item::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_item::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_item::decode_request(&i),
         call: |a, r| Box::pin(a.get_item(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_item::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -235,32 +191,11 @@ async fn put_blob<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::put_blob::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/octet-stream"],
-        )?;
-        Ok(ops::put_blob::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-            body: ::honig::Blob::received(body, &stream),
-        })
-    }
-    fn to_response(resp: ops::put_blob::Response) -> ::honig::Response {
-        let ops::put_blob::Response::Ok(body) = resp;
-        {
-            let mut r = __private::new_response(200);
-            __private::set_blob(&mut r, "application/octet-stream", body);
-            r
-        }
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::put_blob::decode_request,
         call: |a, r| Box::pin(a.put_blob(r)),
-        encode: |r, _| Ok(to_response(r)),
+        encode: |r, _| Ok(ops::put_blob::encode_response(r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

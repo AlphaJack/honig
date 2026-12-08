@@ -138,8 +138,56 @@ pub mod get_item {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, caps, query, .. } = *incoming;
+        Ok(self::Params {
+            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+            tag: __private::from_list(
+                __private::query_list(
+                    query,
+                    "tag",
+                    "/query/tag",
+                    __private::Style::Form,
+                    true,
+                )?,
+                "/query/tag",
+            )?,
+            x_trace: __private::from_text(
+                __private::joined_header(req.headers(), "X-Trace")
+                    .map(__private::trimmed_header),
+                "/header/X-Trace",
+            )?,
+            session: __private::from_text(
+                __private::cookie_text(
+                    __private::Message::header(req, "cookie").as_deref(),
+                    "session",
+                    "/cookie/session",
+                    __private::Style::Form,
+                )?,
+                "/cookie/session",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }
 pub mod put_blob {
+    use ::honig::__private;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/items/{id}/blob";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -193,4 +241,29 @@ pub mod put_blob {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/octet-stream"],
+        )?;
+        Ok(self::Params {
+            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+            body: ::honig::Blob::received(body, &stream),
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
+    pub fn encode_response(resp: self::Response) -> ::honig::Response {
+        let self::Response::Ok(body) = resp;
+        {
+            let mut r = __private::new_response(200);
+            __private::set_blob(&mut r, "application/octet-stream", body);
+            r
+        }
+    }
 }

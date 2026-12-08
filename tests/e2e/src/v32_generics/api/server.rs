@@ -187,23 +187,11 @@ async fn list_products<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::list_products::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_products::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_products(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::list_products::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -216,23 +204,11 @@ async fn tag_tree<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::tag_tree::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::tag_tree::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.tag_tree(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::tag_tree::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -245,23 +221,11 @@ async fn order_page<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::order_page::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::order_page::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.order_page(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::order_page::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -274,23 +238,11 @@ async fn any_page<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::any_page::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::any_page::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.any_page(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::any_page::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

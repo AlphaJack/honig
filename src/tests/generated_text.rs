@@ -9,13 +9,12 @@ use std::path::PathBuf;
 const SPELLED_OUT: &[(&str, &str)] = &[
     ("undeclared status", "ClientError::UnexpectedStatus {"),
     ("client error conversion", "impl From<Error> for ::honig::ClientError"),
-    ("checked value", "let mut violations: Vec<::honig::__private::Violation>"),
     ("decode error", "ClientError::Decode {"),
-    ("call type", "call: ::honig::__private::Call<"),
     ("split response", " = body.into_parts();"),
     ("rebuilt request", "from_parts(head, body.into_parts().0)"),
     ("checked value", "let mut violations: Vec<"),
     ("call type", "call: __private::Call<"),
+    ("server step", "fn to_response("),
 ];
 
 /// Doc lines that say nothing the item's name does not.
