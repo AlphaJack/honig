@@ -137,7 +137,6 @@ fn router(shop: Arc<Shop>, metrics: Metrics) -> axum::Router {
 }
 // ANCHOR_END: server
 
-// ANCHOR: telemetry
 /// Prints one JSON line per request: every failed request, every request slower than 100 ms and one in ten others.
 /// Counts every request in `metrics`.
 fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
@@ -145,7 +144,6 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
     let wide_events = WideEvents::new(|line| println!("{line}"), Duration::from_millis(100), 10);
     tracing_subscriber::registry().with(wide_events).with(metrics)
 }
-// ANCHOR_END: telemetry
 
 // ANCHOR: client
 /// Connects to the internal API at `addr` with the bearer token `token`.

@@ -23,14 +23,12 @@ async fn every_request_has_one_wide_event() {
     assert_eq!(records[0]["http.response.status_code"], 404);
 }
 
-// ANCHOR: event-field
 /// A layer that adds the tenant of each request to its wide event. A handler does the same with the same line.
 fn record_tenant(req: api::OperationRequest<Shop>) -> api::OperationRequest<Shop> {
     let tenant = req.headers().get("x-tenant").and_then(|v| v.to_str().ok()).unwrap_or("none");
     tracing::info!(tenant);
     req
 }
-// ANCHOR_END: event-field
 
 #[tokio::test]
 async fn a_layer_adds_a_field_to_the_event() {
@@ -43,7 +41,6 @@ async fn a_layer_adds_a_field_to_the_event() {
     assert_eq!(records[0]["tenant"], "none");
 }
 
-// ANCHOR: trace-context
 /// One JSON line per request, and the spans exported through OpenTelemetry. The span of a request continues the trace
 /// that its `traceparent` names. The requests of the client carry the ones of the current span.
 fn telemetry() -> impl tracing::Subscriber {
@@ -54,7 +51,6 @@ fn telemetry() -> impl tracing::Subscriber {
     let exported = tracing_opentelemetry::layer().with_tracer(provider.tracer("shop"));
     tracing_subscriber::registry().with(wide_events).with(exported)
 }
-// ANCHOR_END: trace-context
 
 #[test]
 fn the_telemetry_records_a_request_span() {
