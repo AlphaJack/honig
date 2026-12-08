@@ -384,7 +384,8 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     });
     // The `#![allow]`s of `syntax::file_allow`, each with its reason, apply to every file of the module. Otherwise the
     // code passes strict clippy and rustdoc lint sets.
-    let allow = syntax::file_allow(syntax::has_deprecated(api));
+    let own_types = api.types.defs.iter().any(|d| d.rust_type.is_some());
+    let allow = syntax::file_allow(syntax::has_deprecated(api), own_types);
     // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
     // `cargo fmt --check` of the crate leave the root and its children alone.
     quote! {

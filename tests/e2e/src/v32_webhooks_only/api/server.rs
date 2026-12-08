@@ -58,6 +58,11 @@ pub mod webhooks {
         api: std::sync::Arc<A>,
         webhook: Webhook,
     }
+    impl<A> std::fmt::Debug for Routes<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("Routes").finish_non_exhaustive()
+        }
+    }
     #[must_use]
     pub fn serve<A: Api>(
         api: std::sync::Arc<A>,

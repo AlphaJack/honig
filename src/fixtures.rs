@@ -14,6 +14,7 @@ pub(crate) const LINTS: &[&str] = &[
     "clippy::allow_attributes",
     "clippy::allow_attributes_without_reason",
     "clippy::clone_on_ref_ptr",
+    "clippy::derive_partial_eq_without_eq",
     "clippy::indexing_slicing",
     "clippy::let_underscore_untyped",
     "clippy::iter_on_empty_collections",
@@ -28,6 +29,7 @@ pub(crate) const LINTS: &[&str] = &[
     "clippy::use_self",
     "clippy::wildcard_enum_match_arm",
     "missing_docs",
+    "missing_debug_implementations",
     "unused_qualifications",
 ];
 

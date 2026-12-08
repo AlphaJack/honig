@@ -172,6 +172,16 @@ pub mod list_orders {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -483,6 +493,16 @@ pub mod create_order {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -725,6 +745,16 @@ pub mod get_order {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         use ::honig::__private;
@@ -952,6 +982,16 @@ pub mod upload_document {
                     Self::ApiKeyAndTenant(v0.clone(), v1.clone())
                 }
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;

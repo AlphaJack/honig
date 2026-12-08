@@ -160,7 +160,7 @@ pub mod create_customer {
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {
         /// Refused.
         ClientError { status: ClientErrorStatus, body: types::Problem },

@@ -1188,7 +1188,7 @@ pub mod xml_with_null_values {
     }
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
     ::honig::error_status!(Error {});
     ::honig::response_error!(

@@ -102,6 +102,11 @@ static PATHS: &[&str] = &[
     "/exports/{s1}/thumbnail",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
+impl<A> std::fmt::Debug for Routes<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Routes").finish_non_exhaustive()
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {

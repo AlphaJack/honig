@@ -425,10 +425,20 @@ pub(crate) fn json_tokens(v: &serde_json::Value) -> TokenStream {
 /// Returns the inner lint attributes that every generated file starts with. `deprecated` only when the description
 /// deprecates something. Such items warn where you use them and not inside generated code. `too_many_lines` is the
 /// one pedantic lint that the description decides. It depends on how many fields and operations a function walks.
-/// `missing_errors_doc` because no generated doc is the generator's own.
-pub(crate) fn file_allow(deprecated: bool) -> TokenStream {
+/// `missing_errors_doc` because no generated doc is the generator's own. `derive_partial_eq_without_eq` only when the
+/// description refers to a type of yours (`x-rust-type`).
+pub(crate) fn file_allow(deprecated: bool, own_types: bool) -> TokenStream {
     let deprecated = deprecated.then(|| quote!(deprecated,));
+    let own_types = own_types.then(|| {
+        quote! {
+            #![allow(
+                clippy::derive_partial_eq_without_eq,
+                reason = "a type of yours (`x-rust-type`) may not implement `Eq`, so a type that contains one derives no `Eq`"
+            )]
+        }
+    });
     quote! {
+        #own_types
         #![allow(
             #deprecated
             missing_docs,
