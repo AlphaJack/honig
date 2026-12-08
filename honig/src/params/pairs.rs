@@ -51,8 +51,10 @@ pub(crate) fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
     decoded.map_err(|_utf8| crate::Reason::invalid("/query", "is not UTF-8 once decoded"))
 }
 
-/// A decoded name and value of a query string, and the value as sent. They are borrowed from the target unless
-/// decoding changed them. A list in one value splits the sent text, so an escaped comma (`%2C`) stays in its item.
+/// A decoded name and value of a query string, and the value as sent.
+///
+/// They are borrowed from the target unless decoding changed them. A list in one value splits the sent text, so an
+/// escaped comma (`%2C`) stays in its item.
 pub type Pair<'a> = (Cow<'a, str>, Cow<'a, str>, &'a str);
 
 /// Decoded query pairs.

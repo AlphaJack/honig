@@ -157,7 +157,7 @@ fn percent_decoding_leaves_invalid_escapes_as_they_are() {
 #[test]
 fn form_decoding_reads_plus_as_space_and_bare_keys_as_empty() {
     let pairs: Vec<(String, String)> =
-        parse_query("a+b=c%20d&e&&f=").into_iter().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+        parse_query("a+b=c%20d&e&&f=").into_iter().map(|(k, v, _)| (k.into_owned(), v.into_owned())).collect();
     assert_eq!(pairs, [("a b", "c d"), ("e", ""), ("f", "")].map(|(k, v)| (k.to_owned(), v.to_owned())));
     let got: Value = form_decode(None, b"x=one&x=two").unwrap();
     assert_eq!(got, json!({"x": ["one", "two"]}));
