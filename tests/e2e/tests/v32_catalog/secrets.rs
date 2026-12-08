@@ -1,8 +1,8 @@
 //! A secret that a client sends or a server receives shows in no `Debug`, error, response body or wide event.
 
+use honig::__private::{Presented, SatisfiedSecurity, Scheme, new_request};
 use honig::ReqwestTransport;
 use honig::Secured as _;
-use honig::__private::{Presented, SatisfiedSecurity, Scheme, new_request};
 use std::sync::{Arc, Mutex};
 
 use shop::api::internal::{self as api, operations as ops};

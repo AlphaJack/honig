@@ -7,11 +7,11 @@ use crate::base64::base64url;
 #[cfg(all(feature = "pkce", not(target_arch = "wasm32")))]
 mod random;
 mod refreshing;
+use crate::auth::HIDDEN;
 use crate::{
     ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message, params::pct,
 };
 pub use refreshing::Refreshing;
-use crate::auth::HIDDEN;
 use std::fmt;
 
 /// An `OAuth2` access token from a token endpoint. Its `Debug` hides both tokens.

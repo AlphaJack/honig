@@ -7,8 +7,10 @@ use crate::{PassedSecurity, Request};
 
 /// A request inside [`Server::operation_layer`](super::service::Server::operation_layer): routed to its operation,
 /// with its credentials verified. It dereferences to the [`Request`]. The generated `api::OperationRequest<A>` names
-/// it for one API. Its `Debug` shows the method, the path, the schemes of the credentials and the operation, and no
-/// header, query or credential.
+/// it for one API.
+///
+/// Its `Debug` shows the method, the path, the schemes of the credentials and the operation, and no header, query or
+/// credential.
 pub struct OperationRequest<Id, V> {
     pub(crate) request: Request,
     pub(crate) operation: Id,
@@ -23,7 +25,7 @@ impl<Id: std::fmt::Debug, V> std::fmt::Debug for OperationRequest<Id, V> {
             .field("path", &self.request.uri().path())
             .field("schemes", &crate::server::auth::schemes(&self.matched.satisfied.auth))
             .field("operation", &self.operation)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

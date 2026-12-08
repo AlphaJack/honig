@@ -140,7 +140,7 @@ impl<Id: std::fmt::Debug> std::fmt::Debug for Context<Id> {
             .field("path", &self.request.uri().path())
             .field("schemes", &schemes(&self.auth))
             .field("operation", &self.operation)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

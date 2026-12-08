@@ -19,7 +19,7 @@ impl std::fmt::Debug for SatisfiedSecurity {
         f.debug_struct("SatisfiedSecurity")
             .field("schemes", &schemes(&self.auth))
             .field("alternative", &self.alternative)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
