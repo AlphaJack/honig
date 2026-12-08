@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use quote::ToTokens;
 use serde_json::Value;
-use syn::{Attribute, Fields, ImplItem, Item, TraitItem, UseTree, Visibility};
+use syn::{Attribute, Fields, ImplItem, Item, ItemImpl, ItemTrait, TraitItem, UseTree, Visibility};
 
 use super::common;
 
@@ -122,51 +122,8 @@ impl Surface {
                     self.read(items, &inner);
                 }
             }
-            Item::Trait(t) if public(&t.vis, &t.attrs) => {
-                for i in &t.items {
-                    match i {
-                        TraitItem::Fn(f) if shown(&f.attrs) => {
-                            self.lines.insert(format!("{path}::{}::{}", t.ident, tokens(&f.sig)));
-                        }
-                        TraitItem::Type(ty) if shown(&ty.attrs) => {
-                            self.lines.insert(format!("{path}::{}::{}", t.ident, tokens(ty)));
-                        }
-                        // `TraitItem` is non-exhaustive.
-                        TraitItem::Const(_)
-                        | TraitItem::Fn(_)
-                        | TraitItem::Type(_)
-                        | TraitItem::Macro(_)
-                        | TraitItem::Verbatim(_)
-                        | _ => {}
-                    }
-                }
-            }
-            Item::Impl(i) if shown(&i.attrs) => {
-                let of = i.trait_.as_ref().map(|(t, _)| tokens(t)).unwrap_or_default();
-                let owner = format!("{path}::impl {of} for {}", tokens(&i.self_ty));
-                let reached =
-                    |vis: &Visibility, attrs: &[Attribute]| shown(attrs) && (i.trait_.is_some() || public(vis, attrs));
-                for item in &i.items {
-                    match item {
-                        ImplItem::Fn(f) if reached(&f.vis, &f.attrs) => {
-                            self.lines.insert(format!("{owner}::{}", tokens(&f.sig)));
-                        }
-                        ImplItem::Const(c) if reached(&c.vis, &c.attrs) => {
-                            self.lines.insert(format!("{owner}::{}: {}", c.ident, tokens(&c.ty)));
-                        }
-                        ImplItem::Type(t) if shown(&t.attrs) => {
-                            self.lines.insert(format!("{owner}::{} = {}", t.ident, tokens(&t.ty)));
-                        }
-                        // `ImplItem` is non-exhaustive.
-                        ImplItem::Const(_)
-                        | ImplItem::Fn(_)
-                        | ImplItem::Type(_)
-                        | ImplItem::Macro(_)
-                        | ImplItem::Verbatim(_)
-                        | _ => {}
-                    }
-                }
-            }
+            Item::Trait(t) if public(&t.vis, &t.attrs) => self.trait_items(t, path),
+            Item::Impl(i) if shown(&i.attrs) => self.impl_items(i, path),
             // `Item` is non-exhaustive.
             Item::Const(_)
             | Item::Enum(_)
@@ -184,6 +141,55 @@ impl Surface {
             | Item::Use(_)
             | Item::Verbatim(_)
             | _ => {}
+        }
+    }
+
+    /// The items of trait `t` in module `path`.
+    fn trait_items(&mut self, t: &ItemTrait, path: &str) {
+        for i in &t.items {
+            match i {
+                TraitItem::Fn(f) if shown(&f.attrs) => {
+                    self.lines.insert(format!("{path}::{}::{}", t.ident, tokens(&f.sig)));
+                }
+                TraitItem::Type(ty) if shown(&ty.attrs) => {
+                    self.lines.insert(format!("{path}::{}::{}", t.ident, tokens(ty)));
+                }
+                // `TraitItem` is non-exhaustive.
+                TraitItem::Const(_)
+                | TraitItem::Fn(_)
+                | TraitItem::Type(_)
+                | TraitItem::Macro(_)
+                | TraitItem::Verbatim(_)
+                | _ => {}
+            }
+        }
+    }
+
+    /// The items of `i` in module `path`: the public ones and all of a trait implementation.
+    fn impl_items(&mut self, i: &ItemImpl, path: &str) {
+        let of = i.trait_.as_ref().map(|(t, _)| tokens(t)).unwrap_or_default();
+        let owner = format!("{path}::impl {of} for {}", tokens(&i.self_ty));
+        let reached =
+            |vis: &Visibility, attrs: &[Attribute]| shown(attrs) && (i.trait_.is_some() || public(vis, attrs));
+        for item in &i.items {
+            match item {
+                ImplItem::Fn(f) if reached(&f.vis, &f.attrs) => {
+                    self.lines.insert(format!("{owner}::{}", tokens(&f.sig)));
+                }
+                ImplItem::Const(c) if reached(&c.vis, &c.attrs) => {
+                    self.lines.insert(format!("{owner}::{}: {}", c.ident, tokens(&c.ty)));
+                }
+                ImplItem::Type(t) if shown(&t.attrs) => {
+                    self.lines.insert(format!("{owner}::{} = {}", t.ident, tokens(&t.ty)));
+                }
+                // `ImplItem` is non-exhaustive.
+                ImplItem::Const(_)
+                | ImplItem::Fn(_)
+                | ImplItem::Type(_)
+                | ImplItem::Macro(_)
+                | ImplItem::Verbatim(_)
+                | _ => {}
+            }
         }
     }
 
