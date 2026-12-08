@@ -6,13 +6,11 @@ use shop::api::internal::{self as api, types};
 /// `new` and the builder make the same value.
 #[test]
 fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::internal::BuildError> {
-    // ANCHOR: new
     let honey = types::JarRequest {
         sku: Some("ACA-0042".try_into()?),
         raw: Some(true),
         ..types::JarRequest::new("Acacia honey")
     };
-    // ANCHOR_END: new
     assert_eq!(honey, types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?);
     Ok(())
 }
@@ -49,19 +47,15 @@ fn a_product_is_built_from_its_request() {
 #[test]
 fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {
     let built = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
-    // ANCHOR: literal
     let honey = types::JarRequest {
         kind: types::JarKind,
         name: "Acacia honey".to_owned(),
         raw: Some(true),
         sku: Some("ACA-0042".try_into()?),
     };
-    // ANCHOR_END: literal
     assert_eq!(honey, built);
-    // ANCHOR: decode
     let text = r#"{"kind": "jar", "name": "Acacia honey", "raw": true, "sku": "ACA-0042"}"#;
     let honey: types::JarRequest = serde_json::from_str(text)?;
-    // ANCHOR_END: decode
     assert_eq!(honey, built);
     let off_pattern = r#"{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}"#;
     assert!(serde_json::from_str::<types::JarRequest>(off_pattern).is_err());
@@ -70,9 +64,7 @@ fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std:
 
 #[test]
 fn try_into_builds_a_checked_field() -> Result<(), shop::api::internal::BuildError> {
-    // ANCHOR: try-into
     let honey = types::JarRequest { sku: Some("ACA-0042".try_into()?), ..types::JarRequest::new("Acacia honey") };
-    // ANCHOR_END: try-into
     assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     Ok(())
 }
@@ -116,9 +108,7 @@ fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error
 /// A builder parses each field and returns the first one that does not parse, with its pointer.
 #[test]
 fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>> {
-    // ANCHOR: builder
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
-    // ANCHOR_END: builder
     assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     let err =
         types::JarRequest::builder().name("Acacia honey").sku("acacia").build().expect_err("a SKU off its pattern");
@@ -126,7 +116,6 @@ fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>>
     Ok(())
 }
 
-// ANCHOR: nullable
 /// What a course says about its seats. The property is optional and nullable, so it has three states.
 fn seats(product: &types::Course) -> String {
     match product.seats {
@@ -135,7 +124,6 @@ fn seats(product: &types::Course) -> String {
         api::Nullable::Value(left) => format!("{left} left"),
     }
 }
-// ANCHOR_END: nullable
 
 #[test]
 fn an_optional_nullable_property_has_three_states() {
@@ -147,12 +135,10 @@ fn an_optional_nullable_property_has_three_states() {
 
 #[test]
 fn an_enum_has_one_variant_per_listed_value() -> Result<(), api::BuildError> {
-    // ANCHOR: enum
     let event = types::ProductEventEvent::try_from("created")?;
     assert_eq!(event, types::ProductEventEvent::Created);
     assert_eq!(event.as_str(), "created");
     assert!(types::ProductEventEvent::try_from("renamed").is_err());
-    // ANCHOR_END: enum
     Ok(())
 }
 
