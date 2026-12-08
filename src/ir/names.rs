@@ -239,6 +239,11 @@ pub(crate) fn unique_sorted<W: Ord>(group: Vec<(Name, W)>, taken: &mut BTreeSet<
     names.into_iter().flatten().collect()
 }
 
+/// The order in which one name is kept among the names of one thing: the shortest first, then by text.
+pub(crate) fn shortest_first(name: &str) -> (usize, String) {
+    (name.len(), name.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

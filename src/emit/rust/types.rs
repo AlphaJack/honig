@@ -11,7 +11,7 @@ use super::syntax::{Member, doc_opt, docs, has_float, holds, ident, lit, ty};
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
-use crate::ir::names::Name;
+use crate::ir::names::{Name, shortest_first};
 use crate::ir::types::{Access, Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
@@ -209,12 +209,11 @@ pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<usize, usize>) 
     out
 }
 
-/// Inlines types identical to an earlier inline one in the same role (the last word of their names) as index to the
-/// first. Two types are identical when their kinds are.
-/// References to twins resolve to the first. So a struct of twin enums is a twin too. Repeated until
-/// nothing changes.
+/// Maps each inline type identical to another one in the same role (the last word of their names) to the one of them
+/// with the shortest name, then the first in order. Two types are identical when their kinds are.
+/// References to twins resolve to that one. So a struct of twin enums is a twin too. Repeated until nothing changes.
 fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
-    // Where each type points: itself, or the first of its twins. An index per lookup: every reference of every type
+    // Where each type points: itself, or the twin that is kept. An index per lookup: every reference of every type
     // is looked up on every pass.
     let defs = &space.types.defs;
     let mut first: Vec<usize> = (0..defs.len()).collect();
@@ -241,7 +240,7 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
                 continue;
             }
             let reached = std::cell::RefCell::new(vec![]);
-            // References to a twin resolve to its first.
+            // References to a twin resolve to the twin that is kept.
             let canon = |id: TypeId| {
                 reached.borrow_mut().push(id.0);
                 TypeId(first.get(id.0).copied().unwrap_or(id.0))
@@ -250,7 +249,14 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
             // an order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`. A request copy
             // has the role of the type it was made from: every one of them ends with `Request`.
             let role = base_of[i].map_or_else(|| last_word(i), |base| format!("{} request", last_word(base)));
-            let key = format!("{:?}|{:?}|{}|{role}", canonical_kind(&def.kind, &canon), def.xml, def.json_string);
+            // A lenient type stores what the server added (`Other`), so it is no twin of a strict one.
+            let key = format!(
+                "{:?}|{:?}|{}|{}|{role}",
+                canonical_kind(&def.kind, &canon),
+                def.xml,
+                def.json_string,
+                def.lenient
+            );
             let mut hasher = std::hash::DefaultHasher::new();
             std::hash::Hash::hash(&key, &mut hasher);
             keys[i] = Some((std::hash::Hasher::finish(&hasher), key));
@@ -258,13 +264,21 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
         }
         // Keys by their hash first: keys are long and share a long start, so ordering them by text compares that start
         // again on every step down the map. The text still decides which keys are equal.
-        let mut seen: BTreeMap<u64, Vec<(&str, usize)>> = BTreeMap::new();
-        let mut next: Vec<usize> = (0..first.len()).collect();
+        // Of each set of twins the one with the shortest name, then the first in order, is kept: the order of the
+        // description decides none.
+        let mut seen: BTreeMap<u64, Vec<(&str, Vec<usize>)>> = BTreeMap::new();
         for (i, (hash, key)) in keys.iter().enumerate().filter_map(|(i, k)| Some((i, k.as_ref()?))) {
             let bucket = seen.entry(*hash).or_default();
-            match bucket.iter().find(|(k, _)| k == key) {
-                Some(&(_, twin)) => next[i] = twin,
-                None => bucket.push((key, i)),
+            match bucket.iter_mut().find(|(k, _)| k == key) {
+                Some((_, set)) => set.push(i),
+                None => bucket.push((key, vec![i])),
+            }
+        }
+        let mut next: Vec<usize> = (0..first.len()).collect();
+        for set in seen.values().flatten().map(|(_, set)| set) {
+            let kept = set.iter().copied().min_by_key(|&i| shortest_first(&defs[i].name.key())).unwrap_or_default();
+            for &i in set {
+                next[i] = kept;
             }
         }
         if next == first {

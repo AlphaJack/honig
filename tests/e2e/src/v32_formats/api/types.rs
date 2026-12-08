@@ -475,31 +475,7 @@ impl EventPort {
     }
 }
 ::honig::checked_num_impls!(EventPort, u16);
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(transparent)]
-pub struct EventAmount(pub(super) ::honig::Decimal);
-impl TryFrom<::honig::Decimal> for EventAmount {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_decimal_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.as_str(),
-                ::honig::__private::Bounds {
-                    min: Some("0"),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_decimal_impls!(EventAmount, ::honig::Decimal);
+pub type EventAmount = CardAmount;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventCharge {
     Refund(EventChargeRefund),
@@ -667,14 +643,38 @@ impl CardMethod {
     pub const VALUE: &'static str = "Card";
 }
 ::honig::const_impls!(CardMethod, VALUE);
-pub type CardAmount = EventAmount;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(transparent)]
+pub struct CardAmount(pub(super) ::honig::Decimal);
+impl TryFrom<::honig::Decimal> for CardAmount {
+    type Error = ::honig::BuildError;
+    fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::check_decimal_range(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value.as_str(),
+                ::honig::__private::Bounds {
+                    min: Some("0"),
+                    ..::honig::__private::Bounds::NONE
+                },
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_decimal_impls!(CardAmount, ::honig::Decimal);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct TransferMethod;
 impl TransferMethod {
     pub const VALUE: &'static str = "Transfer";
 }
 ::honig::const_impls!(TransferMethod, VALUE);
-pub type TransferAmount = EventAmount;
+pub type TransferAmount = CardAmount;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsUuid(pub(super) ::honig::UuidStr);

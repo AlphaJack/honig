@@ -186,6 +186,30 @@ fn a_checked_branch_is_numbered_by_its_schema() {
     }
 }
 
+/// Of types that are one type (inline twins, checked types of one base and keywords, one subschema reached from two
+/// places) the one with the shortest name, then the first in order, is declared, whatever the order of the components.
+#[test]
+fn the_shortest_name_of_twins_is_kept() {
+    // `code` and `sku` have other roles: they stay two types, and one checks for both.
+    let object = |code: &str| {
+        json!({"type": "object", "properties": {
+            "kind": {"type": "string", "enum": ["box", "crate"]},
+            code: {"type": "string", "pattern": "^[a-z]+$"},
+            "tags": {"type": "array", "items": {"type": "string"}, "contains": {"const": "vip"}}}})
+    };
+    for names in [[("Badge", "code"), ("Product", "sku")], [("Product", "sku"), ("Badge", "code")]] {
+        let schemas: serde_json::Map<String, serde_json::Value> =
+            names.iter().map(|(n, code)| ((*n).to_owned(), object(code))).collect();
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
+        let types = common::squash(&common::generated(&doc, "types.rs"));
+        for kept in
+            ["pubtypeProductKind=BadgeKind;", "checked_twin!(ProductSku,BadgeCode,", "pubstructBadgeTagsContains;"]
+        {
+            assert!(types.contains(kept), "{kept} in {types}");
+        }
+    }
+}
+
 /// A schema of `items` alone, with no `prefixItems`, checks every item from the first: no `.skip(0)`, which clippy
 /// denies.
 #[test]

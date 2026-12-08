@@ -355,23 +355,7 @@ pub type Anything = serde_json::Value;
 #[serde(transparent)]
 pub struct Nothing(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(Nothing, serde_json::Value);
-impl TryFrom<serde_json::Value> for Nothing {
-    type Error = ::honig::BuildError;
-    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::violation(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                "no value is allowed here",
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
+::honig::checked_twin!(Nothing, JarElse, serde_json::Value);
 ::honig::checked_impls!(Nothing, serde_json::Value);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -5699,10 +5683,98 @@ impl From<CandlesObject2> for Candles {
         Self::Object2(branch)
     }
 }
+pub type ProductId = CandleId;
+pub type ProductName = CandleName;
+pub type ProductKind = CandleKind;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ProductAttrs(pub(super) ProductAttrsProperties);
+::honig::checked_deserialize!(ProductAttrs, ProductAttrsProperties, once);
+impl ProductAttrs {
+    fn checked(
+        value: ProductAttrsProperties,
+        json: &::honig::__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            {
+                if let Some(object) = json.as_object() {
+                    for name in object.map(|(name, _)| name) {
+                        if !(::honig::__private::pattern_matches(
+                            {
+                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                    "^x_",
+                                );
+                                &RE
+                            },
+                            name,
+                        )) {
+                            ::honig::__private::violation(
+                                out,
+                                &::honig::__private::InstanceLocation::Key(
+                                    &::honig::__private::InstanceLocation::Root,
+                                    name,
+                                ),
+                                "is not allowed (unevaluatedProperties)",
+                            );
+                        }
+                    }
+                }
+            }
+            for name in value.additional_properties.keys() {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Key(
+                        &::honig::__private::InstanceLocation::Root,
+                        name,
+                    ),
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            "^[a-z_]+$",
+                        );
+                        &RE
+                    },
+                    name,
+                );
+            }
+            for name in value.pattern_1.keys() {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Key(
+                        &::honig::__private::InstanceLocation::Root,
+                        name,
+                    ),
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            "^[a-z_]+$",
+                        );
+                        &RE
+                    },
+                    name,
+                );
+            }
+            ::honig::__private::check_len(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                value.additional_properties.len() + value.pattern_1.len(),
+                Some(0),
+                Some(20),
+                "properties",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
+::honig::checked_json!(ProductAttrs, ProductAttrsProperties);
+::honig::checked_impls!(ProductAttrs, ProductAttrsProperties);
+pub type ProductWeight = CandleWeight;
 #[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductId(pub(super) i64);
-impl TryFrom<i64> for ProductId {
+pub struct CandleId(pub(super) i64);
+impl TryFrom<i64> for CandleId {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -5724,7 +5796,7 @@ impl TryFrom<i64> for ProductId {
             .map_err(::honig::BuildError::value)
     }
 }
-impl ProductId {
+impl CandleId {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= 0 && value < 9_007_199_254_740_991 {
@@ -5734,14 +5806,14 @@ impl ProductId {
         }
     }
 }
-::honig::checked_num_impls!(ProductId, i64);
+::honig::checked_num_impls!(CandleId, i64);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductName(pub(super) String);
-impl ProductName {
+pub struct CandleName(pub(super) String);
+impl CandleName {
     pub const PATTERN: &'static str = "^[A-Za-z ]+$";
 }
-impl TryFrom<String> for ProductName {
+impl TryFrom<String> for CandleName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -5775,18 +5847,18 @@ impl TryFrom<String> for ProductName {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_str_impls!(ProductName);
+::honig::checked_str_impls!(CandleName);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum ProductKind {
+pub enum CandleKind {
     Candle,
     Jar,
 }
-::honig::str_enum_impls!(ProductKind { Candle => "candle", Jar => "jar" });
+::honig::str_enum_impls!(CandleKind { Candle => "candle", Jar => "jar" });
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductAttrs(pub(super) AttrsProperties);
-::honig::checked_deserialize!(ProductAttrs, AttrsProperties, once);
-impl ProductAttrs {
+pub struct CandleAttrs(pub(super) AttrsProperties);
+::honig::checked_deserialize!(CandleAttrs, AttrsProperties, once);
+impl CandleAttrs {
     fn checked(
         value: AttrsProperties,
         json: &::honig::__private::Content<'_>,
@@ -5864,12 +5936,12 @@ impl ProductAttrs {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ProductAttrs, AttrsProperties);
-::honig::checked_impls!(ProductAttrs, AttrsProperties);
+::honig::checked_json!(CandleAttrs, AttrsProperties);
+::honig::checked_impls!(CandleAttrs, AttrsProperties);
 #[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductWeight(pub(super) f64);
-impl TryFrom<f64> for ProductWeight {
+pub struct CandleWeight(pub(super) f64);
+impl TryFrom<f64> for CandleWeight {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -5896,95 +5968,7 @@ impl TryFrom<f64> for ProductWeight {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_num_impls!(ProductWeight, f64);
-pub type CandleId = ProductId;
-pub type CandleName = ProductName;
-pub type CandleKind = ProductKind;
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct CandleAttrs(pub(super) CandleAttrsProperties);
-::honig::checked_deserialize!(CandleAttrs, CandleAttrsProperties, once);
-impl CandleAttrs {
-    fn checked(
-        value: CandleAttrsProperties,
-        json: &::honig::__private::Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
-                if let Some(object) = json.as_object() {
-                    for name in object.map(|(name, _)| name) {
-                        if !(::honig::__private::pattern_matches(
-                            {
-                                static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                                    "^x_",
-                                );
-                                &RE
-                            },
-                            name,
-                        )) {
-                            ::honig::__private::violation(
-                                out,
-                                &::honig::__private::InstanceLocation::Key(
-                                    &::honig::__private::InstanceLocation::Root,
-                                    name,
-                                ),
-                                "is not allowed (unevaluatedProperties)",
-                            );
-                        }
-                    }
-                }
-            }
-            for name in value.additional_properties.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
-                        name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
-                );
-            }
-            for name in value.pattern_1.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
-                        name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
-                );
-            }
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.additional_properties.len() + value.pattern_1.len(),
-                Some(0),
-                Some(20),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
-            .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
-    }
-}
-::honig::checked_json!(CandleAttrs, CandleAttrsProperties);
-::honig::checked_impls!(CandleAttrs, CandleAttrsProperties);
-pub type CandleWeight = ProductWeight;
+::honig::checked_num_impls!(CandleWeight, f64);
 /// TextNote
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
@@ -6023,12 +6007,7 @@ impl NoteTextNote {
 }
 ::honig::checked_json!(NoteTextNote, NoteTextNoteProperties);
 ::honig::checked_impls!(NoteTextNote, NoteTextNoteProperties);
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct NoteTextNoteKind;
-impl NoteTextNoteKind {
-    pub const VALUE: &'static str = "text";
-}
-::honig::const_impls!(NoteTextNoteKind, VALUE);
+pub use TextNoteKind as NoteTextNoteKind;
 ::honig::object! {
     /// ImageNote
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -6122,49 +6101,17 @@ impl NoteImageNote {
         NoteImageNoteSource
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct NoteImageNoteKind;
-impl NoteImageNoteKind {
-    pub const VALUE: &'static str = "image";
-}
-::honig::const_impls!(NoteImageNoteKind, VALUE);
-::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct NoteImageNoteFrame {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub color: Option<String>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub width: Option<Pixels>,
-    }
-}
-impl NoteImageNoteFrame {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self { color: None, width: None }
-    }
-}
+pub use ImageNoteKind as NoteImageNoteKind;
+pub type NoteImageNoteFrame = ImageNoteFrame;
 pub type NoteImageNotePublic = bool;
+pub use ImageNoteEncoding as NoteImageNoteEncoding;
+pub use ImageNoteSource as NoteImageNoteSource;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct NoteImageNoteEncoding;
-impl NoteImageNoteEncoding {
-    pub const VALUE: &'static str = "png";
+pub struct TextNoteKind;
+impl TextNoteKind {
+    pub const VALUE: &'static str = "text";
 }
-::honig::const_impls!(NoteImageNoteEncoding, VALUE);
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct NoteImageNoteSource;
-impl NoteImageNoteSource {
-    pub const VALUE: &'static str = "upload";
-}
-::honig::const_impls!(NoteImageNoteSource, VALUE);
-pub use NoteTextNoteKind as TextNoteKind;
+::honig::const_impls!(TextNoteKind, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShelvesItem(pub(super) ShelvesItemVariants);
@@ -6629,11 +6576,48 @@ impl TenderObject1 {
         }
     }
 }
-pub use NoteImageNoteKind as ImageNoteKind;
-pub type ImageNoteFrame = NoteImageNoteFrame;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ImageNoteKind;
+impl ImageNoteKind {
+    pub const VALUE: &'static str = "image";
+}
+::honig::const_impls!(ImageNoteKind, VALUE);
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ImageNoteFrame {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub color: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub width: Option<Pixels>,
+    }
+}
+impl ImageNoteFrame {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { color: None, width: None }
+    }
+}
 pub type ImageNotePublic = bool;
-pub use NoteImageNoteEncoding as ImageNoteEncoding;
-pub use NoteImageNoteSource as ImageNoteSource;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ImageNoteEncoding;
+impl ImageNoteEncoding {
+    pub const VALUE: &'static str = "png";
+}
+::honig::const_impls!(ImageNoteEncoding, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ImageNoteSource;
+impl ImageNoteSource {
+    pub const VALUE: &'static str = "upload";
+}
+::honig::const_impls!(ImageNoteSource, VALUE);
 /// Offset
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CropOffset {
@@ -6934,7 +6918,7 @@ impl ParcelPlain {
         {
             let out = &mut violations;
             {
-                if json.matches::<ParcelPlainAllOf1Not>() {
+                if json.matches::<ParcelPlainNot>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::__private::InstanceLocation::Root,
@@ -8031,11 +8015,11 @@ impl AddNoteCreatedXTags {
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct ProductTagsContains;
-impl ProductTagsContains {
+pub struct BadgedTagsContains;
+impl BadgedTagsContains {
     pub const VALUE: &'static str = "vip";
 }
-::honig::const_impls!(ProductTagsContains, VALUE);
+::honig::const_impls!(BadgedTagsContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JarIf {
     Object(JarIfObject),
@@ -9684,29 +9668,7 @@ impl TopShelfProperties {
         Self { level: None }
     }
 }
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ShortKeysProperties {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub sku: Option<String>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl ShortKeysProperties {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            sku: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
+pub type ShortKeysProperties = ScoresProperties;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinVariants {
     Id(BinId),
@@ -10224,18 +10186,40 @@ impl WalletProperties {
         Self { card: None, cvc: None }
     }
 }
+pub type OrderedProperties = SealedProperties;
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct OrderedProperties {
+    pub struct SealedProperties {
         pub sku: String,
         pub name: String,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
-pub type SealedProperties = OrderedProperties;
-pub type ScoresProperties = ShortKeysProperties;
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ScoresProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sku: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl ScoresProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            sku: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WrappedVariants {
     B(WrappedWrappedB),
@@ -10302,6 +10286,7 @@ impl From<WrappedWrappedC> for WrappedVariants {
         Self::C(branch)
     }
 }
+pub type ProductAttrsProperties = AttrsProperties;
 ::honig::object! {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -10335,7 +10320,6 @@ impl AttrsProperties {
         }
     }
 }
-pub type CandleAttrsProperties = AttrsProperties;
 ::honig::object! {
     /// TextNote
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -10537,24 +10521,8 @@ impl From<Vec<i64>> for UntypedShapeMinItemsVariants {
         Self::Array(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum UntypedListVariants {
-    Array(Vec<serde_json::Value>),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(UntypedListVariants { Array, Other });
-::honig::by_kind_deserialize!(
-    UntypedListVariants {
-        Array => Array,
-    };
-    Null | Bool | Integer | Number | String | Object => Other
-);
-impl From<Vec<serde_json::Value>> for UntypedListVariants {
-    fn from(branch: Vec<serde_json::Value>) -> Self {
-        Self::Array(branch)
-    }
-}
-pub type UntypedPairVariants = UntypedListVariants;
+pub type UntypedListVariants = MixedList2Variants;
+pub type UntypedPairVariants = MixedList2Variants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedMapVariants {
     Object(std::collections::BTreeMap<String, i64>),
@@ -10590,7 +10558,23 @@ for UntypedNamedVariants {
         Self::Object(branch)
     }
 }
-pub type MixedList2Variants = UntypedListVariants;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixedList2Variants {
+    Array(Vec<serde_json::Value>),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(MixedList2Variants { Array, Other });
+::honig::by_kind_deserialize!(
+    MixedList2Variants {
+        Array => Array,
+    };
+    Null | Bool | Integer | Number | String | Object => Other
+);
+impl From<Vec<serde_json::Value>> for MixedList2Variants {
+    fn from(branch: Vec<serde_json::Value>) -> Self {
+        Self::Array(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinTagsCommonVariants {
     Object(BinTagsCommonObject),
@@ -11238,7 +11222,7 @@ impl UntypedContains {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
-                        .filter(|item| item.matches::<UntypedContainsContains>())
+                        .filter(|item| item.matches::<MixedListItems>())
                         .count();
                     if hits < 1 {
                         ::honig::__private::violation(
@@ -11626,7 +11610,7 @@ impl UntypedPairChecked {
 #[serde(transparent)]
 pub struct UntypedNothing(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(UntypedNothing, serde_json::Value);
-::honig::checked_twin!(UntypedNothing, Nothing, serde_json::Value);
+::honig::checked_twin!(UntypedNothing, JarElse, serde_json::Value);
 ::honig::checked_impls!(UntypedNothing, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -11680,7 +11664,7 @@ impl BadgedTags {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
-                    .filter(|item| item.matches::<ProductTagsContains>())
+                    .filter(|item| item.matches::<BadgedTagsContains>())
                     .count();
                 if hits < 1 {
                     ::honig::__private::violation(
@@ -11773,7 +11757,7 @@ impl MixedListChecked {
             {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
-                    if let Err(e) = item.decode_ref::<UntypedContainsContains>() {
+                    if let Err(e) = item.decode_ref::<MixedListItems>() {
                         ::honig::__private::violation(
                             out,
                             &::honig::__private::InstanceLocation::Index(
@@ -12052,11 +12036,13 @@ impl TryFrom<serde_json::Value> for TextNoteElseObjectText {
     }
 }
 ::honig::checked_impls!(TextNoteElseObjectText, serde_json::Value);
+pub type ProductTags = CandleTags;
+pub type ProductPoint = CandlePoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductTags(pub(super) Vec<String>);
-::honig::checked_deserialize!(ProductTags, Vec < String >, once);
-impl ProductTags {
+pub struct CandleTags(pub(super) Vec<String>);
+::honig::checked_deserialize!(CandleTags, Vec < String >, once);
+impl CandleTags {
     fn checked(
         value: Vec<String>,
         json: &::honig::__private::Content<'_>,
@@ -12081,7 +12067,7 @@ impl ProductTags {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
-                    .filter(|item| item.matches::<ProductTagsContains>())
+                    .filter(|item| item.matches::<BadgedTagsContains>())
                     .count();
                 if hits > 1 {
                     ::honig::__private::violation(
@@ -12097,13 +12083,13 @@ impl ProductTags {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ProductTags, Vec < String >);
-::honig::checked_impls!(ProductTags, Vec < String >);
+::honig::checked_json!(CandleTags, Vec < String >);
+::honig::checked_impls!(CandleTags, Vec < String >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ProductPoint(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(ProductPoint, Vec < serde_json::Value >, once);
-impl ProductPoint {
+pub struct CandlePoint(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(CandlePoint, Vec < serde_json::Value >, once);
+impl CandlePoint {
     fn checked(
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
@@ -12150,10 +12136,8 @@ impl ProductPoint {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_json!(ProductPoint, Vec < serde_json::Value >);
-::honig::checked_impls!(ProductPoint, Vec < serde_json::Value >);
-pub type CandleTags = ProductTags;
-pub type CandlePoint = ProductPoint;
+::honig::checked_json!(CandlePoint, Vec < serde_json::Value >);
+::honig::checked_impls!(CandlePoint, Vec < serde_json::Value >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteRgb(pub(super) [u8; 3]);
@@ -12237,10 +12221,10 @@ impl TryFrom<serde_json::Value> for ContactThenObjectName {
     }
 }
 ::honig::checked_impls!(ContactThenObjectName, serde_json::Value);
-pub type ProductRequestTags = ProductTags;
-pub type ProductRequestPoint = ProductPoint;
-pub type CandleRequestTags = ProductTags;
-pub type CandleRequestPoint = ProductPoint;
+pub type ProductRequestTags = CandleTags;
+pub type ProductRequestPoint = CandlePoint;
+pub type CandleRequestTags = CandleTags;
+pub type CandleRequestPoint = CandlePoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct OwnerNot(pub(super) serde_json::Value);
@@ -12320,7 +12304,23 @@ impl TryFrom<serde_json::Value> for JarThen {
 #[serde(transparent)]
 pub struct JarElse(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(JarElse, serde_json::Value);
-::honig::checked_twin!(JarElse, Nothing, serde_json::Value);
+impl TryFrom<serde_json::Value> for JarElse {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
+        {
+            let out = &mut violations;
+            ::honig::__private::violation(
+                out,
+                &::honig::__private::InstanceLocation::Root,
+                "no value is allowed here",
+            );
+        }
+        ::honig::__private::first(violations)
+            .map(|()| Self(value))
+            .map_err(::honig::BuildError::value)
+    }
+}
 ::honig::checked_impls!(JarElse, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -12534,9 +12534,9 @@ impl TryFrom<serde_json::Value> for EngravingDependentSchemasTextChecked {
 ::honig::checked_impls!(EngravingDependentSchemasTextChecked, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct ParcelPlainAllOf1Not(pub(super) serde_json::Value);
-::honig::checked_deserialize!(ParcelPlainAllOf1Not, serde_json::Value);
-impl TryFrom<serde_json::Value> for ParcelPlainAllOf1Not {
+pub struct ParcelPlainNot(pub(super) serde_json::Value);
+::honig::checked_deserialize!(ParcelPlainNot, serde_json::Value);
+impl TryFrom<serde_json::Value> for ParcelPlainNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -12556,12 +12556,12 @@ impl TryFrom<serde_json::Value> for ParcelPlainAllOf1Not {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(ParcelPlainAllOf1Not, serde_json::Value);
+::honig::checked_impls!(ParcelPlainNot, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct UntypedContainsContains(pub(super) serde_json::Value);
-::honig::checked_deserialize!(UntypedContainsContains, serde_json::Value);
-impl TryFrom<serde_json::Value> for UntypedContainsContains {
+pub struct MixedListItems(pub(super) serde_json::Value);
+::honig::checked_deserialize!(MixedListItems, serde_json::Value);
+impl TryFrom<serde_json::Value> for MixedListItems {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -12585,7 +12585,7 @@ impl TryFrom<serde_json::Value> for UntypedContainsContains {
             .map_err(::honig::BuildError::value)
     }
 }
-::honig::checked_impls!(UntypedContainsContains, serde_json::Value);
+::honig::checked_impls!(MixedListItems, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedNamesPropertyNames(pub(super) serde_json::Value);
@@ -12839,10 +12839,10 @@ impl TryFrom<serde_json::Value> for MixedList2PrefixItems0 {
 ::honig::checked_impls!(MixedList2PrefixItems0, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct MixedListItems(pub(super) serde_json::Value);
-::honig::checked_deserialize!(MixedListItems, serde_json::Value);
-::honig::checked_twin!(MixedListItems, UntypedContainsContains, serde_json::Value);
-::honig::checked_impls!(MixedListItems, serde_json::Value);
+pub struct MixedListItemsChecked(pub(super) serde_json::Value);
+::honig::checked_deserialize!(MixedListItemsChecked, serde_json::Value);
+::honig::checked_twin!(MixedListItemsChecked, MixedListItems, serde_json::Value);
+::honig::checked_impls!(MixedListItemsChecked, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct MixedList2PrefixItems0Checked(pub(super) serde_json::Value);
@@ -13632,7 +13632,7 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        ProductAttrs => super::AttrsProperties, try_from super::ProductAttrs;
+        ProductAttrs => super::ProductAttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
         fixed {
@@ -13641,7 +13641,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        CandleAttrs => super::CandleAttrsProperties, try_from super::CandleAttrs;
+        CandleAttrs => super::AttrsProperties, try_from super::CandleAttrs;
         required {}
         optional {}
         fixed {
@@ -13681,15 +13681,6 @@ pub mod builders {
             encoding: types::NoteImageNoteEncoding {},
             source: types::NoteImageNoteSource {},
         }
-    }
-    ::honig::typestate_builder! {
-        plain NoteImageNoteFrame => super::NoteImageNoteFrame;
-        required {}
-        optional {
-            color(color): String = "color" => some, None,
-            width(width): types::Pixels = "width" => some, None,
-        }
-        fixed {}
     }
     ::honig::typestate_builder! {
         plain ShelvesItemArrayItem => super::ShelvesItemArrayItem;
@@ -13846,6 +13837,15 @@ pub mod builders {
             updated(updated): String = "updated" => some, None,
             note(note): String = "note" => some, None,
             source(source): String = "source" => some, None,
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ImageNoteFrame => super::ImageNoteFrame;
+        required {}
+        optional {
+            color(color): String = "color" => some, None,
+            width(width): types::Pixels = "width" => some, None,
         }
         fixed {}
     }
@@ -14506,16 +14506,6 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain ShortKeysProperties => super::ShortKeysProperties;
-        required {}
-        optional {
-            sku(sku): String = "sku" => some, None,
-        }
-        fixed {
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-    ::honig::typestate_builder! {
         plain CheckoutProperties => super::CheckoutProperties;
         required {}
         optional {
@@ -14601,12 +14591,22 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain OrderedProperties => super::OrderedProperties;
+        plain SealedProperties => super::SealedProperties;
         required {
             sku(sku): R0: String = "sku",
             name(name): R1: String = "name",
         }
         optional {}
+        fixed {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+    ::honig::typestate_builder! {
+        plain ScoresProperties => super::ScoresProperties;
+        required {}
+        optional {
+            sku(sku): String = "sku" => some, None,
+        }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
         }

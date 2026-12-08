@@ -3,7 +3,7 @@
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct EmailRequest {
         #[serde(rename = "type")]
-        pub type_: EmailType,
+        pub type_: EmailRequestType,
         pub email: ::honig::EmailStr,
     }
 }
@@ -11,7 +11,7 @@
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SmsRequest {
         #[serde(rename = "type")]
-        pub type_: SmsType,
+        pub type_: SmsRequestType,
         pub phone: String,
     }
 }
@@ -19,7 +19,7 @@ impl SmsRequest {
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
-            type_: SmsType {},
+            type_: SmsRequestType {},
             phone: phone.into(),
         }
     }
@@ -440,32 +440,27 @@ impl From<ContactElse> for Contact {
         Self::Else(branch)
     }
 }
+pub use EmailType as EmailRequestType;
+pub use SmsType as SmsRequestType;
+::honig::object! {
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct NotifyEmail {
+        #[serde(rename = "type")]
+        pub type_: EmailType,
+        pub email: ::honig::EmailStr,
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct EmailType;
 impl EmailType {
     pub const VALUE: &'static str = "email";
 }
 ::honig::const_impls!(EmailType, VALUE);
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct SmsType;
-impl SmsType {
-    pub const VALUE: &'static str = "sms";
-}
-::honig::const_impls!(SmsType, VALUE);
-::honig::object! {
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct NotifyEmail {
-        #[serde(rename = "type")]
-        pub type_: NotifyEmailType,
-        pub email: ::honig::EmailStr,
-    }
-}
-pub use EmailType as NotifyEmailType;
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct NotifySms {
         #[serde(rename = "type")]
-        pub type_: NotifySmsType,
+        pub type_: SmsType,
         pub phone: String,
     }
 }
@@ -473,12 +468,17 @@ impl NotifySms {
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
-            type_: NotifySmsType {},
+            type_: SmsType {},
             phone: phone.into(),
         }
     }
 }
-pub use SmsType as NotifySmsType;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct SmsType;
+impl SmsType {
+    pub const VALUE: &'static str = "sms";
+}
+::honig::const_impls!(SmsType, VALUE);
 ::honig::object! {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct NotifyElse {
@@ -658,7 +658,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            type_: types::EmailType {},
+            type_: types::EmailRequestType {},
         }
     }
     ::honig::typestate_builder! {
@@ -668,7 +668,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            type_: types::SmsType {},
+            type_: types::SmsRequestType {},
         }
     }
     ::honig::typestate_builder! {
@@ -686,7 +686,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            type_: types::NotifyEmailType {},
+            type_: types::EmailType {},
         }
     }
     ::honig::typestate_builder! {
@@ -696,7 +696,7 @@ pub mod builders {
         }
         optional {}
         fixed {
-            type_: types::NotifySmsType {},
+            type_: types::SmsType {},
         }
     }
     ::honig::typestate_builder! {
