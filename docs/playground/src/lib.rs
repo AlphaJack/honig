@@ -979,7 +979,7 @@ impl Api for MyApi {
             assert!(found.contains(want), "no {want} in {found:#?}");
         }
         let model = |f: &&String| f.starts_with("types.rs ") || f.starts_with("operations.rs ");
-        let other: Vec<&String> = found.iter().filter(model).filter(|f| f.contains(r#" "other" "#)).collect();
-        assert_eq!(other, Vec::<&String>::new(), "items of the model that join no type or operation");
+        let other: Vec<&String> = found.iter().filter(model).filter(|f| f.contains(r#" "other" "#) && !f.contains(r#" "use "#)).collect();
+        assert_eq!(other, Vec::<&String>::new(), "items of the model, other than imports, that join no type or operation");
     }
 }
