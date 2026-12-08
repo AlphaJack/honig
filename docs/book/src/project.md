@@ -17,7 +17,7 @@ You call an API but don't serve it? Turn the server off. `client` and `server` e
 | Value | What you get | Good for |
 |---|---|---|
 | `client = true` | A strict client. It refuses a response that doesn't fit the description. | A server that follows its description. |
-| `client = { allow_unknown_values = true }` | A lenient client. Its responses accept values that the description doesn't list. See [Types](types.md#accept-values-that-the-description-does-not-list). | A server that adds new values before you update. |
+| `client = { allow_unknown_values = true }` | A lenient client. Its responses accept values that the description doesn't list. | A server that adds new values before you update. |
 | `client = false` | No client. | A crate that only serves the API. |
 | `server = true` | A strict server. You must implement every operation. | A complete implementation. |
 | `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you do write still has its full types. |
@@ -35,7 +35,7 @@ The setting applies to the client and the server. The module then contains only 
 
 ## Merge several root documents
 
-Some APIs describe themselves in many complete documents, one per area. A `*` matches the files of a directory:
+Some APIs describe themselves in many complete documents, one per area. A `*` matches the files in a directory:
 
 ```toml
 {{#include ../manifests/merge.toml}}
@@ -43,7 +43,7 @@ Some APIs describe themselves in many complete documents, one per area. A `*` ma
 
 Honig merges the paths, webhooks, components and tags into one module. Here's how it treats the servers and the conflicts:
 
-- **Same host.** Files whose server differs only in its path share the host. The base path of each file moves into its paths: `/login` under `/api/client/v3` becomes `/api/client/v3/login`. So one base URL of the client serves every operation.
+- **Same host.** Files whose server differs only in its path share the host. The base path of each file moves into its paths: `/login` under `/api/client/v3` becomes `/api/client/v3/login`. So one client base URL serves every operation.
 - **Different hosts.** The files keep their servers on their path items.
 - **Conflicts.** One method of one path in two files is an error. So is one component name with two different values, and one `operationId` in two files. Rename one of the two operations in its file, or, in a file you don't own, with an [overlay](#patch-a-description-with-overlays) action that updates its `operationId`.
 
@@ -72,13 +72,13 @@ A few things to know:
 
 ## Generate several APIs in one crate
 
-Your crate serves its own API and calls the API of a provider? Add one table per module:
+Your crate serves its own API and calls a provider's API? Add one table per module:
 
 ```toml
 {{#include ../manifests/several.toml}}
 ```
 
-Then declare each module with `mod api;` and `mod billing;`. `cargo honig init billing.yaml --module billing` adds the table of a second module for you.
+Then declare each module with `mod api;` and `mod billing;`. `cargo honig init billing.yaml --module billing` adds a second module's table for you.
 
 - The table name is the module name. It must be a Rust identifier and not a keyword.
 - The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
@@ -86,9 +86,9 @@ Then declare each module with `mod api;` and `mod billing;`. `cargo honig init b
 
 `cargo honig generate` writes every module. `cargo honig generate billing` writes one. `validate` accepts a module name in the same way.
 
-Want to see it for real? The `examples/shop` crate of the [tutorial](tutorial-server.md) has two client modules beside its APIs:
+Want to see it for real? The [tutorial](tutorial-server.md)'s `examples/shop` crate has two client modules beside its APIs:
 
-- `shipping`, a client for the shipping provider of the shop.
+- `shipping`, a client for the shop's shipping provider.
 - `warehouse`, a client for the warehouse that stores the jars. Its description is Swagger 2.0 and wrong in one type, so the module lists an overlay that fixes it:
 
 ```yaml
@@ -105,6 +105,6 @@ Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tab
 | `cargo honig generate --package shop` | Runs for the member `shop` only. |
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 
-A member with `honig = { workspace = true }` still manages its own Honig features. The `[workspace.dependencies]` table of the root pins the version.
+A member with `honig = { workspace = true }` still manages its own Honig features. The root's `[workspace.dependencies]` table pins the version.
 
 Next: [settings](settings.md).

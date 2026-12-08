@@ -1,6 +1,6 @@
 # Names
 
-Find the Rust name of a schema, operation or parameter of your description. `api` is the generated module, `ops` its `operations` and `types` its `types`.
+Find the Rust name of a schema, operation or parameter in your description. `api` is the generated module, `ops` its `operations` and `types` its `types`.
 
 ## Words
 
@@ -43,7 +43,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 
 ## Security schemes
 
-A scheme called `account` gives these names. Each is the name of the scheme in the case that Rust uses there:
+A scheme called `account` gives these names. Each is the scheme's name in the case that Rust uses there:
 
 | What | Rust name |
 |---|---|

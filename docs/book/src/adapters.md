@@ -1,6 +1,6 @@
 # Plug in your HTTP library
 
-An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency. If you have no library yet, serve with axum and send with `reqwest`:
+An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of your `honig` dependency. If you have no library yet, serve with axum and send with `reqwest`:
 
 | Task | Adapter |
 |---|---|
@@ -13,7 +13,7 @@ An adapter connects the generated code to your HTTP library. Each adapter is a c
 
 [Cargo features](features.md) lists all of them.
 
-Depend on the same major version of a library as Honig does. [Cargo features](features.md) explains why.
+Depend on the same major library version as Honig does. [Cargo features](features.md) explains why.
 
 In this example we serve the shop with axum beside a route of our own, call it with a `reqwest` client of our own that gives each request an ID, and call it again with ureq, without an async runtime.
 
@@ -31,7 +31,7 @@ In this example we serve the shop with axum beside a route of our own, call it w
 
 ## Serve with axum
 
-`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it the base path of its description with `nest_service`, or make it the fallback of the router to serve it at the root, as the program does. Routes of your own added with `.route(..)` still win over it. [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare.
+`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it its description's base path with `nest_service`, or make it the router's fallback to serve it at the root, as the program does. Routes of your own added with `.route(..)` still win over it. [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare.
 
 ## Serve with hyper and other servers
 
@@ -43,11 +43,11 @@ In this example we serve the shop with axum beside a route of our own, call it w
 
 ## Send blocking requests
 
-`UreqTransport` sends with ureq, and [`block_on`](https://docs.rs/honig/latest/honig/fn.block_on.html) runs the call without an async runtime. Inside an async program, run it on a thread of its own, as the program does with `spawn_blocking`.
+`UreqTransport` sends with ureq, and [`block_on`](https://docs.rs/honig/latest/honig/fn.block_on.html) runs the call without an async runtime. Inside an async program, run it on its own thread, as the program does with `spawn_blocking`.
 
 ## Test without a socket
 
-The `into_service()` of a server is also a transport: `api::Client::new("", server.into_service())` sends each request to the server in memory, so a test needs no port. The other examples of this book run that way.
+A server's `into_service()` is also a transport: `api::Client::new("", server.into_service())` sends each request to the server in memory, so a test needs no port. The other examples in this book run that way.
 
 To test code that calls the API, serve a stub: your own `Api` that returns the answers the test needs. Each answer is a variant of the operation's `Response`, so a stub can't answer what the description doesn't allow:
 

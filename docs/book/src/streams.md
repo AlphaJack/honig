@@ -1,6 +1,6 @@
 # Send files and streams that never fit in memory
 
-Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the feed of the catalog. The shop runs in memory, so the client sends each request straight to its server.
+Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the catalog's feed. The shop runs in memory, so the client sends each request straight to its server.
 
 ## Run it
 
@@ -48,7 +48,7 @@ JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` wh
 | Items that your code sends one at a time | `Items::produce`: your producer gets an `honig::ItemSink`, and `send(item).await` sends one |
 | Server-sent events with their fields | `Items::from_events` with a list, `Items::events` with a `Stream`, or `Items::produce_events` to send them one at a time |
 
-When you receive one, it is a stream: read it with `recv`, or with the combinators of `futures-util`. Each item is parsed as it arrives. An item that doesn't decode, or that breaks the `minItems`, `maxItems` or `uniqueItems` of the sequence, is an `Err`. To decode a body that you already have, such as one in a test, pass it to `api::ItemStream::new` with its `honig::Framing`.
+When you receive one, it is a stream: read it with `recv`, or with the combinators of `futures-util`. Each item is parsed as it arrives. An item that doesn't decode, or that breaks the sequence's `minItems`, `maxItems` or `uniqueItems`, is an `Err`. To decode a body that you already have, such as one in a test, pass it to `api::ItemStream::new` with its `honig::Framing`.
 
 Some operations offer the same response as a sequence or as one whole body. They have two methods: `<op>` decodes the whole body, and `<op>_stream` yields each item as it arrives.
 
@@ -56,19 +56,19 @@ Some operations offer the same response as a sequence or as one whole body. They
 
 A stream of events reconnects by itself and resumes after the last event: the client sends the last `id` back as `Last-Event-ID`. `no_reconnect` turns that off, as the program does. `max_retries(5)` gives up after five failed reconnections in a row. [Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.
 
-On the server, `Sse::with_id` gives an event its `id`, and `Items::retry` tells clients how long to wait before they reconnect. Answer `204` to a client that must stop reconnecting. Answer a status that you declare, such as `409`, when you can no longer resume after its `id`: the client gets it as the typed `Error` of the operation.
+On the server, `Sse::with_id` gives an event its `id`, and `Items::retry` tells clients how long to wait before they reconnect. Answer `204` to a client that must stop reconnecting. Answer a status that you declare, such as `409`, when you can no longer resume after its `id`: the client gets it as the operation's typed `Error`.
 
 An event stream sends an empty comment after 15 quiet seconds. Many proxies close a connection that is idle for 60 seconds. The comment keeps it open, and a failed write tells the server that the client left.
 
 ## The server side
 
-These are the handlers of the shop that the program called. A binary request body reaches the handler as a stream of its chunks, an `honig::ByteStream`, so the server never buffers a whole upload. This one wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`. It checks `If-Match` before the first byte arrives and again under the lock:
+These are the shop's handlers that the program called. A binary request body reaches the handler as a stream of its chunks, an `honig::ByteStream`, so the server never buffers a whole upload. This one wants the photo in memory, so it calls `buffered`. A chunk past `max_body_bytes` is an `Err`, and `?` answers `413`. It checks `If-Match` before the first byte arrives and again under the lock:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:upload}}
 ```
 
-`image/*` is a media range with no single type to send, so the shop keeps the blob with the media type of its upload:
+`image/*` is a media range with no single type to send, so the shop keeps the blob with its upload's media type:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:download}}

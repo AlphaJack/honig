@@ -1,6 +1,6 @@
 # Server options
 
-Change the body limit of the server, or let a layer outside it answer in the error schema of the description.
+Change the server's body limit, or let a layer outside it answer in the description's error schema.
 
 `api::Server::new(api)` returns the server. The defaults are fine to start with. These methods change them.
 

@@ -2,7 +2,7 @@
 
 Use this when the server must tell a client that something happened, after a request or without one.
 
-"Call me back when it's done." A callback is a request that the server sends to a URL of the client. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::webhooks::Api` trait receives.
+"Call me back when it's done." A callback is a request that the server sends to a client's URL. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::webhooks::Api` trait receives.
 
 ```mermaid
 sequenceDiagram
@@ -15,7 +15,7 @@ sequenceDiagram
     partner-->>shop: 204 No Content
 ```
 
-An export of the catalog takes minutes, so `createExport` answers `202` before the file exists. Without a callback the partner would poll until the file is built. The catalog declares the callback `exportReady` on `createExport`:
+A catalog export takes minutes, so `createExport` answers `202` before the file exists. Without a callback the partner would poll until the file is built. The catalog declares the callback `exportReady` on `createExport`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:callback}}
@@ -23,7 +23,7 @@ An export of the catalog takes minutes, so `createExport` answers `202` before t
 
 ## Run it
 
-The partner serves `exportReady` on a port of its own and asks the shop for an export. The shop answers `202`, then sends the callback once signed and once without the signature:
+The partner serves `exportReady` on its own port and asks the shop for an export. The shop answers `202`, then sends the callback once signed and once without the signature:
 
 ```console
 {{#include generated/run/callbacks.console}}
@@ -31,7 +31,7 @@ The partner serves `exportReady` on a port of its own and asks the shop for an e
 
 ## Find the URL
 
-The URL of a callback comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response.
+A callback's URL comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response.
 
 ## Send it
 
@@ -47,7 +47,7 @@ The shop sends with `sender`. It signs each callback as [Verify a signature over
 
 Receiving feels just like writing a server. A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(receiver, api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on.
 
-The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The `security` of the description applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
+The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The description's `security` applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
 
 ## The program
 

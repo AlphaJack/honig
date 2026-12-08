@@ -22,7 +22,7 @@ The catalog takes the cursor and the page size as query parameters. A page holds
 {{#include ../../../examples/shop/internal.yaml:cursor}}
 ```
 
-Each page carries the cursor of the next one in the header `X-Next`. The last page has none. A link says how the next request is built from a page:
+Each page carries the next page's cursor in the `X-Next` header. The last page has none. A link says how the next request is built from a page:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:next}}
@@ -38,6 +38,6 @@ The shop stores its products by ID, so the cursor is the ID that the next page s
 
 ## Read every page
 
-The link becomes `ops::list_products::links::next`. It accepts the parameters of a call and the decoded `X-Next` of its page, and returns the parameters of the next call. The client stops at the page without one. The `limit` comes in parsed, as `types::ListProductsLimit`: parse the number where it enters the program, such as a command-line argument.
+The link becomes `ops::list_products::links::next`. It accepts a call's parameters and its page's decoded `X-Next`, and returns the next call's parameters. The client stops at the page without one. The `limit` comes in parsed, as `types::ListProductsLimit`: parse the number where it enters the program, such as a command-line argument.
 
 Next: the [command line](cli.md) reference.

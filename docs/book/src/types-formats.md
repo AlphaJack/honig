@@ -1,6 +1,6 @@
 # Parse mail addresses, decimals and dates
 
-A string with a `format` becomes a type that only a string of that format can have. In this example we parse a mail address, a decimal total and a date-time of the shop's public API, and see what a format refuses that a library alone accepts.
+A string with a `format` becomes a type that only a string in that format can have. In this example we parse a mail address, a decimal total and a date-time from the shop's public API, and see what a format refuses that a library alone accepts.
 
 ## Run it
 
@@ -16,21 +16,21 @@ A string with a `format` becomes a type that only a string of that format can ha
 
 ## Choose a type
 
-By default the type is a string type of Honig, such as `api::UuidStr`. Turn on the feature of a library when the rest of your code already uses its type. You choose between:
+By default the type is a Honig string type, such as `api::UuidStr`. Turn on a library's feature when the rest of your code already uses its type. You choose between:
 
-1. A type of a library, such as `uuid::Uuid`.
+1. A library type, such as `uuid::Uuid`.
 2. A string type of Honig, such as `api::UuidStr`.
-3. A type of your own.
+3. Your own type.
 
 [Format types](formats.md) lists the type of every format.
 
-## Use a type of a library
+## Use a library type
 
-Turn on the `uuid`, `url`, `ipnet` or `jiff` feature of the `honig` dependency.
+Turn on the `uuid`, `url`, `ipnet` or `jiff` feature of your `honig` dependency.
 
 With the `uuid` feature a `format: uuid` string is a `uuid::Uuid`. Without the feature it is the string type `api::UuidStr`.
 
-The generated module re-exports each library, so `api::uuid::Uuid` needs no `uuid` dependency of your own.
+The generated module re-exports each library, so `api::uuid::Uuid` needs no `uuid` dependency in your crate.
 
 ### Stricter than the library
 
@@ -42,7 +42,7 @@ A library often accepts more than its format allows:
 | `uuid` | `{...}` |
 | `url` | a space |
 
-So Honig matches the string against the format first and lets the library parse it second, in a server and in a client. `jiff` stores nanoseconds: a fraction of a second with more than nine digits is cut to nine.
+So Honig matches the string against the format first and lets the library parse it second, in a server and in a client. `jiff` stores nanoseconds: a fractional second with more than nine digits is cut to nine.
 
 ## Use a string type of Honig
 
@@ -55,7 +55,7 @@ Some formats need a Honig feature to be parsed. `generate` stops and prints the 
 
 Mail addresses and host names are always string types of Honig. They need the `idn` feature.
 
-## Use a type of your own
+## Use your own type
 
 The `formats` setting maps a format to a type of yours:
 
@@ -63,7 +63,7 @@ The `formats` setting maps a format to a type of yours:
 {{#include ../manifests/formats.toml}}
 ```
 
-The key is the format. The value is the path of a type without generic arguments.
+The key is the format. The value is a type path without generic arguments.
 
 - **Precedence.** Your type wins over a feature, for its format only. With `jiff` on and the table above, `date` stays `jiff::civil::Date`.
 - **Traits.** Your type must implement `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits. If one is missing, the compiler tells you.
@@ -72,7 +72,7 @@ The key is the format. The value is the path of a type without generic arguments
 
 ## Carry a decimal exactly
 
-A decimal keeps every digit of a number:
+A decimal keeps every digit:
 
 | Schema | Rust type | Notes |
 |---|---|---|

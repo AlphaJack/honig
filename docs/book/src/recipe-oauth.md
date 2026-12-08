@@ -49,7 +49,7 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 
 ## On the server
 
-A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. See [Scopes and roles](authentication.md#check-scopes-and-roles). [OAuth2](client-oauth.md) lists the functions of the other flows.
+A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. [OAuth2](client-oauth.md) lists the functions of the other flows.
 
 ## The program
 

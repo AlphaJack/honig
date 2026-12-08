@@ -1,6 +1,6 @@
 # Write the server
 
-In this tutorial we walk through the internal API of a small honey shop: the catalog of its products. First the server, then the client. By the end you'll know the whole Honig workflow.
+In this tutorial we walk through a small honey shop's internal API: its product catalog. First the server, then the client. By the end you'll know the whole Honig workflow.
 
 The finished crate is `examples/shop`. It was set up with the steps of Getting started, and every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
 
@@ -30,7 +30,7 @@ Everything starts in `internal.yaml`. Ours says three things:
 
 ## Implement the `Api` trait
 
-The generated module has a trait, `Api`, with one method per operation. Your job is to implement it on a type of your own. That type is where your business logic lives. In a real service it would own a database pool. Our `Shop` keeps things simple and stores the products in a `Catalog` in memory:
+The generated module has a trait, `Api`, with one method per operation. Your job is to implement it on your own type. That type is where your business logic lives. In a real service it would own a database pool. Our `Shop` keeps things simple and stores the products in a `Catalog` in memory:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:catalog}}
@@ -38,13 +38,13 @@ The generated module has a trait, `Api`, with one method per operation. Your job
 
 Don't worry about `Photo` and the feed yet. This tutorial doesn't need them.
 
-One `use` line keeps the paths of the generated module short. You'll see it in every example of this book:
+One `use` line keeps the generated module's paths short. You'll see it in every example of this book:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:use}}
 ```
 
-So `api` is the generated module of the internal API, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, such as `honig::ReqwestTransport`.
+So `api` is the internal API's generated module, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, such as `honig::ReqwestTransport`.
 
 The snippets also write `StatusCode` for `honig::http::StatusCode`. Each file imports it once with `use honig::http::StatusCode;`.
 
@@ -56,11 +56,11 @@ Let's write the handler of `getProduct`. It returns one product:
 {{#include ../../../examples/shop/src/internal.rs:get-product}}
 ```
 
-Look at what you didn't write: no routing, no parsing of the path, no status codes. Every handler has this same shape:
+Look at what you didn't write: no routing, no path parsing, no status codes. Every handler has this same shape:
 
-- `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the `productId` of the path as an `i64`.
+- `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the path's `productId` as an `i64`.
 - `req.security` is what your `verify_bearer` returned, and `req.ctx` is the rest of the request. This handler ignores both.
-- The handler returns the `Response` enum of the operation, or an `api::ApiError`.
+- The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
 `self.catalog.product` is our own lookup method on `Catalog`.
@@ -69,13 +69,13 @@ Look at what you didn't write: no routing, no parsing of the path, no status cod
 
 The description declares a security scheme called `bearer`. So the trait asks you for two more items: the method `verify_bearer` and the type `Bearer`.
 
-The split of work is simple. Honig finds the token in the request. You say what it grants. Only the staff may add products, and `createProduct` says so with a role of the scheme:
+The split of work is simple. Honig finds the token in the request. You say what it grants. Only the staff may add products, and `createProduct` says so with a scheme role:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:staff}}
 ```
 
-So the method returns an `api::Granted` with the roles of the token, one `ops::BearerScope` each. `TOKEN` is the token of the staff and `SERVICE_TOKEN` the token of another service of the shop. `self.token` replaces `TOKEN` when you start the shop with `SHOP_TOKEN`, as we will below:
+So the method returns an `api::Granted` with the token's roles, one `ops::BearerScope` each. `TOKEN` is the staff token and `SERVICE_TOKEN` the token of another shop service. `self.token` replaces `TOKEN` when you start the shop with `SHOP_TOKEN`, as we will below:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify}}
@@ -84,7 +84,7 @@ So the method returns an `api::Granted` with the roles of the token, one `ops::B
 Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. We leave them out here.
 
 > [!TIP]
-> Compare secrets with `ct_eq` of the `subtle` crate, as we do here. It compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a token are right.
+> Compare secrets with the `subtle` crate's `ct_eq`, as we do here. It compares in constant time. With `==` the comparison's duration tells an attacker how many leading bytes of a token are right.
 
 ### Add a product
 
@@ -118,7 +118,7 @@ We're nearly done. `api::Server::new` wraps your `Api`, and `into_service()` tur
 {{#include ../../../examples/shop/src/cli.rs:server}}
 ```
 
-Each API serves under the path of the `servers` URL of its description: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
+Each API serves under the path of its description's `servers` URL: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
 
 `with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish. The shop's `main` passes Ctrl+C, and a test passes a channel of its own.
 
@@ -130,13 +130,13 @@ Time to try it. Start the server. `SHOP_TOKEN` sets the bearer token that it acc
 {{#include generated/tutorial/serve.console}}
 ```
 
-Now send a product with that token. We break the rules on purpose: this SKU doesn't match the `pattern` of the description.
+Now send a product with that token. We break the rules on purpose: this SKU doesn't match the description's `pattern`.
 
 ```console
 {{#include generated/tutorial/request.console}}
 ```
 
-The server answered `400` before any handler ran, and the body is the `Error` schema of the catalog. You didn't write a single line of validation.
+The server answered `400` before any handler ran, and the body is the catalog's `Error` schema. You didn't write a single line of validation.
 
 The server also printed one line for this request. Here it is on several lines:
 
@@ -144,6 +144,6 @@ The server also printed one line for this request. Here it is on several lines:
 {{#include generated/tutorial/wide-event.json}}
 ```
 
-That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it. A `tracing` layer of the shop prints it.
+That's a wide event: one record with the request's facts, built from the `tracing` span that Honig opens for it. A `tracing` layer in the shop prints it.
 
 Next: [use the client](tutorial-client.md) that Honig generated for the same description.
