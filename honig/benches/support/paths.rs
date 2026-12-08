@@ -245,8 +245,17 @@ struct Wide {
 
 impl Wide {
     fn of(n: usize) -> Self {
+        Self::placed(n, |_| Placement::Element)
+    }
+
+    /// `n` fields: elements, then as many attributes.
+    fn late(n: usize) -> Self {
+        Self::placed(n, |i| if i < n / 2 { Placement::Element } else { Placement::Attribute })
+    }
+
+    fn placed(n: usize, placement: impl Fn(usize) -> Placement) -> Self {
         let names: Vec<&'static str> = (0..n).map(|i| &*Box::leak(format!("f{i:08}").into_boxed_str())).collect();
-        let fields = names.iter().map(|name| field(name, Placement::Element, None)).collect::<Vec<_>>();
+        let fields = names.iter().enumerate().map(|(i, name)| field(name, placement(i), None)).collect::<Vec<_>>();
         let node = Box::leak(Box::new(XmlNode { name: "wide", namespace: "", prefix: "", fields: fields.leak() }));
         Self { names, node }
     }
@@ -478,6 +487,15 @@ pub(crate) const PATHS: &[Path] = &[
             // One element of many fields, all in the order of its shape: an encoder that looks each one up from the
             // start of the shape is quadratic.
             let wide = Wide::of(size / UNKNOWN_BYTES);
+            (built(wide.encode()).len(), on(wide, Wide::encode))
+        },
+    },
+    Path {
+        name: "xml_encode_late",
+        prepare: |size| {
+            // Attributes that the shape declares after its elements: an encoder that moves each into the start tag
+            // behind the elements written so far is quadratic.
+            let wide = Wide::late(size / UNKNOWN_BYTES);
             (built(wide.encode()).len(), on(wide, Wide::encode))
         },
     },
