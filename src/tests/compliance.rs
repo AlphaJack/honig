@@ -1880,21 +1880,91 @@ fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
     );
 }
 
-/// A parameter reached through a long chain of `$ref`s is the parameter at its end.
+/// Each component reached through a long chain of `$ref`s is the component at its end: a parameter, a header, a
+/// request body, a response, a security scheme and the schema of a union branch. One walk follows every chain until it
+/// repeats a pointer; a loop of its own with a hop limit dropped what lay behind 8, 16 or 32 references (#205, #998,
+/// #1003).
 #[test]
-fn a_long_chain_of_references_reaches_its_parameter() {
-    let mut parameters = serde_json::Map::new();
-    for i in 0..40 {
-        parameters.insert(format!("P{i}"), json!({"$ref": format!("#/components/parameters/P{}", i + 1)}));
+fn every_component_behind_a_long_chain_of_references_is_reached() {
+    const HOPS: usize = 40;
+    // `kind` as `<prefix>0` .. `<prefix>40`, each referring to the next, and `end` at the last.
+    let chain = |kind: &str, prefix: &str, end: Value| {
+        let mut links: serde_json::Map<String, Value> = (0..HOPS)
+            .map(|i| (format!("{prefix}{i}"), json!({"$ref": format!("#/components/{kind}/{prefix}{}", i + 1)})))
+            .collect();
+        links.insert(format!("{prefix}{HOPS}"), end);
+        Value::Object(links)
+    };
+    let to = |kind: &str, prefix: &str| json!({"$ref": format!("#/components/{kind}/{prefix}0")});
+    let total = json!({"type": "integer"});
+    let product = json!({"type": "object", "required": ["sku"], "properties": {"sku": {"type": "string"}}});
+    let bundle = json!({"type": "object", "required": ["items"], "properties": {"items": {"type": "array"}}});
+    let mut schemas = chain("schemas", "Product", product);
+    if let (Some(all), Value::Object(bundles)) = (schemas.as_object_mut(), chain("schemas", "Bundle", bundle)) {
+        all.extend(bundles);
     }
-    parameters.insert("P40".to_owned(), json!({"name": "limit", "in": "query", "schema": {"type": "integer"}}));
     let d = doc(
+        &json!({"/products": {"post": {
+            "operationId": "createProduct",
+            "security": [{"Key0": []}],
+            "parameters": [to("parameters", "Limit")],
+            "requestBody": to("requestBodies", "Draft"),
+            "responses": {"201": to("responses", "Created")}
+        }}}),
+        &json!({
+            "parameters": chain("parameters", "Limit", json!({"name": "limit", "in": "query", "schema": total})),
+            "headers": chain("headers", "Total", json!({"schema": total})),
+            "requestBodies": chain("requestBodies", "Draft", json!({"content": {"application/json": {"schema": {
+                "oneOf": [to("schemas", "Product"), to("schemas", "Bundle")]}}}})),
+            "responses": chain("responses", "Created", json!({"description": "created",
+                "headers": {"X-Total": to("headers", "Total")},
+                "content": {"application/json": {"schema": to("schemas", "Product")}}})),
+            "securitySchemes": chain("securitySchemes", "Key", json!({"type": "apiKey", "in": "header", "name": "X-Key"})),
+            "schemas": schemas
+        }),
+    );
+    let generated = common::generate(&d, &[], &Options::default()).unwrap();
+    assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
+    let ops = common::squash(common::file(&generated.files, "operations.rs"));
+    let types = common::squash(common::file(&generated.files, "types.rs"));
+    let reached = ["publimit:Option<i64>", "body:types::Product0,x_total:Option<i64>", "Scheme::ApiKey"];
+    for reached in reached {
+        assert!(ops.contains(reached), "{reached} in {ops}");
+    }
+    for reached in ["Product0(Product0)", "Bundle0(Bundle0)"] {
+        assert!(types.contains(reached), "{reached} in {types}");
+    }
+}
+
+#[test]
+fn the_checks_of_a_description_follow_a_long_chain_of_references() {
+    const HOPS: usize = 40;
+    let chain = |prefix: &str, end: &Value, links: &mut serde_json::Map<String, Value>| {
+        for i in 0..HOPS {
+            links.insert(format!("{prefix}{i}"), json!({"$ref": format!("#/components/schemas/{prefix}{}", i + 1)}));
+        }
+        links.insert(format!("{prefix}{HOPS}"), end.clone());
+    };
+    let product = json!({"type": "object", "properties": {"sku": {"type": "string"}}});
+    let mut schemas = serde_json::Map::new();
+    chain("Product", &product, &mut schemas);
+    chain("Copy", &product, &mut schemas);
+    schemas.insert("Line".to_owned(), json!({"oneOf": [
+        {"$ref": "#/components/schemas/Product0"}, {"$ref": "#/components/schemas/Copy0"}, {"type": "string"}]}));
+    let d = common::spec(
+        "3.1.0",
         &json!({"/products": {"get": {
             "operationId": "listProducts",
-            "parameters": [{"$ref": "#/components/parameters/P0"}],
-            "responses": {"204": {"description": "ok"}}
+            "parameters": [{"name": "filter", "in": "cookie", "explode": false,
+                "schema": {"$ref": "#/components/schemas/Product0"}}],
+            "responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {
+                "$ref": "#/components/schemas/Line"}}}}}
         }}}),
-        &json!({"parameters": parameters}),
+        &json!({"schemas": schemas}),
     );
-    assert!(common::squash(&operations_of(&d)).contains("pubstructParams{publimit:Option<i64>}"));
+    let warnings: Vec<String> =
+        common::generate(&d, &[], &Options::default()).unwrap().diagnostics.iter().map(ToString::to_string).collect();
+    for found in ["joins items with commas", "#/components/schemas/Product0 and #/components/schemas/Copy0 are the same"] {
+        assert!(warnings.iter().any(|w| w.contains(found)), "{found} in {warnings:?}");
+    }
 }
