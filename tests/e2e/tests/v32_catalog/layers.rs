@@ -1,26 +1,21 @@
 //! Layers: the router of `shop::layers`, a signature over the body and one tower layer for any API.
 
-use base64::Engine as _;
-use base64::prelude::BASE64_STANDARD;
-use hmac::{Hmac, KeyInit as _, Mac as _};
 use honig::__private::new_request;
 use honig::Body;
 use honig::Granted;
-use honig::OperationRequest;
 use honig::http::{HeaderValue, StatusCode, header};
-use sha2::Sha256;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq as _;
 
 use axum::extract::ConnectInfo;
-use shop::api::internal::{self as api, operations as ops, types};
+use shop::api::internal::{self as api, operations as ops};
 use tower::ServiceExt;
 
 use super::Shop;
 use shop::layers::{Counts, Settings, WRITE, client_addr, count_by_operation, router};
+use shop::webhooks::{TOLERANCE, sign, signature, verify};
 
 /// A request inside the catalog's server.
 type Request = api::OperationRequest<Shop>;
@@ -184,59 +179,6 @@ async fn a_rejection_names_its_operation() {
     assert_eq!(*NAMED.lock().unwrap(), [Some(ops::Operation::GetProduct), None]);
 }
 
-// ANCHOR: signed-body
-/// The key that the sender and the receiver share. A real one comes from the configuration.
-const SIGNING_KEY: &[u8] = b"a key of at least 32 random bytes";
-/// How far the time of a signature may be from now. An older request is a replay.
-const TOLERANCE: Duration = Duration::from_secs(5 * 60);
-
-/// Returns the HMAC-SHA256 of a request over `id.timestamp.body`.
-fn mac(id: &[u8], timestamp: &[u8], body: &[u8]) -> Hmac<Sha256> {
-    let mut mac = Hmac::<Sha256>::new_from_slice(SIGNING_KEY).expect("HMAC accepts a key of any length");
-    for part in [id, b".", timestamp, b".", body] {
-        mac.update(part);
-    }
-    mac
-}
-
-/// Returns the seconds since the Unix epoch.
-fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
-}
-
-/// Signs a request in the transport of a client, where the request is final and includes the body.
-pub(super) fn sign(mut req: api::Request) -> api::Request {
-    static SENT: AtomicU64 = AtomicU64::new(0);
-    let id = format!("msg_{}_{}", now(), SENT.fetch_add(1, Ordering::Relaxed));
-    let timestamp = now().to_string();
-    let signature = mac(id.as_bytes(), timestamp.as_bytes(), req.body().bytes()).finalize().into_bytes();
-    let signature = format!("v1,{}", BASE64_STANDARD.encode(signature));
-    for (name, value) in [("webhook-id", id), ("webhook-timestamp", timestamp), ("webhook-signature", signature)] {
-        req.headers_mut().insert(name, HeaderValue::try_from(value).expect("the value is ASCII"));
-    }
-    req
-}
-
-/// Verifies the signature of a request over its body. The filter owns the request, so it collects the body itself.
-/// The operation then decodes the same bytes and collects nothing again.
-pub(super) async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<OperationRequest<Id, V>, api::ApiError> {
-    let header = |name| req.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
-    let (id, timestamp, signature) = (header("webhook-id"), header("webhook-timestamp"), header("webhook-signature"));
-    let fresh = timestamp.parse::<u64>().is_ok_and(|t| now().abs_diff(t) <= TOLERANCE.as_secs());
-    let mac = mac(id.as_bytes(), timestamp.as_bytes(), honig::read_body(&mut req).await?);
-    // The header may carry several signatures, one per key in use: any of them may match.
-    let signed = (signature.split(' '))
-        .filter_map(|s| s.strip_prefix("v1,"))
-        .filter_map(|s| BASE64_STANDARD.decode(s).ok())
-        .any(|s| mac.clone().verify_slice(&s).is_ok());
-    if fresh && signed {
-        Ok(req)
-    } else {
-        Err(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("invalid signature")))
-    }
-}
-// ANCHOR_END: signed-body
-
 #[tokio::test]
 async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
     use api::operations::create_product;
@@ -257,9 +199,9 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
     // Signed right, but longer ago than the tolerance: a replay.
     let stale = |mut req: api::Request| {
         let id = req.headers()["webhook-id"].clone();
-        let timestamp = (now() - TOLERANCE.as_secs() - 1).to_string();
-        let signature = mac(id.as_bytes(), timestamp.as_bytes(), req.body().bytes()).finalize().into_bytes();
-        let signature = format!("v1,{}", BASE64_STANDARD.encode(signature));
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        let timestamp = (now - TOLERANCE.as_secs() - 1).to_string();
+        let signature = signature(id.to_str().unwrap(), &timestamp, req.body().bytes());
         req.headers_mut().insert("webhook-timestamp", HeaderValue::try_from(timestamp).unwrap());
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req

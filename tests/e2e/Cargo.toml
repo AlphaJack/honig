@@ -56,8 +56,6 @@ hyper-util = { version = "0.1", default-features = false, features = ["tokio", "
 # The examples of the book verify a credential as a server must: one key in constant time, a table of keys by digest.
 subtle = "2"
 sha2 = "0.11"
-# The examples of the book sign webhooks with an HMAC.
-hmac = "0.13"
 http = "1"
 # `tests/v32_uploads.rs` sends a body in frames.
 http-body = "1"
