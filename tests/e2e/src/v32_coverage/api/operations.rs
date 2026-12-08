@@ -153,12 +153,12 @@ pub mod submit_form {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/forms");
-        let path = __private::operation_path(self::SERVERS, path);
+        let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         __private::Message::set_body(
@@ -203,11 +203,11 @@ pub mod submit_form {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -217,13 +217,13 @@ pub mod submit_form {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -232,7 +232,7 @@ pub mod submit_form {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -269,7 +269,7 @@ pub mod submit_form {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -426,13 +426,13 @@ pub mod put_blob {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -441,7 +441,7 @@ pub mod put_blob {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -465,7 +465,7 @@ pub mod put_blob {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -809,12 +809,12 @@ pub mod list_products {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(self::SERVERS, path);
+        let path = __private::operation_path(SERVERS, path);
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(&mut query, "limit", &p.limit, __private::Enc::FORM)?;
         __private::encode_query(
@@ -852,12 +852,12 @@ pub mod list_products {
             .append(
                 ::honig::http::header::ACCEPT,
                 match p.media {
-                    self::Media::Json => {
+                    Media::Json => {
                         ::honig::http::HeaderValue::from_static(
                             "application/json, application/jsonl;q=0.9, application/problem+json",
                         )
                     }
-                    self::Media::Jsonl => {
+                    Media::Jsonl => {
                         ::honig::http::HeaderValue::from_static(
                             "application/jsonl, application/json;q=0.9, application/problem+json",
                         )
@@ -891,7 +891,7 @@ pub mod list_products {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
@@ -902,16 +902,16 @@ pub mod list_products {
                     &body,
                     &["application/json", "application/jsonl"],
                 )?;
-                Ok(self::Response::Ok {
+                Ok(Response::Ok {
                     body: if __private::media_matches(ct, "application/json") {
-                        self::OkBody::Json(__private::json_decode(Some(status), &body)?)
+                        OkBody::Json(__private::json_decode(Some(status), &body)?)
                     } else if __private::media_matches(ct, "application/jsonl") {
-                        self::OkBody::Jsonl(
+                        OkBody::Jsonl(
                             __private::jsonl_decode(Some(status), &body)
                                 .map(::honig::Items::from)?,
                         )
                     } else {
-                        self::OkBody::Json(__private::json_decode(Some(status), &body)?)
+                        OkBody::Json(__private::json_decode(Some(status), &body)?)
                     },
                     x_next: __private::from_param(
                             __private::decode_header(
@@ -950,19 +950,19 @@ pub mod list_products {
                 })
             }
             s if (200..300).contains(&s) => {
-                let Ok(typed) = self::SuccessfulStatus::try_from(status) else {
+                let Ok(typed) = SuccessfulStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                Ok(self::Response::Successful {
+                Ok(Response::Successful {
                     status: typed,
                 })
             }
             _ => {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
-                Ok(self::Response::Default {
+                Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
                 })
@@ -974,13 +974,13 @@ pub mod list_products {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -989,7 +989,7 @@ pub mod list_products {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1054,11 +1054,11 @@ pub mod list_products {
                         .map(__private::trimmed_header),
                     "/header/X-Trace",
                 )?,
-                media: self::Media::from_index(media),
+                media: Media::from_index(media),
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1081,14 +1081,14 @@ pub mod list_products {
                             __private::Message::set_header(&mut r, "X-Total", h)?;
                         }
                         match body {
-                            self::OkBody::Json(b) => {
+                            OkBody::Json(b) => {
                                 __private::Message::set_body(
                                     &mut r,
                                     "application/json",
                                     __private::json_encode(&b)?,
                                 );
                             }
-                            self::OkBody::Jsonl(b) => {
+                            OkBody::Jsonl(b) => {
                                 __private::set_items(
                                     &mut r,
                                     "application/jsonl",
@@ -1222,12 +1222,12 @@ pub mod create_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(self::SERVERS, path);
+        let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
@@ -1241,14 +1241,14 @@ pub mod create_product {
             parts.push(("meta", "X-Part", h));
         }
         match &p.body {
-            self::Body::Json(b) => {
+            Body::Json(b) => {
                 __private::Message::set_body(
                     &mut req,
                     "application/json",
                     __private::json_encode(b)?,
                 );
             }
-            self::Body::FormData(b) => {
+            Body::FormData(b) => {
                 let (ct, bytes) = __private::multipart_encode_with(
                     b,
                     &[("meta", "application/json"), ("photo", "image/png")],
@@ -1262,7 +1262,7 @@ pub mod create_product {
                 )?;
                 __private::Message::set_body(&mut req, ct, bytes);
             }
-            self::Body::Mixed(b) => {
+            Body::Mixed(b) => {
                 let (ct, bytes) = __private::mixed_encode(
                     b,
                     "multipart/mixed",
@@ -1284,11 +1284,11 @@ pub mod create_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
-            Ok(self::Response::Created)
+            Ok(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -1305,7 +1305,7 @@ pub mod create_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1340,12 +1340,12 @@ pub mod create_product {
                     __private::Message::content_type(req),
                     "application/json",
                 ) {
-                    self::Body::Json(__private::json_decode(None, &body)?)
+                    Body::Json(__private::json_decode(None, &body)?)
                 } else if __private::media_matches(
                     __private::Message::content_type(req),
                     "multipart/form-data",
                 ) {
-                    self::Body::FormData(
+                    Body::FormData(
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
@@ -1356,7 +1356,7 @@ pub mod create_product {
                     __private::Message::content_type(req),
                     "multipart/mixed",
                 ) {
-                    self::Body::Mixed(
+                    Body::Mixed(
                         __private::mixed_decode(
                             None,
                             __private::Message::content_type(req),
@@ -1365,12 +1365,12 @@ pub mod create_product {
                         )?,
                     )
                 } else {
-                    self::Body::Json(__private::json_decode(None, &body)?)
+                    Body::Json(__private::json_decode(None, &body)?)
                 },
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1480,12 +1480,12 @@ pub mod search_products {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(self::SERVERS, path);
+        let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("QUERY", path, query)?;
         req.headers_mut()
@@ -1512,12 +1512,12 @@ pub mod search_products {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -1527,13 +1527,13 @@ pub mod search_products {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -1542,7 +1542,7 @@ pub mod search_products {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1567,7 +1567,7 @@ pub mod search_products {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1661,12 +1661,12 @@ pub mod copy_products {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(self::SERVERS, path);
+        let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("COPY", path, query)?;
         if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
@@ -1681,11 +1681,11 @@ pub mod copy_products {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -1695,13 +1695,13 @@ pub mod copy_products {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -1710,7 +1710,7 @@ pub mod copy_products {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1724,7 +1724,7 @@ pub mod copy_products {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1812,7 +1812,7 @@ pub mod get_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -1836,12 +1836,12 @@ pub mod get_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -1851,13 +1851,13 @@ pub mod get_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -1866,7 +1866,7 @@ pub mod get_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1881,7 +1881,7 @@ pub mod get_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1994,7 +1994,7 @@ pub mod put_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2018,12 +2018,12 @@ pub mod put_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2033,13 +2033,13 @@ pub mod put_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2048,7 +2048,7 @@ pub mod put_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2063,7 +2063,7 @@ pub mod put_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2146,7 +2146,7 @@ pub mod delete_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2165,11 +2165,11 @@ pub mod delete_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2179,13 +2179,13 @@ pub mod delete_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2194,7 +2194,7 @@ pub mod delete_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2209,7 +2209,7 @@ pub mod delete_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2286,7 +2286,7 @@ pub mod options_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2305,11 +2305,11 @@ pub mod options_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(self::Response::Ok)
+            Ok(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2319,13 +2319,13 @@ pub mod options_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2334,7 +2334,7 @@ pub mod options_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2349,7 +2349,7 @@ pub mod options_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2426,7 +2426,7 @@ pub mod head_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2445,11 +2445,11 @@ pub mod head_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(self::Response::Ok)
+            Ok(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2459,13 +2459,13 @@ pub mod head_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2474,7 +2474,7 @@ pub mod head_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2489,7 +2489,7 @@ pub mod head_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2566,7 +2566,7 @@ pub mod patch_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2585,11 +2585,11 @@ pub mod patch_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(self::Response::Ok)
+            Ok(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2599,13 +2599,13 @@ pub mod patch_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2614,7 +2614,7 @@ pub mod patch_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2629,7 +2629,7 @@ pub mod patch_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2706,7 +2706,7 @@ pub mod trace_product {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2725,11 +2725,11 @@ pub mod trace_product {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            Ok(self::Response::Ok)
+            Ok(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -2739,13 +2739,13 @@ pub mod trace_product {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2754,7 +2754,7 @@ pub mod trace_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2769,7 +2769,7 @@ pub mod trace_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -2859,7 +2859,7 @@ pub mod search {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -2882,13 +2882,13 @@ pub mod search {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -2897,7 +2897,7 @@ pub mod search {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -2910,7 +2910,7 @@ pub mod search {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3022,7 +3022,7 @@ pub mod search_jars {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3052,12 +3052,12 @@ pub mod search_jars {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3067,13 +3067,13 @@ pub mod search_jars {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3082,7 +3082,7 @@ pub mod search_jars {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -3107,7 +3107,7 @@ pub mod search_jars {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3208,7 +3208,7 @@ pub mod create_receipt {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3236,12 +3236,12 @@ pub mod create_receipt {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Created)
+            __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3251,13 +3251,13 @@ pub mod create_receipt {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3266,7 +3266,7 @@ pub mod create_receipt {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -3286,7 +3286,7 @@ pub mod create_receipt {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3386,7 +3386,7 @@ pub mod create_tasting {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3414,12 +3414,12 @@ pub mod create_tasting {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Created)
+            __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3429,13 +3429,13 @@ pub mod create_tasting {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3444,7 +3444,7 @@ pub mod create_tasting {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -3464,7 +3464,7 @@ pub mod create_tasting {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3551,7 +3551,7 @@ pub mod move_ {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3574,12 +3574,12 @@ pub mod move_ {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/zip"])?;
-            Ok(self::Response::Ok(::honig::Blob::arrived(body, stream)))
+            Ok(Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3589,13 +3589,13 @@ pub mod move_ {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3604,7 +3604,7 @@ pub mod move_ {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -3614,7 +3614,7 @@ pub mod move_ {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3704,7 +3704,7 @@ pub mod match_ {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3727,12 +3727,12 @@ pub mod match_ {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3742,13 +3742,13 @@ pub mod match_ {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3757,7 +3757,7 @@ pub mod match_ {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -3767,7 +3767,7 @@ pub mod match_ {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -3874,7 +3874,7 @@ pub mod get_stock {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -3886,12 +3886,12 @@ pub mod get_stock {
             .append(
                 ::honig::http::header::ACCEPT,
                 match p.media {
-                    self::Media::Json => {
+                    Media::Json => {
                         ::honig::http::HeaderValue::from_static(
                             "application/json, text/json;q=0.9",
                         )
                     }
-                    self::Media::Json2 => {
+                    Media::Json2 => {
                         ::honig::http::HeaderValue::from_static(
                             "text/json, application/json;q=0.9",
                         )
@@ -3906,12 +3906,12 @@ pub mod get_stock {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json", "text/json"])?;
-            Ok(self::Response::Ok({ __private::json_decode(Some(status), &body)? }))
+            Ok(Response::Ok({ __private::json_decode(Some(status), &body)? }))
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -3921,13 +3921,13 @@ pub mod get_stock {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -3936,17 +3936,17 @@ pub mod get_stock {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
             let __private::Incoming { media, .. } = incoming;
             Ok(Self {
-                media: self::Media::from_index(media),
+                media: Media::from_index(media),
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             media: usize,
@@ -4097,7 +4097,7 @@ pub mod get_report {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -4110,12 +4110,12 @@ pub mod get_report {
             .append(
                 ::honig::http::header::ACCEPT,
                 match p.media {
-                    self::Media::Json => {
+                    Media::Json => {
                         ::honig::http::HeaderValue::from_static(
                             "application/json, application/hal+json;q=0.9",
                         )
                     }
-                    self::Media::HalJson => {
+                    Media::HalJson => {
                         ::honig::http::HeaderValue::from_static(
                             "application/hal+json, application/json;q=0.9",
                         )
@@ -4130,7 +4130,7 @@ pub mod get_report {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
@@ -4142,29 +4142,25 @@ pub mod get_report {
                     &["application/json", "application/hal+json"],
                 )?;
                 Ok(
-                    self::Response::Ok(
+                    Response::Ok(
                         Box::new(
                             if __private::media_matches(ct, "application/json") {
-                                self::OkBody::Json(
-                                    __private::json_decode(Some(status), &body)?,
-                                )
+                                OkBody::Json(__private::json_decode(Some(status), &body)?)
                             } else if __private::media_matches(
                                 ct,
                                 "application/hal+json",
                             ) {
-                                self::OkBody::HalJson(
+                                OkBody::HalJson(
                                     __private::json_decode(Some(status), &body)?,
                                 )
                             } else {
-                                self::OkBody::Json(
-                                    __private::json_decode(Some(status), &body)?,
-                                )
+                                OkBody::Json(__private::json_decode(Some(status), &body)?)
                             },
                         ),
                     ),
                 )
             }
-            404 => Ok(self::Response::NotFound),
+            404 => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -4173,13 +4169,13 @@ pub mod get_report {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4188,7 +4184,7 @@ pub mod get_report {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -4200,11 +4196,11 @@ pub mod get_report {
                     __private::Style::Simple,
                     "/path/id",
                 )?,
-                media: self::Media::from_index(media),
+                media: Media::from_index(media),
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -4215,14 +4211,14 @@ pub mod get_report {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(200);
                         match &**body {
-                            self::OkBody::Json(b) => {
+                            OkBody::Json(b) => {
                                 __private::Message::set_body(
                                     &mut r,
                                     "application/json",
                                     __private::json_encode_unchecked(b)?,
                                 );
                             }
-                            self::OkBody::HalJson(b) => {
+                            OkBody::HalJson(b) => {
                                 __private::Message::set_body(
                                     &mut r,
                                     "application/hal+json",
@@ -4317,7 +4313,7 @@ pub mod get_catalog {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -4343,11 +4339,11 @@ pub mod get_catalog {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -4357,13 +4353,13 @@ pub mod get_catalog {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4372,7 +4368,7 @@ pub mod get_catalog {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -4397,7 +4393,7 @@ pub mod get_catalog {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -4479,7 +4475,7 @@ pub mod get_catalog_params {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -4496,11 +4492,11 @@ pub mod get_catalog_params {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -4510,13 +4506,13 @@ pub mod get_catalog_params {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4525,7 +4521,7 @@ pub mod get_catalog_params {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -4538,7 +4534,7 @@ pub mod get_catalog_params {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -4674,16 +4670,14 @@ pub mod ping {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         {
-            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+            let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            Ok(self::Response::Default {
-                status: typed,
-            })
+            Ok(Response::Default { status: typed })
         }
     }
     /// Returns who sent a request from what the server verified. `None` is `401`.
@@ -4691,13 +4685,13 @@ pub mod ping {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4706,7 +4700,7 @@ pub mod ping {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -4811,14 +4805,14 @@ pub mod archive {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
-            204 => Ok(self::Response::NoContent),
+            204 => Ok(Response::NoContent),
             409 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                __private::json_decode(Some(status), &body).map(self::Response::Conflict)
+                __private::json_decode(Some(status), &body).map(Response::Conflict)
             }
             _ => __private::unexpected_status(head.status, body),
         }
@@ -4828,13 +4822,13 @@ pub mod archive {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4843,7 +4837,7 @@ pub mod archive {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -4958,14 +4952,14 @@ pub mod unarchive {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
-            204 => Ok(self::Response::NoContent),
+            204 => Ok(Response::NoContent),
             409 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                __private::json_decode(Some(status), &body).map(self::Response::Conflict)
+                __private::json_decode(Some(status), &body).map(Response::Conflict)
             }
             _ => __private::unexpected_status(head.status, body),
         }
@@ -4975,13 +4969,13 @@ pub mod unarchive {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -4990,7 +4984,7 @@ pub mod unarchive {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -5116,7 +5110,7 @@ pub mod add_note {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -5142,12 +5136,12 @@ pub mod add_note {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            Ok(self::Response::Created {
+            Ok(Response::Created {
                 body: __private::json_decode(Some(status), &body)?,
                 x_count: __private::from_param(
                         __private::decode_header(
@@ -5193,13 +5187,13 @@ pub mod add_note {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -5208,7 +5202,7 @@ pub mod add_note {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -5222,7 +5216,7 @@ pub mod add_note {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -5340,7 +5334,7 @@ pub mod find_box {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -5369,12 +5363,12 @@ pub mod find_box {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -5384,13 +5378,13 @@ pub mod find_box {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -5399,7 +5393,7 @@ pub mod find_box {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -5440,7 +5434,7 @@ pub mod find_box {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -5537,13 +5531,13 @@ pub mod new_product {
             ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -5552,7 +5546,7 @@ pub mod new_product {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -5572,7 +5566,7 @@ pub mod new_product {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -5663,13 +5657,13 @@ pub mod on_sold {
             ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -5678,7 +5672,7 @@ pub mod on_sold {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -5698,7 +5692,7 @@ pub mod on_sold {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -5769,13 +5763,13 @@ pub mod shared {
             ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             2usize => {
                 Some(
-                    self::Security::ApiKeyAndOauth2(
+                    Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
                         values.next()?.oauth2()?,
                     ),
@@ -5784,7 +5778,7 @@ pub mod shared {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,

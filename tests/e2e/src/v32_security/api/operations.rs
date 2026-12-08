@@ -148,16 +148,16 @@ pub mod public {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -220,11 +220,11 @@ pub mod me {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -241,7 +241,7 @@ pub mod me {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -315,11 +315,11 @@ pub mod list_deals {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -329,14 +329,14 @@ pub mod list_deals {
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
-        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -410,11 +410,11 @@ pub mod read {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -427,12 +427,12 @@ pub mod read {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Oauth2(values.next()?.oauth2()?)),
-            1usize => Some(self::Security::ApiKey(values.next()?.api_key()?)),
+            0usize => Some(Security::Oauth2(values.next()?.oauth2()?)),
+            1usize => Some(Security::ApiKey(values.next()?.api_key()?)),
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -495,11 +495,11 @@ pub mod write {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -516,7 +516,7 @@ pub mod write {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -590,11 +590,11 @@ pub mod checkout {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -609,7 +609,7 @@ pub mod checkout {
         match passed.alternative {
             0usize => {
                 Some(
-                    self::Security::ApiKeyAndCookieKey(
+                    Security::ApiKeyAndCookieKey(
                         values.next()?.api_key()?,
                         values.next()?.cookie_key()?,
                     ),
@@ -618,7 +618,7 @@ pub mod checkout {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -692,11 +692,11 @@ pub mod login {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -709,12 +709,12 @@ pub mod login {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Basic(values.next()?.basic()?)),
-            1usize => Some(self::Security::QueryKey(values.next()?.query_key()?)),
+            0usize => Some(Security::Basic(values.next()?.basic()?)),
+            1usize => Some(Security::QueryKey(values.next()?.query_key()?)),
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -777,11 +777,11 @@ pub mod cert {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -798,7 +798,7 @@ pub mod cert {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -861,11 +861,11 @@ pub mod oidc {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -882,7 +882,7 @@ pub mod oidc {
             _ => None,
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,

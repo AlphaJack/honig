@@ -94,7 +94,7 @@ pub mod create_shipment {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -106,12 +106,12 @@ pub mod create_shipment {
             .append(
                 ::honig::http::header::ACCEPT,
                 match p.media {
-                    self::Media::Xml => {
+                    Media::Xml => {
                         ::honig::http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9",
                         )
                     }
-                    self::Media::Json => {
+                    Media::Json => {
                         ::honig::http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9",
                         )
@@ -131,7 +131,7 @@ pub mod create_shipment {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
@@ -142,7 +142,7 @@ pub mod create_shipment {
                 &["application/xml", "application/json"],
             )?;
             Ok(
-                self::Response::Created(
+                Response::Created(
                     if __private::media_matches(ct, "application/xml") {
                         __private::xml_decode(Some(status), &body)?
                     } else if __private::media_matches(ct, "application/json") {
@@ -223,7 +223,7 @@ pub mod list_parcels {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
@@ -251,7 +251,7 @@ pub mod list_parcels {
                         &ROOT
                     },
                 )
-                .map(self::Response::Ok)
+                .map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -314,7 +314,7 @@ pub mod label_parcels {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -359,7 +359,7 @@ pub mod label_parcels {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
@@ -383,7 +383,7 @@ pub mod label_parcels {
                         &ROOT
                     },
                 )
-                .map(self::Response::Ok)
+                .map(Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -501,7 +501,7 @@ pub mod get_shipment {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -514,17 +514,17 @@ pub mod get_shipment {
             .append(
                 ::honig::http::header::ACCEPT,
                 match p.media {
-                    self::Media::Json => {
+                    Media::Json => {
                         ::honig::http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9, text/plain;q=0.9",
                         )
                     }
-                    self::Media::Xml => {
+                    Media::Xml => {
                         ::honig::http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9, text/plain;q=0.9",
                         )
                     }
-                    self::Media::Plain => {
+                    Media::Plain => {
                         ::honig::http::HeaderValue::from_static(
                             "text/plain, application/json;q=0.9, application/xml;q=0.9",
                         )
@@ -539,7 +539,7 @@ pub mod get_shipment {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
@@ -551,24 +551,16 @@ pub mod get_shipment {
                     &["application/json", "application/xml", "text/plain"],
                 )?;
                 Ok(
-                    self::Response::Ok(
+                    Response::Ok(
                         Box::new(
                             if __private::media_matches(ct, "application/json") {
-                                self::OkBody::Json(
-                                    __private::json_decode(Some(status), &body)?,
-                                )
+                                OkBody::Json(__private::json_decode(Some(status), &body)?)
                             } else if __private::media_matches(ct, "application/xml") {
-                                self::OkBody::Xml(
-                                    __private::xml_decode(Some(status), &body)?,
-                                )
+                                OkBody::Xml(__private::xml_decode(Some(status), &body)?)
                             } else if __private::media_matches(ct, "text/plain") {
-                                self::OkBody::Plain(
-                                    __private::text_decode(Some(status), &body)?,
-                                )
+                                OkBody::Plain(__private::text_decode(Some(status), &body)?)
                             } else {
-                                self::OkBody::Json(
-                                    __private::json_decode(Some(status), &body)?,
-                                )
+                                OkBody::Json(__private::json_decode(Some(status), &body)?)
                             },
                         ),
                     ),
@@ -581,7 +573,7 @@ pub mod get_shipment {
                     &["application/json", "application/xml"],
                 )?;
                 Ok(
-                    self::Response::NotFound(
+                    Response::NotFound(
                         if __private::media_matches(ct, "application/json") {
                             __private::json_decode(Some(status), &body)?
                         } else if __private::media_matches(ct, "application/xml") {
