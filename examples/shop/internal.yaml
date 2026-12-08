@@ -163,12 +163,10 @@ paths:
           schema:
             type: integer
             format: int64
-        # ANCHOR: not-modified
         - name: If-None-Match
           in: header
           schema:
             type: string
-        # ANCHOR_END: not-modified
       responses:
         '200':
           description: A product
@@ -181,20 +179,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
-          # ANCHOR: links
           links:
             DeleteProduct:
               operationId: deleteProduct
               parameters:
                 productId: $request.path.productId
-          # ANCHOR_END: links
         '404':
           description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-    # ANCHOR: delete
     delete:
       operationId: deleteProduct
       parameters:
@@ -213,7 +208,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-    # ANCHOR_END: delete
   /products/{productId}/photo:
     get:
       operationId: getProductPhoto
