@@ -142,9 +142,12 @@ pub(crate) fn server(
 ) -> TokenStream {
     let allow_unimplemented = opts.allow_unimplemented;
     let header = opts.rust.binary.then(|| quote!(#![allow(dead_code, reason = "a binary serves part of the API: its webhooks and callbacks may go unused")]));
+    // rustc 1.97 and later report what an `Operations` impl reaches as dead when the impl, `Api` and the response
+    // types are all allowed dead code. An impl itself is never reported, so the warning hides nothing.
+    let live = opts.rust.binary.then(|| quote!(#[warn(dead_code)]));
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
     let filled = all_filled(api, space);
-    let router = router(api);
+    let router = router(api, live.as_ref());
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
@@ -158,7 +161,7 @@ pub(crate) fn server(
     });
     let sec = Securities::new(api);
     let ops = path_ops.iter().map(|op| server_op(space, api, &sec, op));
-    let webhooks = webhooks(api, space, &sec, allow_unimplemented, filled);
+    let webhooks = webhooks(api, space, &sec, allow_unimplemented, filled, live.as_ref());
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
@@ -275,6 +278,7 @@ fn webhooks(
     sec: &Securities,
     allow_unimplemented: bool,
     filled: bool,
+    live: Option<&TokenStream>,
 ) -> Option<TokenStream> {
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !is_path(o)).collect();
     (!hooks.is_empty()).then(|| {
@@ -308,7 +312,7 @@ fn webhooks(
                 }
             })
         };
-        let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call);
+        let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call, live);
         // The webhook side under the names of the main side, in a module that says which side.
         quote! {
             pub mod webhooks {

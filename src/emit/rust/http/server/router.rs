@@ -286,7 +286,7 @@ fn call_body() -> TokenStream {
     }
 }
 
-pub(crate) fn router(api: &Api) -> TokenStream {
+pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
     let bases = served_bases(api);
     let strip_base = (!bases.is_empty()).then(|| {
         quote! {
@@ -330,7 +330,7 @@ pub(crate) fn router(api: &Api) -> TokenStream {
             #route
         }
     };
-    let operations_impl = operations_impl(&value, &quote!(PATHS), &route, &verify, &call);
+    let operations_impl = operations_impl(&value, &quote!(PATHS), &route, &verify, &call, live);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
@@ -370,6 +370,7 @@ pub(crate) fn operations_impl(
     route: &TokenStream,
     verify: &TokenStream,
     call: &TokenStream,
+    live: Option<&TokenStream>,
 ) -> TokenStream {
     // Without `security` no `verify_` method returns a value, so the request depends on no `Api`.
     let generic = (value.to_string() != quote!(()).to_string()).then(|| quote!(<A>));
@@ -377,6 +378,7 @@ pub(crate) fn operations_impl(
         /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
         pub type OperationRequest #generic = ::honig::OperationRequest<Operation, #value>;
 
+        #live
         impl<A: Api> ::honig::__private::Operations for Routes<A> {
             type Value = #value;
             type Operation = Operation;
