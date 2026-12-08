@@ -157,10 +157,7 @@ impl Product {
         value: ProductProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -170,11 +167,8 @@ impl Product {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Product, ProductProperties);
@@ -189,10 +183,7 @@ impl Candle {
         value: CandleProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -202,11 +193,8 @@ impl Candle {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Candle, CandleProperties);
@@ -221,10 +209,7 @@ impl Jar {
         value: Product,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -249,11 +234,8 @@ impl Jar {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Jar, Product);
@@ -267,10 +249,7 @@ impl Owner {
         value: OwnerProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<OwnerNot>() {
                     ::honig::__private::violation(
                         out,
@@ -278,11 +257,8 @@ impl Owner {
                         "matches `not`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Owner, OwnerProperties);
@@ -297,10 +273,7 @@ impl Shape {
         value: ShapeVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -319,11 +292,8 @@ impl Shape {
                         "matches none of `anyOf`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Shape, ShapeVariants);
@@ -433,10 +403,7 @@ impl TextNote {
         value: TextNoteProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         ::honig::__private::violation(
@@ -452,11 +419,8 @@ impl TextNote {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(TextNote, TextNoteProperties);
@@ -544,22 +508,18 @@ pub struct NoNote(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for NoNote {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(0),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(0),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl NoNote {
@@ -576,23 +536,19 @@ pub struct SchemaVersion(pub(super) i64);
 impl TryFrom<i64> for SchemaVersion {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(4),
-                    max: Some(4),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(4),
+                        max: Some(4),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl SchemaVersion {
@@ -676,10 +632,7 @@ impl Seal {
         value: SealProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !["batch"].contains(&name) {
@@ -701,11 +654,8 @@ impl Seal {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Seal, SealProperties);
@@ -1041,10 +991,7 @@ impl Page {
         value: PageProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "next" | "size")) {
@@ -1059,11 +1006,8 @@ impl Page {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Page, PageProperties);
@@ -1279,10 +1223,7 @@ impl ShelfSide {
         value: std::collections::BTreeMap<String, serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -1304,11 +1245,8 @@ impl ShelfSide {
                         "is not one of the allowed values",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(
@@ -1326,10 +1264,7 @@ impl TopShelf {
         value: TopShelfProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
                 if !::honig::__private::content_equal(
                     json,
@@ -1346,11 +1281,8 @@ impl TopShelf {
                         r#"must be {"level":1}"#,
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(TopShelf, TopShelfProperties);
@@ -1364,10 +1296,7 @@ impl ShortKeys {
         value: ShortKeysProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !::honig::__private::Content::Str(name.into())
@@ -1384,11 +1313,8 @@ impl ShortKeys {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ShortKeys, ShortKeysProperties);
@@ -1402,10 +1328,7 @@ impl Bin {
         value: BinVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<BinCommon>() {
                     ::honig::__private::violation(
                         out,
@@ -1413,11 +1336,8 @@ impl Bin {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Bin, BinVariants);
@@ -1431,10 +1351,7 @@ impl BinTags {
         value: BinTagsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -1465,11 +1382,8 @@ impl BinTags {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BinTags, BinTagsVariants);
@@ -1483,10 +1397,7 @@ impl Crate {
         value: CrateVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     let matched_0 = json.matches::<CrateAnyOf0>();
                     for (i, _) in items.iter().enumerate() {
@@ -1502,11 +1413,8 @@ impl Crate {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Crate, CrateVariants);
@@ -1520,10 +1428,7 @@ impl Pallet {
         value: PalletVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<PalletCommon>() {
                     ::honig::__private::violation(
                         out,
@@ -1531,11 +1436,8 @@ impl Pallet {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Pallet, PalletVariants);
@@ -3906,10 +3808,7 @@ impl Crop {
         value: CropVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [json.matches::<String>(), json.matches::<CropOffset>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -3921,11 +3820,8 @@ impl Crop {
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Crop, CropVariants);
@@ -4244,22 +4140,18 @@ pub struct Sku(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for Sku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(10),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(10),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl Sku {
@@ -4276,22 +4168,18 @@ pub struct Quantity(pub(super) i64);
 impl TryFrom<i64> for Quantity {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    max: Some(100),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        max: Some(100),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl Quantity {
@@ -4317,10 +4205,7 @@ impl Pack {
         value: PackVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [json.matches::<Bottle>(), json.matches::<Tin>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -4332,11 +4217,8 @@ impl Pack {
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Pack, PackVariants);
@@ -4383,10 +4265,7 @@ impl Checkout {
         value: CheckoutProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.contains_key("card") {
                     ::honig::__private::check(
                         out,
@@ -4395,11 +4274,8 @@ impl Checkout {
                         "`cvc` is required when `card` is present",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Checkout, CheckoutProperties);
@@ -4411,19 +4287,15 @@ pub struct Refund(pub(super) RefundProperties);
 impl TryFrom<RefundProperties> for Refund {
     type Error = ::honig::BuildError;
     fn try_from(value: RefundProperties) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.card.is_none() || value.cvc.is_some(),
-                "`cvc` is required when `card` is present",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.card.is_none() || value.cvc.is_some(),
+                    "`cvc` is required when `card` is present",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(Refund, RefundProperties);
@@ -4453,10 +4325,7 @@ impl Gift {
         value: GiftProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("wrap").is_some()
                     && let Err(e) = json.decode_ref::<GiftDependentSchemasWrap>()
                 {
@@ -4466,11 +4335,8 @@ impl Gift {
                         format!("{}{e}", "`wrap` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Gift, GiftProperties);
@@ -4501,10 +4367,7 @@ impl Bundle {
         value: BundleProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<BundleIf>()
                     && let Err(e) = json.decode_ref::<BundleThen>()
                 {
@@ -4531,11 +4394,8 @@ impl Bundle {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Bundle, BundleProperties);
@@ -4566,10 +4426,7 @@ impl Engraving {
         value: EngravingProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("text").is_some()
                     && let Err(e) = json.decode_ref::<EngravingDependentSchemasText>()
                 {
@@ -4597,11 +4454,8 @@ impl Engraving {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Engraving, EngravingProperties);
@@ -4615,10 +4469,7 @@ impl Dimension {
         value: DimensionProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<DimensionIf>() {
                     if let Err(e) = json.decode_ref::<DimensionThen>() {
                         ::honig::__private::violation(
@@ -4634,11 +4485,8 @@ impl Dimension {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Dimension, DimensionProperties);
@@ -4703,10 +4551,7 @@ impl Build {
         value: BuildVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if !((json.as_object().is_none() || json.contains_key("buildType"))
                     || (json.as_object().is_none() || json.contains_key("source")))
                 {
@@ -4716,11 +4561,8 @@ impl Build {
                         "matches none of `anyOf`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Build, BuildVariants);
@@ -4917,10 +4759,7 @@ impl Contact {
         value: ContactProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<ContactIf>()
                     && let Err(e) = json.decode_ref::<ContactThen>()
                 {
@@ -4930,11 +4769,8 @@ impl Contact {
                         format!("{}{e}", "`then`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Contact, ContactProperties);
@@ -4990,10 +4826,7 @@ impl Offer {
         value: OfferVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<OfferCommon>() {
                     ::honig::__private::violation(
                         out,
@@ -5001,11 +4834,8 @@ impl Offer {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Offer, OfferVariants);
@@ -5036,10 +4866,7 @@ impl Lockbox {
         value: LockboxProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("b").is_some()
                     && let Err(e) = json.decode_ref::<LockboxDependentSchemasB>()
                 {
@@ -5049,11 +4876,8 @@ impl Lockbox {
                         format!("{}{e}", "`b` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Lockbox, LockboxProperties);
@@ -5125,10 +4949,7 @@ impl Wallet {
         value: WalletProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("cvc").is_some()
                     && let Err(e) = json.decode_ref::<WalletDependentSchemasCvc>()
                 {
@@ -5138,17 +4959,14 @@ impl Wallet {
                         format!("{}{e}", "`cvc` is present: "),
                     );
                 }
-            }
-            ::honig::__private::check(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.card.is_none() || value.cvc.is_some(),
-                "`cvc` is required when `card` is present",
-            );
-        }
-        ::honig::__private::first(violations)
+                ::honig::__private::check(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.card.is_none() || value.cvc.is_some(),
+                    "`cvc` is required when `card` is present",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Wallet, WalletProperties);
@@ -5162,10 +4980,7 @@ impl Ordered {
         value: OrderedProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -5189,11 +5004,8 @@ impl Ordered {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Ordered, OrderedProperties);
@@ -5207,10 +5019,7 @@ impl Sealed {
         value: SealedProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "sku" | "name")) {
@@ -5225,11 +5034,8 @@ impl Sealed {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Sealed, SealedProperties);
@@ -5243,10 +5049,7 @@ impl Scores {
         value: ScoresProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<ScoresAllOf1>() {
                     ::honig::__private::violation(
                         out,
@@ -5261,11 +5064,8 @@ impl Scores {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Scores, ScoresProperties);
@@ -5339,10 +5139,7 @@ impl Wrapped {
         value: WrappedVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<WrappedAllOf0Common>() {
                     ::honig::__private::violation(
                         out,
@@ -5350,11 +5147,8 @@ impl Wrapped {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Wrapped, WrappedVariants);
@@ -5693,10 +5487,7 @@ impl ProductAttrs {
         value: ProductAttrsProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(::honig::__private::pattern_matches(
@@ -5719,51 +5510,48 @@ impl ProductAttrs {
                         }
                     }
                 }
-            }
-            for name in value.additional_properties.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
+                for name in value.additional_properties.keys() {
+                    ::honig::__private::check_pattern(
+                        out,
+                        &::honig::__private::InstanceLocation::Key(
+                            &::honig::__private::InstanceLocation::Root,
+                            name,
+                        ),
+                        {
+                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                "^[a-z_]+$",
+                            );
+                            &RE
+                        },
                         name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
-                );
-            }
-            for name in value.pattern_1.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
+                    );
+                }
+                for name in value.pattern_1.keys() {
+                    ::honig::__private::check_pattern(
+                        out,
+                        &::honig::__private::InstanceLocation::Key(
+                            &::honig::__private::InstanceLocation::Root,
+                            name,
+                        ),
+                        {
+                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                "^[a-z_]+$",
+                            );
+                            &RE
+                        },
                         name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
+                    );
+                }
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.additional_properties.len() + value.pattern_1.len(),
+                    Some(0),
+                    Some(20),
+                    "properties",
                 );
-            }
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.additional_properties.len() + value.pattern_1.len(),
-                Some(0),
-                Some(20),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ProductAttrs, ProductAttrsProperties);
@@ -5775,23 +5563,19 @@ pub struct CandleId(pub(super) i64);
 impl TryFrom<i64> for CandleId {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0),
-                    exclusive_max: Some(9_007_199_254_740_991),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(0),
+                        exclusive_max: Some(9_007_199_254_740_991),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl CandleId {
@@ -5814,35 +5598,31 @@ impl CandleName {
 impl TryFrom<String> for CandleName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(64),
-                "characters",
-            );
-            if n <= 64 {
-                ::honig::__private::check_pattern(
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
                     out,
                     &::honig::__private::InstanceLocation::Root,
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            CandleName::PATTERN,
-                        );
-                        &RE
-                    },
-                    value.as_str(),
+                    n,
+                    Some(1),
+                    Some(64),
+                    "characters",
                 );
-            }
-        }
-        ::honig::__private::first(violations)
+                if n <= 64 {
+                    ::honig::__private::check_pattern(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        {
+                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                CandleName::PATTERN,
+                            );
+                            &RE
+                        },
+                        value.as_str(),
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(CandleName);
@@ -5861,10 +5641,7 @@ impl CandleAttrs {
         value: AttrsProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(::honig::__private::pattern_matches(
@@ -5887,51 +5664,48 @@ impl CandleAttrs {
                         }
                     }
                 }
-            }
-            for name in value.additional_properties.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
+                for name in value.additional_properties.keys() {
+                    ::honig::__private::check_pattern(
+                        out,
+                        &::honig::__private::InstanceLocation::Key(
+                            &::honig::__private::InstanceLocation::Root,
+                            name,
+                        ),
+                        {
+                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                "^[a-z_]+$",
+                            );
+                            &RE
+                        },
                         name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
-                );
-            }
-            for name in value.pattern_1.keys() {
-                ::honig::__private::check_pattern(
-                    out,
-                    &::honig::__private::InstanceLocation::Key(
-                        &::honig::__private::InstanceLocation::Root,
+                    );
+                }
+                for name in value.pattern_1.keys() {
+                    ::honig::__private::check_pattern(
+                        out,
+                        &::honig::__private::InstanceLocation::Key(
+                            &::honig::__private::InstanceLocation::Root,
+                            name,
+                        ),
+                        {
+                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                                "^[a-z_]+$",
+                            );
+                            &RE
+                        },
                         name,
-                    ),
-                    {
-                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[a-z_]+$",
-                        );
-                        &RE
-                    },
-                    name,
+                    );
+                }
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.additional_properties.len() + value.pattern_1.len(),
+                    Some(0),
+                    Some(20),
+                    "properties",
                 );
-            }
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.additional_properties.len() + value.pattern_1.len(),
-                Some(0),
-                Some(20),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CandleAttrs, AttrsProperties);
@@ -5942,28 +5716,24 @@ pub struct CandleWeight(pub(super) f64);
 impl TryFrom<f64> for CandleWeight {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    exclusive_min: Some(0.0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-            ::honig::__private::check_multiple(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                "0.01",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        exclusive_min: Some(0.0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+                ::honig::__private::check_multiple(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    "0.01",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_num_impls!(CandleWeight, f64);
@@ -5977,10 +5747,7 @@ impl NoteTextNote {
         value: NoteTextNoteProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         ::honig::__private::violation(
@@ -5996,11 +5763,8 @@ impl NoteTextNote {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(NoteTextNote, NoteTextNoteProperties);
@@ -6116,10 +5880,7 @@ impl ShelvesItem {
         value: ShelvesItemVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<ShelvesItemItems>() {
@@ -6133,11 +5894,8 @@ impl ShelvesItem {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ShelvesItem, ShelvesItemVariants);
@@ -6909,10 +6667,7 @@ impl ParcelPlain {
         value: ParcelPlainProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<ParcelPlainNot>() {
                     ::honig::__private::violation(
                         out,
@@ -6920,11 +6675,8 @@ impl ParcelPlain {
                         "matches `not`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ParcelPlain, ParcelPlainProperties);
@@ -6938,10 +6690,7 @@ impl UntypedPatterns {
         value: UntypedPatternsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -6965,11 +6714,8 @@ impl UntypedPatterns {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedPatterns, UntypedPatternsVariants);
@@ -7019,10 +6765,7 @@ impl UntypedShapeContains {
         value: UntypedShapeContainsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -7038,11 +6781,8 @@ impl UntypedShapeContains {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeContains, UntypedShapeContainsVariants);
@@ -7073,10 +6813,7 @@ impl UntypedShapeDepends {
         value: UntypedShapeDependsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -7108,11 +6845,8 @@ impl UntypedShapeDepends {
                         "`b` is required when `a` is present",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeDepends, UntypedShapeDependsVariants);
@@ -7141,10 +6875,7 @@ impl UntypedShapeRequired {
         value: UntypedShapeRequiredVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let ::honig::__private::Content::Map(n) = json {
                     ::honig::__private::check_required(
                         out,
@@ -7153,11 +6884,8 @@ impl UntypedShapeRequired {
                         &["a"],
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeRequired, UntypedShapeRequiredVariants);
@@ -7183,10 +6911,7 @@ impl UntypedShapeMinItems {
         value: UntypedShapeMinItemsVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
@@ -7200,23 +6925,20 @@ impl UntypedShapeMinItems {
                         );
                     }
                 }
-            }
-            {
-                if let ::honig::__private::Content::Seq(n) = json {
-                    ::honig::__private::check_len(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        n.len(),
-                        Some(2),
-                        None,
-                        "items",
-                    );
+                {
+                    if let ::honig::__private::Content::Seq(n) = json {
+                        ::honig::__private::check_len(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            n.len(),
+                            Some(2),
+                            None,
+                            "items",
+                        );
+                    }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeMinItems, UntypedShapeMinItemsVariants);
@@ -7230,10 +6952,7 @@ impl UntypedList {
         value: UntypedListVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItems>() {
@@ -7247,11 +6966,8 @@ impl UntypedList {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedList, UntypedListVariants);
@@ -7265,10 +6981,7 @@ impl UntypedPair {
         value: UntypedPairVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<i64>()
@@ -7279,11 +6992,8 @@ impl UntypedPair {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedPair, UntypedPairVariants);
@@ -7297,10 +7007,7 @@ impl UntypedMap {
         value: UntypedMapVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<i64>() {
@@ -7315,11 +7022,8 @@ impl UntypedMap {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedMap, UntypedMapVariants);
@@ -7333,10 +7037,7 @@ impl UntypedNamed {
         value: UntypedNamedVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let ::honig::__private::Content::Map(object) = json {
                     for name in object.iter().map(|(k, _)| &**k) {
                         ::honig::__private::check_pattern(
@@ -7355,11 +7056,8 @@ impl UntypedNamed {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedNamed, UntypedNamedVariants);
@@ -7371,22 +7069,18 @@ pub struct UntypedCode2(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UntypedCode2 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(8),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(8),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl UntypedCode2 {
@@ -7403,22 +7097,18 @@ pub struct ContactName(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for ContactName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(5),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(5),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl ContactName {
@@ -7451,10 +7141,7 @@ impl MixedList2 {
         value: MixedList2Variants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<MixedList2PrefixItems0>()
@@ -7465,11 +7152,8 @@ impl MixedList2 {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(MixedList2, MixedList2Variants);
@@ -7740,23 +7424,19 @@ pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(1),
-                    max: Some(100),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(1),
+                        max: Some(100),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl ListProductsLimit {
@@ -8236,10 +7916,7 @@ impl BinTagsCommon {
         value: BinTagsCommonVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -8263,11 +7940,8 @@ impl BinTagsCommon {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BinTagsCommon, BinTagsCommonVariants);
@@ -8349,22 +8023,18 @@ pub struct BundleIfSize(pub(super) i64);
 impl TryFrom<i64> for BundleIfSize {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(10),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(10),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl BundleIfSize {
@@ -8410,10 +8080,7 @@ impl EngravingDependentSchemasText {
         value: EngravingDependentSchemasTextVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let ::honig::__private::Content::Map(n) = json {
                     ::honig::__private::check_required(
                         out,
@@ -8422,11 +8089,8 @@ impl EngravingDependentSchemasText {
                         &["font"],
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(
@@ -8509,24 +8173,20 @@ impl DimensionIfObjectUnit {
 impl TryFrom<String> for DimensionIfObjectUnit {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        DimensionIfObjectUnit::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            DimensionIfObjectUnit::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(DimensionIfObjectUnit);
@@ -8576,22 +8236,18 @@ pub struct DimensionThenObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionThenObjectValue {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    max: Some(300.0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        max: Some(300.0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_num_impls!(DimensionThenObjectValue, f64);
@@ -8641,22 +8297,18 @@ pub struct DimensionElseObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionElseObjectValue {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    max: Some(120.0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        max: Some(120.0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_num_impls!(DimensionElseObjectValue, f64);
@@ -8669,24 +8321,20 @@ impl CouponCodeNot {
 impl TryFrom<String> for CouponCodeNot {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        CouponCodeNot::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            CouponCodeNot::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(CouponCodeNot);
@@ -8699,10 +8347,7 @@ impl UntypedConditionalIf {
         value: UntypedConditionalIfVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let ::honig::__private::Content::Map(n) = json {
                     ::honig::__private::check_required(
                         out,
@@ -8711,11 +8356,8 @@ impl UntypedConditionalIf {
                         &["kind"],
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedConditionalIf, UntypedConditionalIfVariants);
@@ -8830,22 +8472,18 @@ pub struct UntypedCodeAllOf0(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UntypedCodeAllOf0 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(4),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(4),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl UntypedCodeAllOf0 {
@@ -8911,10 +8549,7 @@ impl ContactThen {
         value: ContactThenVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let ::honig::__private::Content::Map(n) = json {
                     ::honig::__private::check_len(
                         out,
@@ -8925,11 +8560,8 @@ impl ContactThen {
                         "properties",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ContactThen, ContactThenVariants);
@@ -8943,21 +8575,18 @@ impl TryFrom<ContactThenObjectProperties> for ContactThenObject {
     fn try_from(
         value: ContactThenObjectProperties,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                usize::from(value.name.is_some()) + value.additional_properties.len(),
-                None,
-                Some(2),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    usize::from(value.name.is_some())
+                        + value.additional_properties.len(),
+                    None,
+                    Some(2),
+                    "properties",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(ContactThenObject, ContactThenObjectProperties);
@@ -9113,10 +8742,7 @@ impl ProductRequest {
         value: ProductRequestProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9126,11 +8752,8 @@ impl ProductRequest {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ProductRequest, ProductRequestProperties);
@@ -9145,10 +8768,7 @@ impl CandleRequest {
         value: CandleRequestProperties,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9158,11 +8778,8 @@ impl CandleRequest {
                         format!("{}{e}", "`secret` is present: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CandleRequest, CandleRequestProperties);
@@ -9177,10 +8794,7 @@ impl JarRequest {
         value: ProductRequest,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9205,11 +8819,8 @@ impl JarRequest {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(JarRequest, ProductRequest);
@@ -9224,10 +8835,7 @@ impl ShapeRequest {
         value: ShapeRequestVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -9246,11 +8854,8 @@ impl ShapeRequest {
                         "matches none of `anyOf`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ShapeRequest, ShapeRequestVariants);
@@ -10840,22 +10445,18 @@ pub struct LineSkuChecked(pub(super) LineSku);
 impl TryFrom<LineSku> for LineSkuChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: LineSku) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(3),
-                Some(10),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(3),
+                    Some(10),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LineSkuChecked, LineSku);
@@ -10866,23 +10467,19 @@ pub struct LineQuantityChecked(pub(super) LineQuantity);
 impl TryFrom<LineQuantity> for LineQuantityChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: LineQuantity) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                *::core::convert::AsRef::<i64>::as_ref(&value),
-                ::honig::__private::Bounds {
-                    min: Some(1),
-                    max: Some(100),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    *::core::convert::AsRef::<i64>::as_ref(&value),
+                    ::honig::__private::Bounds {
+                        min: Some(1),
+                        max: Some(100),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LineQuantityChecked, LineQuantity);
@@ -10897,10 +10494,7 @@ impl SwatchColors {
         value: std::collections::BTreeMap<String, String>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !::honig::__private::Content::Str(name.into())
@@ -10917,11 +10511,8 @@ impl SwatchColors {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(SwatchColors, std::collections::BTreeMap < String, String >);
@@ -10935,10 +10526,7 @@ impl ShelfSlots {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     for (i, item) in items.iter().enumerate() {
                         if !(item.matches::<i64>()) {
@@ -10953,24 +10541,21 @@ impl ShelfSlots {
                         }
                     }
                 }
-            }
-            {
-                let items = json.as_array().unwrap_or_default();
-                let hits = items.iter().filter(|item| item.matches::<i64>()).count();
-                if hits < 1 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        format!(
-                            "must contain at least {} matching item(s), found {hits}", 1
-                        ),
-                    );
+                {
+                    let items = json.as_array().unwrap_or_default();
+                    let hits = items.iter().filter(|item| item.matches::<i64>()).count();
+                    if hits < 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!(
+                                "must contain at least {} matching item(s), found {hits}", 1
+                            ),
+                        );
+                    }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ShelfSlots, Vec < serde_json::Value >);
@@ -10983,10 +10568,7 @@ impl CouponCode {
         value: String,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<CouponCodeNot>() {
                     ::honig::__private::violation(
                         out,
@@ -10994,11 +10576,8 @@ impl CouponCode {
                         "matches `not`",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CouponCode, String);
@@ -11012,10 +10591,7 @@ impl PairingPair {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -11045,11 +10621,8 @@ impl PairingPair {
                         "no value is allowed here",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(PairingPair, Vec < serde_json::Value >);
@@ -11065,19 +10638,15 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for TaggingT
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_required(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                |name| value.contains_key(name),
-                &["sku"],
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_required(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    |name| value.contains_key(name),
+                    &["sku"],
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(
@@ -11090,51 +10659,47 @@ pub struct UntypedKinds(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedKinds {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            match &value {
-                serde_json::Value::String(text) => {
-                    let n = (text.as_str()).chars().count();
-                    ::honig::__private::check_len(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        n,
-                        None,
-                        Some(3),
-                        "characters",
-                    );
+        ::honig::__private::checked(|out| {
+                match &value {
+                    serde_json::Value::String(text) => {
+                        let n = (text.as_str()).chars().count();
+                        ::honig::__private::check_len(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            n,
+                            None,
+                            Some(3),
+                            "characters",
+                        );
+                    }
+                    serde_json::Value::Number(n) => {
+                        let text = n.to_string();
+                        ::honig::__private::check_decimal_range(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            text.as_str(),
+                            ::honig::__private::Bounds {
+                                min: Some("1"),
+                                ..::honig::__private::Bounds::NONE
+                            },
+                        );
+                    }
+                    serde_json::Value::Array(n) => {
+                        ::honig::__private::check_len(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            n.len(),
+                            None,
+                            Some(2),
+                            "items",
+                        );
+                    }
+                    serde_json::Value::Null
+                    | serde_json::Value::Bool(_)
+                    | serde_json::Value::Object(_) => {}
                 }
-                serde_json::Value::Number(n) => {
-                    let text = n.to_string();
-                    ::honig::__private::check_decimal_range(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        text.as_str(),
-                        ::honig::__private::Bounds {
-                            min: Some("1"),
-                            ..::honig::__private::Bounds::NONE
-                        },
-                    );
-                }
-                serde_json::Value::Array(n) => {
-                    ::honig::__private::check_len(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        n.len(),
-                        None,
-                        Some(2),
-                        "items",
-                    );
-                }
-                serde_json::Value::Null
-                | serde_json::Value::Bool(_)
-                | serde_json::Value::Object(_) => {}
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedKinds, serde_json::Value);
@@ -11145,34 +10710,30 @@ pub struct UntypedUnique(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedUnique {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            match &value {
-                serde_json::Value::Array(n) => {
-                    ::honig::__private::check_unique(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        n,
-                    );
+        ::honig::__private::checked(|out| {
+                match &value {
+                    serde_json::Value::Array(n) => {
+                        ::honig::__private::check_unique(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            n,
+                        );
+                    }
+                    serde_json::Value::Object(n) => {
+                        ::honig::__private::check_required(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            |name| n.contains_key(name),
+                            &["id"],
+                        );
+                    }
+                    serde_json::Value::Null
+                    | serde_json::Value::Bool(_)
+                    | serde_json::Value::String(_)
+                    | serde_json::Value::Number(_) => {}
                 }
-                serde_json::Value::Object(n) => {
-                    ::honig::__private::check_required(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        |name| n.contains_key(name),
-                        &["id"],
-                    );
-                }
-                serde_json::Value::Null
-                | serde_json::Value::Bool(_)
-                | serde_json::Value::String(_)
-                | serde_json::Value::Number(_) => {}
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedUnique, serde_json::Value);
@@ -11183,21 +10744,17 @@ pub struct UntypedEmail(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedEmail {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::String(text) = &value {
-                ::honig::__private::check_format(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text,
-                    "email",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    ::honig::__private::check_format(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text,
+                        "email",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedEmail, serde_json::Value);
@@ -11210,10 +10767,7 @@ impl UntypedContains {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -11229,11 +10783,8 @@ impl UntypedContains {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedContains, serde_json::Value);
@@ -11247,10 +10798,7 @@ impl UntypedPatternsChecked {
         value: UntypedPatterns,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -11274,11 +10822,8 @@ impl UntypedPatternsChecked {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedPatternsChecked, UntypedPatterns);
@@ -11292,10 +10837,7 @@ impl UntypedNames {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !::honig::__private::Content::Str(name.into())
@@ -11312,11 +10854,8 @@ impl UntypedNames {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedNames, serde_json::Value);
@@ -11330,10 +10869,7 @@ impl UntypedDepends {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.contains_key("a") {
                     ::honig::__private::check(
                         out,
@@ -11342,11 +10878,8 @@ impl UntypedDepends {
                         "`b` is required when `a` is present",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedDepends, serde_json::Value);
@@ -11360,10 +10893,7 @@ impl UntypedConditional {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<UntypedConditionalIf>() {
                     if let Err(e) = json.decode_ref::<UntypedConditionalThen>() {
                         ::honig::__private::violation(
@@ -11379,11 +10909,8 @@ impl UntypedConditional {
                         format!("{}{e}", "`else`: "),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedConditional, serde_json::Value);
@@ -11397,10 +10924,7 @@ impl UntypedShapeContainsChecked {
         value: UntypedShapeContains,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -11418,11 +10942,8 @@ impl UntypedShapeContainsChecked {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeContainsChecked, UntypedShapeContains);
@@ -11436,10 +10957,7 @@ impl UntypedShapeDependsChecked {
         value: UntypedShapeDepends,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -11471,11 +10989,8 @@ impl UntypedShapeDependsChecked {
                         "`b` is required when `a` is present",
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeDependsChecked, UntypedShapeDepends);
@@ -11489,10 +11004,7 @@ impl UntypedShapeMinItemsChecked {
         value: UntypedShapeMinItems,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
@@ -11506,30 +11018,27 @@ impl UntypedShapeMinItemsChecked {
                         );
                     }
                 }
-            }
-            {
-                let json = ::honig::__private::to_value(
-                        ::core::convert::AsRef::<
-                            UntypedShapeMinItemsVariants,
-                        >::as_ref(&value),
-                    )
-                    .unwrap_or_default();
-                let json = &::honig::__private::Content::of(&json);
-                if let ::honig::__private::Content::Seq(n) = json {
-                    ::honig::__private::check_len(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        n.len(),
-                        Some(2),
-                        None,
-                        "items",
-                    );
+                {
+                    let json = ::honig::__private::to_value(
+                            ::core::convert::AsRef::<
+                                UntypedShapeMinItemsVariants,
+                            >::as_ref(&value),
+                        )
+                        .unwrap_or_default();
+                    let json = &::honig::__private::Content::of(&json);
+                    if let ::honig::__private::Content::Seq(n) = json {
+                        ::honig::__private::check_len(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            n.len(),
+                            Some(2),
+                            None,
+                            "items",
+                        );
+                    }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedShapeMinItemsChecked, UntypedShapeMinItems);
@@ -11543,10 +11052,7 @@ impl UntypedListChecked {
         value: UntypedList,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItemsChecked>() {
@@ -11560,11 +11066,8 @@ impl UntypedListChecked {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedListChecked, UntypedList);
@@ -11578,10 +11081,7 @@ impl UntypedPairChecked {
         value: UntypedPair,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<i64>()
@@ -11592,11 +11092,8 @@ impl UntypedPairChecked {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedPairChecked, UntypedPair);
@@ -11616,10 +11113,7 @@ impl UntypedCodeChecked {
         value: UntypedCode,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<UntypedCode2>() {
                     ::honig::__private::violation(
                         out,
@@ -11634,11 +11128,8 @@ impl UntypedCodeChecked {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(UntypedCodeChecked, UntypedCode);
@@ -11652,10 +11143,7 @@ impl BadgedTags {
         value: Vec<String>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -11677,11 +11165,8 @@ impl BadgedTags {
                         format!("contains {hits} matching items, more than allowed"),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BadgedTags, Vec < String >);
@@ -11695,10 +11180,7 @@ impl BasketList {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<BasketListIf>()
                     && let Err(e) = json.decode_ref::<Vec<serde_json::Value>>()
                 {
@@ -11728,11 +11210,8 @@ impl BasketList {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BasketList, Vec < serde_json::Value >);
@@ -11746,10 +11225,7 @@ impl MixedListChecked {
         value: MixedList,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<MixedListItems>() {
@@ -11770,11 +11246,8 @@ impl MixedListChecked {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(MixedListChecked, MixedList);
@@ -11788,10 +11261,7 @@ impl MixedBagChecked {
         value: MixedBag,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<bool>() {
@@ -11813,11 +11283,8 @@ impl MixedBagChecked {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(MixedBagChecked, MixedBag);
@@ -11835,10 +11302,7 @@ impl AllowedObjects {
         value: std::collections::BTreeMap<String, serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -11858,19 +11322,16 @@ impl AllowedObjects {
                         "is not one of the allowed values",
                     );
                 }
-            }
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.len(),
-                None,
-                Some(3),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.len(),
+                    None,
+                    Some(3),
+                    "properties",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(
@@ -11888,10 +11349,7 @@ impl AllowedMixedChecked {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -11909,22 +11367,19 @@ impl AllowedMixedChecked {
                         "is not one of the allowed values",
                     );
                 }
-            }
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    None,
-                    Some(3),
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(3),
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(AllowedMixedChecked, serde_json::Value);
@@ -11938,10 +11393,7 @@ impl AllowedNulls {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| vec![serde_json::Value::Null])
@@ -11954,22 +11406,19 @@ impl AllowedNulls {
                         "is not one of the allowed values",
                     );
                 }
-            }
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    None,
-                    Some(3),
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(3),
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(AllowedNulls, serde_json::Value);
@@ -11981,25 +11430,21 @@ pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteThenObjectSize {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_decimal_range(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    ::honig::__private::Bounds {
-                        max: Some("10"),
-                        ..::honig::__private::Bounds::NONE
-                    },
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Number(n) = &value {
+                    let text = n.to_string();
+                    ::honig::__private::check_decimal_range(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        ::honig::__private::Bounds {
+                            max: Some("10"),
+                            ..::honig::__private::Bounds::NONE
+                        },
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(TextNoteThenObjectSize, serde_json::Value);
@@ -12010,24 +11455,20 @@ pub struct TextNoteElseObjectText(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteElseObjectText {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    None,
-                    Some(5),
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(5),
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(TextNoteElseObjectText, serde_json::Value);
@@ -12042,40 +11483,36 @@ impl CandleTags {
         value: Vec<String>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.len(),
-                Some(0),
-                Some(10),
-                "items",
-            );
-            ::honig::__private::check_unique(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                &value,
-            );
-            {
-                let items = json.as_array().unwrap_or_default();
-                let hits = items
-                    .iter()
-                    .filter(|item| item.matches::<BadgedTagsContains>())
-                    .count();
-                if hits > 1 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        format!("contains {hits} matching items, more than allowed"),
-                    );
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.len(),
+                    Some(0),
+                    Some(10),
+                    "items",
+                );
+                ::honig::__private::check_unique(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    &value,
+                );
+                {
+                    let items = json.as_array().unwrap_or_default();
+                    let hits = items
+                        .iter()
+                        .filter(|item| item.matches::<BadgedTagsContains>())
+                        .count();
+                    if hits > 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!("contains {hits} matching items, more than allowed"),
+                        );
+                    }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CandleTags, Vec < String >);
@@ -12089,10 +11526,7 @@ impl CandlePoint {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<f64>()
@@ -12124,11 +11558,8 @@ impl CandlePoint {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CandlePoint, Vec < serde_json::Value >);
@@ -12140,18 +11571,14 @@ pub struct TextNoteRgb(pub(super) [u8; 3]);
 impl TryFrom<[u8; 3]> for TextNoteRgb {
     type Error = ::honig::BuildError;
     fn try_from(value: [u8; 3]) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_unique(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                &value,
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_unique(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    &value,
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(TextNoteRgb, [u8; 3]);
@@ -12164,10 +11591,7 @@ impl CrateArray {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -12178,11 +11602,8 @@ impl CrateArray {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(CrateArray, Vec < serde_json::Value >);
@@ -12195,24 +11616,20 @@ pub struct ContactThenObjectName(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ContactThenObjectName {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    None,
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        Some(1),
+                        None,
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(ContactThenObjectName, serde_json::Value);
@@ -12227,21 +11644,17 @@ pub struct OwnerNot(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for OwnerNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["forbidden"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["forbidden"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(OwnerNot, serde_json::Value);
@@ -12252,21 +11665,17 @@ pub struct ProductDependentSchemasSecret(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ProductDependentSchemasSecret {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["id"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["id"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(ProductDependentSchemasSecret, serde_json::Value);
@@ -12277,21 +11686,17 @@ pub struct JarThen(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for JarThen {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["name"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["name"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(JarThen, serde_json::Value);
@@ -12302,18 +11707,14 @@ pub struct JarElse(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for JarElse {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::violation(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                "no value is allowed here",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::violation(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    "no value is allowed here",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(JarElse, serde_json::Value);
@@ -12324,21 +11725,17 @@ pub struct TextNoteIf(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteIf {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["size"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["size"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(TextNoteIf, serde_json::Value);
@@ -12351,10 +11748,7 @@ impl ShortKeysPropertyNames {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if json.matches::<ShortKeysPropertyNamesNot>() {
                     ::honig::__private::violation(
                         out,
@@ -12362,22 +11756,19 @@ impl ShortKeysPropertyNames {
                         "matches `not`",
                     );
                 }
-            }
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    None,
-                    Some(4),
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(4),
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(ShortKeysPropertyNames, serde_json::Value);
@@ -12391,10 +11782,7 @@ impl BinTagsCommonChecked {
         value: BinTagsCommon,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if ::honig::__private::pattern_matches(
@@ -12418,11 +11806,8 @@ impl BinTagsCommonChecked {
                         }
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BinTagsCommonChecked, BinTagsCommon);
@@ -12442,10 +11827,7 @@ impl PalletCommon {
         value: serde_json::Value,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -12461,11 +11843,8 @@ impl PalletCommon {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(PalletCommon, serde_json::Value);
@@ -12484,19 +11863,15 @@ for GiftDependentSchemasWrap {
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_required(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                |name| value.contains_key(name),
-                &["message"],
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_required(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    |name| value.contains_key(name),
+                    &["message"],
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(
@@ -12509,21 +11884,17 @@ pub struct EngravingDependentSchemasTextChecked(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for EngravingDependentSchemasTextChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["text"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["text"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(EngravingDependentSchemasTextChecked, serde_json::Value);
@@ -12534,21 +11905,17 @@ pub struct ParcelPlainNot(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ParcelPlainNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["grams"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["grams"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(ParcelPlainNot, serde_json::Value);
@@ -12559,25 +11926,21 @@ pub struct MixedListItems(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for MixedListItems {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_decimal_range(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    ::honig::__private::Bounds {
-                        min: Some("5"),
-                        ..::honig::__private::Bounds::NONE
-                    },
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Number(n) = &value {
+                    let text = n.to_string();
+                    ::honig::__private::check_decimal_range(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        ::honig::__private::Bounds {
+                            min: Some("5"),
+                            ..::honig::__private::Bounds::NONE
+                        },
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(MixedListItems, serde_json::Value);
@@ -12588,24 +11951,20 @@ pub struct UntypedNamesPropertyNames(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedNamesPropertyNames {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::String(text) = &value {
-                let n = (text.as_str()).chars().count();
-                ::honig::__private::check_len(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    n,
-                    None,
-                    Some(3),
-                    "characters",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    let n = (text.as_str()).chars().count();
+                    ::honig::__private::check_len(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(3),
+                        "characters",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedNamesPropertyNames, serde_json::Value);
@@ -12616,22 +11975,18 @@ pub struct UntypedShapeContainsContains(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedShapeContainsContains {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_multiple_text(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    "3",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Number(n) = &value {
+                    let text = n.to_string();
+                    ::honig::__private::check_multiple_text(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        "3",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedShapeContainsContains, serde_json::Value);
@@ -12650,22 +12005,18 @@ pub struct UntypedListItems(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedListItems {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_multiple_text(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    "2",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Number(n) = &value {
+                    let text = n.to_string();
+                    ::honig::__private::check_multiple_text(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        "2",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(UntypedListItems, serde_json::Value);
@@ -12686,21 +12037,17 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for OfferCom
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.len(),
-                None,
-                Some(3),
-                "properties",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.len(),
+                    None,
+                    Some(3),
+                    "properties",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(
@@ -12715,10 +12062,7 @@ impl BasketListIf {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -12733,11 +12077,8 @@ impl BasketListIf {
                         ),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BasketListIf, Vec < serde_json::Value >);
@@ -12751,10 +12092,7 @@ impl BasketListThenIf {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -12769,11 +12107,8 @@ impl BasketListThenIf {
                         ),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(BasketListThenIf, Vec < serde_json::Value >);
@@ -12785,21 +12120,17 @@ pub struct LockboxDependentSchemasB(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for LockboxDependentSchemasB {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["a"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["a"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LockboxDependentSchemasB, serde_json::Value);
@@ -12810,25 +12141,21 @@ pub struct MixedList2PrefixItems0(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for MixedList2PrefixItems0 {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Number(n) = &value {
-                let text = n.to_string();
-                ::honig::__private::check_decimal_range(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text.as_str(),
-                    ::honig::__private::Bounds {
-                        min: Some("3"),
-                        ..::honig::__private::Bounds::NONE
-                    },
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Number(n) = &value {
+                    let text = n.to_string();
+                    ::honig::__private::check_decimal_range(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text.as_str(),
+                        ::honig::__private::Bounds {
+                            min: Some("3"),
+                            ..::honig::__private::Bounds::NONE
+                        },
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(MixedList2PrefixItems0, serde_json::Value);
@@ -12855,10 +12182,7 @@ impl MixedList2Empty {
         value: MixedList2,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<MixedList2PrefixItems0Checked>()
@@ -12869,11 +12193,8 @@ impl MixedList2Empty {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(MixedList2Empty, MixedList2);
@@ -12885,21 +12206,17 @@ pub struct WalletDependentSchemasCvc(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for WalletDependentSchemasCvc {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::Object(n) = &value {
-                ::honig::__private::check_required(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    |name| n.contains_key(name),
-                    &["card"],
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::Object(n) = &value {
+                    ::honig::__private::check_required(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        |name| n.contains_key(name),
+                        &["card"],
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(WalletDependentSchemasCvc, serde_json::Value);

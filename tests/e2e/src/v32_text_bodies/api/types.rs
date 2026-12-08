@@ -5,22 +5,18 @@ pub struct AddNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AddNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                None,
-                Some(5),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(5),
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl AddNoteBody {
@@ -40,24 +36,20 @@ impl AddNoteOk {
 impl TryFrom<String> for AddNoteOk {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        AddNoteOk::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            AddNoteOk::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(AddNoteOk);

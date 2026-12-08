@@ -130,10 +130,7 @@ pub struct ResourceData(pub(super) Vec<serde_json::Value>);
 impl TryFrom<Vec<serde_json::Value>> for ResourceData {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<serde_json::Value>) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let base = &::honig::__private::InstanceLocation::Root;
                 for (index, v) in value.iter().enumerate() {
                     let json = ::honig::__private::to_value(v).unwrap_or_default();
@@ -146,11 +143,8 @@ impl TryFrom<Vec<serde_json::Value>> for ResourceData {
                         );
                     }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(ResourceData, Vec < serde_json::Value >);

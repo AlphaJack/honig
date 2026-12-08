@@ -378,12 +378,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
             pub struct #check;
             impl ::honig::__private::formats::Check for #check {
                 fn check(json: &serde_json::Value) -> Result<(), ::honig::BuildError> {
-                    let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-                    {
-                        let out = &mut violations;
-                        #checks
-                    }
-                    ::honig::__private::first(violations).map_err(::honig::BuildError::value)
+                    ::honig::__private::checked(|out| { #checks })
                 }
             }
         });
@@ -1229,15 +1224,7 @@ fn checked_try_from(
     let body = if quote!(#subschemas #checks).is_empty() {
         quote!(Ok(Self(#value)))
     } else {
-        quote! {
-            let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-            {
-                let out = &mut violations;
-                #subschemas
-                #checks
-            }
-            ::honig::__private::first(violations).map(|()| Self(#value)).map_err(::honig::BuildError::value)
-        }
+        quote!(::honig::__private::checked(|out| { #subschemas #checks }).map(|()| Self(#value)))
     };
     if !reads_json {
         return quote! {

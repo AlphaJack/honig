@@ -11,10 +11,7 @@ impl Open {
         value: Vec<serde_json::Value>,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -25,11 +22,8 @@ impl Open {
                     );
                     ::honig::__private::violation(out, &at, e.to_string());
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Open, Vec < serde_json::Value >);
