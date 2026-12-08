@@ -53,6 +53,8 @@ interface Output {
 interface Finished {
   out?: string;
   failed?: string;
+  // The bytes of memory of a generator that stopped because it ran out of them.
+  exhausted?: number | null;
   unloaded?: string;
   ms: number;
 }
@@ -730,10 +732,16 @@ function finished({ data }: { data: Finished }) {
     // A panic leaves the module unusable: the next run starts a fresh worker.
     worker.terminate();
     startWorker();
-    stopped(
-      `The generator stopped: ${data.failed}. This is a honig bug: please report it with the description.`,
-      "The generator stopped",
-    );
+    if (data.exhausted)
+      stopped(
+        `The generator ran out of memory at ${(data.exhausted / 2 ** 30).toFixed(1)} GiB: a browser gives it at most 4. Generate this description with \`cargo honig generate\`.`,
+        "Out of memory",
+      );
+    else
+      stopped(
+        `The generator stopped: ${data.failed}. This is a honig bug: please report it with the description.`,
+        "The generator stopped",
+      );
     return;
   }
   const o: Output = JSON.parse(data.out!);
