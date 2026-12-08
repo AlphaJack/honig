@@ -1,5 +1,6 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
+import { definitions } from "./search.ts";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
 import publicYaml from "../../../examples/shop/public.yaml?raw";
@@ -17,6 +18,7 @@ interface File {
   name: string;
   code: string;
   items: Item[];
+  definitions: { path: string; line: number }[];
   lines?: string[];
   lower?: string[];
   spaced?: string[];
@@ -436,10 +438,26 @@ function renderSearch(q: string) {
     score: number;
   }[] = [];
   // Each file is split and lowercased once per run, not once per keystroke.
-  search: for (const f of out!.files) {
+  for (const f of out!.files) {
     f.lines ??= f.code.split("\n");
     f.lower ??= f.code.toLowerCase().split("\n");
     f.spaced ??= f.items.map((i) => spaced(i.name));
+  }
+  // A path such as `ops::pokemon_list::Request` finds where it is defined first.
+  const files = out!.files as Required<File>[];
+  for (const d of definitions(files, q)) {
+    const f = files.find((file) => file.name === d.file)!;
+    const owner = f.items.findLast((item) => item.line - 1 <= d.at) ?? null;
+    hits.push({
+      key: `${d.file}:${d.at}`,
+      file: d.file,
+      owner,
+      at: d.at,
+      line: f.lines[d.at]!.trim(),
+      score: 4,
+    });
+  }
+  search: for (const f of files) {
     const starts = f.items.map((i) => i.line - 1);
     let last = null;
     let k = -1;

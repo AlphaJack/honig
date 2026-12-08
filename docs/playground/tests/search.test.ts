@@ -1,0 +1,42 @@
+import { expect, test } from "vite-plus/test";
+import { definitions } from "../web/search.ts";
+
+const operations = {
+  name: "operations.rs",
+  definitions: [
+    { path: "list_products", line: 1 },
+    { path: "list_products::Request", line: 2 },
+    { path: "get_product", line: 5 },
+    { path: "get_product::Request", line: 6 },
+  ],
+};
+const client = { name: "client.rs", definitions: [{ path: "Client::get_product", line: 9 }] };
+const server = { name: "server.rs", definitions: [{ path: "Api::get_product", line: 3 }] };
+
+test("a path finds the name that it ends with", () => {
+  expect(definitions([operations, client], "ops::get_product::Request")).toEqual([
+    { file: "operations.rs", at: 5 },
+  ]);
+});
+
+test("a path from the crate finds the item of its module", () => {
+  expect(definitions([operations, client], "api::operations::list_products")).toEqual([
+    { file: "operations.rs", at: 0 },
+  ]);
+});
+
+test("a method is found under its type", () => {
+  expect(definitions([operations, client], "Client::get_product")).toEqual([
+    { file: "client.rs", at: 8 },
+  ]);
+});
+
+test("a trait is a segment of the path, not the api module", () => {
+  expect(definitions([operations, client, server], "Api::get_product")).toEqual([
+    { file: "server.rs", at: 2 },
+  ]);
+});
+
+test("a word without a path defines nothing", () => {
+  expect(definitions([operations, client], "Request")).toEqual([]);
+});
