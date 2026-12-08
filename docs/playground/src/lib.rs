@@ -722,6 +722,7 @@ mod tests {
         );
         assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
         assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
+        assert!(code.contains("let router = axum::Router::new().fallback_service(service);\n    axum::serve(listener, router).await"), "{code}");
     }
 
     /// A response that is no success reaches the caller as the `ClientError` of `into_result`.

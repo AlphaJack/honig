@@ -5,7 +5,8 @@ pub async fn serve(addr: &str) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving on http://{addr}__base__");
     let service = api::Server::new(MyApi { db: Db }).into_service();
-    axum::serve(listener, axum::Router::new().fallback_service(service)).await
+    let router = axum::Router::new().fallback_service(service);
+    axum::serve(listener, router).await
 }
 
 /// The state that the handlers share: each one reaches the database as `self.db`.
