@@ -715,7 +715,8 @@ mod tests {
         }
         let line = Line { sku: 7, price: 2.0, tags: vec!["honey"] };
         assert_eq!(fingerprint(&line), fingerprint(&json!({"tags": ["honey"], "price": 2, "sku": 7.0})));
-        assert_eq!(fingerprint(&json!({"a": 1, "b": {"c": 2, "d": 3}})), fingerprint(&json!({"b": {"d": 3, "c": 2}, "a": 1})));
+        let nested = json!({"a": 1, "b": {"c": 2, "d": 3}});
+        assert_eq!(fingerprint(&nested), fingerprint(&json!({"b": {"d": 3, "c": 2}, "a": 1})));
         assert_eq!(fingerprint(&json!(-0.0)), fingerprint(&json!(0)));
         assert_eq!(fingerprint(&f64::NAN), fingerprint(&json!(null)));
         let price: crate::Decimal = "12.50".parse().expect("a decimal");
@@ -756,7 +757,8 @@ mod tests {
             Pair(u8, u8),
         }
         assert_eq!(fingerprint(&Shape::Jar(3)), fingerprint(&json!({"Jar": 3})));
-        assert_eq!(fingerprint(&Shape::Box { width: 2, depth: 1 }), fingerprint(&json!({"Box": {"depth": 1, "width": 2}})));
+        let boxed = Shape::Box { width: 2, depth: 1 };
+        assert_eq!(fingerprint(&boxed), fingerprint(&json!({"Box": {"depth": 1, "width": 2}})));
         assert_eq!(fingerprint(&Shape::Pair(1, 2)), fingerprint(&json!({"Pair": [1, 2]})));
     }
 }
