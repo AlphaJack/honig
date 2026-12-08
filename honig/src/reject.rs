@@ -323,7 +323,7 @@ impl Reason {
                 ProblemMember::Title => Value::String(reason_phrase(status).into()),
                 ProblemMember::Detail => Value::String(detail.clone()),
                 ProblemMember::Type => Value::String("about:blank".into()),
-                ProblemMember::Const(json) => serde_json::from_str(json).unwrap_or_default(),
+                ProblemMember::Const(json) => serde_json::from_slice(json.as_bytes()).unwrap_or_default(),
             };
             o.insert((*name).to_owned(), v);
         }

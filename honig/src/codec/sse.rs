@@ -212,14 +212,14 @@ pub(crate) fn sse_item_of<T: DeserializeOwned>(
         && declared.is_some()
         && let Some(d) = data.filter(|d| d.trim_start().starts_with('{'))
     {
-        match serde_json::from_str::<T>(d) {
+        match serde_json::from_slice::<T>(d.as_bytes()) {
             Ok(item) => return Ok(item),
             Err(e) => whole = Some(e),
         }
     }
     if !event_shaped
         && declared.is_none()
-        && let Some(Ok(Value::Object(inner))) = data.map(serde_json::from_str::<Value>)
+        && let Some(Ok(Value::Object(inner))) = data.map(|d| serde_json::from_slice::<Value>(d.as_bytes()))
         && !inner.keys().all(|k| is_event_key(k))
         && let Ok(item) = T::deserialize(Value::Object(inner))
     {
@@ -230,12 +230,12 @@ pub(crate) fn sse_item_of<T: DeserializeOwned>(
         // Items that are not objects travel as `data: <json>`.
         Err(e) => {
             let data = sse_data(block);
-            if let Some(item) = data.as_deref().and_then(|d| serde_json::from_str::<T>(d).ok()) {
+            if let Some(item) = data.as_deref().and_then(|d| serde_json::from_slice::<T>(d.as_bytes()).ok()) {
                 return Ok(item);
             }
             // An item written whole whose `data` is no JSON at all. An example is `[DONE]`, the end marker that some
             // APIs send. Say so and not which field the fields of the event lacked.
-            match data.filter(|d| !event_shaped && serde_json::from_str::<de::IgnoredAny>(d).is_err()) {
+            match data.filter(|d| !event_shaped && serde_json::from_slice::<de::IgnoredAny>(d.as_bytes()).is_err()) {
                 Some(d) => Err(decode_err(status, block.as_bytes(), format!("the event's data is not JSON: `{d}`"))),
                 None => match whole {
                     Some(whole) => Err(decode_err(status, block.as_bytes(), whole)),

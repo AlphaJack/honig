@@ -87,7 +87,7 @@ pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(),
     let spelt = match (&got, want) {
         (Value::String(s), Value::Bool(b)) => s == if *b { "true" } else { "false" },
         (Value::String(s), Value::Number(n)) => {
-            s.trim() == s && serde_json::from_str::<serde_json::Number>(s).is_ok_and(|x| x == *n)
+            s.trim() == s && serde_json::from_slice::<serde_json::Number>(s.as_bytes()).is_ok_and(|x| x == *n)
         }
         _ => false,
     };
@@ -128,7 +128,7 @@ impl std::fmt::Display for Mismatch<'_> {
 /// Returns a value carried as JSON text inside a string (`contentMediaType: application/json`).
 /// Errors: the text is not JSON of type `T`.
 pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, serde_json::Error> {
-    serde_json::from_str(text)
+    serde_json::from_slice(text.as_bytes())
 }
 
 #[cfg(test)]

@@ -558,7 +558,7 @@ fn canonical_content<S: Sink>(v: &crate::tagged::Content<'_>, out: &mut S) {
         Content::Null => out.text("null"),
         Content::Bool(b) => out.text(if *b { "true" } else { "false" }),
         Content::Str(s) => quoted(out, s),
-        Content::Raw(text) => canonical(&serde_json::from_str(text).unwrap_or(Value::Null), out),
+        Content::Raw(text) => canonical(&serde_json::from_slice(text.as_bytes()).unwrap_or(Value::Null), out),
     }
 }
 
