@@ -16,7 +16,7 @@ use super::keywords::{
 };
 use crate::ir::names::{Name, reserved, unique, unique_sorted};
 use crate::json;
-use crate::json::{escape_token, join};
+use crate::json::{escape_token, join, pointer};
 
 impl Builder<'_> {
     pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, name: &Name) -> Struct {
@@ -250,19 +250,58 @@ impl Builder<'_> {
     }
 
     /// Returns the name of the type of the subschema at `at`: the nearest type that holds it, then the keywords on the
-    /// way, without `properties` (`OrderNot`, `OrderAnyOf2`, `OrderItemsNot`). `Not` when no type holds it.
+    /// way, without `properties` (`OrderNot`, `OrderAnyOf1`, `OrderItemsNot`). `Not` when no type holds it.
+    ///
+    /// A member of `allOf`, `anyOf` or `oneOf` is numbered by the sorted text of its schema, so a reorder of the
+    /// members renames none of them.
     pub(super) fn subschema_name(&self, at: &str) -> Name {
         let mut owner = at;
         while !owner.is_empty() {
             if let Some(id) = self.by_ptr.get(owner) {
                 let rest = at.get(owner.len()..).unwrap_or_default();
-                let words: Vec<String> =
-                    rest.split('/').filter(|t| !t.is_empty() && *t != "properties").map(json::unescape_token).collect();
+                let (mut ptr, mut words) = (owner.to_owned(), vec![]);
+                for token in rest.split('/').filter(|t| !t.is_empty()) {
+                    let rank = token.parse().ok().and_then(|i| self.member_rank(&ptr, i));
+                    if token != "properties" {
+                        words.push(rank.map_or_else(|| json::unescape_token(token), |r| r.to_string()));
+                    }
+                    ptr = join(&ptr, token);
+                }
                 return self.defs[id.0].name.and(&Name::new(&words.join(" ")));
             }
             owner = owner.rsplit_once('/').map_or("", |(up, _)| up);
         }
         Name::new("Not")
+    }
+
+    /// Returns the pointer in the document of `at`, a pointer that may pass through the `allOf: [{$ref}, rest]` that
+    /// a `$ref` with siblings is read as: its `allOf/1` is the object that holds the `$ref`.
+    fn written(&self, at: &str) -> String {
+        let mut out = String::new();
+        let mut tokens = at.split('/').skip(1).peekable();
+        while let Some(token) = tokens.next() {
+            let holds_ref = pointer(&self.doc.root, &out).and_then(|v| v.get("$ref")).is_some();
+            if token == "allOf" && holds_ref && tokens.peek() == Some(&"1") {
+                tokens.next();
+                continue;
+            }
+            out.push('/');
+            out.push_str(token);
+        }
+        out
+    }
+
+    /// Returns the rank of member `i` of the `allOf`, `anyOf` or `oneOf` at `at` by the text of its schema: the count of
+    /// members whose text sorts before it. Twins keep their order. `None` when `at` is no such list.
+    fn member_rank(&self, at: &str, i: usize) -> Option<usize> {
+        let (_, key) = at.rsplit_once('/')?;
+        if !matches!(key, "allOf" | "anyOf" | "oneOf") {
+            return None;
+        }
+        let list = pointer(&self.doc.root, at).or_else(|| pointer(&self.doc.root, &self.written(at)))?;
+        let texts: Vec<String> = list.as_array()?.iter().map(json::sorted_text).collect();
+        let own = texts.get(i)?;
+        Some(texts.iter().enumerate().filter(|(j, t)| *t < own || (*t == own && *j < i)).count())
     }
 
     /// Returns the `allOf` that `{properties: {name}, required: [name], oneOf: [A, B]}` means: `allOf: [{properties,
@@ -414,7 +453,7 @@ impl Builder<'_> {
         }
         // An untitled inline branch is numbered by the sorted text of its schema, so a reorder of the branches renames
         // none of them.
-        let texts: Vec<String> = variants.iter().map(|(b, _)| b.to_string()).collect();
+        let texts: Vec<String> = variants.iter().map(|(b, _)| json::sorted_text(b)).collect();
         let rank = |i: usize| texts.iter().filter(|t| texts.get(i).is_some_and(|own| *t < own)).count() + 1;
         let first = self.defs.len();
         let mut named = vec![];

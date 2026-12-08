@@ -147,6 +147,22 @@ pub(crate) fn is_data(parent: &str, key: &str) -> bool {
     }
 }
 
+/// Returns the text of `v` with the keys of each object in sorted order: two values that differ only in the order of
+/// their keys have one text.
+pub(crate) fn sorted_text(v: &Value) -> String {
+    match v {
+        Value::Object(m) => {
+            let mut keys: Vec<(&String, &Value)> = m.iter().collect();
+            keys.sort_unstable_by_key(|(k, _)| *k);
+            let entries: Vec<String> =
+                keys.into_iter().map(|(k, v)| format!("{}:{}", Value::from(k.as_str()), sorted_text(v))).collect();
+            format!("{{{}}}", entries.join(","))
+        }
+        Value::Array(items) => format!("[{}]", items.iter().map(sorted_text).collect::<Vec<_>>().join(",")),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => v.to_string(),
+    }
+}
+
 /// Resolves a JSON pointer (without the leading `#`) inside a value.
 pub(crate) fn pointer<'a>(root: &'a Value, ptr: &str) -> Option<&'a Value> {
     if ptr.is_empty() {
