@@ -2,16 +2,16 @@
 
 use std::borrow::Cow;
 
-/// Returns a header value: literals (`application/json`) are used in place; anything else is copied once. `None` for a
-/// value with a line break or another control character.
+use bytes::Bytes;
+
+/// Returns a header value. Its text is checked once and never copied. `None` for a value with a line break or another
+/// control character.
 pub(crate) fn header_value(v: Cow<'static, str>) -> Option<http::HeaderValue> {
-    match v {
-        Cow::Borrowed(s) if s.bytes().all(|b| b == b'\t' || (b' '..=b'~').contains(&b)) => {
-            Some(http::HeaderValue::from_static(s))
-        }
-        Cow::Borrowed(s) => http::HeaderValue::from_str(s).ok(),
-        Cow::Owned(s) => http::HeaderValue::try_from(s).ok(),
-    }
+    let bytes = match v {
+        Cow::Borrowed(s) => Bytes::from_static(s.as_bytes()),
+        Cow::Owned(s) => Bytes::from(s),
+    };
+    http::HeaderValue::from_maybe_shared(bytes).ok()
 }
 
 /// Returns why a browser cannot send the header `name` with `value`, or `None` when it can.
@@ -54,6 +54,15 @@ mod tests {
         assert!(header_value(Cow::Borrowed("a\tb")).is_some());
         assert!(header_value(Cow::Borrowed("a\nb")).is_none());
         assert!(header_value(Cow::Owned("a\rb".to_owned())).is_none());
+    }
+
+    /// A borrowed value is used in place, also when it is not ASCII: its text is never copied.
+    #[test]
+    fn a_borrowed_header_value_is_not_copied() {
+        for text in ["application/json", "attachment; filename=\"café.pdf\""] {
+            let value = header_value(Cow::Borrowed(text)).unwrap();
+            assert_eq!(value.as_bytes().as_ptr(), text.as_ptr(), "{text}");
+        }
     }
 
     #[test]
