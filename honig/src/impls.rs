@@ -92,10 +92,12 @@ macro_rules! int_enum_impls {
 macro_rules! checked_str_impls {
     ($n:ident) => {
         impl $n {
+            /// Returns the text, which meets every constraint of its schema. It also compares with a `&str`.
             #[must_use]
             pub fn as_str(&self) -> &str {
                 &self.0
             }
+            /// Returns the text and gives up the check.
             #[must_use]
             pub fn into_inner(self) -> String {
                 self.0.into()
@@ -153,6 +155,7 @@ macro_rules! checked_str_impls {
 macro_rules! checked_num_impls {
     ($n:ident, $t:ty) => {
         impl $n {
+            /// Returns the number, which meets every constraint of its schema. It also compares with a number.
             #[must_use]
             pub const fn get(self) -> $t {
                 self.0

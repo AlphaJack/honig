@@ -70,6 +70,8 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
     let params = args.iter().map(|(name, t)| quote!(#name: #t));
     Some(quote! {
         impl #n {
+            /// Returns the response that carries every value of the request, with the properties that only a
+            /// response has.
             #[must_use]
             pub fn from_request(#request_arg: #r, #(#params),*) -> Self {
                 #body

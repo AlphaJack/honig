@@ -8,6 +8,8 @@ use ::honig::__private;
     }
 }
 impl Problem {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self { message: message.into() }
@@ -77,6 +79,8 @@ impl __private::XmlShape for Problem {
     }
 }
 impl Shipment {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(
         id: impl Into<i64>,
@@ -169,6 +173,8 @@ impl __private::XmlShape for Shipment {
     }
 }
 impl Parcel {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
@@ -211,6 +217,8 @@ impl __private::XmlShape for Parcel {
     }
 }
 impl Fee {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(amount: crate::Cents) -> Self {
         Self { currency: None, amount }
@@ -251,6 +259,8 @@ impl __private::XmlShape for Fee {
     }
 }
 impl Note {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
@@ -295,6 +305,8 @@ impl __private::XmlShape for Note {
     }
 }
 impl Customs {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(tariff: impl Into<String>) -> Self {
         Self {

@@ -19,6 +19,8 @@ use ::honig::__private;
     }
 }
 impl Person {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { id: None, name: None }
@@ -57,6 +59,8 @@ impl __private::XmlShape for Person {
     }
 }
 impl Documentation {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { content: None }
@@ -92,6 +96,8 @@ impl __private::XmlShape for Documentation {
     }
 }
 impl NoXmlObjectOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -121,6 +127,8 @@ impl __private::XmlShape for NoXmlObjectOk {
     }
 }
 impl NoXmlObjectArrayOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -155,6 +163,8 @@ impl __private::XmlShape for NoXmlObjectArrayOk {
     }
 }
 impl XmlArrayItemNamesOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -190,6 +200,8 @@ impl __private::XmlShape for XmlArrayItemNamesOk {
     }
 }
 impl XmlArrayNameWithoutWrapperOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -226,6 +238,8 @@ impl __private::XmlShape for XmlArrayNameWithoutWrapperOk {
     }
 }
 impl XmlArrayWrappedOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -260,6 +274,8 @@ impl __private::XmlShape for XmlArrayWrappedOk {
     }
 }
 impl XmlArrayWrappedItemNamesOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -295,6 +311,8 @@ impl __private::XmlShape for XmlArrayWrappedItemNamesOk {
     }
 }
 impl XmlArrayWrappedRenamedOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { products: None }
@@ -355,6 +373,8 @@ for ElementsWithAttributesAndTextOkItem {
     }
 }
 impl ElementsWithAttributesAndTextOkItemObject {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None, name: None }
@@ -398,6 +418,8 @@ impl __private::XmlShape for ElementsWithAttributesAndTextOkItemObject {
     }
 }
 impl XmlWithNullValuesOk {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(
         count: Option<f64>,

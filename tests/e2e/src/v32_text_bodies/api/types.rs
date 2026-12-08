@@ -21,6 +21,8 @@ impl TryFrom<String> for AddNoteBody {
     }
 }
 impl AddNoteBody {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;

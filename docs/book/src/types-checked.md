@@ -35,10 +35,7 @@ A server answers `400` to a request with an invalid value. A client returns a de
 
 ## Use a checked value
 
-| Type | Behaviour |
-|---|---|
-| Checked string | `as_str` returns the text. It compares with `&str`. |
-| Checked number | `get` returns the number. It compares with that number. |
+`as_str` returns the text of a checked string and `get` the number of a checked number.
 
 `try_from` and `parse` build a checked value, and `into_inner` returns the value and consumes the checked one. They fail with `api::BuildError`, as `build` does. In a handler `?` turns a `BuildError` into a `500`: the inputs of a handler are already valid, so an invalid value there came from your own data.
 
@@ -46,7 +43,7 @@ A setter of a builder accepts a number for a checked number and a `&str` for a c
 
 ## Build a constant
 
-`from_static` checks a fixed value once, when the crate builds, so nothing is parsed at run time. The gift note of the public API has a `maxLength` of 40: try a longer `GIFT_NOTE` and the compiler reports the `expect` with its message `a gift note`. Only a string whose constraints are `minLength` and `maxLength` has `from_static`. A `pattern` or a `format` can't be matched in a constant.
+`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength` of 40: try a longer `GIFT_NOTE` and the compiler reports the `expect` with its message `a gift note`. Only a string whose constraints are `minLength` and `maxLength` has `from_static`: a `pattern` or a `format` can't be matched in a constant.
 
 ## Find more rules of checked types
 

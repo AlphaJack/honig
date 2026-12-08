@@ -19,6 +19,8 @@ use ::honig::__private;
     }
 }
 impl SmsRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
@@ -329,6 +331,8 @@ impl From<Address> for DeliveryMethod {
     }
 }
 impl Address {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(street: impl Into<String>) -> Self {
         Self { street: street.into() }
@@ -451,6 +455,8 @@ impl EmailType {
     }
 }
 impl NotifySms {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
@@ -474,6 +480,8 @@ impl SmsType {
     }
 }
 impl NotifyElse {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(type_: impl Into<String>) -> Self {
         Self { type_: type_.into() }
@@ -489,6 +497,8 @@ impl NotifyElse {
     }
 }
 impl ConstOneOfEmail {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(email: impl Into<String>) -> Self {
         Self {
@@ -511,6 +521,8 @@ pub use SmsType as ConstOneOfSmsType;
     }
 }
 impl DeliveryPickup {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(pickup: bool, order_id: impl Into<String>) -> Self {
         Self {
@@ -537,6 +549,8 @@ impl DeliveryPickup {
     }
 }
 impl DeliveryMethodPickup {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(pickup: bool) -> Self {
         Self { pickup }
@@ -557,6 +571,8 @@ impl DeliveryMethodPickup {
     }
 }
 impl ShippingUs {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(zip: impl Into<String>) -> Self {
         Self {
@@ -595,6 +611,8 @@ impl ShippingUsCountry {
     }
 }
 impl ContactEmailOrMail {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(via: ContactEmailOrMailVia, address: impl Into<String>) -> Self {
         Self {
@@ -618,6 +636,8 @@ pub enum ContactEmailOrMailVia {
     }
 }
 impl ContactSms {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
@@ -640,6 +660,8 @@ impl ContactSmsVia {
     }
 }
 impl ContactElse {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(via: impl Into<String>) -> Self {
         Self { via: via.into() }

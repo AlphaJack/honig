@@ -19,6 +19,8 @@ use ::honig::__private;
     }
 }
 impl Address {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { street: None, city: None }
@@ -49,6 +51,8 @@ impl Address {
     }
 }
 impl FormData {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -96,6 +100,8 @@ impl FormData {
     }
 }
 impl Product {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -132,6 +138,8 @@ impl Product {
     }
 }
 impl LogEntry {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -188,6 +196,8 @@ impl TryFrom<Vec<LogEntry>> for Log {
     }
 }
 impl Event {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(data: impl Into<String>) -> Self {
         Self {
@@ -207,6 +217,8 @@ pub type SimpleLinkContext = Vec<SimpleLinkContextItem>;
     }
 }
 impl CollectionLinks {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(linkset: Vec<CollectionLinksLinksetItem>) -> Self {
         Self { linkset }
@@ -252,6 +264,8 @@ impl TryFrom<String> for FormDataCode2 {
     }
 }
 impl FormDataExtra {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { info: None }
@@ -318,6 +332,8 @@ impl EventRetry {
     }
 }
 impl CollectionLinksLinksetItem {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -345,6 +361,8 @@ impl CollectionLinksLinksetItem {
     }
 }
 impl ParameterExamplesCookie {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { greeting: None, code: None }
@@ -388,6 +406,8 @@ impl ParameterExamplesCookieCode {
     }
 }
 impl QuerystringFormMetadata {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { foo: None, bar: None }
@@ -408,6 +428,8 @@ impl QuerystringFormMetadata {
     }
 }
 impl QuerystringJsonJson {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -442,6 +464,8 @@ impl QuerystringJsonJson {
     }
 }
 impl BasicMultipartFormBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -484,6 +508,8 @@ impl BasicMultipartFormBody {
     }
 }
 impl MultipartFormWithEncodingObjectsBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -557,6 +583,8 @@ impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
     }
 }
 impl MultipartFormWithMultipleFilesBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { file: None }
@@ -659,6 +687,8 @@ impl ServerSentEventStreamsBodyItem {
     }
 }
 impl ServerSentEventStreamsBodyItemEvent {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(data: impl Into<String>) -> Self {
         Self {
@@ -702,6 +732,8 @@ pub type ServerSentEventStreamsBodyItemEventRetry = EventRetry;
     }
 }
 impl ServerSentEventStreamsBodyItemObject2 {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(data: impl Into<ServerSentEventStreamsBodyItemObject2Data>) -> Self {
         Self {
@@ -746,6 +778,8 @@ pub type ServerSentEventStreamsBodyItemObject2Retry = EventRetry;
     }
 }
 impl ServerSentEventStreamsBodyItemObject1 {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(data: ServerSentEventStreamsBodyItemObject1Data) -> Self {
         Self {
@@ -776,6 +810,8 @@ pub struct ServerSentEventStreamsBodyItemObject1Data2(
     }
 }
 impl ServerSentEventStreamsBodyItemObject1Data2Content {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(foo: impl Into<i64>) -> Self {
         Self { foo: foo.into() }
@@ -842,6 +878,8 @@ for ServerSentEventStreamsBodyItemAllOf1OneOf2 {
     }
 }
 impl ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -891,6 +929,8 @@ for ServerSentEventStreamsBodyItemAllOf1OneOf1 {
     }
 }
 impl ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -941,6 +981,8 @@ for ServerSentEventStreamsBodyItemAllOf1OneOf0 {
     }
 }
 impl ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -967,6 +1009,8 @@ pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData(
     }
 }
 impl ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(foo: impl Into<i64>) -> Self {
         Self {

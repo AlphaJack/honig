@@ -831,6 +831,8 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
     .then(|| quote!(const));
     quote! {
         impl #name {
+            /// Returns the value of the required properties, in the order of the description. Each other property
+            /// is left out or takes its default.
             #[must_use]
             pub #constness fn new(#(#args),*) -> Self {
                 #many
@@ -1107,6 +1109,8 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
     };
     quote! {
         impl #n {
+            /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+            /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
             #[must_use]
             pub const fn from_static(value: &'static str) -> Option<Self> {
                 #body
