@@ -1,4 +1,4 @@
-//! `documented_examples.rs`: the own examples of the description. They are decoded into the generated types and sent
+//! `tests.rs`: the own examples of the description. They are decoded into the generated types and sent
 //! the way that the client sends them.
 
 use proc_macro2::TokenStream;
@@ -223,7 +223,7 @@ fn xml_rows(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<TokenStream>
     (shaped, rooted)
 }
 
-/// Returns `documented_examples.rs`: one test that every example in the description (schemas, media types, parameters)
+/// Returns `tests.rs`: one test that every example in the description (schemas, media types, parameters)
 /// decodes into its generated type. It also tests that every `serializedValue` is what the client sends. `None`
 /// without examples.
 pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {

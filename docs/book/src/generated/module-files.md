@@ -7,4 +7,4 @@
 | `operations.rs` | One module per operation with its `Params`, its `Response` enum and their body types. |
 | `client.rs` | The `Client` with one method per operation, and the `WebhookClient` when the description has webhooks. |
 | `server.rs` | The `Api` trait with one method per operation, the router and the `Server` of this API. |
-| `documented_examples.rs` | With `tests = true`: a test that decodes each example of the description into its type. |
+| `tests.rs` | With `tests = true`: a test that decodes each example of the description into its type. |
