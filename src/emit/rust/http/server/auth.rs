@@ -55,7 +55,7 @@ pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented:
         };
         quote! {
             fn #name(&self, #arg request: &::honig::Request)
-                -> impl Future<Output = Result<Option<#found>, ::honig::ApiError>> + Send #body
+                -> impl Future<Output = Result<Option<#found>, ApiError>> + Send #body
         }
     });
     quote!(#(#methods)*)

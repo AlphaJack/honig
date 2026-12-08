@@ -27,6 +27,7 @@ pub mod webhooks {
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
     use super::error_schema;
+    use ::honig::ApiError;
     use std::future::Future;
     pub trait Api: Send + Sync + Sized + 'static {
         fn error_response(rejection: Rejection) -> ::honig::Response {
@@ -35,9 +36,7 @@ pub mod webhooks {
         fn order_shipped(
             &self,
             req: ops::order_shipped::Request,
-        ) -> impl Future<
-            Output = Result<ops::order_shipped::Response, ::honig::ApiError>,
-        > + Send;
+        ) -> impl Future<Output = Result<ops::order_shipped::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum Webhook {

@@ -175,14 +175,16 @@ impl Paths {
                 Item::Struct(s) => (vec![s.ident.to_string()], &mut own),
                 Item::Enum(e) => (vec![e.ident.to_string()], &mut own),
                 Item::Type(t) => (vec![t.ident.to_string()], &mut own),
-                // A `use` from `operations`, such as the scope enums `{BearerScope, StaffScope}`, or a `pub use` (also
-                // `pub(crate) use` in the module of a crate without a library). A group brings in each of its names.
+                // A `use` from `operations`, such as the scope enums `{BearerScope, StaffScope}`, one from the runtime,
+                // such as `ApiError`, or a `pub use` (also `pub(crate) use` in the module of a crate without a
+                // library). A group brings in each of its names.
                 Item::Use(u) => {
-                    let from_ops = u.tree.to_token_stream().to_string().starts_with("super :: operations");
-                    if !from_ops && matches!(u.vis, syn::Visibility::Inherited) {
+                    let tree = u.tree.to_token_stream().to_string();
+                    let from_ops = tree.starts_with("super :: operations");
+                    if !from_ops && !tree.starts_with("honig ::") && matches!(u.vis, syn::Visibility::Inherited) {
                         continue;
                     }
-                    let path = ["super", "crate", "self", "operations"];
+                    let path = ["super", "crate", "self", "operations", "honig"];
                     let names = idents(u.tree.to_token_stream()).filter(|i| !path.contains(&i.as_str())).collect();
                     (names, if from_ops { &mut ops } else { &mut own })
                 }
