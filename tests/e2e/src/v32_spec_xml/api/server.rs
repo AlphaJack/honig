@@ -3,6 +3,11 @@ use ::honig::__private;
 use super::operations as ops;
 use ::honig::ApiError;
 use std::future::Future;
+/// The handlers of the API, one method per operation.
+///
+/// To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of
+/// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
+/// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: Rejection) -> ::honig::Response {
         rejection.response()

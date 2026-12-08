@@ -175,6 +175,9 @@ impl ApiError {
 }
 
 /// Returns the `501` of an operation that the `Api` does not implement yet.
+///
+/// To leave a method out, set `server = { allow_unimplemented = true }` in the table of the module instead: the
+/// generated default calls this.
 #[must_use]
 pub fn not_implemented() -> ApiError {
     ApiError::detailed(http::StatusCode::NOT_IMPLEMENTED, "not implemented")
