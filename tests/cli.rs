@@ -117,14 +117,8 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let (code, out, err) = in_crate(&dir, &["init", "openapi.yaml"]);
     assert_eq!(code, Some(0), "{err}");
     let version = env!("CARGO_PKG_VERSION");
-    // Each command is a line of its own, so the block pastes into a shell. The `honig` line has every feature that
-    // the description needs, as `generate` asks for them below. The page `cli.md` shows this output.
-    let page = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("cli.md"),
-    );
-    let shown = console_output(&page.unwrap(), "cargo honig init openapi.yaml").replace("x.y.z", version);
-    let printed = out.replacen(dir.join("Cargo.toml").to_str().unwrap(), "Cargo.toml", 1);
-    assert_eq!(printed.trim_end(), shown);
+    // The `honig` line has every feature that the description needs, as `generate` asks for them below.
+    assert!(out.contains(&format!("cargo add honig@={version} --features {}\n", SHOP.join(","))), "{out}");
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]"), "{manifest}");
     assert!(!manifest.contains("[dependencies]"), "init adds no dependency:\n{manifest}");
@@ -523,12 +517,4 @@ fn the_manifests_of_the_book_generate() {
         assert_eq!(code, Some(0), "{name}: {out}{err}");
         assert!(!err.contains("warning"), "{name}: {err}");
     }
-}
-
-/// The output of the first `$ <command>` of a console block in `page`: its lines up to the next command or the end
-/// of the block.
-fn console_output(page: &str, command: &str) -> String {
-    let after = page.split_once(&format!("$ {command}\n")).unwrap().1;
-    let output = after.split("```").next().unwrap().split("\n$ ").next().unwrap();
-    output.trim_end().to_owned()
 }

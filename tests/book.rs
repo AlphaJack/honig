@@ -1,7 +1,9 @@
 //! What the book shows a command print comes from running it, under `docs/book/src/generated`:
 //! - `run`: the output of each example of the shop;
 //! - `tutorial`: what `cargo honig generate` and `cargo check` print for each change of the tutorial, and what the
-//!   shop and `curl` print when the tutorial runs them.
+//!   shop and `curl` print when the tutorial runs them;
+//! - `cli`: each message of `cargo honig` that a page quotes. The README can't include a file, so its block of `init`
+//!   is rewritten in place.
 //!
 //! The page includes that file, so it cannot drift from the code. A stale file is rewritten and the test fails. Commit
 //! the new file.
@@ -304,4 +306,66 @@ fn the_tutorial_writes_what_the_shop_and_curl_print() {
     let stale: Vec<&str> =
         files.into_iter().filter(|(name, text)| rewrite(&out.join(name), text)).map(|(name, _)| name).collect();
     assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
+}
+
+/// A crate of its own under the target directory with the shop's public description as `openapi.yaml`, and
+/// `dependencies` as its `[dependencies]` table.
+fn cli_crate(name: &str, dependencies: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-cli").join(name);
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    let manifest = format!("[package]\nname = \"{name}\"\nedition = \"2024\"\n\n[dependencies]\n{dependencies}");
+    std::fs::write(dir.join("Cargo.toml"), manifest).unwrap();
+    std::fs::write(dir.join("src").join("lib.rs"), "pub mod api;\n").unwrap();
+    std::fs::copy(root().join("examples").join("shop").join("public.yaml"), dir.join("openapi.yaml")).unwrap();
+    dir
+}
+
+/// `cargo honig <args>` in `dir`, as the reader types it, and what it prints. The version of the generator shows as
+/// `x.y.z`, as on the pages.
+fn honig(dir: &Path, args: &[&str]) -> String {
+    let run = Command::new(env!("CARGO_BIN_EXE_cargo-honig")).args(args).current_dir(dir).output().unwrap();
+    let printed = format!("{}{}", String::from_utf8(run.stdout).unwrap(), String::from_utf8(run.stderr).unwrap());
+    format!("$ cargo honig {}\n{}\n", args.join(" "), printed.trim_end()).replace(env!("CARGO_PKG_VERSION"), "x.y.z")
+}
+
+/// The `honig` dependency of this checkout with `features`, pinned to the version of the generator.
+fn runtime(features: &str) -> String {
+    let path = root().join("honig");
+    format!("honig = {{ version = \"={}\", path = {:?}, features = [{features}] }}\n", env!("CARGO_PKG_VERSION"), path)
+}
+
+#[test]
+fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
+    let serde = "serde = \"1\"\nserde_json = \"1\"\n";
+    let init = honig(&cli_crate("init", ""), &["init", "openapi.yaml"]);
+    let in_use = |name: &str, dependencies: &str| {
+        let dir = cli_crate(name, dependencies);
+        honig(&dir, &["init", "openapi.yaml"]);
+        dir
+    };
+    let without_regress = in_use("features", &(runtime(r#""client", "server", "base64", "idn", "pkce""#) + serde));
+    let features = honig(&without_regress, &["generate"]);
+    let version = honig(&in_use("version", &format!("honig = \"0.0.2\"\n{serde}")), &["generate"]);
+    let renamed = in_use("stale", &(runtime(r#""client", "server", "base64", "idn", "pkce", "regress""#) + serde));
+    honig(&renamed, &["generate"]);
+    let description = std::fs::read_to_string(renamed.join("openapi.yaml")).unwrap();
+    std::fs::write(renamed.join("openapi.yaml"), description.replace("listProducts", "listJars")).unwrap();
+    let check = honig(&renamed, &["generate", "--check"]);
+    // The README is no page of the book, so it can't include the file: its block is rewritten instead.
+    let readme = std::fs::read_to_string(root().join("README.md")).unwrap();
+    let (head, tail) = readme.split_once("   ```console\n   $ cargo honig init openapi.yaml\n").unwrap();
+    let (_, tail) = tail.split_once("   ```\n").unwrap();
+    let indented = |line: &str| if line.is_empty() { "\n".to_owned() } else { format!("   {line}\n") };
+    let block: String = init.lines().map(indented).collect();
+    let readme_stale = rewrite(&root().join("README.md"), &format!("{head}   ```console\n{block}   ```\n{tail}"));
+    let out = root().join("docs").join("book").join("src").join("generated").join("cli");
+    let files = [("init", init), ("generate-features", features), ("generate-version", version), ("check", check)];
+    let stale: Vec<&str> = files
+        .into_iter()
+        .filter(|(name, text)| rewrite(&out.join(format!("{name}.console")), text))
+        .map(|(name, _)| name)
+        .collect();
+    assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/cli: {stale:?}");
+    assert!(!readme_stale, "rewrote the output of `init` in README.md");
 }
