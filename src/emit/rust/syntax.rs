@@ -451,10 +451,6 @@ pub(crate) fn file_allow(deprecated: bool, own_types: bool) -> TokenStream {
             reason = "generated docs contain only the description's own prose"
         )]
         #![allow(
-            clippy::init_numbered_fields,
-            reason = "a spec default builds its checked type as `Type { 0: value }`, which also works through the alias of a twin"
-        )]
-        #![allow(
             clippy::doc_markdown,
             reason = "generated docs are the description's own prose, whose words are not Rust code"
         )]

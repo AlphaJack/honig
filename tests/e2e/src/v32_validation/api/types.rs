@@ -4261,9 +4261,7 @@ impl ShipmentInternationalProperties {
     #[doc(hidden)]
     #[must_use]
     pub fn default_label() -> ShipmentInternationalLabel {
-        ShipmentInternationalLabel {
-            0: ::std::borrow::Cow::Borrowed("none"),
-        }
+        ShipmentElseLabel(::std::borrow::Cow::Borrowed("none"))
     }
 }
 impl __private::XmlShape for ShipmentInternationalProperties {
@@ -4379,9 +4377,7 @@ impl ShipmentElseProperties {
     #[doc(hidden)]
     #[must_use]
     pub fn default_label() -> ShipmentElseLabel {
-        ShipmentElseLabel {
-            0: ::std::borrow::Cow::Borrowed("none"),
-        }
+        ShipmentElseLabel(::std::borrow::Cow::Borrowed("none"))
     }
 }
 impl __private::XmlShape for ShipmentElseProperties {

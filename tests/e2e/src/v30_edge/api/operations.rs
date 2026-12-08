@@ -43,7 +43,7 @@ pub mod list_orders {
             Self {
                 status: None,
                 created_after: None,
-                limit: types::ListOrdersLimit { 0: 20i32 },
+                limit: types::ListOrdersLimit(20i32),
                 sort: types::ListOrdersSort::Newest,
                 cursor: None,
             }
@@ -88,7 +88,7 @@ pub mod list_orders {
             optional {
                 status(status): Vec<types::Status> = "status" => some, None,
                 created_after(created_after): ::honig::DateTimeStr = "createdAfter" => some, None,
-                limit(limit): types::ListOrdersLimit = "limit" => value, types::ListOrdersLimit { 0: 20i32 },
+                limit(limit): types::ListOrdersLimit = "limit" => value, types::ListOrdersLimit(20i32),
                 sort(sort): types::ListOrdersSort = "sort" => value, types::ListOrdersSort::Newest,
                 cursor(cursor): types::ListOrdersCursor = "cursor" => some, None,
             }
@@ -211,7 +211,7 @@ pub mod list_orders {
             &p.created_after,
             __private::Enc::FORM,
         )?;
-        let default = types::ListOrdersLimit { 0: 20i32 };
+        let default = types::ListOrdersLimit(20i32);
         if p.limit != default {
             __private::encode_query(
                 &mut query,
