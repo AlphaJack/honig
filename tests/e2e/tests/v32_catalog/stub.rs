@@ -9,7 +9,7 @@ async fn product_name(client: &api::Client, id: i64) -> Result<Option<String>, a
     Ok(match client.get_product(ops::get_product::Params::new(id)).await? {
         ops::get_product::Response::Ok { body: types::Product::Jar(jar), .. } => Some(jar.name),
         ops::get_product::Response::Ok { body: types::Product::Course(course), .. } => Some(course.name),
-        _ => None,
+        ops::get_product::Response::NotModified { .. } | ops::get_product::Response::NotFound(_) => None,
     })
 }
 
@@ -32,7 +32,7 @@ impl api::Api for SingleJar {
     type Bearer = ();
 
     fn error_response(rejection: api::Rejection) -> api::Response {
-        super::error_body(rejection)
+        super::error_body(&rejection)
     }
 
     async fn verify_bearer(

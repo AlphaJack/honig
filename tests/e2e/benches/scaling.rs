@@ -15,7 +15,7 @@ const NODE_BYTES: usize = 20;
 
 /// A node of `validation.yaml`'s `Tree`: its children and an `x` that tells the two branches apart. Only the type of
 /// `x` does, after the children: a union that decoded the children again for each branch doubles per level.
-fn node(children: Vec<Value>, i: usize) -> Value {
+fn node(children: &[Value], i: usize) -> Value {
     if i.is_multiple_of(2) {
         json!({"items": children, "x": i})
     } else {
@@ -26,15 +26,15 @@ fn node(children: Vec<Value>, i: usize) -> Value {
 /// A balanced binary tree of about `count` nodes: its depth grows as the logarithm of its size.
 fn binary(count: usize, at: usize) -> Value {
     if count <= 1 {
-        return node(vec![], at);
+        return node(&[], at);
     }
     let half = (count - 1) / 2;
-    node(vec![binary(half, 2 * at + 1), binary(count - 1 - half, 2 * at + 2)], at)
+    node(&[binary(half, 2 * at + 1), binary(count - 1 - half, 2 * at + 2)], at)
 }
 
 /// A root with about `count` leaves.
 fn wide(count: usize) -> Value {
-    node((0..count).map(|i| node(vec![], i)).collect(), 0)
+    node(&(0..count).map(|i| node(&[], i)).collect::<Vec<_>>(), 0)
 }
 
 /// Decoding `body` into a `Tree` as a server decodes a request.

@@ -175,7 +175,7 @@ fn pkce_challenge_at_padding_edges() {
         (128, "JNobgdCxbfZCju5zxp_LKpPHa8bfcG8MZnD-a_6ABGQ"),
     ];
     for (n, want) in cases {
-        assert_eq!(honig::Pkce::from_verifier(&"x".repeat(n)).challenge, want, "{n} bytes");
+        assert_eq!(Pkce::from_verifier(&"x".repeat(n)).challenge, want, "{n} bytes");
     }
 }
 

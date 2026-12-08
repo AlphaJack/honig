@@ -10,6 +10,7 @@ pub mod results;
 pub mod table;
 pub mod timed;
 
+pub use functions::to_f64;
 pub use path::{Path, Phased, Work, phase};
 
 /// Returns the input that a bench built for itself.

@@ -161,7 +161,7 @@ fn full_event() -> types::Event {
     serde_json::from_value(json!({
         "id": ID, "at": AT, "ip4": "192.0.2.1", "ip6": "2001:db8::1", "day": "2024-01-31",
         "seen": [AT], "token": "-_8", "level": -3, "port": 8080,
-        "amount": 12345678901234567.89, "sum": "0.10", "initial": "é",
+        "amount": 12_345_678_901_234_567.89, "sum": "0.10", "initial": "é",
         "home": "https://example.com/a", "net4": "192.0.2.0/24", "net6": "2001:db8::/32",
         "payment": {"method": "Card", "amount": 1.5},
     }))

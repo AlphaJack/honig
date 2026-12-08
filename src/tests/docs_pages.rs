@@ -245,11 +245,15 @@ fn the_format_table_lists_every_format_by_name() {
     }
 }
 
-/// One row per file of the generated module in `dir`: its name and the first line of its module docs.
+/// One row per file of the generated module in `dir` and its root: its name and the first line of its module docs.
 fn module_files_page(dir: &Path) -> Result<String> {
     let mut written: Vec<String> = fs::read_dir(dir)?
         .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
         .collect::<Result<_, _>>()?;
+    // The root sits next to the directory with `mod_rs = false`, as in the e2e crate.
+    if dir.with_extension("rs").is_file() {
+        written.push("mod.rs".to_owned());
+    }
     written.sort();
     let mut listed: Vec<String> = crate::emit::rust::FILES.iter().map(|(file, _)| (*file).to_owned()).collect();
     listed.sort();

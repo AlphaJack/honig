@@ -42,7 +42,7 @@ impl api::webhooks::Api for Inbox {
         req: ops::export_ready::Request<Self>,
     ) -> Result<ops::export_ready::Response, api::ApiError> {
         // A handler that panicked while it held the lock left the inbox half written: `500`, not a panic.
-        let mut exports = self.exports.lock().map_err(|_| {
+        let mut exports = self.exports.lock().map_err(|_poisoned| {
             api::ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, &types::Error::new("the inbox lock is poisoned"))
         })?;
         exports.push(req.params.body);

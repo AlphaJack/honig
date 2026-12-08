@@ -182,6 +182,11 @@ manual_let_else = "deny"
 needless_for_each = "deny"
 return_self_not_must_use = "deny"
 must_use_candidate = "allow"
+# A handler is an `async fn` even when it does not await yet: `generate` prints it so, and one that later awaits keeps its
+# signature.
+unused_async_trait_impl = "allow"
+# `assert!(x.is_empty())` reads better than `assert_eq!(x, [] as [T; 0])`.
+assert_is_empty = "allow"
 # `write!` to a String returns a Result that every call would have to discard.
 format_push_string = "allow"
 format_collect = "allow"

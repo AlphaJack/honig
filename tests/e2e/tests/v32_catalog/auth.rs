@@ -48,7 +48,7 @@ fn user_from_layer(_: &str, req: &api::Request) -> Option<String> {
 
 impl api::Api for Server {
     fn error_response(rejection: api::Rejection) -> api::Response {
-        super::error_body(rejection)
+        super::error_body(&rejection)
     }
     type Bearer = String;
 
@@ -65,7 +65,7 @@ impl api::Api for Server {
         &self,
         req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security) })
     }
     not_here!(
         create_product,
@@ -82,7 +82,7 @@ impl api::Api for Server {
 
 /// What the auth layer that you already run puts in the extensions of a request that it accepted.
 #[derive(Clone)]
-pub struct Claims {
+pub(crate) struct Claims {
     pub sub: String,
     pub roles: Vec<String>,
 }
@@ -92,7 +92,7 @@ pub(super) struct Gated;
 
 impl api::Api for Gated {
     fn error_response(rejection: api::Rejection) -> api::Response {
-        super::error_body(rejection)
+        super::error_body(&rejection)
     }
 
     type Bearer = String;
@@ -117,7 +117,7 @@ impl api::Api for Gated {
         &self,
         req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security.clone()) })
+        Ok(ops::list_products::Response::Ok { body: vec![], x_next: Some(req.security) })
     }
     not_here!(
         create_product,
@@ -137,8 +137,8 @@ fn serve() -> axum::Router {
     axum::Router::new().fallback_service(service)
 }
 
-async fn list(router: axum::Router) -> axum::http::Response<axum::body::Body> {
-    let req = axum::http::Request::get("/api/internal/v1/products")
+async fn list(router: axum::Router) -> http::Response<axum::body::Body> {
+    let req = http::Request::get("/api/internal/v1/products")
         .header("Authorization", "Bearer k")
         .body(axum::body::Body::empty())
         .unwrap();
@@ -177,7 +177,7 @@ fn digest(key: &str) -> [u8; 32] {
 
 impl api::Api for Accounts {
     fn error_response(rejection: api::Rejection) -> api::Response {
-        super::error_body(rejection)
+        super::error_body(&rejection)
     }
 
     type Bearer = String;
@@ -230,7 +230,7 @@ fn accounts() -> axum::Router {
 
 /// The status and the products that `GET /api/internal/v1/products` answers to this token.
 async fn list_with_token(token: &str) -> (u16, Vec<types::Product>) {
-    let req = axum::http::Request::get("/api/internal/v1/products")
+    let req = http::Request::get("/api/internal/v1/products")
         .header("Authorization", format!("Bearer {token}"))
         .body(axum::body::Body::empty())
         .unwrap();

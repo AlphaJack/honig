@@ -134,6 +134,7 @@ async fn http_api_binary_bodies_roundtrip_base64() {
 /// `AWS_LAMBDA_HTTP_IGNORE_STAGE_IN_PATH` is set. No route declares the stage. One test, so that no other uses the
 /// variable while it changes.
 #[tokio::test]
+#[expect(unsafe_code, reason = "`set_var` is unsafe while other threads may read the environment")]
 async fn rest_api_routes_once_the_stage_is_ignored() {
     let get = async || invoke(v1("GET", "/items/7", &["a,b", "c"], None)).await;
     assert_eq!(get().await["statusCode"], json!(404));

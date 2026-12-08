@@ -16,7 +16,7 @@ error[E0046]: not all trait items implemented, missing: `restock_product`
    |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 
 error[E0004]: non-exhaustive patterns: `api::internal::operations::Operation::RestockProduct` not covered
-   --> examples/shop/src/layers.rs:101:11
+   --> examples/shop/src/layers.rs:113:11
     |
-101 |     match operation {
+113 |     match operation {
     |           ^^^^^^^^^ pattern `api::internal::operations::Operation::RestockProduct` not covered

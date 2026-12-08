@@ -22,7 +22,7 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 /// Bytes in the pieces a server flushes them in.
-fn pieces(pieces: Vec<&'static [u8]>) -> honig::ByteStream {
+fn pieces(pieces: Vec<&'static [u8]>) -> ByteStream {
     let pieces = pieces.into_iter().map(|p| Ok(Bytes::from_static(p)));
     ByteStream::chunks(futures_util::stream::iter(pieces), None)
 }

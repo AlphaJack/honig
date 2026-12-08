@@ -1,5 +1,6 @@
 //! The `tests` module that each fixture generates, compiled here and not in a test build of the
 //! library: the library of `e2e` has no tests of its own, so it compiles once.
+#![expect(clippy::allow_attributes, reason = "each fixture trips a different part of what its root file allows")]
 
 use std::path::Path;
 
@@ -10,7 +11,8 @@ macro_rules! fixtures {
             #[path = $api]
             #[allow(
                 clippy::type_complexity,
-                reason = "the `mod.rs` of each fixture allows it, and this module stands in for that file"
+                clippy::too_many_lines,
+                reason = "the root file of each fixture allows them, and this module stands in for that file"
             )]
             mod $fixture {
                 pub(crate) use e2e::$fixture::api::*;

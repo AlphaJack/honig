@@ -31,8 +31,8 @@ async fn send(router: axum::Router, mut req: axum::extract::Request, from: [u8; 
     router.oneshot(req).await.unwrap()
 }
 
-async fn get(router: axum::Router, path: &str) -> axum::http::Response<axum::body::Body> {
-    let req = axum::http::Request::get(path)
+async fn get(router: axum::Router, path: &str) -> http::Response<axum::body::Body> {
+    let req = http::Request::get(path)
         .header("Authorization", "Bearer secret")
         .header("Origin", "https://shop.example.com")
         .body(axum::body::Body::empty())
@@ -67,12 +67,12 @@ async fn a_full_server_answers_in_the_error_schema() {
 async fn a_sender_over_the_limit_waits_and_another_goes_on() {
     let router = shop(Settings { per_minute: WRITE + 1, ..Settings::default() });
     let list = |key: &str| {
-        axum::http::Request::get("/api/internal/v1/products")
+        http::Request::get("/api/internal/v1/products")
             .header("Authorization", format!("Bearer {key}"))
             .body(axum::body::Body::empty())
             .unwrap()
     };
-    let create = axum::http::Request::post("/api/internal/v1/products")
+    let create = http::Request::post("/api/internal/v1/products")
         .header("Authorization", "Bearer secret")
         .header("Content-Type", "application/json")
         .body(axum::body::Body::from(serde_json::to_vec(&super::honey()).unwrap()))
@@ -91,7 +91,7 @@ async fn clients_behind_a_proxy_have_their_own_counts() {
     let proxy = [10, 0, 0, 1];
     let router = shop(Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() });
     let stock = |client: &str| {
-        axum::http::Request::post("/api/internal/v1/stock")
+        http::Request::post("/api/internal/v1/stock")
             .header("x-client-verify", "SUCCESS")
             .header("x-client-subject", "warehouse")
             .header("x-forwarded-for", client)
@@ -110,7 +110,7 @@ async fn clients_behind_a_proxy_have_their_own_counts() {
 async fn the_client_is_the_last_hop_that_is_no_proxy() {
     let proxy: IpAddr = [10, 0, 0, 1].into();
     let request = async |from: [u8; 4], forwarded: &str| {
-        let mut req = axum::http::Request::get("/api/internal/v1/products")
+        let mut req = http::Request::get("/api/internal/v1/products")
             .header("x-forwarded-for", forwarded)
             .body(axum::body::Body::empty())
             .unwrap();
@@ -133,7 +133,7 @@ async fn the_client_is_the_last_hop_that_is_no_proxy() {
 }
 
 /// The operation of each refusal that `Named` answered.
-static NAMED: std::sync::Mutex<Vec<Option<ops::Operation>>> = std::sync::Mutex::new(vec![]);
+static NAMED: Mutex<Vec<Option<ops::Operation>>> = Mutex::new(vec![]);
 
 /// A catalog that records the operation of each refusal.
 struct Named;
@@ -143,14 +143,14 @@ impl api::Api for Named {
 
     fn error_response(rejection: api::Rejection) -> api::Response {
         NAMED.lock().unwrap().push(rejection.operation);
-        super::error_body(rejection)
+        super::error_body(&rejection)
     }
 
     async fn verify_bearer(
         &self,
         _: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
+    ) -> Result<Option<Granted<(), ops::BearerScope>>, api::ApiError> {
         Ok(None)
     }
 
@@ -192,7 +192,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
     };
     let created = client(|req| req).create_product(create_product::Params::new(super::honey())).await;
     assert!(matches!(created, Ok(create_product::Response::Created(_))), "{created:?}");
-    let tampered = |mut req: api::Request| {
+    let tampered: fn(api::Request) -> api::Request = |mut req| {
         *req.body_mut() = Body::new(b"{}".to_vec());
         req
     };
@@ -206,7 +206,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req
     };
-    for refused in [tampered as fn(_) -> _, stale] {
+    for refused in [tampered, stale] {
         let refused = client(refused).create_product(create_product::Params::new(super::honey())).await;
         assert!(
             matches!(

@@ -14,12 +14,12 @@ use proptest::test_runner::{RngSeed, TestCaseError};
 use tower::Service;
 
 /// The same cases on every run, so a failure comes from a change. `PROPTEST_CASES` runs more.
-pub fn config() -> ProptestConfig {
+pub(crate) fn config() -> ProptestConfig {
     ProptestConfig { rng_seed: RngSeed::Fixed(0), cases: 2048, ..ProptestConfig::default() }
 }
 
 /// What a fixture's server knows.
-pub struct Fixture {
+pub(crate) struct Fixture {
     /// Each operation as (method, path template).
     pub routes: &'static [(&'static str, &'static str)],
     /// Path segments its handlers answer with a body, such as an id they store.
@@ -184,17 +184,17 @@ fn fill(template: &str, segments: &[String]) -> String {
     let mut out = String::new();
     let mut segments = segments.iter();
     let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
+    while let Some((before, after)) = rest.split_once('{') {
+        out.push_str(before);
         out.push_str(&uri_safe(segments.next().map_or("", String::as_str)));
-        rest = rest[open..].find('}').map_or("", |close| &rest[open + close + 1..]);
+        rest = after.split_once('}').map_or("", |(_, tail)| tail);
     }
     out.push_str(rest);
     out
 }
 
 #[derive(Debug)]
-pub struct Case {
+pub(crate) struct Case {
     method: String,
     target: String,
     headers: Vec<(&'static str, String)>,
@@ -202,7 +202,7 @@ pub struct Case {
     body: Vec<u8>,
 }
 
-pub fn case(fixture: &'static Fixture) -> impl Strategy<Value = Case> {
+pub(crate) fn case(fixture: &'static Fixture) -> impl Strategy<Value = Case> {
     let method = prop_oneof![
         4 => Just(None),
         1 => select(&["GET", "HEAD", "POST", "PUT", "QUERY", "COPY", "FOO", "get"][..]).prop_map(Some),
@@ -247,7 +247,7 @@ pub fn case(fixture: &'static Fixture) -> impl Strategy<Value = Case> {
 
 /// `service` answers `case` with a status below 500 and a body that streams to the end. A case that no HTTP stack
 /// would deliver passes.
-pub fn check<S, B>(mut service: S, case: &Case) -> Result<(), TestCaseError>
+pub(crate) fn check<S, B>(mut service: S, case: &Case) -> Result<(), TestCaseError>
 where
     S: Service<http::Request<Full<Bytes>>, Response = http::Response<B>, Error = Infallible>,
     B: http_body::Body,

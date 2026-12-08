@@ -150,8 +150,9 @@ fn params() -> ops::upload::Params {
 /// One part of a raw multipart body. Its head is found by `name="<part>"`.
 fn part_head(body: &[u8], part: &str) -> String {
     let text = String::from_utf8_lossy(body);
-    let start = text.find(&format!("name=\"{part}\"")).expect("part is sent");
-    text[start..].split("\r\n\r\n").next().unwrap_or_default().to_owned()
+    let (_, from_part) = text.split_once(&format!("name=\"{part}\"")).expect("part is sent");
+    let head = from_part.split("\r\n\r\n").next().unwrap_or_default();
+    format!("name=\"{part}\"{head}")
 }
 
 #[tokio::test]

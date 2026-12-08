@@ -19,7 +19,7 @@ use serde_json::json;
 fn link_request_body_is_typed_after_the_target() {
     let body = serde_json::json!({
         "status": "confirmed",
-        "total": {"amountCents": 9007199254740993_i64, "currency": "EUR"},
+        "total": {"amountCents": 9_007_199_254_740_993_i64, "currency": "EUR"},
         "vehicle": {"kind": "van", "cargoLitres": 900}
     });
     let response: types::Order = serde_json::from_value(serde_json::json!({

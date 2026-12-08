@@ -23,12 +23,13 @@ impl Write for Lines {
 
 /// The command line `args` after the program name.
 fn args(args: &[&str]) -> Vec<String> {
-    ["shop"].iter().chain(args).map(|a| (*a).to_owned()).collect()
+    std::iter::once("shop").chain(args.iter().copied()).map(str::to_owned).collect()
 }
 
 /// The next line that the program writes.
-async fn next(lines: Receiver<String>) -> (String, Receiver<String>) {
-    tokio::task::spawn_blocking(move || (lines.recv().unwrap(), lines)).await.unwrap()
+async fn next(lines: Receiver<String>) -> Result<(String, Receiver<String>), Box<dyn std::error::Error>> {
+    let (line, lines) = tokio::task::spawn_blocking(move || (lines.recv(), lines)).await?;
+    Ok((line?, lines))
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -46,7 +47,7 @@ async fn the_shop_serves_until_it_is_stopped() {
         )
         .await
     });
-    let (ready, _) = next(lines).await;
+    let (ready, _) = next(lines).await.unwrap();
     let addr = ready.strip_prefix("serving the honey shop on http://").expect(&ready);
 
     let mut listed = vec![];

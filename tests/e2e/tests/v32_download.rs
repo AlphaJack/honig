@@ -108,7 +108,7 @@ impl api::Api for Server {
         &self,
         req: ops::replace_manifest::Request,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
-        let mut manifest = self.manifest.lock().map_err(|_| {
+        let mut manifest = self.manifest.lock().map_err(|_poisoned| {
             api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
         })?;
         let etag = format!("\"v{}\"", manifest.0);

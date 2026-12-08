@@ -71,10 +71,7 @@ async fn one_struct_owns_clients_of_different_transports() {
 
 /// A token per operation: an export sends the token of the export service, every other call the token of the shop.
 async fn per_operation(operation: ops::Operation) -> Result<String, api::ClientError> {
-    let token = match operation {
-        ops::Operation::ExportProducts => "export-token",
-        _ => "shop-token",
-    };
+    let token = if operation == ops::Operation::ExportProducts { "export-token" } else { "shop-token" };
     Ok(token.to_owned())
 }
 

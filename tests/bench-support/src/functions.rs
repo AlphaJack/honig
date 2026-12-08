@@ -122,7 +122,7 @@ pub(crate) fn steep(bytes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<S
 
 /// A count as a float: the counts here are far below 2^52.
 #[expect(clippy::cast_precision_loss, reason = "counts here are far below 2^52, where f64 is exact")]
-pub(crate) fn to_f64(count: u64) -> f64 {
+pub fn to_f64(count: u64) -> f64 {
     count as f64
 }
 

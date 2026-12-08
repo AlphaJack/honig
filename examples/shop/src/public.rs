@@ -45,6 +45,13 @@ pub(crate) struct Promo {
 }
 // ANCHOR_END: accounts
 
+// The session and the CSRF token stay out of logs.
+impl std::fmt::Debug for Shopper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Shopper").field("account", &self.account).finish_non_exhaustive()
+    }
+}
+
 pub(crate) struct StoredAccount {
     pub(crate) email: honig::EmailStr,
     pub(crate) password_hash: String,
@@ -159,7 +166,7 @@ impl Shop {
         let mut grants = lock(&self.grants)?;
         let device = grants.values_mut().find_map(|grant| match grant {
             Grant::Device { user_code: code, member, .. } if code == user_code => Some(member),
-            _ => None,
+            Grant::Device { .. } | Grant::Code { .. } | Grant::Refresh(_) => None,
         });
         Ok(device.map(|approved| *approved = Some(member.to_owned())).is_some())
     }
@@ -171,7 +178,7 @@ impl Shop {
         order.status = status;
         let change = types::OrderStatusChange::new(order_id, status, honig::jiff::Timestamp::now());
         // No feed is open when nobody listens: the change is still stored.
-        let _ = self.events.send((owner.clone(), change));
+        self.events.send((owner.clone(), change)).ok();
         Ok(true)
     }
 
@@ -190,8 +197,8 @@ fn bearer(access_token: String, refresh_token: Option<String>) -> types::Token {
     types::Token { access_token, token_type: "Bearer".to_owned(), expires_in: Some(3600), refresh_token }
 }
 
-fn token_error(error: &str) -> Result<ops::token::Response, api::ApiError> {
-    Ok(ops::token::Response::BadRequest(types::TokenError::new(error)))
+fn token_error(error: &str) -> ops::token::Response {
+    ops::token::Response::BadRequest(types::TokenError::new(error))
 }
 
 impl api::Api for Shop {
@@ -276,7 +283,7 @@ impl api::Api for Shop {
                 let mut grants = lock(&self.grants)?;
                 let Some(Grant::Code { client_id, redirect_uri, challenge, .. }) = grants.get(&presented(&form.code))
                 else {
-                    return token_error("invalid_grant");
+                    return Ok(token_error("invalid_grant"));
                 };
                 let verifier = form.code_verifier.as_deref().map(honig::Pkce::from_verifier);
                 let proven = verifier.is_some_and(|pkce| pkce.challenge == *challenge);
@@ -284,10 +291,10 @@ impl api::Api for Shop {
                     || form.client_id.as_ref() != Some(client_id)
                     || form.redirect_uri.as_ref() != Some(redirect_uri)
                 {
-                    return token_error("invalid_grant");
+                    return Ok(token_error("invalid_grant"));
                 }
                 let Some(Grant::Code { granted, .. }) = grants.remove(&presented(&form.code)) else {
-                    return token_error("invalid_grant");
+                    return Ok(token_error("invalid_grant"));
                 };
                 drop(grants);
                 self.issue(granted)
@@ -296,7 +303,7 @@ impl api::Api for Shop {
                 let grant = lock(&self.grants)?.remove(&presented(&form.refresh_token));
                 match grant {
                     Some(Grant::Refresh(granted)) => self.issue(granted),
-                    _ => token_error("invalid_grant"),
+                    _ => Ok(token_error("invalid_grant")),
                 }
             }
             "urn:ietf:params:oauth:grant-type:device_code" => {
@@ -304,17 +311,17 @@ impl api::Api for Shop {
                 let key = presented(&form.device_code);
                 match grants.get(&key) {
                     Some(Grant::Device { member: Some(_), .. }) => {}
-                    Some(Grant::Device { member: None, .. }) => return token_error("authorization_pending"),
-                    _ => return token_error("invalid_grant"),
+                    Some(Grant::Device { member: None, .. }) => return Ok(token_error("authorization_pending")),
+                    _ => return Ok(token_error("invalid_grant")),
                 }
                 let Some(Grant::Device { scopes, member: Some(member), .. }) = grants.remove(&key) else {
-                    return token_error("invalid_grant");
+                    return Ok(token_error("invalid_grant"));
                 };
                 let access_token = random_token()?;
                 lock(&self.staff)?.insert(digest(&access_token), Granted::new(member, scopes));
                 Ok(ops::token::Response::Ok(bearer(access_token, None)))
             }
-            _ => token_error("unsupported_grant_type"),
+            _ => Ok(token_error("unsupported_grant_type")),
         }
     }
     // ANCHOR_END: token-endpoint
@@ -502,7 +509,7 @@ impl api::Api for Shop {
             ops::cancel_order::Security::Account(account) => account,
         };
         let mut orders = lock(&self.orders)?;
-        if !orders.by_id.get(&req.params.order_id).is_some_and(|(owner, _)| owner == account) {
+        if orders.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| owner != account) {
             return Ok(ops::cancel_order::Response::NotFound);
         }
         orders.by_id.remove(&req.params.order_id);
@@ -517,7 +524,7 @@ impl api::Api for Shop {
             ops::set_gift_note::Security::CsrfAndSession(csrf, shopper) => &same_page(shopper, csrf)?.account,
             ops::set_gift_note::Security::Account(account) => account,
         };
-        if !lock(&self.orders)?.by_id.get(&req.params.order_id).is_some_and(|(owner, _)| owner == account) {
+        if lock(&self.orders)?.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| owner != account) {
             return Ok(ops::set_gift_note::Response::NotFound);
         }
         Ok(ops::set_gift_note::Response::NoContent)

@@ -4,7 +4,7 @@ use std::future::Future;
 
 /// A transport that gives each request to `answer`, such as a closure around a server's `handle`. The clones that
 /// tower makes share it.
-pub fn loopback<F, Fut>(answer: F) -> impl honig::Transport
+pub(crate) fn loopback<F, Fut>(answer: F) -> impl honig::Transport
 where
     F: Fn(honig::Request) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = honig::Response> + Send + 'static,

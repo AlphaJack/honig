@@ -382,7 +382,13 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     // The `#![allow]`s of `syntax::file_allow`, each with its reason, apply to every file of the module. Otherwise the
     // code passes strict clippy and rustdoc lint sets.
     let own_types = api.types.defs.iter().any(|d| d.rust_type.is_some());
-    let allow = syntax::file_allow(syntax::has_deprecated(api), own_types);
+    // serde decodes the keys of a struct that refuses unknown ones through an enum of its fields: none, for an empty one.
+    let fieldless_closed = api
+        .types
+        .defs
+        .iter()
+        .any(|d| matches!(&d.kind, Kind::Struct(s) if s.fields.is_empty() && types::denies_unknown(d, s)));
+    let allow = syntax::file_allow(syntax::has_deprecated(api), own_types, fieldless_closed);
     // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
     // `cargo fmt --check` of the crate leave the root and its children alone.
     quote! {

@@ -26,12 +26,11 @@ struct Server;
 
 fn scopes_of(token: &str) -> Option<Vec<BearerScope>> {
     match token {
-        "read" => Some(vec![BearerScope::OrdersRead]),
+        "read" | "revoked" => Some(vec![BearerScope::OrdersRead]),
         "write" => Some(vec![BearerScope::OrdersWrite]),
         "read+write" => Some(vec![BearerScope::OrdersRead, BearerScope::OrdersWrite]),
         "admin" => Some(vec![]),
         "refunds.read-all" => Some(vec![BearerScope::RefundsReadAll]),
-        "revoked" => Some(vec![BearerScope::OrdersRead]),
         _ => None,
     }
 }
