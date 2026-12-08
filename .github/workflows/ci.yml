@@ -148,7 +148,8 @@ jobs:
   # The page of the playground: its format, lint and types, its editor in two browsers and its build with the module.
   playground:
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    # `playwright install --with-deps` installs packages that ubuntu-26.04 no longer has.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: docs/playground
