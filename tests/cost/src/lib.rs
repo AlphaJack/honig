@@ -633,10 +633,11 @@ pub fn print_rows(
 /// One kind of path, the request that it gets at one size, and its budgets against its baseline.
 ///
 /// The allocation budget at each of [`BENCH_SIZES`] is the ratio of the kind at that size, the higher of Linux and
-/// macOS, rounded up to the next 0.05: counts are the same on every run of one OS, so it needs no other margin. The last one also holds at the larger sizes of
-/// `benches/memory.rs`. The time budget at each of [`BENCH_SIZES`] is the worst ratio of the kind at that size
-/// in the CI runs so far and a tenth more, rounded up to the next 0.05: ratios differ between machines, so they come
-/// from the runner that enforces them. Lower a budget when a change makes the kind cheaper.
+/// macOS, rounded up to the next 0.05: counts are the same on every run of one OS, so it needs no other margin. The
+/// last one also holds at the larger sizes of `benches/memory.rs`. The time budget at each of [`BENCH_SIZES`] is the
+/// worst ratio of the kind at that size in the CI runs so far and a tenth more, rounded up to the next 0.05: ratios
+/// differ between machines, so they come from the runner that enforces them. Lower a budget when a change makes the
+/// kind cheaper.
 #[derive(Debug)]
 pub struct Path {
     /// The kind of path, as the tables show it.
