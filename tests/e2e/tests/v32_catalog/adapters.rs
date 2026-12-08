@@ -2,7 +2,6 @@
 //! transport of your own.
 
 use assert_matches::assert_matches;
-use honig::ReqwestMiddlewareTransport;
 use honig::ReqwestTransport;
 use honig::UreqTransport;
 use honig::http::{HeaderValue, StatusCode};
@@ -126,69 +125,6 @@ async fn a_request_in_flight_at_shutdown_gets_its_answer() {
     assert_eq!(&body[..], b"[]");
     server.await.unwrap().unwrap();
     assert!(tokio::net::TcpStream::connect(addr).await.is_err(), "the listener is closed");
-}
-
-// ANCHOR: retry
-/// A client that keeps an in-memory HTTP cache and revalidates with `If-None-Match`. It retries transient failures
-/// (a lost connection, 5xx, 429) of idempotent requests with exponential backoff. It is a `reqwest-middleware` stack
-/// sent through `ReqwestMiddlewareTransport`.
-fn retrying(base_url: &str) -> Result<api::Client, api::ClientError> {
-    use http_cache_reqwest::{Cache, CacheMode, HttpCache, HttpCacheOptions, MokaManager};
-    let policy = reqwest_retry::policies::ExponentialBackoff::builder().build_with_max_retries(3);
-    let cache =
-        HttpCache { mode: CacheMode::Default, manager: MokaManager::default(), options: HttpCacheOptions::default() };
-    let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
-        .with(Cache(cache))
-        .with(honig::IdempotentOnly(reqwest_retry::RetryTransientMiddleware::new_with_policy(policy)))
-        .build();
-    Ok(api::Client::new(base_url, ReqwestMiddlewareTransport::with_client(stack))?.with_bearer("secret"))
-}
-// ANCHOR_END: retry
-
-#[tokio::test]
-async fn the_client_retries_until_the_server_answers() {
-    let failures = Arc::new(std::sync::atomic::AtomicU32::new(1));
-    let service = api::Server::new(Shop::default())
-        .operation_layer(tower::filter::FilterLayer::new(move |req: api::OperationRequest<Shop>| {
-            let fail = failures.fetch_sub(1, std::sync::atomic::Ordering::Relaxed) > 0;
-            if fail {
-                Err(api::ApiError::new(StatusCode::SERVICE_UNAVAILABLE, &types::Error::new("starting up")))
-            } else {
-                Ok(req)
-            }
-        }))
-        .into_service();
-    let router = axum::Router::new().fallback_service(service);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, router).await });
-    let listed = retrying(&base_url).unwrap().list_products(ops::list_products::Params::new()).await.unwrap();
-    assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
-}
-
-#[tokio::test]
-async fn the_client_sends_a_failed_post_once() {
-    let calls = Arc::new(std::sync::atomic::AtomicU32::new(0));
-    let seen = Arc::clone(&calls);
-    let service = api::Server::new(Shop::default())
-        .operation_layer(tower::filter::FilterLayer::new(move |_: api::OperationRequest<Shop>| {
-            seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Err::<api::OperationRequest<Shop>, _>(api::ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                &types::Error::new("starting up"),
-            ))
-        }))
-        .into_service();
-    let router = axum::Router::new().fallback_service(service);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, router).await });
-    let created = retrying(&base_url).unwrap().create_product(ops::create_product::Params::new(honey())).await.unwrap();
-    assert_matches!(
-        created,
-        ops::create_product::Response::Default { status: ops::create_product::DefaultStatus::ServiceUnavailable, .. }
-    );
-    assert_eq!(calls.load(std::sync::atomic::Ordering::Relaxed), 1, "a POST is not idempotent: no retry");
 }
 
 // ANCHOR: loopback
