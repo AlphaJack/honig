@@ -846,9 +846,8 @@ impl<A: Api> __private::Operations for Routes<A> {
                 raw_query,
             };
             let error_renderer = call.error_renderer();
-            dispatch(&*self.0, call.operation(), routed, call)
-                .await
-                .unwrap_or_else(|rejection| error_renderer(*rejection))
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }

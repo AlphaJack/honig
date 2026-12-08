@@ -281,7 +281,8 @@ fn call_body() -> TokenStream {
             let caps = call.captures(&path);
             let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query };
             let error_renderer = call.error_renderer();
-            dispatch(&*self.0, call.operation(), routed, call).await.unwrap_or_else(|rejection| error_renderer(*rejection))
+            let served = dispatch(&*self.0, call.operation(), routed, call).await;
+            served.unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
