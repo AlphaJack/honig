@@ -217,10 +217,12 @@ impl<'de> Deserializer<'de> for Coerce {
         match self.0 {
             Value::Array(a) => v.visit_seq(CoerceSeq(a.into_iter())),
             Value::Null => v.visit_seq(CoerceSeq(Vec::new().into_iter())),
-            Value::String(s) if s.trim_start().starts_with('[') => match serde_json::from_str::<Value>(&s) {
-                Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
-                _ => v.visit_seq(CoerceSeq(vec![Value::String(s)].into_iter())),
-            },
+            Value::String(s) if s.trim_start().starts_with('[') => {
+                match serde_json::from_slice::<Value>(s.as_bytes()) {
+                    Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
+                    _ => v.visit_seq(CoerceSeq(vec![Value::String(s)].into_iter())),
+                }
+            }
             // A single repeated-key value arrives as a scalar.
             other @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_)) => {
                 v.visit_seq(CoerceSeq(vec![other].into_iter()))
@@ -260,7 +262,7 @@ impl<'de> Deserializer<'de> for Coerce {
                         Err(e) => Err(CoerceError(format!("invalid XML part: {e}"))),
                     }
                 }
-                _ => match serde_json::from_str::<Value>(&s) {
+                _ => match serde_json::from_slice::<Value>(s.as_bytes()) {
                     Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
                     _ => Err(CoerceError("expected an object".to_owned())),
                 },

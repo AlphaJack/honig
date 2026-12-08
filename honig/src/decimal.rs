@@ -152,8 +152,11 @@ impl<'de> Visitor<'de> for DecimalVisitor {
         let Some((_, raw)) = map.next_entry::<String, String>()? else { return Err(de::Error::custom("no number")) };
         // From a `serde_json::Value` that contains text (a parameter parsed from a query string) the raw JSON is a
         // string.
-        let text =
-            if raw.starts_with('"') { serde_json::from_str::<String>(&raw).map_err(de::Error::custom)? } else { raw };
+        let text = if raw.starts_with('"') {
+            serde_json::from_slice::<String>(raw.as_bytes()).map_err(de::Error::custom)?
+        } else {
+            raw
+        };
         text.parse().map_err(de::Error::custom)
     }
 

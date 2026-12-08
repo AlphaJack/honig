@@ -286,7 +286,7 @@ pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Optio
         Ok(Some(Value::Object(o)))
     } else {
         let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
-        serde_json::from_str(&text).map(Some).map_err(|e| refused(at, e))
+        serde_json::from_slice(text.as_bytes()).map(Some).map_err(|e| refused(at, e))
     }
 }
 
@@ -543,7 +543,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
 /// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
 pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Reason> {
     match v {
-        Some(Value::String(s)) => serde_json::from_str(&s).map_err(|e| refused(at, e)),
+        Some(Value::String(s)) => serde_json::from_slice(s.as_bytes()).map_err(|e| refused(at, e)),
         other => from_param(other, at),
     }
 }

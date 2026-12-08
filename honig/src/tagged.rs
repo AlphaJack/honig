@@ -57,7 +57,7 @@ impl<'de> Content<'de> {
     pub fn tag(&self, property: &str) -> Option<Cow<'_, str>> {
         match self {
             Self::Raw(text) => {
-                TagSeed(property).deserialize(&mut serde_json::Deserializer::from_str(text)).ok().flatten()
+                TagSeed(property).deserialize(&mut serde_json::Deserializer::from_slice(text.as_bytes())).ok().flatten()
             }
             other @ (Self::Null
             | Self::Bool(_)
@@ -97,7 +97,7 @@ impl<'de> Content<'de> {
     /// Returns JSON text as a tree to look into, its strings borrowed from it where they need no unescaping. Integral
     /// floats are integers, as in a whole body. Errors: the text is no JSON value.
     pub fn parse(text: &'de str) -> Result<Self, serde_json::Error> {
-        let mut d = serde_json::Deserializer::from_str(text);
+        let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
         let v = Self::deserialize(crate::integral::Ints(&mut d))?;
         d.end().map(|()| v)
     }
@@ -152,7 +152,7 @@ impl<'de> Content<'de> {
             Self::Str(s) => Value::String(s.into_owned()),
             Self::Seq(a) => Value::Array(a.into_iter().map(Self::into_value).collect()),
             Self::Map(m) => Value::Object(m.into_iter().map(|(k, v)| (k.into_owned(), v.into_value())).collect()),
-            Self::Raw(text) => serde_json::from_str(text).unwrap_or(Value::Null),
+            Self::Raw(text) => serde_json::from_slice(text.as_bytes()).unwrap_or(Value::Null),
         }
     }
 
@@ -180,7 +180,8 @@ impl<'de> Content<'de> {
     pub fn decode_ref<T: Deserialize<'de>>(&self) -> Result<T, serde_json::Error> {
         let Self::Raw(text) = self else { return T::deserialize(self) };
         // Integral floats are integers here as in a whole body.
-        let mut d = serde_json::Deserializer::from_str(text);
+        // The reader of a whole body: each type then decodes with one copy of its code for both.
+        let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
         let v = T::deserialize(crate::integral::Ints(&mut d))?;
         d.end().map(|()| v)
     }
@@ -208,7 +209,8 @@ pub fn fits(v: &Content<'_>, fields: &[(&str, bool, &[Kind])]) -> bool {
 pub fn kept(v: &Content<'_>, declared: &[&str], all: bool) -> usize {
     // Raw text keeps its numbers exact. Its names are counted from a buffered copy.
     if let Content::Raw(text) = v {
-        return serde_json::from_str::<Content<'_>>(text).map_or(0, |buffered| kept(&buffered, declared, all));
+        return serde_json::from_slice::<Content<'_>>(text.as_bytes())
+            .map_or(0, |buffered| kept(&buffered, declared, all));
     }
     v.as_object().map_or(0, |members| members.filter(|(k, _)| all || declared.contains(k)).count())
 }
@@ -310,7 +312,7 @@ impl<'de> Visitor<'de> for ContentVisitor {
                 let Key(text) = map.next_value()?;
                 return match text {
                     Cow::Borrowed(text) => Ok(Content::Raw(text)),
-                    Cow::Owned(text) => serde_json::from_str::<Value>(&text)
+                    Cow::Owned(text) => serde_json::from_slice::<Value>(text.as_bytes())
                         .map_err(de::Error::custom)?
                         .deserialize_any(BUFFERED)
                         .map_err(de::Error::custom),
@@ -422,7 +424,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                     Ok(value) => Ok((value, Some(Content::parse(text).map_err(de::Error::custom)?))),
                     // Read again to say where inside the value it failed. The tracker of the whole body adds that.
                     Err(e) => {
-                        let mut d = serde_json::Deserializer::from_str(text);
+                        let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
                         if let Err((pointer, _)) = crate::path::deserialize::<_, T>(crate::integral::Ints(&mut d)) {
                             crate::path::nested_failure(pointer);
                         }
@@ -432,7 +434,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                 },
                 // Text that `serde_json` had to copy (a reader) does not live long enough to run the checks on.
                 Cow::Owned(text) => {
-                    let value: Value = serde_json::from_str(&text).map_err(de::Error::custom)?;
+                    let value: Value = serde_json::from_slice(text.as_bytes()).map_err(de::Error::custom)?;
                     Self::buffered(Content::owned(value))
                 }
             };
@@ -673,7 +675,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
             Self::F64(n) => v.visit_f64(n),
             Self::Str(Cow::Borrowed(s)) => v.visit_borrowed_str(s),
             Self::Str(Cow::Owned(s)) => v.visit_string(s),
-            Self::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_any(v),
+            Self::Raw(text) => serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_any(v),
             Self::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.into_iter());
                 let out = v.visit_seq(&mut seq)?;
@@ -693,7 +695,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         match self {
             Self::Null => v.visit_none(),
-            Self::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_option(v),
+            Self::Raw(text) => serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_option(v),
             other @ (Self::Bool(_)
             | Self::U64(_)
             | Self::I64(_)
@@ -720,7 +722,9 @@ impl<'de> Deserializer<'de> for Content<'de> {
     ) -> Result<V::Value, serde_json::Error> {
         match self {
             Self::Str(s) => v.visit_enum(de::value::StringDeserializer::new(s.into_owned())),
-            Self::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_enum(name, variants, v),
+            Self::Raw(text) => {
+                serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_enum(name, variants, v)
+            }
             other @ (Self::Null
             | Self::Bool(_)
             | Self::U64(_)
@@ -757,7 +761,7 @@ impl<'de> Deserializer<'de> for &Content<'de> {
             Content::I64(n) => v.visit_i64(*n),
             Content::F64(n) => v.visit_f64(*n),
             Content::Str(s) => KeyRef::<serde_json::Error>(s, PhantomData).deserialize_any(v),
-            Content::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_any(v),
+            Content::Raw(text) => serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_any(v),
             Content::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.iter());
                 let out = v.visit_seq(&mut seq)?;
@@ -795,7 +799,9 @@ impl<'de> Deserializer<'de> for &Content<'de> {
     ) -> Result<V::Value, serde_json::Error> {
         match self {
             Content::Str(s) => v.visit_enum(de::value::StrDeserializer::new(s)),
-            Content::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_enum(name, variants, v),
+            Content::Raw(text) => {
+                serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_enum(name, variants, v)
+            }
             other @ (Content::Null
             | Content::Bool(_)
             | Content::U64(_)
@@ -853,7 +859,7 @@ impl<'de> Content<'de> {
         match self {
             // Integral floats are integers here as in a whole body.
             Self::Raw(text) => {
-                let mut d = serde_json::Deserializer::from_str(text);
+                let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
                 T::deserialize(crate::integral::Ints(&mut d)).is_ok() && d.end().is_ok()
             }
             Self::Null
@@ -883,7 +889,9 @@ impl<'de> Deserializer<'de> for Probe<'_, 'de> {
             Content::I64(n) => v.visit_i64(*n),
             Content::F64(n) => v.visit_f64(*n),
             Content::Str(s) => KeyRef::<NoMatch>(s, PhantomData).deserialize_any(v),
-            Content::Raw(text) => serde_json::Deserializer::from_str(text).deserialize_any(v).map_err(NoMatch::from),
+            Content::Raw(text) => {
+                serde_json::Deserializer::from_slice(text.as_bytes()).deserialize_any(v).map_err(NoMatch::from)
+            }
             Content::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.iter().map(Probe));
                 let out = v.visit_seq(&mut seq)?;
