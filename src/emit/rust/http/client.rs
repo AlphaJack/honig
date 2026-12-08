@@ -337,6 +337,12 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
     (url_arg, build)
 }
 
+/// Returns the call that puts `base_url` before the path of `op` when the operation has servers of its own. Without
+/// them the path already starts with it (see [`client_path`]).
+fn at_base(op: &Operation) -> Option<TokenStream> {
+    (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;))
+}
+
 /// Returns `encode_request` and `decode_response` of `op` for its module when it [`has_codec`]: the request that the
 /// client sends, built without a transport, and the response that it decodes from a whole body. A sequence that only
 /// streams has no `decode_response`.
@@ -352,7 +358,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
     let lifetime = arg.is_some().then(|| quote!(<'p>));
     let (_, build) = build_request(space, op, false, true);
-    let at_base = (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;));
+    let at_base = at_base(op);
     let response = client_response(space, op, &m, &bx, &[], false);
     let decode = (!only_sequence(op)).then(|| {
         quote! {
@@ -418,7 +424,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             ::honig::__private::propagate_trace(&mut req);
         }
     } else {
-        let at_base = (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;));
+        let at_base = at_base(op);
         quote! {
             let base_url = self.base_url.as_str();
             #build
