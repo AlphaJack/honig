@@ -20,7 +20,7 @@ fn cargo(verb: &str, out: &Path) -> Command {
 }
 
 /// A binary that serves an API with webhooks and callbacks builds without warnings: it may serve only part of the API,
-/// so its unused webhook and callback items are no dead code.
+/// so its unused webhook and callback items are no dead code, and what its handlers call is no dead code either.
 #[test]
 #[ignore = "compiles generated crates"]
 fn a_binary_server_builds_without_warnings() {
@@ -41,10 +41,50 @@ fn a_binary_server_builds_without_warnings() {
     std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
         .unwrap();
     super::common::use_local_runtime(&out.join("Cargo.toml"));
-    std::fs::write(out.join("src").join("main.rs"), "#![deny(warnings)]\nmod api;\nfn main() {}\n").unwrap();
+    std::fs::write(out.join("src").join("main.rs"), BINARY_SERVER).unwrap();
     let status = cargo("check", &out).status().expect("cargo runs");
     assert!(status.success(), "a binary server has warnings");
 }
+
+/// `main.rs` of the binary server: a handler answers through a generic `From`, and the webhooks go unused.
+const BINARY_SERVER: &str = r#"#![deny(warnings)]
+mod api;
+
+use api::operations as ops;
+
+struct Shop;
+
+struct Refusal {
+    reason: String,
+}
+
+impl Refusal {
+    fn reason(&self) -> &str {
+        &self.reason
+    }
+}
+
+impl From<Refusal> for ops::subscribe::Response {
+    fn from(refusal: Refusal) -> Self {
+        assert!(!refusal.reason().is_empty());
+        Self::Created
+    }
+}
+
+fn answer<R: From<Refusal>>(result: Result<R, Refusal>) -> Result<R, api::ApiError> {
+    Ok(result.unwrap_or_else(R::from))
+}
+
+impl api::Api for Shop {
+    async fn subscribe(&self, _: ops::subscribe::Request) -> Result<ops::subscribe::Response, api::ApiError> {
+        answer(Err(Refusal { reason: "closed".to_owned() }))
+    }
+}
+
+fn main() {
+    drop(api::Server::new(std::sync::Arc::new(Shop)).into_service());
+}
+"#;
 
 /// A schema of every date and time format: with `jiff`, a `time` keeps its offset and its leap second in
 /// `::honig::FullTime`.
