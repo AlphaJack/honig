@@ -32,7 +32,7 @@ use crate::ir::types::{Kind, Ty, TypeId};
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
     let m = op_path(op);
-    let response_ty = quote!(Result<#m::Response, ::honig::ApiError>);
+    let response_ty = quote!(Result<#m::Response, ApiError>);
     // `allow_unimplemented`: operations added to the description
     // answer 501 until implemented instead of failing the build.
     let body = if allow_unimplemented {
@@ -155,6 +155,7 @@ pub(crate) fn server(
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let future = (!path_ops.is_empty()).then(|| {
         quote!(
+            use ::honig::ApiError;
             use std::future::Future;
         )
     });
@@ -317,6 +318,7 @@ fn webhooks(
             use super::super::operations as ops;
             use super::super::operations::WebhookOperation as Operation;
             use super::error_schema;
+            use ::honig::ApiError;
             use std::future::Future;
             #scopes
 
