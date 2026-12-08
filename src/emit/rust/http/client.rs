@@ -311,17 +311,32 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
         // protobuf) then answers one the client decodes and not `406`.
         let produces = produces(op);
         let errors: String = other_media(op).iter().map(|m| format!(", {m}")).collect();
-        let arms = produces.iter().map(|(chosen, v)| {
-            let others: String =
-                produces.iter().filter(|(o, _)| o != chosen).map(|(o, _)| format!(", {o};q=0.9")).collect();
-            let (v, a) = (pascal_ident(v), lit(&format!("{chosen}{others}{errors}")));
-            quote!(#m::Media::#v => #a,)
-        });
-        Some(quote!(::honig::__private::Message::set_header(&mut req, "Accept", match p.media { #(#arms)* })?;))
+        let values: Vec<_> = produces
+            .iter()
+            .map(|(chosen, v)| {
+                let others: String =
+                    produces.iter().filter(|(o, _)| o != chosen).map(|(o, _)| format!(", {o};q=0.9")).collect();
+                (pascal_ident(v), format!("{chosen}{others}{errors}"))
+            })
+            .collect();
+        if values.iter().all(|(_, a)| static_header(a)) {
+            let arms =
+                values.iter().map(|(v, a)| quote!(#m::Media::#v => ::honig::http::HeaderValue::from_static(#a),));
+            Some(quote!(req.headers_mut().append(::honig::http::header::ACCEPT, match p.media { #(#arms)* });))
+        } else {
+            let arms = values.iter().map(|(v, a)| quote!(#m::Media::#v => #a,));
+            Some(quote!(::honig::__private::Message::set_header(&mut req, "Accept", match p.media { #(#arms)* })?;))
+        }
     } else {
         accept(op).map(|a| {
-            let a = lit(&a);
-            quote!(::honig::__private::Message::set_header(&mut req, "Accept", #a)?;)
+            if static_header(&a) {
+                quote!(req.headers_mut().append(
+                    ::honig::http::header::ACCEPT,
+                    ::honig::http::HeaderValue::from_static(#a),
+                );)
+            } else {
+                quote!(::honig::__private::Message::set_header(&mut req, "Accept", #a)?;)
+            }
         })
     };
     let take = params_arg(op).is_some().then(|| take_params(op));
@@ -341,6 +356,12 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
 /// them the path already starts with it (see [`client_path`]).
 fn at_base(op: &Operation) -> Option<TokenStream> {
     (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;))
+}
+
+/// Whether `value` is a header value that `HeaderValue::from_static` accepts: visible ASCII, spaces and tabs. Any other
+/// value goes through `set_header`, which refuses it when the request is built.
+fn static_header(value: &str) -> bool {
+    value.bytes().all(|b| b == b'\t' || (b' '..=b'~').contains(&b))
 }
 
 /// Returns `encode_request` and `decode_response` of `op` for its module when it [`has_codec`]: the request that the

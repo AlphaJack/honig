@@ -768,18 +768,22 @@ pub mod list_products {
             },
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::Json => {
-                    "application/json, application/jsonl;q=0.9, application/problem+json"
-                }
-                self::Media::Jsonl => {
-                    "application/jsonl, application/json;q=0.9, application/problem+json"
-                }
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::Json => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json, application/jsonl;q=0.9, application/problem+json",
+                        )
+                    }
+                    self::Media::Jsonl => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/jsonl, application/json;q=0.9, application/problem+json",
+                        )
+                    }
+                },
+            );
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_rate,
             ::honig::__private::Enc::SIMPLE,
@@ -1250,7 +1254,11 @@ pub mod search_products {
         let path = ::honig::__private::operation_path(self::SERVERS, path);
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("QUERY", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         if let Some(h) = ::honig::__private::encode_header(
             &p.x_trace,
             ::honig::__private::Enc::SIMPLE,
@@ -1529,7 +1537,11 @@ pub mod get_product {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -1683,7 +1695,11 @@ pub mod put_product {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -2413,11 +2429,11 @@ pub mod search {
             true,
         );
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "text/event-stream",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("text/event-stream"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -2562,7 +2578,11 @@ pub mod search_jars {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -2697,7 +2717,11 @@ pub mod create_receipt {
         path.push_str("/receipts");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         if let Some(body) = &p.body {
             ::honig::__private::Message::set_body(
                 &mut req,
@@ -2838,7 +2862,11 @@ pub mod create_tasting {
         path.push_str("/tastings");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         if let Some(body) = &p.body {
             ::honig::__private::Message::set_body(
                 &mut req,
@@ -2974,7 +3002,11 @@ pub mod move_ {
         path.push_str("/move");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/zip")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/zip"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -3107,7 +3139,11 @@ pub mod match_ {
         path.push_str("/match");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -3248,14 +3284,22 @@ pub mod get_stock {
         path.push_str("/stock");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::Json => "application/json, text/json;q=0.9",
-                self::Media::Json2 => "text/json, application/json;q=0.9",
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::Json => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json, text/json;q=0.9",
+                        )
+                    }
+                    self::Media::Json2 => {
+                        ::honig::http::HeaderValue::from_static(
+                            "text/json, application/json;q=0.9",
+                        )
+                    }
+                },
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -3449,14 +3493,22 @@ pub mod get_report {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::Json => "application/json, application/hal+json;q=0.9",
-                self::Media::HalJson => "application/hal+json, application/json;q=0.9",
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::Json => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json, application/hal+json;q=0.9",
+                        )
+                    }
+                    self::Media::HalJson => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/hal+json, application/json;q=0.9",
+                        )
+                    }
+                },
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -4029,7 +4081,11 @@ pub mod archive {
         path.push_str("/archive");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -4163,7 +4219,11 @@ pub mod unarchive {
         path.push_str("/archive");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
@@ -4321,7 +4381,11 @@ pub mod add_note {
         path.push_str("/notes");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         ::honig::__private::Message::set_body(
             &mut req,
             "application/json",
@@ -4555,7 +4619,11 @@ pub mod find_box {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,

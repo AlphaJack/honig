@@ -129,7 +129,11 @@ pub mod get_certificate {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/pdf")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/pdf"),
+            );
         if let Some(h) = ::honig::__private::encode_header(
             &p.range,
             ::honig::__private::Enc::SIMPLE,

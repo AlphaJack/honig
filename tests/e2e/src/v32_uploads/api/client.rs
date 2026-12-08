@@ -50,7 +50,11 @@ impl Client {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self.credentials.resolve(&[], ops::Operation::PutFile).await?;
         ::honig::__private::apply_auth(

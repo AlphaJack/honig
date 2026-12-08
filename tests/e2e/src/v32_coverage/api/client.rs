@@ -116,11 +116,11 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/octet-stream",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/octet-stream"),
+            );
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self
             .credentials
@@ -215,11 +215,11 @@ impl Client {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/octet-stream",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/octet-stream"),
+            );
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self
             .credentials
