@@ -1,6 +1,6 @@
 # Change the API
 
-APIs change. This is where Honig pays off: you change the description, and the compiler shows you the rest.
+APIs change. In this chapter we change the shop's description twice and let the compiler show us every line to update. This is where Honig pays off.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,11 @@ flowchart LR
 
 {{#include ../../../README.md:update}}
 
-Let's make two changes to the catalog and watch the compiler react to each.
+We run every command of this chapter in the shop's crate:
+
+```console
+$ cd examples/shop
+```
 
 ## Add an operation
 
@@ -26,7 +30,8 @@ Add an operation that restocks a product to `internal.yaml`:
 Generate and build:
 
 ```console
-$ cargo honig generate
+$ cargo honig generate internal
+generated src/api/internal (14 operations, 22 types)
 hint: the handlers below need `use crate::api::internal::{self as api, operations as ops};`
 hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
     async fn restock_product(
@@ -44,7 +49,7 @@ error[E0046]: not all trait items implemented, missing: `restock_product`
    |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 ```
 
-The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body, and the `use` line that its paths need, which `internal.rs` already has. Paste the method into the `impl` and fill it in like the handlers of [Write the server](tutorial-server.md#implement-the-api-trait).
+The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body, and the `use` line that its paths need, which `internal.rs` already has. Paste the method into the `impl` and fill it in like the handlers we wrote for the server.
 
 ## Add a response
 
@@ -57,7 +62,8 @@ Now add a `410` response to `getProduct`:
 Generate and build again:
 
 ```console
-$ cargo honig generate
+$ cargo honig generate internal
+generated src/api/internal (14 operations, 22 types)
 $ cargo check
 error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_product::Error::Gone)` not covered
    --> examples/shop/src/cli.rs:178:11
@@ -66,9 +72,9 @@ error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_produ
     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::Error::Gone)` not covered
 ```
 
-This time the error is on the client side, in the `get` function of [Use the client](tutorial-client.md#call-an-operation). A `410` is no success, so it is a variant of the `Error` of `get_product`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
+This time the error is on the client side, in the `get` function that we read in the last chapter. A `410` is no success, so it is a variant of the `Error` of `get_product`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
 
-Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling. [Names](names.md) lists the other rules.
+Where does the name `Gone` come from? From the status. `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always the reason phrase of its status in Rust spelling.
 
 ## You know the loop now
 

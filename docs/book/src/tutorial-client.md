@@ -12,7 +12,7 @@ The `shop` binary of the example uses that client in its commands. We'll look at
 
 A client needs two things: a way to send requests and a credential.
 
-- The transport sends the requests. This one needs the `reqwest` feature of `honig`. [Adapters](adapters.md) lists the others.
+- The transport sends the requests. This one needs the `reqwest` feature of `honig`.
 - The URL ends in `/api/internal/v1`, the path of the `servers` URL in the description.
 - `with_bearer` sets the credential. The method exists because the description declares the scheme `bearer`.
 
@@ -34,7 +34,7 @@ One thing trips people up at first: `Ok` appears with two meanings. A call retur
 
 ## Run it
 
-Start the server as in [Write the server](tutorial-server.md#run-it). Then run these commands in another terminal:
+Start the server as we did in the last chapter, with `SHOP_TOKEN=secret cargo run -p shop -- serve`. Then run these commands in another terminal:
 
 ```console
 $ SHOP_TOKEN=secret cargo run -p shop -- add "Acacia honey" --kind jar --sku ACA-0001
@@ -67,7 +67,7 @@ Let's go through what happened:
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
 | `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error. |
-| `add` with an invalid `--sku` | Nothing was sent! The SKU is a [checked type](types-checked.md), so the command line refused it. |
+| `add` with an invalid `--sku` | Nothing was sent! The SKU is a checked type: a type that only a valid SKU can have. So the command line refused it. |
 
 Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.
 

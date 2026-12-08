@@ -2,7 +2,7 @@
 
 In this tutorial we walk through the internal API of a small honey shop: the catalog of its products. First the server, then the client. By the end you'll know the whole Honig workflow.
 
-The finished crate is [`examples/shop`](https://github.com/AlphaJack/honig/tree/main/examples/shop). Every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
+The finished crate is `examples/shop`. It was set up with the steps of Getting started, and every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
 
 ```sh
 git clone https://github.com/AlphaJack/honig
@@ -36,7 +36,7 @@ The generated module has a trait, `Api`, with one method per operation. Your job
 {{#include ../../../examples/shop/src/internal.rs:catalog}}
 ```
 
-Don't worry about `Photo` yet. It shows up in [Files and streams](server-streams.md).
+Don't worry about `Photo` and the feed yet. This tutorial doesn't need them.
 
 One `use` line keeps the paths of the generated module short. You'll see it in every example of this book:
 
@@ -75,18 +75,16 @@ The split of work is simple. Honig finds the token in the request. You say what 
 {{#include ../../../examples/shop/internal.yaml:staff}}
 ```
 
-So the method returns an `api::Granted` with the roles of the token, one `ops::BearerScope` each:
+So the method returns an `api::Granted` with the roles of the token, one `ops::BearerScope` each. `TOKEN` is the token of the staff and `SERVICE_TOKEN` the token of another service of the shop. `self.token` replaces `TOKEN` when you start the shop with `SHOP_TOKEN`, as we will below:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify}}
 ```
 
-Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`.
+Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. We leave them out here.
 
 > [!TIP]
 > Compare secrets with `ct_eq` of the `subtle` crate, as we do here. It compares in constant time. With `==` the duration of the comparison tells an attacker how many leading bytes of a token are right.
-
-[Authentication](authentication.md) covers the other schemes.
 
 ### Add a product
 
@@ -98,9 +96,9 @@ Return `Some` and the request goes through when the token grants every role that
 
 Three things happen here:
 
-- The second argument contains what your `verify_bearer` returned. This handler doesn't need it. [Authentication](authentication.md#read-the-credential-in-a-handler) shows a handler that reads it.
+- `req.security` contains what your `verify_bearer` returned. This handler doesn't need it.
 - A service without the role never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
-- `req.params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`. [Types](types.md#tell-request-and-response-types-apart) explains the two types.
+- `req.params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`.
 
 ### Fill the error body
 
@@ -110,7 +108,7 @@ Some requests never reach a handler. An invalid body is one example: the server 
 {{#include ../../../examples/shop/src/internal.rs:error_response}}
 ```
 
-Now every refusal goes out in the error format that your description promises. [Errors](server-errors.md) has the details.
+Now every refusal goes out in the error format that your description promises.
 
 ## Serve it
 
@@ -124,7 +122,7 @@ Each API serves under the path of the `servers` URL of its description: `/api/v1
 
 `with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish. The shop's `main` passes Ctrl+C, and a test passes a channel of its own.
 
-`telemetry` is a small function of the example. It installs a `tracing` layer that prints one line per request. You'll find it in [Observability](observability.md#write-one-record-per-request).
+`telemetry` and `Metrics` belong to the example, not to Honig. `telemetry` installs a `tracing` layer that prints one line per request, and `Metrics` counts the requests for `/metrics`. We'll see that line in a moment.
 
 ## Run it
 
@@ -168,6 +166,6 @@ The server also printed one line for this request. Here it is on several lines:
 }
 ```
 
-That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it. [Observability](observability.md) shows how the shop prints it.
+That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it.
 
 Next: [use the client](tutorial-client.md) that Honig generated for the same description.
