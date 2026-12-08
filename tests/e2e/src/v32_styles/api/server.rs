@@ -1113,13 +1113,12 @@ async fn form_fa<A: Api>(
     ) -> Result<ops::form_fa::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { query, .. } = *incoming;
         Ok(ops::form_fa::Params {
-            color: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            color: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "color",
                     "/query/color",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/color",
@@ -1197,13 +1196,12 @@ async fn form_ta<A: Api>(
     ) -> Result<ops::form_ta::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { query, .. } = *incoming;
         Ok(ops::form_ta::Params {
-            color: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            color: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "color",
                     "/query/color",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     true,
                 )?,
                 "/query/color",
@@ -1284,13 +1282,12 @@ async fn space_fa<A: Api>(
     ) -> Result<ops::space_fa::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { query, .. } = *incoming;
         Ok(ops::space_fa::Params {
-            color: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            color: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "color",
                     "/query/color",
                     ::honig::__private::Style::SpaceDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/color",
@@ -1368,13 +1365,12 @@ async fn pipe_fa<A: Api>(
     ) -> Result<ops::pipe_fa::Params, ::honig::Reason> {
         let ::honig::__private::Incoming { query, .. } = *incoming;
         Ok(ops::pipe_fa::Params {
-            color: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            color: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "color",
                     "/query/color",
                     ::honig::__private::Style::PipeDelimited,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/color",

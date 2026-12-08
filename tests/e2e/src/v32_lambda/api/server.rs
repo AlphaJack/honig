@@ -184,13 +184,12 @@ async fn get_item<A: Api>(
                 ::honig::__private::Style::Simple,
                 "/path/id",
             )?,
-            tag: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            tag: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "tag",
                     "/query/tag",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     true,
                 )?,
                 "/query/tag",

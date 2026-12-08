@@ -305,13 +305,12 @@ async fn count_sections<A: Api>(
                 ::honig::__private::Style::Simple,
                 "/path/id",
             )?,
-            names: ::honig::__private::from_param(
-                ::honig::__private::decode_query(
+            names: ::honig::__private::from_list(
+                ::honig::__private::query_list(
                     query,
                     "names",
                     "/query/names",
                     ::honig::__private::Style::Form,
-                    ::honig::__private::Shape::Array,
                     false,
                 )?,
                 "/query/names",

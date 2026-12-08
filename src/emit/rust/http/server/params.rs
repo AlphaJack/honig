@@ -136,9 +136,9 @@ fn cap_index(vars: &[String], p: &Param) -> usize {
     vars.iter().position(|v| v == &p.wire).unwrap_or(0)
 }
 
-/// Returns how the server decodes a plain scalar parameter from its text with no `Value` in between. That is an
-/// integer, number, boolean or string without `content`, `default` or `allowEmptyValue`. It is a `Result` expression.
-/// `None` for every other parameter. Those go through `::honig::__private::from_param`.
+/// Returns how the server decodes a plain parameter from its text with no `Value` in between. That is an integer,
+/// number, boolean or string, or an array in the query, without `content`, `default` or `allowEmptyValue`. It is a
+/// `Result` expression. `None` for every other parameter. Those go through `::honig::__private::from_param`.
 pub(crate) fn text_decode(
     space: &Space<'_>,
     p: &Param,
@@ -147,12 +147,17 @@ pub(crate) fn text_decode(
     wire: &Literal,
     at: &Literal,
 ) -> Option<TokenStream> {
-    let scalar = matches!(
-        space.kind_of(p.ty.non_null()),
-        JsonKind::Integer | JsonKind::Number | JsonKind::Bool | JsonKind::String
-    );
-    if !scalar || p.content.is_some() || p.default.is_some() || p.style == crate::ir::http::Style::DeepObject {
+    let kind = space.kind_of(p.ty.non_null());
+    let scalar = matches!(kind, JsonKind::Integer | JsonKind::Number | JsonKind::Bool | JsonKind::String);
+    let list = kind == JsonKind::Array && p.location == Location::Query && !p.allow_empty;
+    if !(scalar || list) || p.content.is_some() || p.default.is_some() || p.style == crate::ir::http::Style::DeepObject
+    {
         return None;
+    }
+    if list {
+        let explode = p.explode;
+        let items = quote!(::honig::__private::query_list(query, #wire, #at, #s, #explode)?);
+        return Some(quote!(::honig::__private::from_list(#items, #at)));
     }
     let text = match p.location {
         Location::Path => {
