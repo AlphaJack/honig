@@ -14,6 +14,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::get_thumbnail::Request,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, ApiError>> + Send;
+    fn count_sections(
+        &self,
+        req: ops::count_sections::Request,
+    ) -> impl Future<Output = Result<ops::count_sections::Response, ApiError>> + Send;
     fn get_manifest(
         &self,
         req: ops::get_manifest::Request,
@@ -30,6 +34,7 @@ impl ::honig::Operation for Operation {
         match self {
             Self::GetExport => &GET_EXPORT_OP,
             Self::GetThumbnail => &GET_THUMBNAIL_OP,
+            Self::CountSections => &COUNT_SECTIONS_OP,
             Self::GetManifest => &GET_MANIFEST_OP,
             Self::ReplaceManifest => &REPLACE_MANIFEST_OP,
         }
@@ -63,6 +68,7 @@ impl From<Problem> for ::honig::ApiError {
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::GetExport)],
     &[("GET", Operation::GetThumbnail)],
+    &[("GET", Operation::CountSections)],
     &[("GET", Operation::GetManifest), ("PUT", Operation::ReplaceManifest)],
 ];
 static ROUTES: &[::honig::__private::Node] = &[
@@ -74,17 +80,19 @@ static ROUTES: &[::honig::__private::Node] = &[
     ),
     ::honig::__private::node(&[], &[], 2, ::honig::__private::Node::NONE),
     ::honig::__private::node(
-        &[("manifest", 4), ("thumbnail", 3)],
+        &[("manifest", 5), ("sections", 4), ("thumbnail", 3)],
         &[],
         ::honig::__private::Node::NONE,
         0,
     ),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 1),
     ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 2),
+    ::honig::__private::node(&[], &[], ::honig::__private::Node::NONE, 3),
 ];
 static PATHS: &[&str] = &[
     "/exports/{s1}",
     "/exports/{s1}/manifest",
+    "/exports/{s1}/sections",
     "/exports/{s1}/thumbnail",
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -176,6 +184,7 @@ async fn dispatch<A: Api>(
     match op {
         Operation::GetExport => Box::pin(get_export(api, routed, call)).await,
         Operation::GetThumbnail => Box::pin(get_thumbnail(api, routed, call)).await,
+        Operation::CountSections => Box::pin(count_sections(api, routed, call)).await,
         Operation::GetManifest => Box::pin(get_manifest(api, routed, call)).await,
         Operation::ReplaceManifest => Box::pin(replace_manifest(api, routed, call)).await,
     }
@@ -279,6 +288,59 @@ async fn get_thumbnail<A: Api>(
         decode: |i| params(&i),
         call: |a, r| Box::pin(a.get_thumbnail(r)),
         encode: |r, _| Ok(to_response(r)),
+    };
+    ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
+}
+static COUNT_SECTIONS_OP: ::honig::__private::Op = ::honig::__private::Op::new(
+    "count_sections",
+    "GET",
+    "/exports/{id}/sections",
+    "GET /exports/{id}/sections",
+    error_schema,
+);
+async fn count_sections<A: Api>(
+    api: &A,
+    routed: ::honig::__private::Routed<'_>,
+    call: ::honig::__private::Call<
+        Option<
+            ::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>,
+        >,
+        Operation,
+    >,
+) -> ::honig::Response {
+    fn params(
+        incoming: &::honig::__private::Incoming<'_>,
+    ) -> Result<ops::count_sections::Params, ::honig::Reason> {
+        let ::honig::__private::Incoming { caps, query, .. } = *incoming;
+        Ok(ops::count_sections::Params {
+            id: ::honig::__private::path_param(
+                caps,
+                0,
+                ::honig::__private::Style::Simple,
+                "/path/id",
+            )?,
+            names: ::honig::__private::from_param(
+                ::honig::__private::decode_query(
+                    query,
+                    "names",
+                    "/query/names",
+                    ::honig::__private::Style::Form,
+                    ::honig::__private::Shape::Array,
+                    false,
+                )?,
+                "/query/names",
+            )?,
+        })
+    }
+    fn to_response(resp: &ops::count_sections::Response) -> ::honig::Response {
+        let ops::count_sections::Response::NoContent = resp;
+        ::honig::__private::new_response(204)
+    }
+    let steps = ::honig::__private::Steps {
+        api,
+        decode: |i| params(&i),
+        call: |a, r| Box::pin(a.count_sections(r)),
+        encode: |r, _| Ok(to_response(&r)),
     };
     ::honig::__private::serve(routed, call.map(|_| ()), &steps).await
 }
