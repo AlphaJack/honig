@@ -2,7 +2,8 @@
 //! request of each size, how one request is served, timed and counted, and the budget of each kind. Both serve in the
 //! process through `oneshot`, so no socket or other process adds noise.
 //!
-//! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at any of [`BENCH_SIZES`].
+//! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at each of
+//!   [`BENCH_SIZES`].
 //! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at any of them.
 //! - `roundtrip.rs` with `tests/e2e/tests/allocations.rs`: the same from the generated client through the generated
 //!   server and back, against a hand-rolled client and server.
@@ -631,11 +632,12 @@ pub fn print_rows(
 
 /// One kind of path, the request that it gets at one size, and its budgets against its baseline.
 ///
-/// The allocation budget
-/// is the most that the kind makes at any of [`BENCH_SIZES`], rounded up to the next 0.05: counts are the same on every
-/// run, so it needs no margin. The time budget at each of [`BENCH_SIZES`] is the worst ratio of the kind at that size
-/// in the CI runs so far and a tenth more, rounded up to the next 0.05: ratios differ between machines, so they come
-/// from the runner that enforces them. Lower a budget when a change makes the kind cheaper.
+/// The allocation budget at each of [`BENCH_SIZES`] is the ratio of the kind at that size, the higher of Linux and
+/// macOS, rounded up to the next 0.05: counts are the same on every run of one OS, so it needs no other margin. The
+/// last one also holds at the larger sizes of `benches/memory.rs`. The time budget at each of [`BENCH_SIZES`] is the
+/// worst ratio of the kind at that size in the CI runs so far and a tenth more, rounded up to the next 0.05: ratios
+/// differ between machines, so they come from the runner that enforces them. Lower a budget when a change makes the
+/// kind cheaper.
 #[derive(Debug)]
 pub struct Path {
     /// The kind of path, as the tables show it.
@@ -645,12 +647,18 @@ pub struct Path {
     content_type: &'static str,
     accept: &'static str,
     body: Bytes,
-    /// At most how many times the allocations of the baseline.
-    pub max_allocs: f64,
+    /// At most how many times the allocations of the baseline, at each of [`BENCH_SIZES`].
+    pub max_allocs: [f64; BENCH_SIZES.len()],
     /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`].
     pub max_time: [f64; BENCH_SIZES.len()],
     /// Its body streams, so it keeps about the same heap at any size.
     pub streamed: bool,
+}
+
+/// Returns the budget of `budgets` at `size`: that of the largest of [`BENCH_SIZES`] up to it, else of the smallest.
+#[must_use]
+pub fn allocs_at(budgets: &[f64; BENCH_SIZES.len()], size: usize) -> f64 {
+    budgets[BENCH_SIZES.iter().rposition(|&s| s <= size).unwrap_or(0)]
 }
 
 /// Every kind of path at `size`. Set [`SIZE`] to it before the routers serve.
@@ -671,40 +679,70 @@ pub fn paths(size: usize) -> Vec<Path> {
             content_type: "application/octet-stream",
             body: upload_body(size),
             streamed: true,
-            ..path("upload", "PUT", "/up/files/a", "*/*", (0.95, [1.6, 1.65, 1.65, 1.8]))
+            ..path("upload", "PUT", "/up/files/a", "*/*", ([0.85, 0.85, 0.85, 0.85], [1.6, 1.65, 1.65, 1.8]))
         },
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
-            ..path("multipart_b64", "POST", "/mp/scans", "*/*", (1.2, [1.15, 0.7, 0.3, 0.2]))
+            ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.8, 0.8, 0.75, 0.7], [1.15, 0.7, 0.3, 0.2]))
         },
         Path {
             streamed: true,
-            ..path("download", "GET", "/dl/exports/x", "application/zip", (1.05, [1.95, 1.95, 1.9, 1.3]))
+            ..path(
+                "download",
+                "GET",
+                "/dl/exports/x",
+                "application/zip",
+                ([0.9, 0.9, 0.9, 1.0], [1.95, 1.95, 1.9, 1.3]),
+            )
         },
-        path("json_get", "GET", "/dl/exports/x/manifest", "application/json", (1.0, [1.55, 1.15, 1.0, 0.95])),
+        path(
+            "json_get",
+            "GET",
+            "/dl/exports/x/manifest",
+            "application/json",
+            ([0.85, 0.9, 1.0, 1.0], [1.55, 1.15, 1.0, 0.95]),
+        ),
         Path {
             content_type: "application/json",
             body: manifest_body(),
-            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", (1.0, [1.4, 0.85, 0.6, 0.6]))
+            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.4, 0.85, 0.6, 0.6]))
         },
         Path {
             streamed: true,
-            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (1.0, [2.0, 1.65, 1.5, 1.45]))
+            ..path(
+                "sse",
+                "GET",
+                "/sse/hives/stream",
+                "text/event-stream",
+                ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.5, 1.45]),
+            )
         },
         Path {
             streamed: true,
-            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, [2.0, 1.65, 1.55, 1.5]))
+            ..path(
+                "jsonl",
+                "GET",
+                "/sse/hives/lines",
+                "application/jsonl",
+                ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5]),
+            )
         },
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
-            ..path("xml", "POST", "/xml/shipments", "application/xml", (0.7, [1.05, 0.9, 0.85, 0.85]))
+            ..path(
+                "xml",
+                "POST",
+                "/xml/shipments",
+                "application/xml",
+                ([0.65, 0.4, 0.25, 0.25], [1.05, 0.9, 0.85, 0.85]),
+            )
         },
         Path {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
-            ..path("form", "POST", "/val/customers/import", "*/*", (1.0, [1.65, 1.7, 1.65, 1.65]))
+            ..path("form", "POST", "/val/customers/import", "*/*", ([0.85, 0.85, 0.85, 0.85], [1.65, 1.7, 1.65, 1.65]))
         },
     ]
 }
