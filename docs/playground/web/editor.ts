@@ -99,7 +99,7 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 const applyTheme = () => monaco.editor.setTheme(dark.matches ? "honig-dark" : "honig-light");
 dark.addEventListener("change", applyTheme);
 
-/** Creates an editor in `parent` with the look of the page: no wrapping, no minimap, scrollbars that jump on a click. */
+/** Creates an editor in `parent` with the look of the page: no wrapping, no minimap, scrollbars that always show and jump on a click. */
 export function createEditor(
   parent: HTMLElement,
   options: monaco.editor.IStandaloneEditorConstructionOptions = {},
@@ -115,6 +115,7 @@ export function createEditor(
     tabSize: 2,
     insertSpaces: true,
     wordWrap: "off",
+    scrollbar: { vertical: "visible", horizontal: "visible" },
     ...options,
   });
   applyTheme();

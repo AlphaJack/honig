@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page } from "vite-plus/test/browser";
 import { createEditor, monaco } from "../web/editor.ts";
 
 // Taller than any browser draws one element: 1.7M lines of 20 px are 34M px.
@@ -49,8 +49,11 @@ test("the line numbers stay at the left edge, opaque, when the lines scroll side
 test("a click in the middle of the scrollbar track jumps to the middle of the file", async () => {
   await frame();
   const track = parent.querySelector<HTMLElement>(".scrollbar.vertical")!;
+  // A track that shows only on hover lets a click through until the pointer has rested on it.
+  expect(getComputedStyle(track).pointerEvents).not.toBe("none");
   const box = track.getBoundingClientRect();
-  await userEvent.click(track, { position: { x: box.width / 2, y: box.height / 2 } });
+  track.dataset.testid = "track";
+  await page.getByTestId("track").click({ position: { x: box.width / 2, y: box.height / 2 } });
   await expect.poll(() => visibleLines()[0]).toBeGreaterThan(LINES * 0.45);
   expect(visibleLines()[0]).toBeLessThan(LINES * 0.55);
 });
