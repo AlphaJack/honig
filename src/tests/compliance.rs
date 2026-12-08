@@ -1949,8 +1949,9 @@ fn the_checks_of_a_description_follow_a_long_chain_of_references() {
     let mut schemas = serde_json::Map::new();
     chain("Product", &product, &mut schemas);
     chain("Copy", &product, &mut schemas);
-    schemas.insert("Line".to_owned(), json!({"oneOf": [
-        {"$ref": "#/components/schemas/Product0"}, {"$ref": "#/components/schemas/Copy0"}, {"type": "string"}]}));
+    let line = json!({"oneOf": [
+        {"$ref": "#/components/schemas/Product0"}, {"$ref": "#/components/schemas/Copy0"}, {"type": "string"}]});
+    schemas.insert("Line".to_owned(), line);
     let d = common::spec(
         "3.1.0",
         &json!({"/products": {"get": {
