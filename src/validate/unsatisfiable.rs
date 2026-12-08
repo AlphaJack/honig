@@ -1,7 +1,9 @@
 //! A schema that no value of its type can meet: `{type: integer, minimum: 10, maximum: 5}`, `{type: string, minLength:
 //! 5, maxLength: 2}`. The generated type refuses every value, so the description cannot be what its author meant.
 
+use honig::__private::compare;
 use serde_json::{Number, Value};
+use std::cmp::Ordering;
 
 use crate::walk::Obj;
 
@@ -94,7 +96,7 @@ fn number(s: &Obj, key: &str) -> Option<Number> {
 /// Is the number `a` less than `b`? Exactly, as the runtime compares a value with a bound: an `f64` holds neither
 /// `u64::MAX` nor `i64::MAX` apart from its neighbor.
 pub(crate) fn less(a: &Number, b: &Number) -> bool {
-    honig::__private::compare(&a.to_string(), &b.to_string()) == Some(std::cmp::Ordering::Less)
+    compare(&a.to_string(), &b.to_string()) == Some(Ordering::Less)
 }
 
 fn equal(a: &Number, b: &Number) -> bool {

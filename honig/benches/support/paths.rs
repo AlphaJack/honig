@@ -1011,6 +1011,7 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path { name: "is_multiple", prepare: |size| (size, on(long_decimal(size), |v| runtime::is_multiple(v, "0.25"))) },
+    Path { name: "compare", prepare: |size| (size, on(long_decimal(size), |v| runtime::compare(v, "0.25"))) },
     Path {
         name: "check_multiple",
         prepare: |size| {

@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 9a23780a59914c66d3449df2984bc87b699fb903d51102c6078ed95621f3d2a6 # shrinks to default = Number(9223372036854775808), bound = Number(9223372036854775807), key = "maximum"
+cc 4e7931329b65733e0c2de850f8eea16b8c836345ddf8dc6517cb532f00dfaa1a # shrinks to default = Number(1.8446744073709552e+19), bound = Number(18446744073709551615), key = "maximum"
