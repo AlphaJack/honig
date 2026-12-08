@@ -1,4 +1,4 @@
-# String formats
+# Parse mail addresses, decimals and dates
 
 A string with a `format` becomes a type that only a string of that format can have. In this example we parse a mail address, a decimal total and a date-time of the shop's public API, and see what a format refuses that a library alone accepts.
 

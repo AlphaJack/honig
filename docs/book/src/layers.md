@@ -1,4 +1,4 @@
-# Layers
+# Add a timeout, a rate limit and CORS
 
 Honig uses tower layers as they are. The one new idea is where a layer goes: inside the server or outside it. In this example we build the router of the shop's internal API with a timeout and a rate limit inside, and CORS, a limit on every request and the address of the client behind a proxy outside. Then we send it requests and print what each layer does.
 

@@ -1,4 +1,4 @@
-# Deploy
+# Run the server behind a proxy
 
 Put a proxy that ends TLS in front of the server and pass it plain HTTP. This page lists what the proxy must do for the server. To serve routes of your own beside the API, see [Adapters](adapters.md#serve-with-axum).
 

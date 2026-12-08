@@ -1,4 +1,4 @@
-# Observability
+# Record each request and trace it across services
 
 Get one record of everything that happened to each request, and carry a trace across services.
 

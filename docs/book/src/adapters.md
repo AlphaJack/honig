@@ -1,4 +1,4 @@
-# Adapters
+# Plug in your HTTP library
 
 An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of the `honig` dependency. If you have no library yet, serve with axum and send with `reqwest`:
 
