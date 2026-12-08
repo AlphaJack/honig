@@ -161,25 +161,7 @@ pub mod list_products {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -360,26 +342,10 @@ pub mod get_product {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound(..) => 404u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::NotFound(..) => 404u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -583,25 +549,7 @@ pub mod authorize {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     pub use super::list_products::DefaultStatus;
     ::honig::response_error!(
         Response {
@@ -765,26 +713,10 @@ pub mod token {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::BadRequest(..) => 400u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::BadRequest(..) => 400u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -980,25 +912,7 @@ pub mod authorize_device {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     pub use super::list_products::DefaultStatus;
     ::honig::response_error!(
         Response {
@@ -1125,26 +1039,10 @@ pub mod create_account {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Conflict => 409u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::Conflict => 409u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -1341,26 +1239,10 @@ pub mod sign_in {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Unauthorized => 401u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::Unauthorized => 401u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -1577,25 +1459,7 @@ pub mod sign_out {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -1785,25 +1649,7 @@ pub mod list_deals {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     pub use super::list_products::DefaultStatus;
     ::honig::response_error!(
         Response {
@@ -1940,26 +1786,10 @@ pub mod checkout {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::UnprocessableEntity(..) => 422u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::UnprocessableEntity(..) => 422u16, Self::Default { status, .. } =>
+        status.as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -2160,25 +1990,7 @@ pub mod list_orders {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     pub use super::list_products::DefaultStatus;
     ::honig::response_error!(
         Response {
@@ -2298,25 +2110,7 @@ pub mod order_events {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     pub use super::list_products::DefaultStatus;
     ::honig::response_error!(
         Response {
@@ -2433,26 +2227,10 @@ pub mod cancel_order {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound => 404u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::NotFound => 404u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -2663,26 +2441,10 @@ pub mod set_gift_note {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound => 404u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::NotFound => 404u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     pub use super::cancel_order::DefaultStatus;
     ::honig::response_error!(
         Response {

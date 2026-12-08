@@ -326,6 +326,44 @@ macro_rules! response_error {
     };
 }
 
+/// `status` of the error answers of an operation, and their conversion into `ClientError::ErrorResponse`: each variant
+/// with its status code. An operation without error answers gets `Display`, `Error` and the conversion of an enum that
+/// has no value.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! error_status {
+    ($n:ident {}) => {
+        impl std::fmt::Display for $n {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match *self {}
+            }
+        }
+        impl std::error::Error for $n {}
+        impl From<$n> for $crate::ClientError {
+            fn from(e: $n) -> Self {
+                match e {}
+            }
+        }
+    };
+    ($n:ident { $($pat:pat => $code:expr,)* }) => {
+        impl $n {
+            /// Returns the status of the answer.
+            #[must_use]
+            pub fn status(&self) -> $crate::http::StatusCode {
+                let code: u16 = match self {
+                    $($pat => $code,)*
+                };
+                $crate::http::StatusCode::from_u16(code).unwrap_or($crate::http::StatusCode::INTERNAL_SERVER_ERROR)
+            }
+        }
+        impl From<$n> for $crate::ClientError {
+            fn from(e: $n) -> Self {
+                Self::ErrorResponse { status: e.status(), response: Box::new(e) }
+            }
+        }
+    };
+}
+
 /// The impls of a value sent as JSON text inside a string: it writes its JSON and parses it back.
 #[doc(hidden)]
 #[macro_export]

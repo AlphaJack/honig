@@ -149,25 +149,7 @@ pub mod list_products {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Default { status, .. } => status.as_u16(), });
     ::honig::status_enum!(
         DefaultStatus {
             Created = 201,
@@ -414,26 +396,10 @@ pub mod create_product {
             Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Forbidden(..) => 403u16,
-                Self::Default { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::Forbidden(..) => 403u16, Self::Default { status, .. } => status
+        .as_u16(), }
+    );
     ::honig::status_enum!(
         DefaultStatus {
             Ok = 200,
@@ -626,17 +592,7 @@ pub mod create_export {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
             Self::Accepted(body) => format_args!("status 202 (Accepted): {}", ::honig::__private::JsonText(body)),
@@ -774,17 +730,7 @@ pub mod export_products {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -913,25 +859,7 @@ pub mod stream_product_events {
         Conflict,
     }
     ::honig::response_error!(Error { Self::Conflict => "status 409 (Conflict)", });
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::Conflict => 409u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::Conflict => 409u16, });
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -1049,26 +977,9 @@ pub mod get_product {
             Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotModified { .. } => 304u16,
-                Self::NotFound(..) => 404u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::NotModified { .. } => 304u16, Self::NotFound(..) => 404u16, }
+    );
     ::honig::response_error!(
         Response {
             Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -1276,25 +1187,7 @@ pub mod delete_product {
             Self::NotFound(body) => format_args!("status 404 (NotFound): {}", ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound(..) => 404u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::NotFound(..) => 404u16, });
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -1411,25 +1304,7 @@ pub mod get_product_photo {
         NotFound,
     }
     ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound => 404u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::NotFound => 404u16, });
     ::honig::response_error!(
         Response {
             Self::Ok { .. } => "status 200 (Ok)",
@@ -1599,26 +1474,9 @@ pub mod put_product_photo {
             Self::PreconditionFailed => "status 412 (PreconditionFailed)",
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::NotFound => 404u16,
-                Self::PreconditionFailed => 412u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::NotFound => 404u16, Self::PreconditionFailed => 412u16, }
+    );
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -1672,17 +1530,7 @@ pub mod import_products {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -1754,17 +1602,7 @@ pub mod put_label {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -1861,17 +1699,7 @@ pub mod report_stock {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -1960,17 +1788,7 @@ pub mod export_ready {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]

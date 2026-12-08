@@ -1226,36 +1226,12 @@ fn error_into_client(op: &Operation) -> TokenStream {
         }
     });
     if op.responses.iter().all(Resp::is_success) {
-        return quote! {
-            impl std::fmt::Display for Error {
-                fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                    match *self {}
-                }
-            }
-            impl std::error::Error for Error {}
-            impl From<Error> for ::honig::ClientError {
-                fn from(e: Error) -> Self {
-                    match e {}
-                }
-            }
-        };
+        return quote!(::honig::error_status!(Error {}););
     }
     let display = response_error(op, "Error", |r| !r.is_success());
     quote! {
         #display
-        impl Error {
-            /// Returns the status of the answer.
-            #[must_use]
-            pub fn status(&self) -> ::honig::http::StatusCode {
-                let code = match self { #(#arms)* };
-                ::honig::http::StatusCode::from_u16(code).unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-            }
-        }
-        impl From<Error> for ::honig::ClientError {
-            fn from(e: Error) -> Self {
-                Self::ErrorResponse { status: e.status(), response: Box::new(e) }
-            }
-        }
+        ::honig::error_status!(Error { #(#arms)* });
     }
 }
 
