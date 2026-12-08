@@ -158,11 +158,8 @@ pub mod get_item {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

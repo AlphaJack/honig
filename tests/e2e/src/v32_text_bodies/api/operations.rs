@@ -116,24 +116,22 @@ pub mod add_note {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["text/plain"])?;
-                Ok(self::Response::Ok {
-                    body: ::honig::__private::text_decode_as(Some(status), &body)?,
-                    x_count: ::honig::__private::from_json_param(
-                            ::honig::__private::first_header(&head.headers, "X-Count")
-                                .as_deref()
-                                .map(::honig::__private::json_header),
-                            "/header/X-Count",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
+            ::honig::__private::check_media_of(&head, &body, &["text/plain"])?;
+            Ok(self::Response::Ok {
+                body: ::honig::__private::text_decode_as(Some(status), &body)?,
+                x_count: ::honig::__private::from_json_param(
+                        ::honig::__private::first_header(&head.headers, "X-Count")
+                            .as_deref()
+                            .map(::honig::__private::json_header),
+                        "/header/X-Count",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+            })
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

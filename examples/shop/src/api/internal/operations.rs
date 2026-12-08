@@ -326,49 +326,45 @@ pub mod list_products {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Ok {
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                    x_next: ::honig::__private::from_param(
-                            ::honig::__private::decode_header(
-                                    ::honig::__private::joined_header(&head.headers, "X-Next")
-                                        .as_deref(),
-                                    "/header/X-Next",
-                                    ::honig::__private::Style::Simple,
-                                    ::honig::__private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
-                            "/header/X-Next",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Ok {
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+                x_next: ::honig::__private::from_param(
+                        ::honig::__private::decode_header(
+                                ::honig::__private::joined_header(&head.headers, "X-Next")
+                                    .as_deref(),
+                                "/header/X-Next",
+                                ::honig::__private::Style::Simple,
+                                ::honig::__private::Shape::Primitive,
+                                false,
+                            )
+                            .map_err(|e| ::honig::ClientError::Decode {
+                                status: Some(head.status),
+                                message: e.to_string(),
+                                body: body.clone(),
+                                pointer: String::new(),
+                            })?,
+                        "/header/X-Next",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+            })
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -724,11 +720,9 @@ pub mod create_export {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 202 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Accepted)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body)
+                .map(self::Response::Accepted)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -871,30 +865,28 @@ pub mod export_products {
         let status = head.status.as_u16();
         let ct = ::honig::__private::content_type_of(&head.headers);
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/json", "text/csv"],
-                )?;
-                Ok(
-                    self::Response::Ok(
-                        if ::honig::__private::media_matches(ct, "application/json") {
-                            self::OkBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
-                        } else if ::honig::__private::media_matches(ct, "text/csv") {
-                            self::OkBody::Csv(
-                                ::honig::__private::text_decode(Some(status), &body)?,
-                            )
-                        } else {
-                            self::OkBody::Json(
-                                ::honig::__private::json_decode(Some(status), &body)?,
-                            )
-                        },
-                    ),
-                )
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/json", "text/csv"],
+            )?;
+            Ok(
+                self::Response::Ok(
+                    if ::honig::__private::media_matches(ct, "application/json") {
+                        self::OkBody::Json(
+                            ::honig::__private::json_decode(Some(status), &body)?,
+                        )
+                    } else if ::honig::__private::media_matches(ct, "text/csv") {
+                        self::OkBody::Csv(
+                            ::honig::__private::text_decode(Some(status), &body)?,
+                        )
+                    } else {
+                        self::OkBody::Json(
+                            ::honig::__private::json_decode(Some(status), &body)?,
+                        )
+                    },
+                ),
+            )
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

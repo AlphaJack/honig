@@ -11,11 +11,28 @@ pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<Str
     let mut file: syn::File =
         syn::parse2(tokens).map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
     GroupDigits.visit_file_mut(&mut file);
+    FlatBlocks.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
     if binary {
         CrateOnly.visit_file_mut(&mut file);
     }
     Ok(super::macro_text::unparse(file))
+}
+
+/// A block whose only statement is a plain block takes the statements of that block: `if c { { a; b } }` becomes
+/// `if c { a; b }`.
+struct FlatBlocks;
+
+impl syn::visit_mut::VisitMut for FlatBlocks {
+    fn visit_block_mut(&mut self, b: &mut syn::Block) {
+        while let [syn::Stmt::Expr(syn::Expr::Block(inner), None)] = b.stmts.as_mut_slice()
+            && inner.attrs.is_empty()
+            && inner.label.is_none()
+        {
+            b.stmts = std::mem::take(&mut inner.block.stmts);
+        }
+        syn::visit_mut::visit_block_mut(self, b);
+    }
 }
 
 /// Every `pub` becomes `pub(crate)`.

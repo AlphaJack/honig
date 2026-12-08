@@ -1,6 +1,6 @@
-//! The text that the generator writes around the code stays lean. There are no banner comments,
-//! no docs that only restate a name and no sample domain that leaks from
-//! the own examples of the generator. Fast because it generates every fixture in memory.
+//! The text that the generator writes around the code stays lean. There are no banner comments, no block whose only
+//! statement is another block, no docs that only restate a name and no sample domain that leaks from the own examples
+//! of the generator. Fast because it generates every fixture in memory.
 
 use std::path::PathBuf;
 
@@ -56,9 +56,14 @@ fn generated_text_has_no_banners_boilerplate_docs_or_products() {
         let generated = crate::generate::generate(&spec, &crate::emit::Options::default())
             .unwrap_or_else(|d| panic!("{}: {:?}", spec.display(), d.0));
         for (file, text) in &generated.files {
+            let mut previous = "";
             for (i, line) in text.lines().enumerate() {
                 let t = line.trim();
                 let at = || format!("{}: {file}:{}: {t}", spec.display(), i + 1);
+                if t == "{" && previous.ends_with('{') {
+                    hits.push(format!("block in a block: {}", at()));
+                }
+                previous = t;
                 if t.starts_with("// ===") || t.starts_with("// ---") {
                     hits.push(format!("banner: {}", at()));
                 }

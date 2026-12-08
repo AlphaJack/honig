@@ -133,14 +133,12 @@ impl Client {
         let status = head.status.as_u16();
         let ct = ::honig::__private::content_type_of(&head.headers);
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
-                Ok(
-                    ops::get_thumbnail::Response::Ok(
-                        ::honig::Blob::arrived(body, stream).received_as(ct),
-                    ),
-                )
-            }
+            ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
+            Ok(
+                ops::get_thumbnail::Response::Ok(
+                    ::honig::Blob::arrived(body, stream).received_as(ct),
+                ),
+            )
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

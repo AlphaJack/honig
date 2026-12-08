@@ -96,18 +96,16 @@ impl Delivery {
         {
             let out = &mut violations;
             if !matches!(value, DeliveryVariants::Other(_)) {
-                {
-                    let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
-                        .into_iter()
-                        .filter(|hit| *hit)
-                        .count();
-                    if hits != 1 {
-                        ::honig::__private::violation(
-                            out,
-                            &::honig::__private::InstanceLocation::Root,
-                            format!("matches {hits} of `oneOf`, not exactly one"),
-                        );
-                    }
+                let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    ::honig::__private::violation(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
                 }
             }
         }

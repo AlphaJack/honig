@@ -139,51 +139,49 @@ impl Client {
         let (body, stream) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/octet-stream"],
-                )?;
-                Ok(ops::put_blob::Response::Ok {
-                    body: ::honig::Blob::arrived(body.clone(), stream),
-                    x_size: ::honig::__private::from_param(
-                            ::honig::__private::decode_header(
-                                    ::honig::__private::joined_header(&head.headers, "X-Size")
-                                        .as_deref(),
-                                    "/header/X-Size",
-                                    ::honig::__private::Style::Simple,
-                                    ::honig::__private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
-                            "/header/X-Size",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                    x_quota: ::honig::__private::from_json_param(
-                            ::honig::__private::first_header(&head.headers, "X-Quota")
-                                .as_deref()
-                                .map(::honig::__private::json_header),
-                            "/header/X-Quota",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/octet-stream"],
+            )?;
+            Ok(ops::put_blob::Response::Ok {
+                body: ::honig::Blob::arrived(body.clone(), stream),
+                x_size: ::honig::__private::from_param(
+                        ::honig::__private::decode_header(
+                                ::honig::__private::joined_header(&head.headers, "X-Size")
+                                    .as_deref(),
+                                "/header/X-Size",
+                                ::honig::__private::Style::Simple,
+                                ::honig::__private::Shape::Primitive,
+                                false,
+                            )
+                            .map_err(|e| ::honig::ClientError::Decode {
+                                status: Some(head.status),
+                                message: e.to_string(),
+                                body: body.clone(),
+                                pointer: String::new(),
+                            })?,
+                        "/header/X-Size",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+                x_quota: ::honig::__private::from_json_param(
+                        ::honig::__private::first_header(&head.headers, "X-Quota")
+                            .as_deref()
+                            .map(::honig::__private::json_header),
+                        "/header/X-Quota",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+            })
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -247,51 +245,49 @@ impl Client {
         let (body, stream) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/octet-stream"],
-                )?;
-                Ok(ops::put_blob::Response::Ok {
-                    body: ::honig::Blob::arrived(body.clone(), stream),
-                    x_size: ::honig::__private::from_param(
-                            ::honig::__private::decode_header(
-                                    ::honig::__private::joined_header(&head.headers, "X-Size")
-                                        .as_deref(),
-                                    "/header/X-Size",
-                                    ::honig::__private::Style::Simple,
-                                    ::honig::__private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| ::honig::ClientError::Decode {
-                                    status: Some(head.status),
-                                    message: e.to_string(),
-                                    body: body.clone(),
-                                    pointer: String::new(),
-                                })?,
-                            "/header/X-Size",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                    x_quota: ::honig::__private::from_json_param(
-                            ::honig::__private::first_header(&head.headers, "X-Quota")
-                                .as_deref()
-                                .map(::honig::__private::json_header),
-                            "/header/X-Quota",
-                        )
-                        .map_err(|e| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: e.to_string(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/octet-stream"],
+            )?;
+            Ok(ops::put_blob::Response::Ok {
+                body: ::honig::Blob::arrived(body.clone(), stream),
+                x_size: ::honig::__private::from_param(
+                        ::honig::__private::decode_header(
+                                ::honig::__private::joined_header(&head.headers, "X-Size")
+                                    .as_deref(),
+                                "/header/X-Size",
+                                ::honig::__private::Style::Simple,
+                                ::honig::__private::Shape::Primitive,
+                                false,
+                            )
+                            .map_err(|e| ::honig::ClientError::Decode {
+                                status: Some(head.status),
+                                message: e.to_string(),
+                                body: body.clone(),
+                                pointer: String::new(),
+                            })?,
+                        "/header/X-Size",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+                x_quota: ::honig::__private::from_json_param(
+                        ::honig::__private::first_header(&head.headers, "X-Quota")
+                            .as_deref()
+                            .map(::honig::__private::json_header),
+                        "/header/X-Quota",
+                    )
+                    .map_err(|e| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: e.to_string(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+            })
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -345,38 +341,32 @@ impl Client {
             let (body, _) = body.into_parts();
             let status = head.status.as_u16();
             if (200..300).contains(&status) {
-                {
-                    let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(
-                        status,
-                    ) else {
-                        return Err(::honig::ClientError::UnexpectedStatus {
-                            status: head.status,
-                            body,
-                        });
-                    };
-                    Ok(ops::list_products::Response::Successful {
-                        status: typed,
-                    })
-                }
+                let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(status)
+                else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                Ok(ops::list_products::Response::Successful {
+                    status: typed,
+                })
             } else {
-                {
-                    let Ok(typed) = ops::list_products::DefaultStatus::try_from(status)
-                    else {
-                        return Err(::honig::ClientError::UnexpectedStatus {
-                            status: head.status,
-                            body,
-                        });
-                    };
-                    ::honig::__private::check_media_of(
-                        &head,
-                        &body,
-                        &["application/problem+json"],
-                    )?;
-                    Ok(ops::list_products::Response::Default {
-                        status: typed,
-                        body: ::honig::__private::json_decode(Some(status), &body)?,
-                    })
-                }
+                let Ok(typed) = ops::list_products::DefaultStatus::try_from(status) else {
+                    return Err(::honig::ClientError::UnexpectedStatus {
+                        status: head.status,
+                        body,
+                    });
+                };
+                ::honig::__private::check_media_of(
+                    &head,
+                    &body,
+                    &["application/problem+json"],
+                )?;
+                Ok(ops::list_products::Response::Default {
+                    status: typed,
+                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                })
             }
         };
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
@@ -742,10 +732,8 @@ impl Client {
         let (body, stream) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/zip"])?;
-                Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/zip"])?;
+            Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
