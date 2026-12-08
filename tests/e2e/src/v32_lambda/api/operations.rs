@@ -68,17 +68,7 @@ pub mod get_item {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -202,17 +192,7 @@ pub mod put_blob {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]

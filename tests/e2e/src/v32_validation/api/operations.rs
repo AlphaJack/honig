@@ -32,17 +32,7 @@ pub mod get_mode {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
@@ -165,25 +155,9 @@ pub mod create_customer {
             Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::ClientError { status, .. } => status.as_u16(),
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(
+        Error { Self::ClientError { status, .. } => status.as_u16(), }
+    );
     ::honig::status_enum!(
         ClientErrorStatus {
             BadRequest = 400,
@@ -368,25 +342,7 @@ pub mod create_shipment {
             Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
         }
     );
-    impl Error {
-        /// Returns the status of the answer.
-        #[must_use]
-        pub fn status(&self) -> ::honig::http::StatusCode {
-            let code = match self {
-                Self::BadRequest(..) => 400u16,
-            };
-            ::honig::http::StatusCode::from_u16(code)
-                .unwrap_or(::honig::http::StatusCode::INTERNAL_SERVER_ERROR)
-        }
-    }
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            Self::ErrorResponse {
-                status: e.status(),
-                response: Box::new(e),
-            }
-        }
-    }
+    ::honig::error_status!(Error { Self::BadRequest(..) => 400u16, });
     ::honig::response_error!(
         Response {
             Self::Created => "status 201 (Created)",
@@ -493,17 +449,7 @@ pub mod login {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
             Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
@@ -607,17 +553,7 @@ pub mod add_customer {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         #[must_use]
@@ -716,17 +652,7 @@ pub mod add_closed {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         #[must_use]
@@ -838,17 +764,7 @@ pub mod add_badge {
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Error {}
-    impl std::fmt::Display for Error {
-        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match *self {}
-        }
-    }
-    impl std::error::Error for Error {}
-    impl From<Error> for ::honig::ClientError {
-        fn from(e: Error) -> Self {
-            match e {}
-        }
-    }
+    ::honig::error_status!(Error {});
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         #[must_use]

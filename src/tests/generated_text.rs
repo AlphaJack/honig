@@ -1,8 +1,15 @@
-//! The text that the generator writes around the code stays lean. There are no banner comments, no undeclared status
-//! spelled out, no block whose only statement is another block, no docs that only restate a name and no sample domain
-//! that leaks from the own examples of the generator. Fast because it generates every fixture in memory.
+//! The text that the generator writes around the code stays lean. There are no banner comments, no code spelled out
+//! that the runtime writes in one call, no block whose only statement is another block, no docs that only restate a
+//! name and no sample domain that leaks from the own examples of the generator. Fast because it generates every fixture
+//! in memory.
 
 use std::path::PathBuf;
+
+/// Code that a runtime helper or an alias writes in one call, and the text that spells it out.
+const SPELLED_OUT: &[(&str, &str)] = &[
+    ("undeclared status", "ClientError::UnexpectedStatus {"),
+    ("client error conversion", "impl From<Error> for ::honig::ClientError"),
+];
 
 /// Doc lines that say nothing the item's name does not.
 const BOILERPLATE: &[(&str, &str)] = &[
@@ -64,8 +71,8 @@ fn generated_text_has_no_banners_boilerplate_docs_or_products() {
                     hits.push(format!("block in a block: {}", at()));
                 }
                 previous = t;
-                if t.contains("ClientError::UnexpectedStatus {") {
-                    hits.push(format!("undeclared status spelled out: {}", at()));
+                if let Some((what, _)) = SPELLED_OUT.iter().find(|(_, text)| t.contains(text)) {
+                    hits.push(format!("{what} spelled out: {}", at()));
                 }
                 if t.starts_with("// ===") || t.starts_with("// ---") {
                     hits.push(format!("banner: {}", at()));
