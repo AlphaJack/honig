@@ -109,22 +109,26 @@ const MAX_NODES: usize = 20_000_000;
 const MAX_EVENTS: usize = 40_000_000;
 const MAX_SCALAR_BYTES: usize = 512 * 1024 * 1024;
 
-fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
+/// The options of every YAML parse.
+pub(crate) fn yaml_options() -> serde_saphyr::Options {
     // YAML 1.2 booleans only. `y`, `n`, `on` and `off` are strings (a
     // parameter named `y` must stay a string).
     // The default size budgets of serde-saphyr fit configs and not large
     // descriptions. Raised: nodes, events and scalar bytes. They grow with the input.
     // Kept: alias, anchor and depth budgets. They stop a small
     // input from expanding.
-    let options = serde_saphyr::options! {
+    serde_saphyr::options! {
         strict_booleans: true,
         budget: serde_saphyr::budget! {
             max_nodes: MAX_NODES,
             max_events: MAX_EVENTS,
             max_total_scalar_bytes: MAX_SCALAR_BYTES,
         },
-    };
-    serde_saphyr::from_str_with_options::<Value>(text, options)
+    }
+}
+
+fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
+    serde_saphyr::from_str_with_options::<Value>(text, yaml_options())
         .map_err(|e| Diagnostic::error("", format!("invalid YAML: {e}")))
 }
 
