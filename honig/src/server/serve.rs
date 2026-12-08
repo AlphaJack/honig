@@ -11,8 +11,8 @@ use super::event::Event;
 use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
-    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
-    params::Query, reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
+    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme, params::Query,
+    reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
 };
 
 /// What the server does besides routing and your layers: the builder options of [`Server`](crate::Server). `Id` is

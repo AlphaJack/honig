@@ -406,6 +406,10 @@ where
 }
 
 /// Returns route, check credentials and run the layers and the operation, in the span of the request.
+#[expect(
+    clippy::manual_async_fn,
+    reason = "a block and not an `async fn`: the arguments are not copied into the future a second time"
+)]
 fn respond<O, S>(
     shared: Arc<Shared<O>>,
     mut stack: S,
@@ -417,7 +421,6 @@ where
     S: Service<OperationRequest<O::Operation, O::Value>, Response = Response>,
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
-    // A block and not an `async fn`: the arguments are not copied into the future a second time.
     async move {
         let config = &shared.config;
         let (path, raw_query) = split_uri(&head.uri);
