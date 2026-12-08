@@ -12,22 +12,18 @@ pub struct StockJars(pub(super) i32);
 impl TryFrom<i32> for StockJars {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl StockJars {

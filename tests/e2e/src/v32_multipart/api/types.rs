@@ -5,22 +5,18 @@ pub struct UploadImageXChecksum(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UploadImageXChecksum {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (value.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(4),
-                None,
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (value.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(4),
+                    None,
+                    "characters",
+                );
+            })
             .map(|()| Self(value.into()))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl UploadImageXChecksum {

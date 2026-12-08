@@ -234,24 +234,20 @@ impl JarSku {
 impl TryFrom<String> for JarSku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        JarSku::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            JarSku::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(JarSku);
@@ -276,22 +272,18 @@ pub struct StockLineJars(pub(super) i32);
 impl TryFrom<i32> for StockLineJars {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl StockLineJars {
@@ -307,23 +299,19 @@ pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(1),
-                    max: Some(100),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(1),
+                        max: Some(100),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl ListProductsLimit {

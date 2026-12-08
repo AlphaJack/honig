@@ -43,6 +43,17 @@ pub fn first(violations: Vec<Violation>) -> Result<(), String> {
     }
 }
 
+/// Runs `checks` on a value of a checked type and returns its [`first`] violation as the error.
+///
+/// # Errors
+///
+/// `checks` records a violation.
+pub fn checked(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
+    let mut violations = Vec::new();
+    checks(&mut violations);
+    first(violations).map_err(crate::BuildError::value)
+}
+
 /// Encodes the object `v` with the property `property` set to `tag`: a variant of a tagged union whose struct does
 /// not carry its tag.
 ///

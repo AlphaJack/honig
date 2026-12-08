@@ -450,22 +450,18 @@ pub struct EventPort(pub(super) u16);
 impl TryFrom<u16> for EventPort {
     type Error = ::honig::BuildError;
     fn try_from(value: u16) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(1024),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(1024),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl EventPort {
@@ -618,22 +614,18 @@ pub struct InvoiceFloor(pub(super) ::honig::Decimal128);
 impl TryFrom<::honig::Decimal128> for InvoiceFloor {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal128) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_decimal_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.as_str(),
-                ::honig::__private::Bounds {
-                    min: Some("0"),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_decimal_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.as_str(),
+                    ::honig::__private::Bounds {
+                        min: Some("0"),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_decimal_impls!(InvoiceFloor, ::honig::Decimal128);
@@ -649,22 +641,18 @@ pub struct CardAmount(pub(super) ::honig::Decimal);
 impl TryFrom<::honig::Decimal> for CardAmount {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_decimal_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.as_str(),
-                ::honig::__private::Bounds {
-                    min: Some("0"),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_decimal_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.as_str(),
+                    ::honig::__private::Bounds {
+                        min: Some("0"),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_decimal_impls!(CardAmount, ::honig::Decimal);
@@ -682,22 +670,18 @@ pub struct LimitedFormatsUuid(pub(super) ::honig::UuidStr);
 impl TryFrom<::honig::UuidStr> for LimitedFormatsUuid {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::UuidStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsUuid, ::honig::UuidStr);
@@ -708,22 +692,18 @@ pub struct LimitedFormatsDateTime(pub(super) ::honig::DateTimeStr);
 impl TryFrom<::honig::DateTimeStr> for LimitedFormatsDateTime {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::DateTimeStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDateTime, ::honig::DateTimeStr);
@@ -734,22 +714,18 @@ pub struct LimitedFormatsDate(pub(super) ::honig::DateStr);
 impl TryFrom<::honig::DateStr> for LimitedFormatsDate {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::DateStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDate, ::honig::DateStr);
@@ -760,23 +736,19 @@ pub struct LimitedFormatsIpv4(pub(super) std::net::Ipv4Addr);
 impl TryFrom<std::net::Ipv4Addr> for LimitedFormatsIpv4 {
     type Error = ::honig::BuildError;
     fn try_from(value: std::net::Ipv4Addr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIpv4, std::net::Ipv4Addr);
@@ -787,23 +759,19 @@ pub struct LimitedFormatsIpv6(pub(super) std::net::Ipv6Addr);
 impl TryFrom<std::net::Ipv6Addr> for LimitedFormatsIpv6 {
     type Error = ::honig::BuildError;
     fn try_from(value: std::net::Ipv6Addr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIpv6, std::net::Ipv6Addr);
@@ -814,23 +782,19 @@ pub struct LimitedFormatsTime(pub(super) ::honig::FullTime);
 impl TryFrom<::honig::FullTime> for LimitedFormatsTime {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::FullTime) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsTime, ::honig::FullTime);
@@ -841,23 +805,19 @@ pub struct LimitedFormatsBase64url(pub(super) ::honig::Base64Url);
 impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Base64Url) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsBase64url, ::honig::Base64Url);
@@ -868,22 +828,18 @@ pub struct LimitedFormatsDecimal(pub(super) ::honig::DecimalStr);
 impl TryFrom<::honig::DecimalStr> for LimitedFormatsDecimal {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::DecimalStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDecimal, ::honig::DecimalStr);
@@ -894,22 +850,18 @@ pub struct LimitedFormatsDecimal128(pub(super) ::honig::Decimal128Str);
 impl TryFrom<::honig::Decimal128Str> for LimitedFormatsDecimal128 {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal128Str) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDecimal128, ::honig::Decimal128Str);
@@ -920,23 +872,19 @@ pub struct LimitedFormatsChar(pub(super) char);
 impl TryFrom<char> for LimitedFormatsChar {
     type Error = ::honig::BuildError;
     fn try_from(value: char) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsChar, char);
@@ -947,22 +895,18 @@ pub struct LimitedFormatsDateTimeLocal(pub(super) ::honig::DateTimeLocalStr);
 impl TryFrom<::honig::DateTimeLocalStr> for LimitedFormatsDateTimeLocal {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::DateTimeLocalStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDateTimeLocal, ::honig::DateTimeLocalStr);
@@ -973,22 +917,18 @@ pub struct LimitedFormatsTimeLocal(pub(super) ::honig::TimeLocalStr);
 impl TryFrom<::honig::TimeLocalStr> for LimitedFormatsTimeLocal {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::TimeLocalStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsTimeLocal, ::honig::TimeLocalStr);
@@ -1001,23 +941,19 @@ pub struct LimitedFormatsUri(pub(super) ::honig::url::Url);
 impl TryFrom<::honig::url::Url> for LimitedFormatsUri {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::url::Url) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsUri, ::honig::url::Url);
@@ -1030,23 +966,19 @@ pub struct LimitedFormatsIpv4Cidr(pub(super) ::honig::ipnet::Ipv4Net);
 impl TryFrom<::honig::ipnet::Ipv4Net> for LimitedFormatsIpv4Cidr {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::ipnet::Ipv4Net) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIpv4Cidr, ::honig::ipnet::Ipv4Net);
@@ -1059,23 +991,19 @@ pub struct LimitedFormatsIpv6Cidr(pub(super) ::honig::ipnet::Ipv6Net);
 impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::ipnet::Ipv6Net) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIpv6Cidr, ::honig::ipnet::Ipv6Net);
@@ -1086,23 +1014,19 @@ pub struct LimitedFormatsEmail(pub(super) ::honig::EmailStr);
 impl TryFrom<::honig::EmailStr> for LimitedFormatsEmail {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::EmailStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsEmail, ::honig::EmailStr);
@@ -1113,23 +1037,19 @@ pub struct LimitedFormatsIdnEmail(pub(super) ::honig::IdnEmailStr);
 impl TryFrom<::honig::IdnEmailStr> for LimitedFormatsIdnEmail {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::IdnEmailStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIdnEmail, ::honig::IdnEmailStr);
@@ -1140,23 +1060,19 @@ pub struct LimitedFormatsHostname(pub(super) ::honig::HostnameStr);
 impl TryFrom<::honig::HostnameStr> for LimitedFormatsHostname {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::HostnameStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsHostname, ::honig::HostnameStr);
@@ -1167,23 +1083,19 @@ pub struct LimitedFormatsIdnHostname(pub(super) ::honig::IdnHostnameStr);
 impl TryFrom<::honig::IdnHostnameStr> for LimitedFormatsIdnHostname {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::IdnHostnameStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let text = ::honig::__private::format_text(&value);
-            let n = (text.as_str()).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let text = ::honig::__private::format_text(&value);
+                let n = (text.as_str()).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIdnHostname, ::honig::IdnHostnameStr);
@@ -1194,22 +1106,18 @@ pub struct LimitedFormatsHttpDate(pub(super) ::honig::HttpDateStr);
 impl TryFrom<::honig::HttpDateStr> for LimitedFormatsHttpDate {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::HttpDateStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsHttpDate, ::honig::HttpDateStr);
@@ -1220,22 +1128,18 @@ pub struct LimitedFormatsDuration(pub(super) ::honig::DurationStr);
 impl TryFrom<::honig::DurationStr> for LimitedFormatsDuration {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::DurationStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsDuration, ::honig::DurationStr);
@@ -1246,22 +1150,18 @@ pub struct LimitedFormatsUriReference(pub(super) ::honig::UriReferenceStr);
 impl TryFrom<::honig::UriReferenceStr> for LimitedFormatsUriReference {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::UriReferenceStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsUriReference, ::honig::UriReferenceStr);
@@ -1272,22 +1172,18 @@ pub struct LimitedFormatsIri(pub(super) ::honig::IriStr);
 impl TryFrom<::honig::IriStr> for LimitedFormatsIri {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::IriStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIri, ::honig::IriStr);
@@ -1298,22 +1194,18 @@ pub struct LimitedFormatsIriReference(pub(super) ::honig::IriReferenceStr);
 impl TryFrom<::honig::IriReferenceStr> for LimitedFormatsIriReference {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::IriReferenceStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsIriReference, ::honig::IriReferenceStr);
@@ -1324,22 +1216,18 @@ pub struct LimitedFormatsJsonPointer(pub(super) ::honig::JsonPointerStr);
 impl TryFrom<::honig::JsonPointerStr> for LimitedFormatsJsonPointer {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::JsonPointerStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsJsonPointer, ::honig::JsonPointerStr);
@@ -1354,22 +1242,18 @@ impl TryFrom<::honig::RelativeJsonPointerStr> for LimitedFormatsRelativeJsonPoin
     fn try_from(
         value: ::honig::RelativeJsonPointerStr,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(
@@ -1382,22 +1266,18 @@ pub struct LimitedFormatsRegex(pub(super) ::honig::RegexStr);
 impl TryFrom<::honig::RegexStr> for LimitedFormatsRegex {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::RegexStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsRegex, ::honig::RegexStr);
@@ -1408,22 +1288,18 @@ pub struct LimitedFormatsUriTemplate(pub(super) ::honig::UriTemplateStr);
 impl TryFrom<::honig::UriTemplateStr> for LimitedFormatsUriTemplate {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::UriTemplateStr) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                n,
-                Some(1),
-                Some(400),
-                "characters",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(400),
+                    "characters",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(LimitedFormatsUriTemplate, ::honig::UriTemplateStr);

@@ -143,21 +143,17 @@ pub struct Log(pub(super) Vec<LogEntry>);
 impl TryFrom<Vec<LogEntry>> for Log {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<LogEntry>) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_len(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value.len(),
-                None,
-                Some(100),
-                "items",
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_len(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value.len(),
+                    None,
+                    Some(100),
+                    "items",
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(Log, Vec < LogEntry >);
@@ -219,24 +215,20 @@ impl FormDataCode2 {
 impl TryFrom<String> for FormDataCode2 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        FormDataCode2::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            FormDataCode2::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(FormDataCode2);
@@ -274,22 +266,18 @@ pub struct EventRetry(pub(super) i64);
 impl TryFrom<i64> for EventRetry {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_range(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                value,
-                ::honig::__private::Bounds {
-                    min: Some(0),
-                    ..::honig::__private::Bounds::NONE
-                },
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_range(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    value,
+                    ::honig::__private::Bounds {
+                        min: Some(0),
+                        ..::honig::__private::Bounds::NONE
+                    },
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 impl EventRetry {
@@ -523,24 +511,20 @@ impl MultipartFormWithEncodingObjectsBodyAliasString {
 impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        MultipartFormWithEncodingObjectsBodyAliasString::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            MultipartFormWithEncodingObjectsBodyAliasString::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(MultipartFormWithEncodingObjectsBodyAliasString);
@@ -607,10 +591,7 @@ impl ServerSentEventStreamsBodyItem {
         value: ServerSentEventStreamsBodyItemVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [
                     json.matches::<ServerSentEventStreamsBodyItemAllOf1OneOf2>(),
                     json.matches::<ServerSentEventStreamsBodyItemAllOf1OneOf1>(),
@@ -626,11 +607,8 @@ impl ServerSentEventStreamsBodyItem {
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(
@@ -794,24 +772,20 @@ impl FormDataCodeAllOf1 {
 impl TryFrom<String> for FormDataCodeAllOf1 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            ::honig::__private::check_pattern(
-                out,
-                &::honig::__private::InstanceLocation::Root,
-                {
-                    static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        FormDataCodeAllOf1::PATTERN,
-                    );
-                    &RE
-                },
-                value.as_str(),
-            );
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Root,
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            FormDataCodeAllOf1::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_str_impls!(FormDataCodeAllOf1);
@@ -1169,10 +1143,7 @@ impl FormDataCodeChecked {
         value: FormDataCode,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 if let Err(e) = json.decode_ref::<FormDataCode2>() {
                     ::honig::__private::violation(
                         out,
@@ -1187,11 +1158,8 @@ impl FormDataCodeChecked {
                         e.to_string(),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(FormDataCodeChecked, FormDataCode);
@@ -1208,21 +1176,17 @@ impl TryFrom<serde_json::Value>
 for ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if let serde_json::Value::String(text) = &value {
-                ::honig::__private::check_format(
-                    out,
-                    &::honig::__private::InstanceLocation::Root,
-                    text,
-                    "int64",
-                );
-            }
-        }
-        ::honig::__private::first(violations)
+        ::honig::__private::checked(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    ::honig::__private::check_format(
+                        out,
+                        &::honig::__private::InstanceLocation::Root,
+                        text,
+                        "int64",
+                    );
+                }
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_impls!(

@@ -92,26 +92,22 @@ impl Delivery {
         value: DeliveryVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            if !matches!(value, DeliveryVariants::Other(_)) {
-                let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
-                    .into_iter()
-                    .filter(|hit| *hit)
-                    .count();
-                if hits != 1 {
-                    ::honig::__private::violation(
-                        out,
-                        &::honig::__private::InstanceLocation::Root,
-                        format!("matches {hits} of `oneOf`, not exactly one"),
-                    );
+        ::honig::__private::checked(|out| {
+                if !matches!(value, DeliveryVariants::Other(_)) {
+                    let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
+                        .into_iter()
+                        .filter(|hit| *hit)
+                        .count();
+                    if hits != 1 {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Root,
+                            format!("matches {hits} of `oneOf`, not exactly one"),
+                        );
+                    }
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(Delivery, DeliveryVariants);
@@ -210,10 +206,7 @@ impl DeliveryRequest {
         value: DeliveryRequestVariants,
         json: &::honig::__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        let mut violations: Vec<::honig::__private::Violation> = Vec::new();
-        {
-            let out = &mut violations;
-            {
+        ::honig::__private::checked(|out| {
                 let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -225,11 +218,8 @@ impl DeliveryRequest {
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
-            }
-        }
-        ::honig::__private::first(violations)
+            })
             .map(|()| Self(value))
-            .map_err(::honig::BuildError::value)
     }
 }
 ::honig::checked_json!(DeliveryRequest, DeliveryRequestVariants);

@@ -185,24 +185,25 @@ pub(super) fn subschema_checks(
         (!c.json_dependents.is_empty()).then(|| object_dependent_checks(&c.json_dependents, &quote!(json), path));
     // The checked type binds `json` to its whole value. A value further in binds its own.
     let own = own_buffer(value, whole);
-    quote! {
-        {
-            #own
-            #(#nots)*
-            #(#dependents)*
-            #conditions
-            #branches
-            #patterns
-            #tuple
-            #(#also)*
-            #values
-            #unevaluated
-            #unevaluated_items
-            #names
-            #contains
-            #required
-        }
-    }
+    // A block keeps the own `json` of a value further in to its checks.
+    let scoped = own.is_some();
+    let checks = quote! {
+        #own
+        #(#nots)*
+        #(#dependents)*
+        #conditions
+        #branches
+        #patterns
+        #tuple
+        #(#also)*
+        #values
+        #unevaluated
+        #unevaluated_items
+        #names
+        #contains
+        #required
+    };
+    if scoped { quote!({ #checks }) } else { checks }
 }
 
 /// Whether a value is the whole value of a checked type: `Some` of a flag that records whether its checks use `json`,
