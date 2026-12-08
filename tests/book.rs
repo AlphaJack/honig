@@ -1,7 +1,10 @@
-//! What the book shows a command print comes from running it: the output of each example of the shop under
-//! `docs/book/src/generated/run`, and what `cargo honig generate` and `cargo check` print for each change of the
-//! tutorial under `docs/book/src/generated/tutorial`. The page includes that file, so it cannot drift from the code.
-//! A stale file is rewritten and the test fails. Commit the new file.
+//! What the book shows a command print comes from running it, under `docs/book/src/generated`:
+//! - `run`: the output of each example of the shop;
+//! - `tutorial`: what `cargo honig generate` and `cargo check` print for each change of the tutorial, and what the
+//!   shop and `curl` print when the tutorial runs them.
+//!
+//! The page includes that file, so it cannot drift from the code. A stale file is rewritten and the test fails. Commit
+//! the new file.
 
 #![expect(clippy::disallowed_methods, reason = "runs the examples and writes their output for the book")]
 
@@ -207,5 +210,95 @@ fn each_change_of_the_tutorial_writes_what_cargo_prints() {
         .filter(|(name, text)| rewrite(&out.join(format!("{name}.console")), text))
         .map(|(name, _)| name)
         .collect();
+    assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
+}
+
+/// The address that the pages show: the default `--addr` of the shop.
+const SHOWN_ADDR: &str = "127.0.0.1:3000";
+
+/// The request of `tutorial-server.md`: a product whose SKU breaks the `pattern` of the description. Each pair is a
+/// flag of `curl` and its value.
+const CURL: [(&str, &str); 4] = [
+    ("--header", "'Authorization: Bearer secret'"),
+    ("--header", "'Content-Type: application/json'"),
+    ("--data", r#"'{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}'"#),
+    ("--write-out", r"'\n%{http_code}\n'"),
+];
+
+/// The commands of `tutorial-client.md`: the token of each and the arguments of the shop after `--`.
+const CLIENT: [(&str, &[&str]); 5] = [
+    ("secret", &["add", "Acacia honey", "--kind", "jar", "--sku", "ACA-0001"]),
+    ("secret", &["get", "0"]),
+    ("secret", &["get", "7"]),
+    ("invalid", &["add", "Acacia honey", "--kind", "jar"]),
+    ("secret", &["add", "Acacia honey", "--kind", "jar", "--sku", "acacia"]),
+];
+
+/// `word` as the reader types it in a shell.
+fn quoted(word: &str) -> String {
+    if word.contains(' ') { format!("\"{word}\"") } else { word.to_owned() }
+}
+
+#[test]
+#[ignore = "compiles and runs the shop"]
+fn the_tutorial_writes_what_the_shop_and_curl_print() {
+    use std::io::BufRead as _;
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples");
+    let built = Command::new(env!("CARGO"))
+        .args(["build", "--package", "shop", "--quiet"])
+        .current_dir(root())
+        .env("CARGO_TARGET_DIR", &target)
+        .status()
+        .unwrap();
+    assert!(built.success());
+    let shop = target.join("debug").join("shop");
+    let mut server = Command::new(&shop)
+        .args(["--addr", "127.0.0.1:0", "serve"])
+        .env("SHOP_TOKEN", "secret")
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = std::io::BufReader::new(server.stdout.take().unwrap()).lines();
+    let ready = lines.next().unwrap().unwrap();
+    let addr = ready.strip_prefix("serving the honey shop on http://").unwrap().to_owned();
+    let shown = |text: &str| text.replace(&addr, SHOWN_ADDR);
+    let serve = format!("$ SHOP_TOKEN=secret cargo run --package shop -- serve\n{}\n", shown(&ready));
+
+    let url = "/api/internal/v1/products";
+    let mut curl = Command::new("curl");
+    curl.args(["--silent", "--request", "POST", &format!("http://{addr}{url}")]);
+    for (flag, value) in CURL {
+        curl.args([flag, value.trim_matches('\'')]);
+    }
+    let answer = curl.output().unwrap();
+    let mut request = format!("$ curl --request POST http://{SHOWN_ADDR}{url}");
+    for (flag, value) in CURL {
+        request.push_str(&format!(" \\\n    {flag} {value}"));
+    }
+    let request = format!("{request}\n{}\n", String::from_utf8(answer.stdout).unwrap().trim_end());
+    let event: std::collections::BTreeMap<String, serde_json::Value> =
+        serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+    let event: std::collections::BTreeMap<_, _> = event.into_iter().filter(|(key, _)| key != "duration_us").collect();
+    let event = serde_json::to_string_pretty(&event).unwrap() + "\n";
+
+    let mut client = String::new();
+    for (token, args) in CLIENT {
+        let run = Command::new(&shop).args(["--addr", &addr]).args(args).env("SHOP_TOKEN", token).output().unwrap();
+        let words: Vec<String> = args.iter().map(|word| quoted(word)).collect();
+        client.push_str(&format!("$ SHOP_TOKEN={token} cargo run --package shop -- {}\n", words.join(" ")));
+        let printed = format!("{}{}", String::from_utf8(run.stdout).unwrap(), String::from_utf8(run.stderr).unwrap());
+        client.push_str(&format!("{}\n", shown(printed.trim_end())));
+    }
+    server.kill().unwrap();
+
+    let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
+    let files = [
+        ("serve.console", serve),
+        ("request.console", request),
+        ("wide-event.json", event),
+        ("client.console", client),
+    ];
+    let stale: Vec<&str> =
+        files.into_iter().filter(|(name, text)| rewrite(&out.join(name), text)).map(|(name, _)| name).collect();
     assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
 }
