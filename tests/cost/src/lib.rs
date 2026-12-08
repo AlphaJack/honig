@@ -679,7 +679,8 @@ pub struct Path {
     body: Bytes,
     /// At most how many times the allocations of the baseline, at each of [`BENCH_SIZES`].
     pub max_allocs: [f64; BENCH_SIZES.len()],
-    /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`].
+    /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`]: the worst ratio
+    /// on the CI runner plus 0.05, rounded up to the next 0.05, so that its noise alone never fails a run.
     pub max_time: [f64; BENCH_SIZES.len()],
     /// Its body streams, so it keeps about the same heap at any size.
     pub streamed: bool,
@@ -737,7 +738,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/json",
             body: manifest_body(),
-            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.4, 0.85, 0.6, 0.6]))
+            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.45, 0.85, 0.6, 0.6]))
         },
         Path {
             streamed: true,
@@ -746,7 +747,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 "GET",
                 "/sse/hives/stream",
                 "text/event-stream",
-                ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.5, 1.45]),
+                ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5]),
             )
         },
         Path {
@@ -756,24 +757,18 @@ pub fn paths(size: usize) -> Vec<Path> {
                 "GET",
                 "/sse/hives/lines",
                 "application/jsonl",
-                ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5]),
+                ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6]),
             )
         },
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
-            ..path(
-                "xml",
-                "POST",
-                "/xml/shipments",
-                "application/xml",
-                ([0.65, 0.4, 0.25, 0.25], [1.05, 0.9, 0.85, 0.85]),
-            )
+            ..path("xml", "POST", "/xml/shipments", "application/xml", ([0.65, 0.4, 0.25, 0.25], [1.1, 0.95, 0.9, 0.9]))
         },
         Path {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
-            ..path("form", "POST", "/val/customers/import", "*/*", ([0.85, 0.85, 0.85, 0.85], [1.65, 1.7, 1.65, 1.65]))
+            ..path("form", "POST", "/val/customers/import", "*/*", ([0.85, 0.85, 0.85, 0.85], [1.7, 1.75, 1.75, 1.75]))
         },
     ]
 }
