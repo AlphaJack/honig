@@ -683,9 +683,8 @@ fn resend(m: &TokenStream) -> TokenStream {
         let again = ::honig::__private::resendable(&req);
         let declared = move |resp| -> ::honig::Pending<'static, Option<::honig::ClientError>> {
             Box::pin(async move {
-                match decode(resp).await.map(#m::Response::into_result) {
-                    Ok(Ok(_)) => None,
-                    Ok(Err(e)) => Some(e.into()),
+                match decode(resp).await {
+                    Ok(r) => #m::Response::into_result(r).err().map(Into::into),
                     Err(e) => Some(e),
                 }
             })

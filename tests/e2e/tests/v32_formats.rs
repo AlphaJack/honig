@@ -196,6 +196,16 @@ async fn every_format_round_trips_through_client_and_server() {
     assert_eq!(events.0.lock().expect("lock").take(), Some(sent));
 }
 
+/// An operation that declares no failure answers with an `Err` that cannot exist: `Infallible`, so code generic over
+/// it applies.
+#[test]
+fn no_failure_is_infallible() {
+    let result: Result<types::Event, std::convert::Infallible> =
+        ops::get_event::Response::Ok(full_event()).into_result();
+    let Ok(event) = result;
+    assert_eq!(event, full_event());
+}
+
 /// The discriminator picks the branch by its tag although both branches have one type. A tag that no branch has does
 /// not decode.
 #[test]

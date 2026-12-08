@@ -330,24 +330,10 @@ macro_rules! response_error {
 }
 
 /// `status` of the error answers of an operation, and their conversion into `ClientError::ErrorResponse`: each variant
-/// with its status code. An operation without error answers gets `Display`, `Error` and the conversion of an enum that
-/// has no value.
+/// with its status code.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! error_status {
-    ($n:ident {}) => {
-        impl std::fmt::Display for $n {
-            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                match *self {}
-            }
-        }
-        impl std::error::Error for $n {}
-        impl From<$n> for $crate::ClientError {
-            fn from(e: $n) -> Self {
-                match e {}
-            }
-        }
-    };
     ($n:ident { $($pat:pat => $code:expr,)* }) => {
         impl $n {
             /// Returns the status of the answer.

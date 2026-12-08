@@ -113,11 +113,8 @@ pub mod list_items {
         /// ok
         Ok(Vec<String>),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -381,11 +378,8 @@ pub mod upload {
         /// stored
         NoContent,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -495,11 +489,8 @@ pub mod tag {
         /// tagged
         NoContent,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -651,11 +642,8 @@ pub mod rows {
         /// read
         NoContent,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -869,11 +857,8 @@ pub mod list_keys {
         /// ok
         Ok(Vec<types::Key>),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),

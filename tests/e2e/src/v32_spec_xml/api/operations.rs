@@ -36,11 +36,8 @@ pub mod no_xml_object {
         /// Basic string property without an XML Object.
         Ok(types::NoXmlObjectOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -131,11 +128,8 @@ pub mod no_xml_object_array {
         /// Basic string array property (`nodeType` is `none` by default).
         Ok(types::NoXmlObjectArrayOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -245,11 +239,8 @@ pub mod xml_attribute_prefix_and_namespace {
         /// ok
         NoContent,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         #[must_use]
@@ -347,11 +338,8 @@ pub mod xml_array_item_names {
         /// Items named `product`.
         Ok(types::XmlArrayItemNamesOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -442,11 +430,8 @@ pub mod xml_array_name_without_wrapper {
         /// The array's `name` has no effect while its `nodeType` is `none`.
         Ok(types::XmlArrayNameWithoutWrapperOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -537,11 +522,8 @@ pub mod xml_array_wrapped {
         /// A wrapper element named after the property, items too.
         Ok(types::XmlArrayWrappedOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -632,11 +614,8 @@ pub mod xml_array_wrapped_item_names {
         /// A wrapper element, items named `product`.
         Ok(types::XmlArrayWrappedItemNamesOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -727,11 +706,8 @@ pub mod xml_array_wrapped_renamed {
         /// A wrapper element named `aliens`, items named `product`.
         Ok(types::XmlArrayWrappedRenamedOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -821,11 +797,8 @@ pub mod elements_with_attributes_and_text {
         /// Each item an element with an attribute and text.
         Ok(String),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -916,11 +889,8 @@ pub mod referenced_element_with_cdata {
         /// Documentation.
         Ok(types::Documentation),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -1010,11 +980,8 @@ pub mod ordered_elements {
         /// A sequence of elements, and `null` as `xsi:nil`.
         Ok(String),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -1104,11 +1071,8 @@ pub mod ordered_elements_and_text {
         /// Text and elements interleaved.
         Ok(String),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -1199,11 +1163,8 @@ pub mod xml_with_null_values {
         /// Empty objects and `null`.
         Ok(types::XmlWithNullValuesOk),
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {}
-    ::honig::error_status!(Error {});
+    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+    pub type Error = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),

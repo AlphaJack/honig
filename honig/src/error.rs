@@ -101,6 +101,13 @@ impl fmt::Display for ClientError {
 
 impl std::error::Error for ClientError {}
 
+/// The `Error` of an operation that declares no failure: `?` on its `into_result` compiles and never returns.
+impl From<std::convert::Infallible> for ClientError {
+    fn from(never: std::convert::Infallible) -> Self {
+        match never {}
+    }
+}
+
 /// A parameter or body that its schema refuses before the request goes out.
 impl From<crate::BuildError> for ClientError {
     fn from(error: crate::BuildError) -> Self {
