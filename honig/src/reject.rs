@@ -110,7 +110,8 @@ impl Reason {
         Some(r)
     }
 
-    /// Returns the name of the reason as the request span records it in `error.type` (`not_found`).
+    /// Returns the name of the reason as the request span records it in `error.type` (`not_found`). A refusal of one of
+    /// your layers is `unauthorized` or `forbidden` for that status, else `denied`.
     #[must_use]
     pub fn name(&self) -> &'static str {
         match self {
@@ -123,7 +124,8 @@ impl Reason {
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
             Self::Denied(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
-            Self::Denied(_) => "forbidden",
+            Self::Denied(e) if e.status == http::StatusCode::FORBIDDEN => "forbidden",
+            Self::Denied(_) => "denied",
             Self::Handler(_) => "api_error",
             Self::Encode(_) => "encode_error",
         }
@@ -561,11 +563,64 @@ mod tests {
         Rejection { reason, operation: None, schema: None, media: &[], accept: None }
     }
 
-    /// A refusal for its status alone records the reason phrase of that status.
+    /// Returns the `error.type` that the reason phrase of `status` gives: `too_many_requests` for 429.
+    fn phrase_name(status: u16) -> Option<String> {
+        crate::status::reason(status).map(|phrase| phrase.to_lowercase().replace([' ', '-'], "_"))
+    }
+
+    /// Every reason with the status, the `error.type` and the problem title that it gives. A reason named after a
+    /// status is named after its own. `covered` stops compiling when a variant is added.
     #[test]
-    fn a_status_reason_records_its_phrase() {
+    fn every_reason_names_its_own_status() {
+        use http::StatusCode as S;
+        let layer = |status| Reason::Denied(ApiError::detailed(status, "refused"));
         let unsupported = Reason::UnsupportedMediaType("text/plain".into(), "application/json".into());
-        assert_eq!(unsupported.name(), "unsupported_media_type");
+        let table = [
+            (Reason::NotFound, 404, "not_found"),
+            (Reason::MethodNotAllowed(vec!["GET"]), 405, "method_not_allowed"),
+            (Reason::NotAcceptable(vec!["application/json"]), 406, "not_acceptable"),
+            (Reason::PayloadTooLarge(10), 413, "payload_too_large"),
+            (unsupported, 415, "unsupported_media_type"),
+            (Reason::Body("no JSON".into()), 400, "bad_request"),
+            (Reason::Unreadable("timed out".into()), 400, "bad_request"),
+            (Reason::invalid("/query/limit", "is not a number"), 400, "invalid"),
+            (Reason::Unauthorized, 401, "unauthorized"),
+            (layer(S::UNAUTHORIZED), 401, "unauthorized"),
+            (layer(S::FORBIDDEN), 403, "forbidden"),
+            (layer(S::TOO_MANY_REQUESTS), 429, "denied"),
+            (layer(S::SERVICE_UNAVAILABLE), 503, "denied"),
+            (Reason::Handler(ApiError::detailed(S::NOT_FOUND, "no such order")), 404, "api_error"),
+            (Reason::Encode("no JSON".into()), 500, "encode_error"),
+        ];
+        let named_after_a_status = |name: &str| (100..600).any(|code| phrase_name(code).as_deref() == Some(name));
+        for (reason, status, name) in &table {
+            covered(reason);
+            let shown = format!("{reason:?}");
+            assert_eq!(reason.status().as_u16(), *status, "{shown}");
+            assert_eq!(reason.name(), *name, "{shown}");
+            assert_eq!(reason.problem().title, crate::status::reason(*status).unwrap_or_default(), "{shown}");
+            if named_after_a_status(name) {
+                assert_eq!(phrase_name(*status).as_deref(), Some(*name), "{shown}");
+            }
+        }
+    }
+
+    /// Lists every variant, so a new one fails to compile until the table has it.
+    fn covered(reason: &Reason) {
+        match reason {
+            Reason::NotFound
+            | Reason::MethodNotAllowed(_)
+            | Reason::NotAcceptable(_)
+            | Reason::PayloadTooLarge(_)
+            | Reason::UnsupportedMediaType(..)
+            | Reason::Body(_)
+            | Reason::Unreadable(_)
+            | Reason::Invalid(_)
+            | Reason::Unauthorized
+            | Reason::Denied(_)
+            | Reason::Handler(_)
+            | Reason::Encode(_) => {}
+        }
     }
 
     /// A path that answers `OPTIONS` itself lists it once.
