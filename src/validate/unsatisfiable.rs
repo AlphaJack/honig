@@ -91,12 +91,10 @@ fn number(s: &Obj, key: &str) -> Option<Number> {
     s.get(key).and_then(Value::as_number).cloned()
 }
 
-/// Is the number `a` less than `b`?
+/// Is the number `a` less than `b`? Exactly, as the runtime compares a value with a bound: an `f64` holds neither
+/// `u64::MAX` nor `i64::MAX` apart from its neighbor.
 pub(crate) fn less(a: &Number, b: &Number) -> bool {
-    match (a.as_i64(), b.as_i64()) {
-        (Some(a), Some(b)) => a < b,
-        _ => a.as_f64().zip(b.as_f64()).is_some_and(|(a, b)| a < b),
-    }
+    honig::__private::compare(&a.to_string(), &b.to_string()) == Some(std::cmp::Ordering::Less)
 }
 
 fn equal(a: &Number, b: &Number) -> bool {

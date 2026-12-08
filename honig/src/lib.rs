@@ -162,7 +162,7 @@ pub mod __private {
     pub use crate::codec::*;
     pub use crate::coerce::*;
     pub use crate::error::not_implemented;
-    pub use crate::exact::is_multiple;
+    pub use crate::exact::{compare, is_multiple};
     pub use crate::header::{browser_refuses, header_text};
     pub use crate::json::{JsonText, format_text, to_value};
     pub use crate::links::*;

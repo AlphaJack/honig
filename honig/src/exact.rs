@@ -95,7 +95,7 @@ pub(crate) fn hash(text: &str, state: &mut impl std::hash::Hasher) {
 
 /// Compares two decimal numbers exactly. `None` when either is not decimal text.
 #[must_use]
-pub(crate) fn compare(a: &str, b: &str) -> Option<Ordering> {
+pub fn compare(a: &str, b: &str) -> Option<Ordering> {
     let a = Parts::of(a)?;
     let b = Parts::of(b)?;
     let sign = |p: &Parts<'_>| {

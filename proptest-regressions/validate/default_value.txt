@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 9a23780a59914c66d3449df2984bc87b699fb903d51102c6078ed95621f3d2a6 # shrinks to default = Number(9223372036854775808), bound = Number(9223372036854775807), key = "maximum"
