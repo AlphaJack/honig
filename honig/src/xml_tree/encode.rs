@@ -316,8 +316,9 @@ enum Way {
 /// The fields written as they come.
 struct Streamed {
     /// Where the `>` that closes the start tag is, once a text or an element is written. An attribute that comes
-    /// after one goes before it.
+    /// after one goes into `late`, and `late` goes before it when the element ends: each byte moves once.
     tag_end: Option<usize>,
+    late: String,
     /// The index in the shape of the last attribute, text and element written.
     attribute: Option<usize>,
     text: Option<usize>,
@@ -359,7 +360,8 @@ impl<'o, 'n> Fields<'o, 'n> {
                     return other_way();
                 }
                 write::open(out, tag, extra);
-                Way::Streamed(Streamed { tag_end: None, attribute: None, text: None, element: None })
+                let (tag_end, late) = (None, String::new());
+                Way::Streamed(Streamed { tag_end, late, attribute: None, text: None, element: None })
             }
             Mode::Ordered => {
                 Way::Ordered(Ordered { inline, slots: shape.iter().map(|_| None).collect(), unlisted: Map::new() })
@@ -431,11 +433,10 @@ impl Streamed {
             write::attribute_start(out, write::field(f));
             if v.serialize(Scalar { out, cdata: false })? {
                 write::attribute_end(out);
-                // A type that declares the attribute after an element: it moves into the start tag.
-                if let Some(end) = &mut self.tag_end {
-                    let attribute = out.split_off(mark);
-                    out.insert_str(*end, &attribute);
-                    *end += attribute.len();
+                // A type that declares the attribute after an element: it moves into the start tag at the end.
+                if self.tag_end.is_some() {
+                    self.late.push_str(out.get(mark..).unwrap_or_default());
+                    out.truncate(mark);
                 }
             } else {
                 // `null` writes no attribute.
@@ -578,6 +579,9 @@ impl SerializeStruct for Fields<'_, '_> {
         let ordered = match self.way {
             Way::Streamed(mut streamed) => {
                 streamed.end_start_tag(self.out);
+                if let Some(end) = streamed.tag_end {
+                    self.out.insert_str(end, &streamed.late);
+                }
                 write::close(self.out, self.tag);
                 return Ok(());
             }
