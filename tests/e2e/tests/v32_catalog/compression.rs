@@ -9,7 +9,6 @@ use tower::{Service, ServiceExt as _};
 
 use super::{Shop, api};
 
-// ANCHOR: compression
 /// The API with gzip both ways. The layers sit outside the server: it sees the inflated body, so `max_body_bytes`
 /// counts the bytes after decompression.
 fn compressed(
@@ -20,7 +19,6 @@ fn compressed(
         .layer(tower_http::decompression::RequestDecompressionLayer::new())
         .service(api::Server::new(Shop::default()).max_body_bytes(limit).into_service())
 }
-// ANCHOR_END: compression
 
 /// Returns `bytes` compressed with gzip.
 fn gzip(bytes: &[u8]) -> Vec<u8> {

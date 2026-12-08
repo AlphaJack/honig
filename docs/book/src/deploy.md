@@ -19,11 +19,7 @@ The proxy must replace a copy of those headers that the client sent, so a client
 A web app at `https://app.example.com` that calls the API at `https://api.example.com` signs in with the session cookie. A browser sends that cookie across sites only when both allow it:
 
 - The cookie has `SameSite=None; Secure`. `SameSite=Lax` or `Strict` keeps it to requests from the site of the API.
-- The answer allows credentials for the origin of the web app. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/cookies.rs:cors}}
-```
+- The answer allows credentials for the origin of the web app. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins, as [the program](#the-program) below does.
 
 ## Large uploads
 
@@ -41,12 +37,26 @@ The server has no timeout of its own for a body that stops arriving: it waits as
 
 ## Compression
 
-The server neither compresses responses nor inflates requests. tower-http's layers do both, outside the server:
+The server neither compresses responses nor inflates requests. tower-http's layers do both, outside the server. `max_body_bytes` counts the inflated body. A gzip body of a few kilobytes that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the memory of the server.
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/compression.rs:compression}}
+## Run it
+
+This program serves the API for a web app on another site, with gzip both ways and a limit of 1 MB. It sends the preflight of a browser from two sites, then two uploads compressed with gzip:
+
+```console
+$ cargo run -p shop --example deploy
+preflight: a page on https://app.example.com sends the cookie
+preflight: a page on https://elsewhere.example does not send the cookie
+upload:    60 bytes of gzip, 127 bytes inflated
+answer:    201 Created in gzip
+upload:    2970 bytes of gzip, 3000027 bytes inflated
+answer:    413 Payload Too Large in gzip
 ```
 
-`max_body_bytes` counts the inflated body. A gzip body of a few kilobytes that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the memory of the server.
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/deploy.rs}}
+```
 
 Next: [observability](observability.md).

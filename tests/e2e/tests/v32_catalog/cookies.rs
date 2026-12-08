@@ -7,7 +7,6 @@ use tower::{Layer as _, ServiceExt as _};
 
 use super::{Shop, api};
 
-// ANCHOR: cors
 /// The API for the web app at `https://app.example.com`. A browser sends the session cookie to another site only when
 /// the answer allows credentials, and then only for an origin that the answer repeats: `*` does not count.
 fn for_the_web_app()
@@ -19,7 +18,6 @@ fn for_the_web_app()
         .allow_headers([header::CONTENT_TYPE, HeaderName::from_static("x-csrf-token")])
         .layer(api::Server::new(Shop::default()).into_service())
 }
-// ANCHOR_END: cors
 
 /// A preflight of `POST /products` from `origin`.
 fn preflight(origin: &'static str) -> Request<Body> {
