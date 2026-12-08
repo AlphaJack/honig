@@ -1,7 +1,7 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
-import { definitions, skipper } from "./search.ts";
+import { definitions, every, skipper } from "./search.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
@@ -439,7 +439,6 @@ function renderList(k: Kind) {
 function renderSearch(q: string) {
   const needle = q.toLowerCase().split(/\s+/).join(" ");
   const words = needle.split(" ");
-  const probe = words.reduce((a, b) => (b.length > a.length ? b : a));
   const hits: {
     key: string;
     file: string;
@@ -479,7 +478,8 @@ function renderSearch(q: string) {
   }
   search: for (const f of files) {
     const starts = f.items.map((i) => i.line - 1);
-    const next = skipper({ text: f.text, offsets: f.offsets, starts, names: f.spaced }, probe);
+    const scanned = { text: f.text, offsets: f.offsets, starts, names: f.spaced };
+    const next = every(words.map((w) => skipper(scanned, w)));
     let last = null;
     let k = -1;
     for (let n = next(0); n < f.lines.length; n = next(n + 1)) {
