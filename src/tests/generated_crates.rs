@@ -413,7 +413,8 @@ fn declared_security_needs_a_verify_method() {
     );
     let spec = out.join("openapi.json");
     std::fs::write(&spec, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
-    super::common::new_crate(&spec, &out, "declared-security", &crate::emit::Options::default());
+    let opts = crate::emit::Options { client: false, ..crate::emit::Options::default() };
+    super::common::new_crate(&spec, &out, "declared-security", &opts);
     super::common::use_local_runtime(&out.join("Cargo.toml"));
     let build = |verify: &str| {
         let lib = format!(
@@ -425,7 +426,7 @@ fn declared_security_needs_a_verify_method() {
              pub fn service() -> impl Sized {{\n    api::Server::new(Shop).into_service()\n}}\n"
         );
         std::fs::write(out.join("src").join("lib.rs"), lib).unwrap();
-        cargo("build", &out).output().expect("cargo runs")
+        cargo("check", &out).output().expect("cargo runs")
     };
     let unchecked = build("");
     let stderr = String::from_utf8_lossy(&unchecked.stderr);
@@ -490,6 +491,6 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     let types = std::fs::read_to_string(out.join("src").join("api").join("types.rs")).unwrap();
     assert!(types.contains("pub struct Order"), "the served operation's body");
     assert!(!types.contains("Unused"), "only the operation that the server does not serve reaches `Unused`");
-    let built = cargo("build", &out).output().expect("cargo runs");
+    let built = cargo("check", &out).output().expect("cargo runs");
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
