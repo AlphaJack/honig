@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Honig Playground</title>
+    <meta
+      name="description"
+      content="Generate the Rust module of an OpenAPI description in the browser: its types, its client and its server."
+    />
     <link rel="icon" href="../book/src/assets/favicon.svg" type="image/svg+xml" />
     <script type="module" src="./web/main.ts"></script>
   </head>
@@ -22,7 +26,7 @@
       <div id="stats">Loading generator…</div>
     </header>
     <main>
-      <section class="pane">
+      <div class="pane">
         <div class="bar">
           <select id="example" aria-label="Example"></select>
           <input
@@ -48,9 +52,9 @@
           </button>
         </div>
         <div id="diags"></div>
-      </section>
+      </div>
       <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div>
-      <section class="pane">
+      <div class="pane">
         <nav class="tabs" id="kinds" aria-label="Generated items"></nav>
         <nav class="tabs files" id="files" aria-label="Generated files"></nav>
         <nav class="tabs files" id="yours" aria-label="Your code"></nav>
@@ -63,7 +67,7 @@
             </div>
           </div>
         </div>
-      </section>
+      </div>
     </main>
   </body>
 </html>
