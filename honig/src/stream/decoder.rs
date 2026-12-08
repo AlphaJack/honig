@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use super::state::State;
 use super::{Counted, Framing, Reconnected};
 use crate::ClientError;
-use crate::codec::{Fields, sse_boundary, sse_comment_only, sse_item, sse_item_of};
+use crate::codec::{Fields, sse_boundary, sse_comment_only, sse_item, sse_item_of, sse_text};
 use crate::source::ByteStream;
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
@@ -74,7 +74,7 @@ fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
         Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
         Framing::Sse => match &record.event {
             Some((text, fields)) => sse_item_of(status, text, fields.clone()),
-            None => sse_item(status, &String::from_utf8_lossy(bytes)),
+            None => sse_item(status, &sse_text(bytes)),
         },
         #[cfg(feature = "base64")]
         Framing::Multipart => crate::codec::mixed_part_decode(status, bytes),
@@ -137,7 +137,7 @@ impl<T: DeserializeOwned> Decoder<T> {
             // A record is decoded where it lies in the buffer. It is never copied out.
             if let Some(at) = self.take_record() {
                 if let State::Sse(sse) = &mut self.state {
-                    let text = String::from_utf8_lossy(self.buf.get(at.clone()).unwrap_or_default());
+                    let text = sse_text(self.buf.get(at.clone()).unwrap_or_default());
                     let fields = Fields::of(&text);
                     if let Some(id) = fields.id {
                         id.clone_into(&mut sse.last_event_id);
@@ -288,7 +288,7 @@ impl<T: DeserializeOwned> Decoder<T> {
             return closed && record.is_empty();
         }
         crate::codec::blank_record(record)
-            || (matches!(self.state, State::Sse(_)) && sse_comment_only(&String::from_utf8_lossy(record)))
+            || (matches!(self.state, State::Sse(_)) && sse_comment_only(&sse_text(record)))
     }
 
     /// Returns where the next complete SSE event or multipart part lies in the buffer if it contains one. It counts as

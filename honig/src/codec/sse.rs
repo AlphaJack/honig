@@ -99,6 +99,12 @@ pub(crate) fn text_lines(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+/// Returns `bytes` as text, borrowed when they are UTF-8. `from_utf8` checks ASCII a word at a time, where
+/// `from_utf8_lossy` checks each byte, so an invalid record alone pays for the lossy copy.
+pub(crate) fn sse_text(bytes: &[u8]) -> Cow<'_, str> {
+    std::str::from_utf8(bytes).map_or_else(|_| String::from_utf8_lossy(bytes), Cow::Borrowed)
+}
+
 /// Decodes a `text/event-stream` body into one item per event. The body may end inside an event with no blank line
 /// after it. That event is dropped as WHATWG says. The stream broke off before it was whole.
 pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<Vec<T>, ClientError> {
@@ -106,7 +112,7 @@ pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Resu
     let mut items = vec![];
     let mut rest = body;
     while let Ok((block, consumed)) = sse_boundary(rest, 0, true) {
-        let text = String::from_utf8_lossy(rest.get(..block).unwrap_or_default());
+        let text = sse_text(rest.get(..block).unwrap_or_default());
         if !sse_comment_only(&text) {
             items.push(sse_item(status, &text)?);
         }
