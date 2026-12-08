@@ -81,14 +81,12 @@ impl Client {
         let (body, stream) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/octet-stream"],
-                )?;
-                Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/octet-stream"],
+            )?;
+            Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -142,14 +140,12 @@ impl Client {
         let (body, stream) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/octet-stream"],
-                )?;
-                Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/octet-stream"],
+            )?;
+            Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

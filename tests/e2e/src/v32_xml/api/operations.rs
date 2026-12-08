@@ -149,27 +149,22 @@ pub mod create_shipment {
         let status = head.status.as_u16();
         let ct = ::honig::__private::content_type_of(&head.headers);
         if status == 201 {
-            {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/xml", "application/json"],
-                )?;
-                Ok(
-                    self::Response::Created(
-                        if ::honig::__private::media_matches(ct, "application/xml") {
-                            ::honig::__private::xml_decode(Some(status), &body)?
-                        } else if ::honig::__private::media_matches(
-                            ct,
-                            "application/json",
-                        ) {
-                            ::honig::__private::json_decode(Some(status), &body)?
-                        } else {
-                            ::honig::__private::xml_decode(Some(status), &body)?
-                        },
-                    ),
-                )
-            }
+            ::honig::__private::check_media_of(
+                &head,
+                &body,
+                &["application/xml", "application/json"],
+            )?;
+            Ok(
+                self::Response::Created(
+                    if ::honig::__private::media_matches(ct, "application/xml") {
+                        ::honig::__private::xml_decode(Some(status), &body)?
+                    } else if ::honig::__private::media_matches(ct, "application/json") {
+                        ::honig::__private::json_decode(Some(status), &body)?
+                    } else {
+                        ::honig::__private::xml_decode(Some(status), &body)?
+                    },
+                ),
+            )
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -261,35 +256,33 @@ pub mod list_parcels {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode_root(
-                        Some(status),
-                        &body,
-                        {
-                            use super::types;
-                            static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-                                name: "parcels",
-                                namespace: "",
-                                prefix: "",
-                                fields: &[
-                                    ::honig::__private::XmlField {
-                                        placement: ::honig::__private::Placement::List,
-                                        name: "parcel",
-                                        item: "parcel",
-                                        child: Some(
-                                            <types::Parcel as ::honig::__private::XmlShape>::xml,
-                                        ),
-                                        required: true,
-                                        ..::honig::__private::XmlField::new("value")
-                                    },
-                                ],
-                            };
-                            &ROOT
-                        },
-                    )
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode_root(
+                    Some(status),
+                    &body,
+                    {
+                        use super::types;
+                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                            name: "parcels",
+                            namespace: "",
+                            prefix: "",
+                            fields: &[
+                                ::honig::__private::XmlField {
+                                    placement: ::honig::__private::Placement::List,
+                                    name: "parcel",
+                                    item: "parcel",
+                                    child: Some(
+                                        <types::Parcel as ::honig::__private::XmlShape>::xml,
+                                    ),
+                                    required: true,
+                                    ..::honig::__private::XmlField::new("value")
+                                },
+                            ],
+                        };
+                        &ROOT
+                    },
+                )
+                .map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -417,29 +410,27 @@ pub mod label_parcels {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode_root(
-                        Some(status),
-                        &body,
-                        {
-                            static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
-                                name: "labelled",
-                                namespace: "",
-                                prefix: "",
-                                fields: &[
-                                    ::honig::__private::XmlField {
-                                        placement: ::honig::__private::Placement::Text,
-                                        required: true,
-                                        ..::honig::__private::XmlField::new("value")
-                                    },
-                                ],
-                            };
-                            &ROOT
-                        },
-                    )
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode_root(
+                    Some(status),
+                    &body,
+                    {
+                        static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                            name: "labelled",
+                            namespace: "",
+                            prefix: "",
+                            fields: &[
+                                ::honig::__private::XmlField {
+                                    placement: ::honig::__private::Placement::Text,
+                                    required: true,
+                                    ..::honig::__private::XmlField::new("value")
+                                },
+                            ],
+                        };
+                        &ROOT
+                    },
+                )
+                .map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

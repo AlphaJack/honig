@@ -136,16 +136,14 @@ impl TryFrom<Vec<serde_json::Value>> for ResourceData {
             {
                 let base = &::honig::__private::InstanceLocation::Root;
                 for (index, v) in value.iter().enumerate() {
-                    {
-                        let json = ::honig::__private::to_value(v).unwrap_or_default();
-                        let json = &::honig::__private::Content::of(&json);
-                        if json.matches::<serde_json::Value>() {
-                            ::honig::__private::violation(
-                                out,
-                                &::honig::__private::InstanceLocation::Index(base, index),
-                                "matches `not`",
-                            );
-                        }
+                    let json = ::honig::__private::to_value(v).unwrap_or_default();
+                    let json = &::honig::__private::Content::of(&json);
+                    if json.matches::<serde_json::Value>() {
+                        ::honig::__private::violation(
+                            out,
+                            &::honig::__private::InstanceLocation::Index(base, index),
+                            "matches `not`",
+                        );
                     }
                 }
             }

@@ -99,11 +99,8 @@ pub mod no_xml_object {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -195,11 +192,8 @@ pub mod no_xml_object_array {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -396,11 +390,8 @@ pub mod xml_array_item_names {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -492,11 +483,8 @@ pub mod xml_array_name_without_wrapper {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -588,11 +576,8 @@ pub mod xml_array_wrapped {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -684,11 +669,8 @@ pub mod xml_array_wrapped_item_names {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -780,11 +762,8 @@ pub mod xml_array_wrapped_renamed {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -875,11 +854,8 @@ pub mod elements_with_attributes_and_text {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -971,11 +947,8 @@ pub mod referenced_element_with_cdata {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -1066,11 +1039,8 @@ pub mod ordered_elements {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -1161,11 +1131,8 @@ pub mod ordered_elements_and_text {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,
@@ -1257,11 +1224,8 @@ pub mod xml_with_null_values {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
-                ::honig::__private::xml_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/xml"])?;
+            ::honig::__private::xml_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             Err(::honig::ClientError::UnexpectedStatus {
                 status: head.status,

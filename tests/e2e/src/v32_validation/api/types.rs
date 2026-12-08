@@ -1651,42 +1651,38 @@ impl TryFrom<ProfileProperties> for Profile {
         {
             let out = &mut violations;
             if value.name.is_some() {
-                {
-                    let name = "name";
-                    ::honig::__private::check_pattern(
-                        out,
-                        &::honig::__private::InstanceLocation::Key(
-                            &::honig::__private::InstanceLocation::Root,
-                            name,
-                        ),
-                        {
-                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                                "^[a-z]+$",
-                            );
-                            &RE
-                        },
+                let name = "name";
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Key(
+                        &::honig::__private::InstanceLocation::Root,
                         name,
-                    );
-                }
+                    ),
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            "^[a-z]+$",
+                        );
+                        &RE
+                    },
+                    name,
+                );
             }
             if value.nick_name.is_some() {
-                {
-                    let name = "Nick-Name";
-                    ::honig::__private::check_pattern(
-                        out,
-                        &::honig::__private::InstanceLocation::Key(
-                            &::honig::__private::InstanceLocation::Root,
-                            name,
-                        ),
-                        {
-                            static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                                "^[a-z]+$",
-                            );
-                            &RE
-                        },
+                let name = "Nick-Name";
+                ::honig::__private::check_pattern(
+                    out,
+                    &::honig::__private::InstanceLocation::Key(
+                        &::honig::__private::InstanceLocation::Root,
                         name,
-                    );
-                }
+                    ),
+                    {
+                        static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
+                            "^[a-z]+$",
+                        );
+                        &RE
+                    },
+                    name,
+                );
             }
             for name in value.additional_properties.keys() {
                 ::honig::__private::check_pattern(

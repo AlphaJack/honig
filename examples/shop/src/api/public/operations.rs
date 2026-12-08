@@ -296,25 +296,20 @@ pub mod list_products {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -713,25 +708,20 @@ pub mod authorize {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["text/html"])?;
-                ::honig::__private::text_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["text/html"])?;
+            ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -1084,25 +1074,20 @@ pub mod authorize_device {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -1765,34 +1750,30 @@ pub mod sign_out {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 204 {
-            {
-                Ok(self::Response::NoContent {
-                    set_cookie: ::honig::__private::set_cookie(
-                            &head.headers,
-                            &head.extensions,
-                        )
-                        .ok_or_else(|| ::honig::ClientError::Decode {
-                            status: Some(head.status),
-                            message: "/header/Set-Cookie: is required".to_owned(),
-                            body: body.clone(),
-                            pointer: String::new(),
-                        })?,
-                })
-            }
+            Ok(self::Response::NoContent {
+                set_cookie: ::honig::__private::set_cookie(
+                        &head.headers,
+                        &head.extensions,
+                    )
+                    .ok_or_else(|| ::honig::ClientError::Decode {
+                        status: Some(head.status),
+                        message: "/header/Set-Cookie: is required".to_owned(),
+                        body: body.clone(),
+                        pointer: String::new(),
+                    })?,
+            })
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -1920,25 +1901,20 @@ pub mod list_deals {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
@@ -2306,25 +2282,20 @@ pub mod list_orders {
         let (body, _) = body.into_parts();
         let status = head.status.as_u16();
         if status == 200 {
-            {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
-            }
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
-                };
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Default {
-                    status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
-                })
-            }
+            let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                return Err(::honig::ClientError::UnexpectedStatus {
+                    status: head.status,
+                    body,
+                });
+            };
+            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+            Ok(self::Response::Default {
+                status: typed,
+                body: ::honig::__private::json_decode(Some(status), &body)?,
+            })
         }
     }
 }
