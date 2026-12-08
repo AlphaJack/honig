@@ -1,22 +1,47 @@
 //! Generated files printed by `prettyplease` and the rewrites of their syntax trees that clippy asks for.
 
-use proc_macro2::{Ident, Span, TokenStream};
+use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::ToTokens;
 
 /// Returns a file from its items printed by `prettyplease`. An error when the tokens do not form a file. That is a bug
 /// in the generator. `binary`: the crate has no library. So every `pub` becomes `pub(crate)` (`unreachable_pub` of
 /// rustc).
+///
+/// Each item is parsed and printed before the next: the tokens and the syntax tree of one item are alive at a time,
+/// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows.
 pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
+    let mut out = String::new();
+    let mut item = TokenStream::new();
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        let ends = match &token {
+            TokenTree::Punct(p) => p.as_char() == ';',
+            TokenTree::Group(g) => {
+                g.delimiter() == Delimiter::Brace
+                    && !matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ';')
+            }
+            TokenTree::Ident(_) | TokenTree::Literal(_) => false,
+        };
+        item.extend([token]);
+        if ends || tokens.peek().is_none() {
+            let parsed = syn::parse2(std::mem::take(&mut item))
+                .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+            out.push_str(&rewritten(parsed, binary));
+        }
+    }
+    Ok(out)
+}
+
+/// Returns `file` printed, with the rewrites that clippy asks for.
+fn rewritten(mut file: syn::File, binary: bool) -> String {
     use syn::visit_mut::VisitMut;
-    let mut file: syn::File =
-        syn::parse2(tokens).map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
     GroupDigits.visit_file_mut(&mut file);
     FlatBlocks.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
     if binary {
         CrateOnly.visit_file_mut(&mut file);
     }
-    Ok(super::macro_text::unparse(file))
+    super::macro_text::unparse(file)
 }
 
 /// A block whose only statement is a plain block takes the statements of that block: `if c { { a; b } }` becomes
