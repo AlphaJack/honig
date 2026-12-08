@@ -99,7 +99,7 @@ macro_rules! typestate_builder {
 
         impl $($target)::+ {
             /// Starts a builder that accepts each value by name. Its `build` exists once every required property is
-            /// set: until then the type of the builder shows `honig::Unset` in its place.
+            /// set.
             pub fn builder() -> $builder {
                 $builder::new()
             }
@@ -162,8 +162,7 @@ macro_rules! typestate_builder {
 
         impl $crate::typestate_builder!(@out [$($target)::+] $([$($outer)::+])?) {
             /// Starts a builder that accepts each value by name. Its `build` exists once every required property is
-            /// set: until then the type of the builder shows `honig::Unset` in its place. `build` returns a `Result`,
-            /// since a field can fail to parse.
+            /// set, and returns a `Result`, since a field can fail to parse.
             pub fn builder() -> $builder {
                 $builder::new()
             }

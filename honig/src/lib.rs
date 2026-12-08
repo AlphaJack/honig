@@ -74,7 +74,9 @@ mod xml_tree;
 pub use base64::Base64Url;
 pub use binary::Binary;
 pub use builder::BuildError;
-pub use builder_typestate::{Given, Set, Unset};
+#[doc(hidden)]
+pub use builder_typestate::Unset;
+pub use builder_typestate::{Given, Set};
 pub use bytes::Bytes;
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};

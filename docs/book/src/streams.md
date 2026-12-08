@@ -1,6 +1,6 @@
 # Send files and streams that never fit in memory
 
-Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the catalog's feed. The shop runs in memory, so the client sends each request straight to its server.
+Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the catalog's feed.
 
 ## Run it
 
@@ -23,15 +23,7 @@ Bytes have two types. A field can't stream, so only a whole body is a `Blob`:
 | The whole body | `api::Blob`, which may stream, with its media type |
 | A field (base64 in JSON) or a multipart part | `api::Binary`, in memory, with a file name and a media type |
 
-Build the `Blob` that fits the body, on either side:
-
-| Body | Constructor |
-|---|---|
-| Bytes in memory | `Blob::from(bytes)` |
-| Chunks that your code produces, such as a file | `Blob::stream` with any `Stream` of chunks. It goes out chunked. |
-| Chunks of a known total length | `Blob::sized`. It goes out with `Content-Length`. |
-| Chunks that can fail partway | `Blob::try_stream`. An error breaks the body off, so the receiver never accepts a short body as a whole one. |
-| A file that can open at an offset (server) | `Blob::ranged`. The server opens it where a requested range starts. |
+Build the `Blob` that fits the body, on either side: `Blob::from(bytes)` for bytes in memory, `stream`, `sized` or `try_stream` for chunks, and `ranged` for a file that a server sends from any offset. [`Blob`](https://docs.rs/honig/latest/honig/struct.Blob.html) says which one fits which body.
 
 A binary response has two client methods. `<op>` waits for every byte: call `body.collect().await`. `<op>_stream` returns before the body arrives, as above. `body.media()` is the media type that the server sent. A streamed upload can't be sent twice, so a retry doesn't repeat it.
 
@@ -39,14 +31,7 @@ A description that declares a `Range` header and a `206` response lets a client 
 
 ## Sequences: `Items`
 
-JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` when you send them:
-
-| Items | Constructor |
-|---|---|
-| A list in memory | `Items::from(vec)` |
-| Items as they are produced | `Items::stream` with any `Stream` of items |
-| Items that your code sends one at a time | `Items::produce`: your producer gets an `honig::ItemSink`, and `send(item).await` sends one |
-| Server-sent events with their fields | `Items::from_events` with a list, `Items::events` with a `Stream`, or `Items::produce_events` to send them one at a time |
+JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` when you send them: `Items::from(vec)` for a list in memory, `stream` for items as they are produced, `produce` to send one at a time through an `honig::ItemSink`, and `from_events`, `events` or `produce_events` for server-sent events with their fields. [`Items`](https://docs.rs/honig/latest/honig/struct.Items.html) has the details.
 
 When you receive one, it is a stream: read it with `recv`, or with the combinators of `futures-util`. Each item is parsed as it arrives. An item that doesn't decode, or that breaks the sequence's `minItems`, `maxItems` or `uniqueItems`, is an `Err`. To decode a body that you already have, such as one in a test, pass it to `api::ItemStream::new` with its `honig::Framing`.
 
@@ -58,7 +43,7 @@ A stream of events reconnects by itself and resumes after the last event: the cl
 
 On the server, `Sse::with_id` gives an event its `id`, and `Items::retry` tells clients how long to wait before they reconnect. Answer `204` to a client that must stop reconnecting. Answer a status that you declare, such as `409`, when you can no longer resume after its `id`: the client gets it as the operation's typed `Error`.
 
-An event stream sends an empty comment after 15 quiet seconds. Many proxies close a connection that is idle for 60 seconds. The comment keeps it open, and a failed write tells the server that the client left.
+An event stream sends an empty comment after 15 quiet seconds, so a proxy keeps the connection open and a failed write tells the server that the client left.
 
 ## The server side
 

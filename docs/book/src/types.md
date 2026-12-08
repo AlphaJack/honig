@@ -16,13 +16,15 @@ Honig writes one Rust type per schema of your description. In this example we bu
 
 ## Build a struct
 
-The builder is the way to start: one setter per property, and a setter accepts anything that parses into its field. `build` exists only once every required property is set: a property not set yet shows as `honig::Unset` in the error. So when the description adds a required property, your code stops compiling until you set it. Its doc comment, which your editor shows, says the rest.
+### `builder`
+
+`builder` accepts each property by name, through one setter per property. A setter accepts anything that parses into its field. A builder has `build` only once every required property is set, so when the description adds a required property, your code stops compiling until you set it.
 
 ### `new`
 
 `new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
 
-A struct literal breaks when the description adds an optional property, and decoding with `serde_json` turns every mistake into a run-time error. Keep both for tests.
+A struct literal and `serde_json` also build a value. Keep them for tests: a literal breaks when the description adds an optional property, and decoding fails only at run time.
 
 ## Tell request and response types apart
 
@@ -43,13 +45,11 @@ A missing optional array is `None`, not an empty `Vec`, so "not sent" and "sent 
 
 ## Accept values that the description does not list
 
-String and integer enums are closed, as `renamed` shows above. Two settings decide what your code does with a value that the description doesn't list:
+String and integer enums are closed, as `renamed` shows above. Two settings of the module's table in `Cargo.toml` decide what your code does with a value that the description doesn't list:
 
 | Setting | Effect |
 |---|---|
 | `keep_unknown_properties = true` | The undeclared properties of an object without `additionalProperties` go into a map, so a value keeps them when you send it back. |
 | `client = { allow_unknown_values = true }` | A client's responses accept what a server added: an unlisted enum value or union branch decodes as `Other`. Requests stay strict. |
-
-A closed object, one with `additionalProperties: false`, refuses an undeclared property unless `allow_unknown_values` applies to the response.
 
 Next: [checked types](types-checked.md).
