@@ -74,12 +74,10 @@ async fn the_roles_of_the_claims_are_the_scopes() {
     assert_eq!(create("ann").await.unwrap().status(), 501, "ann reaches the operation");
 }
 
-// ANCHOR: with-body
 /// A `409` with a body of the catalog's own error type. A handler returns it as `Err(out_of_stock())`.
 fn out_of_stock() -> api::ApiError {
     api::ApiError::new(StatusCode::CONFLICT, &types::Error::new("the product is out of stock"))
 }
-// ANCHOR_END: with-body
 
 #[tokio::test]
 async fn an_error_goes_out_with_its_own_body() {
@@ -109,7 +107,6 @@ fn a_default_response_says_its_status() {
     assert_eq!(status.as_u16(), 409);
 }
 
-// ANCHOR: own-error
 /// A catalog that stores each product as JSON text. A stored row that no longer decodes is a `500`.
 struct OnDisk;
 
@@ -122,7 +119,6 @@ impl api::Api for OnDisk {
         let jar: types::Jar = serde_json::from_str(row)?;
         Ok(ops::get_product::Response::Ok { body: jar.into(), etag: None })
     }
-    // ANCHOR_END: own-error
 
     type Bearer = ();
 
