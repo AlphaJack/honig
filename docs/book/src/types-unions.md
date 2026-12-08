@@ -1,22 +1,25 @@
 # Unions
 
-Work with a value that may have one of several shapes.
+A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap). In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, read it back and decode both branches.
 
-A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap).
+## Run it
 
-## Use a union in Rust
-
-The product of the tutorial catalog is a `oneOf` of a jar and a course. Build the struct of one branch and wrap it with `into`. Every branch has a `name`, so the union has a `name()` method:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union}}
+```console
+$ cargo run -p shop --example unions
+name:    Acacia honey
+raw:     Some(true)
+course:  Beekeeping
+jar:     Clover honey
+refused: matches no variant at line 1 column 53
 ```
 
-A property that only some branches have takes a `match`:
+## The program
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:union-match}}
+{{#include ../../../examples/shop/examples/unions.rs}}
 ```
+
+## What a union has
 
 A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it. A branch far larger than the others is stored in a `Box`, so the enum stays as small as its other branches. `From` still takes the branch itself.
 
@@ -60,13 +63,11 @@ Encoding writes the properties of every branch that is `Some`. Two branches that
 
 ### `oneOf`
 
-The branches of the shop's `Product` each pin `kind` with a `const`. So exactly one branch accepts a value:
+The branches of the shop's `Product` each pin `kind` with a `const`. So exactly one branch accepts a value, and `candle` none:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:product-union}}
 ```
-
-A value with `"kind": "course"` is `Product::Course`. A value with another `kind` fails decoding.
 
 ### A union is closed
 
