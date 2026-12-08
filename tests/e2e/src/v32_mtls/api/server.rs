@@ -427,9 +427,9 @@ async fn keyed<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::keyed::Security::QueryKeyAndBasicAuth(
-                                    values.next()?.query_key()?,
+                                ops::keyed::Security::BasicAuthAndQueryKey(
                                     values.next()?.basic_auth()?,
+                                    values.next()?.query_key()?,
                                 ),
                             )
                         }

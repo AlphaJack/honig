@@ -392,7 +392,7 @@ impl api::Api for Shop {
 
     // ANCHOR: sign-out
     async fn sign_out(&self, req: ops::sign_out::Request<Self>) -> Result<ops::sign_out::Response, api::ApiError> {
-        let ops::sign_out::Security::SessionAndCsrf(shopper, csrf) = &req.security;
+        let ops::sign_out::Security::CsrfAndSession(csrf, shopper) = &req.security;
         let shopper = same_page(shopper, csrf)?;
         lock(&self.sessions)?.remove(&shopper.session);
         Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
@@ -420,7 +420,7 @@ impl api::Api for Shop {
 
     // ANCHOR: checkout
     async fn checkout(&self, req: ops::checkout::Request<Self>) -> Result<ops::checkout::Response, api::ApiError> {
-        let ops::checkout::Security::SessionAndCsrf(shopper, csrf) = &req.security;
+        let ops::checkout::Security::CsrfAndSession(csrf, shopper) = &req.security;
         same_page(shopper, csrf)?;
         let items = req.params.body.items.as_ref().iter();
         let Some(jars) = items.map(|item| item.quantity.get()).try_fold(0_i32, i32::checked_add) else {
@@ -498,7 +498,7 @@ impl api::Api for Shop {
         req: ops::cancel_order::Request<Self>,
     ) -> Result<ops::cancel_order::Response, api::ApiError> {
         let account = match &req.security {
-            ops::cancel_order::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,
+            ops::cancel_order::Security::CsrfAndSession(csrf, shopper) => &same_page(shopper, csrf)?.account,
             ops::cancel_order::Security::Account(account) => account,
         };
         let mut orders = lock(&self.orders)?;
@@ -514,7 +514,7 @@ impl api::Api for Shop {
         req: ops::set_gift_note::Request<Self>,
     ) -> Result<ops::set_gift_note::Response, api::ApiError> {
         let account = match &req.security {
-            ops::set_gift_note::Security::SessionAndCsrf(shopper, csrf) => &same_page(shopper, csrf)?.account,
+            ops::set_gift_note::Security::CsrfAndSession(csrf, shopper) => &same_page(shopper, csrf)?.account,
             ops::set_gift_note::Security::Account(account) => account,
         };
         if !lock(&self.orders)?.by_id.get(&req.params.order_id).is_some_and(|(owner, _)| owner == account) {
