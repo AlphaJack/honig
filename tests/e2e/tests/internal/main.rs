@@ -32,7 +32,6 @@ async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> 
 }
 // ANCHOR_END: device-flow
 
-// ANCHOR: send-items
 /// Imports the stock of two honeys as one JSON Lines body.
 async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
     let lines = vec![
@@ -42,9 +41,7 @@ async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
     let params = ops::import_products::Params::new(api::Items::from(lines));
     Ok(client.import_products(params).await?.into_result()?.lines)
 }
-// ANCHOR_END: send-items
 
-// ANCHOR: send-form
 /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
 /// The image goes out as `image/png`, the first type that the description lists for it.
 async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api::ClientError> {
@@ -53,7 +50,6 @@ async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api:
     client.put_label(ops::put_label::Params::new(sku, body)).await?.into_result()?;
     Ok(())
 }
-// ANCHOR_END: send-form
 
 /// A CLI whose requests reach `shop` in memory. The device flow goes to the public API of the shop. Once the first
 /// poll is pending, the member of the staff `ann` types the user code.

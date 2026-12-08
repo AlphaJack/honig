@@ -129,6 +129,6 @@ The server answers `304 Not Modified` to a `GET` or `HEAD` by itself when both o
 
 Your handler still runs and returns the response with its `ETag` as always.
 
-In a handler that changes a resource, call [`req.ctx.preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) first. On a mismatch it returns an error that answers `412`. The [photo upload](server-streams.md#receive-an-upload) calls it with the `ETag` of the photo that it replaces.
+In a handler that changes a resource, call [`req.ctx.preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) first. On a mismatch it returns an error that answers `412`. The [photo upload](streams.md#the-server-side) calls it with the `ETag` of the photo that it replaces.
 
 Next: [authentication](authentication.md).

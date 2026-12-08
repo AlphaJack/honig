@@ -147,4 +147,4 @@ The function accepts only what the expressions of the link refer to: the request
 - [Run the client in the browser](recipe-browser.md)
 - [Send and receive a callback](recipe-callbacks.md)
 
-Next: [streams on the client](client-streams.md).
+Next: [OAuth2 on the client](client-oauth.md).

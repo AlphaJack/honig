@@ -205,7 +205,6 @@ async fn an_export_answers_202_with_its_id() {
     assert_ne!(first.id, second.id);
 }
 
-// ANCHOR: feed
 /// The feed after the event that a reconnecting client received last. Each event carries its `id`. The client sends it
 /// back as `Last-Event-ID`. `retry` tells clients how long to wait before they reconnect. `None` for an `id` that the
 /// feed no longer keeps: answer `409`, so the client reads the catalog again.
@@ -221,7 +220,6 @@ fn feed(
     let records = events[after..].iter().map(|(id, item)| Sse::with_id(id.clone(), item.clone()));
     Some(api::Items::from_events(records).retry(retry))
 }
-// ANCHOR_END: feed
 
 /// The shop sends each change to every client of its feed as it happens.
 #[tokio::test]
@@ -285,7 +283,6 @@ fn created(id: i64, name: &str) -> types::ProductEvent {
     types::ProductEvent::new(types::ProductEventEvent::Created, product)
 }
 
-// ANCHOR: stream
 /// The product events of one connection, decoded as they arrive.
 async fn product_events(client: &api::Client) -> Result<Vec<types::ProductEvent>, api::ClientError> {
     let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
@@ -298,7 +295,6 @@ async fn product_events(client: &api::Client) -> Result<Vec<types::ProductEvent>
     }
     Ok(events)
 }
-// ANCHOR_END: stream
 
 #[tokio::test]
 async fn the_feed_is_read_to_its_end() {
@@ -319,7 +315,6 @@ async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
     assert_eq!((stream.retry(), stream.last_event_id()), (Duration::from_secs(7), "e1".to_owned()));
 }
 
-// ANCHOR: reconnect
 /// How following the feed ended.
 #[derive(Debug, PartialEq, Eq)]
 enum Followed {
@@ -351,7 +346,6 @@ async fn follow(
     }
     Ok(Followed::Ended)
 }
-// ANCHOR_END: reconnect
 
 #[tokio::test]
 async fn the_feed_resumes_after_the_last_event_read() {

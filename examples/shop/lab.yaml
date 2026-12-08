@@ -13,7 +13,6 @@ paths:
           required: true
           schema:
             type: string
-        # ANCHOR: range
         - name: Range
           in: header
           description: One byte range, such as `bytes=1000-` to resume a download
@@ -33,6 +32,5 @@ paths:
                 type: string
           content:
             application/pdf: {}
-        # ANCHOR_END: range
         '404':
           description: No certificate for this batch

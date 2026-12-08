@@ -155,4 +155,4 @@ The internal API of the honey shop lets its warehouse report the stock with a ce
 > [!WARNING]
 > Your terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself.
 
-Next: [files and streams on the server](server-streams.md).
+Next: [files and streams on the server](streams.md).
