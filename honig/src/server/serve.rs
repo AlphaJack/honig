@@ -1,5 +1,5 @@
-//! Serving one operation once your layers let it through. The steps are the body, decoding, your handler
-//! and encoding in that order. Generated code gives what differs per operation. That is an [`Op`], a decoder and an
+//! Serving one operation once your layers let it through, as a machine of states: [`Arrived`], [`Received`],
+//! [`Decoded`] and [`Handled`]. Generated code gives what differs per operation. That is an [`Op`], a decoder and an
 //! encoder.
 
 use bytes::Bytes;
@@ -185,48 +185,199 @@ pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
     Response::from_parts(head, Body::default())
 }
 
-/// The future of an operation's own steps.
-pub type StepFuture<'r> = std::pin::Pin<Box<dyn Future<Output = Result<Response, Reason>> + Send + 'r>>;
-
-/// The steps that differ per operation besides its [`Op`].
-///
-/// They parse the parameters, run your handler and write its response.
-/// [`Steps`] implements it for each operation. Behind a trait object [`serve`] is compiled once for your server and
-/// not once per operation.
-pub trait OpSteps<C, Id>: Sync {
-    /// Returns the steps for one request from where it was routed, who sent it and its context, which the handler
-    /// receives.
-    fn run<'r>(&'r self, place: Place<'r>, security: C, ctx: Context<Id>) -> StepFuture<'r>;
+/// Where a step that fails goes: the error renderer of the server, with the `Accept` of the request.
+#[derive(Debug)]
+struct Exit<Id> {
+    config: Arc<Config<Id>>,
+    operation: Id,
+    event: Event,
+    accept: Option<http::HeaderValue>,
 }
 
-/// Where a request was routed and the body that the operation consumes: [`Incoming`] without the request, which
-/// moves into the handler with its [`Context`].
+impl<Id: Operation> Exit<Id> {
+    /// Returns the response to `reason` through the error renderer and records it in the event of the request.
+    fn fail(&self, reason: Reason) -> Response {
+        self.event.fail(&reason);
+        self.config.reject(self.operation.op().errors, Some(self.operation), reason, self.accept.clone())
+    }
+}
+
+/// A request routed to its operation: the first state of serving it. `C` is what the server verified of who sent it.
+///
+/// Each state has one step to the next. A step that fails returns the response of the error renderer instead:
+///
+/// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`.
+/// 2. [`Arrived::read_body`]: the query, `406`, `413` and the body.
+/// 3. [`Received::decode`]: the parameters and the body, checked.
+/// 4. [`Decoded::call`]: your handler.
+/// 5. [`Handled::encode`]: its response.
+///
+/// A step exists only on its own state, so the steps cannot run out of order:
+///
+/// ```compile_fail
+/// # use honig::__private::{Arrived, Incoming, Reason};
+/// # fn skip<Id: honig::Operation>(arrived: Arrived<'_, (), Id>) {
+/// arrived.decode(|_: Incoming<'_>| Ok::<(), Reason>(()));
+/// # }
+/// ```
 #[derive(Debug)]
-pub struct Place<'r> {
+pub struct Arrived<'r, C, Id> {
+    routed: Routed<'r>,
+    security: C,
+    exit: Exit<Id>,
+    matched: MatchedOperation,
+}
+
+impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
+    /// Starts serving `routed` as the operation of `call`.
+    pub fn new(routed: Routed<'r>, call: Call<C, Id>) -> Self {
+        let Call { config, operation, security, event, matched } = call;
+        let accept = accept_of(routed.request.headers());
+        Self { routed, security, exit: Exit { config, operation, event, accept }, matched }
+    }
+
+    /// Returns the request with its query parsed and its body read: `406` when no media type of the operation fits
+    /// `Accept`, `413` past the body limit.
+    ///
+    /// # Errors
+    /// The response of the error renderer.
+    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Response> {
+        let Self { routed: Routed { request, caps, raw_query }, security, exit, matched } = self;
+        let op = exit.operation.op();
+        let query = crate::params::parse_query_strict(raw_query).map_err(|reason| exit.fail(reason))?;
+        // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
+        let media = if op.produces.is_empty() {
+            0
+        } else {
+            crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
+                .ok_or_else(|| exit.fail(Reason::NotAcceptable(op.produces.to_vec())))?
+        };
+        let limit = exit.config.max_body_bytes;
+        // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
+        // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
+        let declared =
+            request.headers().get(http::header::CONTENT_LENGTH).and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
+        if declared.is_some_and(|n| n > limit) {
+            if !request.headers().contains_key(http::header::EXPECT) {
+                drop(request.body_mut().buffer(0).await);
+            }
+            return Err(exit.fail(Reason::PayloadTooLarge(limit)));
+        }
+        // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
+        if !op.takes_body
+            && let Err(e) = request.body_mut().buffer(limit).await
+        {
+            return Err(exit.fail(Reason::unread_body(e, limit)));
+        }
+        // Before the body may move into the parameters; a streamed one counts as 0.
+        exit.event.received(request.body().len());
+        let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
+        let ctx = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
+        Ok(Received { caps, raw_query, query, taken, media, security, ctx, exit })
+    }
+}
+
+impl<'r, C, Id: Operation> Arrived<'r, Option<C>, Id> {
+    /// Returns the request of a sender with credentials: `401` without them.
+    ///
+    /// # Errors
+    /// The response of the error renderer.
+    pub fn signed_in(self) -> Result<Arrived<'r, C, Id>, Response> {
+        let Self { routed, security, exit, matched } = self;
+        match security {
+            Some(security) => Ok(Arrived { routed, security, exit, matched }),
+            None => Err(exit.fail(Reason::Unauthorized)),
+        }
+    }
+}
+
+/// A request with its query parsed and its body read.
+#[derive(Debug)]
+pub struct Received<'r, C, Id> {
     caps: &'r [&'r str],
     raw_query: &'r str,
-    query: &'r Query<'r>,
+    query: Vec<crate::params::Pair<'r>>,
     taken: Option<Body>,
     media: usize,
+    security: C,
+    ctx: Context<Id>,
+    exit: Exit<Id>,
 }
 
-impl<'r> Place<'r> {
-    /// Returns what the parameters decode from: the request of `ctx` and this place.
-    fn incoming<Id>(self, ctx: &'r Context<Id>) -> Incoming<'r> {
+impl<C, Id: Operation> Received<'_, C, Id> {
+    /// Returns the request with its parameters and body decoded by `decode`, which checks every keyword of the
+    /// description: the handler gets only valid parameters.
+    ///
+    /// # Errors
+    /// The response of the error renderer.
+    pub fn decode<P>(
+        self,
+        decode: impl for<'i> FnOnce(Incoming<'i>) -> Result<P, Reason>,
+    ) -> Result<Decoded<P, C, Id>, Response> {
+        let Self { caps, raw_query, query, taken, media, security, ctx, exit } = self;
         let request = &ctx.request;
-        let (body, stream) = match self.taken {
+        let (body, stream) = match taken {
             Some(taken) => taken.into_parts(),
             None => (request.body().shared(), crate::ByteStream::default()),
         };
-        Incoming {
-            request,
-            caps: self.caps,
-            raw_query: self.raw_query,
-            query: self.query,
-            body,
-            stream,
-            media: self.media,
+        let incoming = Incoming { request, caps, raw_query, query: &query, body, stream, media };
+        match decode(incoming) {
+            Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
+            Err(reason) => Err(exit.fail(reason)),
         }
+    }
+}
+
+/// A request with its parameters and body decoded and checked.
+#[derive(Debug)]
+pub struct Decoded<P, C, Id> {
+    params: P,
+    security: C,
+    ctx: Context<Id>,
+    media: usize,
+    exit: Exit<Id>,
+}
+
+impl<P, C, Id: Operation> Decoded<P, C, Id> {
+    /// Returns the response of your handler `handle`.
+    ///
+    /// # Errors
+    /// The response of the error renderer to the error of the handler.
+    pub async fn call<R, F>(
+        self,
+        handle: impl FnOnce(HandlerRequest<P, C, Id>) -> F,
+    ) -> Result<Handled<R, Id>, Response>
+    where
+        F: Future<Output = Result<R, ApiError>>,
+    {
+        let Self { params, security, ctx, media, exit } = self;
+        match handle(HandlerRequest { params, security, ctx }).await {
+            Ok(response) => Ok(Handled { response, media, exit }),
+            Err(e) => Err(exit.fail(Reason::Handler(e))),
+        }
+    }
+}
+
+/// The response of your handler, not yet encoded.
+#[derive(Debug)]
+pub struct Handled<R, Id> {
+    response: R,
+    media: usize,
+    exit: Exit<Id>,
+}
+
+impl<R, Id: Operation> Handled<R, Id> {
+    /// Returns the HTTP response that `encode` writes in the media type that `Accept` chose (an index in
+    /// [`Op::produces`]).
+    ///
+    /// # Errors
+    /// The response of the error renderer when the response does not encode.
+    pub fn encode(
+        self,
+        encode: impl FnOnce(R, usize) -> Result<Response, crate::ClientError>,
+    ) -> Result<Response, Response> {
+        let Self { response, media, exit } = self;
+        encode(response, media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
     }
 }
 
@@ -240,112 +391,6 @@ pub struct HandlerRequest<P, S, Id> {
     pub security: S,
     /// The method, the headers and the rest of the request.
     pub ctx: Context<Id>,
-}
-
-/// What the future of a handler resolves to in a box. [`Steps::call`] returns it.
-pub type HandlerFuture<'r, R> = std::pin::Pin<Box<dyn Future<Output = Result<R, ApiError>> + Send + 'r>>;
-
-/// The steps of one operation from its own functions. Generated code fills one per operation.
-pub struct Steps<'a, A, C, P, R, Id> {
-    /// Your server.
-    pub api: &'a A,
-    /// Reads the parameters.
-    pub decode: for<'r> fn(Incoming<'r>) -> Result<P, Reason>,
-    /// Runs your handler with who sent the request: the generated `Security` of the operation, or `()` for an
-    /// operation without `security`.
-    pub call: for<'r> fn(&'r A, HandlerRequest<P, C, Id>) -> HandlerFuture<'r, R>,
-    /// Writes its response in the media type that `Accept` chose (an index in [`Op::produces`]).
-    pub encode: fn(R, usize) -> Result<Response, crate::ClientError>,
-}
-
-impl<A, C, P, R, Id> std::fmt::Debug for Steps<'_, A, C, P, R, Id> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Steps").finish_non_exhaustive()
-    }
-}
-
-impl<A: Sync, C: Send + 'static, P: Send, R, Id: Send + Sync> OpSteps<C, Id> for Steps<'_, A, C, P, R, Id> {
-    fn run<'r>(&'r self, place: Place<'r>, security: C, ctx: Context<Id>) -> StepFuture<'r> {
-        Box::pin(async move {
-            let media = place.media;
-            // Decoding checks every keyword of the description: the handler gets only valid parameters.
-            let params = (self.decode)(place.incoming(&ctx))?;
-            let response =
-                (self.call)(self.api, HandlerRequest { params, security, ctx }).await.map_err(Reason::Handler)?;
-            (self.encode)(response, media).map_err(|e| Reason::Encode(e.to_string()))
-        })
-    }
-}
-
-/// Serves `routed` as the operation of `call` for who your layers found.
-///
-/// Read the body, decode it into its types, run your handler and encode its response. Every failure goes through
-/// the error renderer.
-pub async fn serve<C, Id: Operation>(routed: Routed<'_>, call: Call<C, Id>, steps: &dyn OpSteps<C, Id>) -> Response {
-    let Routed { request, caps, raw_query } = routed;
-    let Call { config, operation, security, event, matched } = call;
-    let op = operation.op();
-    let fail = |accept: Option<http::HeaderValue>, reason: Reason| {
-        event.fail(&reason);
-        config.reject(op.errors, Some(operation), reason, accept)
-    };
-    let query = match crate::params::parse_query_strict(raw_query) {
-        Ok(query) => query,
-        Err(reason) => return fail(accept_of(request.headers()), reason),
-    };
-    // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
-    let media = if op.produces.is_empty() {
-        0
-    } else {
-        match crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces) {
-            Some(i) => i,
-            None => {
-                return fail(accept_of(request.headers()), Reason::NotAcceptable(op.produces.to_vec()));
-            }
-        }
-    };
-    // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client that
-    // waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
-    let declared =
-        request.headers().get(http::header::CONTENT_LENGTH).and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
-    if declared.is_some_and(|n| n > config.max_body_bytes) {
-        if !request.headers().contains_key(http::header::EXPECT) {
-            drop(request.body_mut().buffer(0).await);
-        }
-        return fail(accept_of(request.headers()), Reason::PayloadTooLarge(config.max_body_bytes));
-    }
-    // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
-    if !op.takes_body
-        && let Err(e) = request.body_mut().buffer(config.max_body_bytes).await
-    {
-        return fail(accept_of(request.headers()), Reason::unread_body(e, config.max_body_bytes));
-    }
-    // Before the body may move into the parameters; a streamed one counts as 0.
-    event.received(request.body().len());
-    let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
-    let accept = accept_of(request.headers());
-    let ctx = Context::new(std::mem::take(request), operation, matched.satisfied);
-    let place = Place { caps, raw_query, query: &query, taken, media };
-    match steps.run(place, security, ctx).await {
-        Ok(resp) => resp,
-        Err(reason) => fail(accept, reason),
-    }
-}
-
-/// Serves `routed` as the operation of `call` for who your layers found. Its `security` requires credentials. Without
-/// them the answer is 401.
-pub async fn serve_signed_in<C, Id: Operation>(
-    routed: Routed<'_>,
-    call: Call<Option<C>, Id>,
-    steps: &dyn OpSteps<C, Id>,
-) -> Response {
-    let Call { config, operation, security, event, matched } = call;
-    let Some(security) = security else {
-        event.fail(&Reason::Unauthorized);
-        let errors = operation.op().errors;
-        return config.reject(errors, Some(operation), Reason::Unauthorized, accept_of(routed.request.headers()));
-    };
-    serve(routed, Call { config, operation, security, event, matched }, steps).await
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that

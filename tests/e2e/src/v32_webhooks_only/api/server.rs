@@ -157,12 +157,13 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        let steps = __private::Steps {
-            api,
-            decode: ops::order_shipped::decode_request,
-            call: |a, r| Box::pin(a.order_shipped(r)),
-            encode: |r, _| Ok(ops::order_shipped::encode_response(&r)),
+        let served = async {
+            let req = __private::Arrived::new(routed, call.map(|_| ()));
+            let req = req.read_body().await?;
+            let req = req.decode(ops::order_shipped::decode_request)?;
+            let done = req.call(|r| api.order_shipped(r)).await?;
+            done.encode(|r, _| Ok(ops::order_shipped::encode_response(&r)))
         };
-        __private::serve(routed, call.map(|_| ()), &steps).await
+        served.await.unwrap_or_else(|refused| refused)
     }
 }

@@ -1803,6 +1803,25 @@ pub mod sign_out {
             })
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::CsrfAndSession(
+                        values.next()?.csrf()?,
+                        values.next()?.session()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     pub fn encode_response(
         resp: &self::Response,
@@ -1937,6 +1956,18 @@ pub mod list_deals {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
             })
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(self::Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1usize => Some(self::Security::Session(values.next()?.session()?)),
+            _ => None,
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
@@ -2175,6 +2206,25 @@ pub mod checkout {
             }
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::CsrfAndSession(
+                        values.next()?.csrf()?,
+                        values.next()?.session()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -2332,6 +2382,19 @@ pub mod list_orders {
             })
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Session(values.next()?.session()?)),
+            1usize..=2usize => Some(self::Security::Account(values.next()?.account()?)),
+            _ => None,
+        }
+    }
     /// Returns the HTTP response that the server sends for `resp`.
     pub fn encode_response(
         resp: &self::Response,
@@ -2450,6 +2513,19 @@ pub mod order_events {
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => Some(self::Security::Session(values.next()?.session()?)),
+            1usize => Some(self::Security::Account(values.next()?.account()?)),
+            _ => None,
+        }
     }
     /// Returns the HTTP response that the server sends for `resp`.
     pub fn encode_response(
@@ -2674,6 +2750,26 @@ pub mod cancel_order {
             }
         }
     }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::CsrfAndSession(
+                        values.next()?.csrf()?,
+                        values.next()?.session()?,
+                    ),
+                )
+            }
+            1usize => Some(self::Security::Account(values.next()?.account()?)),
+            _ => None,
+        }
+    }
     /// Returns the parameters of a request that the server received. A value that breaks the description is
     /// refused.
     pub fn decode_request(
@@ -2855,6 +2951,26 @@ pub mod set_gift_note {
                     body: __private::json_decode(Some(status), &body)?,
                 })
             }
+        }
+    }
+    /// Returns who sent a request from what the server verified. `None` is `401`.
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0usize => {
+                Some(
+                    self::Security::CsrfAndSession(
+                        values.next()?.csrf()?,
+                        values.next()?.session()?,
+                    ),
+                )
+            }
+            1usize => Some(self::Security::Account(values.next()?.account()?)),
+            _ => None,
         }
     }
     /// Returns the parameters of a request that the server received. A value that breaks the description is

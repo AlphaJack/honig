@@ -193,9 +193,10 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
     })
 }
 
-/// Returns the conversion of what the server verified for `op` to its `Security`: a closure from
-/// `Option<::honig::PassedSecurity<value>>` to `Option<Security>` that `::honig::__private::Call::map` applies. `None` is 401.
-pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenStream {
+/// Returns `security` of `op` for its module: who sent a request, its `Security`, from what the server verified.
+/// `None` is 401.
+pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
+    let m = quote!(self);
     let variants = security_variants(api, op);
     let single = single_scheme(api, op).is_some();
     let anonymous = variants.iter().any(|(_, s)| s.is_empty());
@@ -228,8 +229,15 @@ pub(crate) fn security_of(api: &Api, op: &Operation, m: &TokenStream) -> TokenSt
     } else {
         quote!(let passed = passed?;)
     };
+    let tr = trait_of(op);
+    let value =
+        if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(webhooks::SchemeValue) };
     quote! {
-        |passed: Option<::honig::PassedSecurity<_>>| {
+        /// Returns who sent a request from what the server verified. `None` is `401`.
+        #[must_use]
+        pub fn security<A: super::super::server::#tr>(
+            passed: Option<::honig::PassedSecurity<super::super::server::#value<A>>>,
+        ) -> Option<Security<A>> {
             #take
             let mut values = passed.values.into_iter();
             match passed.alternative {

@@ -15,6 +15,7 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("checked value", "let mut violations: Vec<"),
     ("call type", "call: __private::Call<"),
     ("server step", "fn to_response("),
+    ("steps of an operation", "__private::Steps {"),
 ];
 
 /// Doc lines that say nothing the item's name does not.

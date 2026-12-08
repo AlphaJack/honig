@@ -167,13 +167,14 @@ async fn get_item<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::get_item::decode_request(&i),
-        call: |a, r| Box::pin(a.get_item(r)),
-        encode: |r, _| ops::get_item::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::get_item::decode_request(&i))?;
+        let done = req.call(|r| api.get_item(r)).await?;
+        done.encode(|r, _| ops::get_item::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static PUT_BLOB_OP: __private::Op = __private::Op {
     takes_body: true,
@@ -191,11 +192,12 @@ async fn put_blob<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::put_blob::decode_request,
-        call: |a, r| Box::pin(a.put_blob(r)),
-        encode: |r, _| Ok(ops::put_blob::encode_response(r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::put_blob::decode_request)?;
+        let done = req.call(|r| api.put_blob(r)).await?;
+        done.encode(|r, _| Ok(ops::put_blob::encode_response(r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

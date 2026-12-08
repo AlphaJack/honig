@@ -166,13 +166,14 @@ async fn get_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |i| ops::get_order::decode_request(&i),
-        call: |a, r| Box::pin(a.get_order(r)),
-        encode: |r, _| ops::get_order::encode_response(&r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|i| ops::get_order::decode_request(&i))?;
+        let done = req.call(|r| api.get_order(r)).await?;
+        done.encode(|r, _| ops::get_order::encode_response(&r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static PUT_ORDER_OP: __private::Op = __private::Op::new(
     "put_order",
@@ -186,11 +187,12 @@ async fn put_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::put_order::decode_request,
-        call: |a, r| Box::pin(a.put_order(r)),
-        encode: |r, _| Ok(ops::put_order::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::put_order::decode_request)?;
+        let done = req.call(|r| api.put_order(r)).await?;
+        done.encode(|r, _| Ok(ops::put_order::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

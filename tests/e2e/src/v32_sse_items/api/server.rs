@@ -217,13 +217,14 @@ async fn hive_stream<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.hive_stream(r)),
-        encode: |r, _| ops::hive_stream::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.hive_stream(r)).await?;
+        done.encode(|r, _| ops::hive_stream::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static HIVE_LINES_OP: __private::Op = __private::Op {
     produces: &["application/jsonl"],
@@ -240,13 +241,14 @@ async fn hive_lines<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.hive_lines(r)),
-        encode: |r, _| ops::hive_lines::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.hive_lines(r)).await?;
+        done.encode(|r, _| ops::hive_lines::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static HIVE_UPDATES_OP: __private::Op = __private::Op {
     produces: &["text/event-stream"],
@@ -263,13 +265,14 @@ async fn hive_updates<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.hive_updates(r)),
-        encode: |r, _| ops::hive_updates::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.hive_updates(r)).await?;
+        done.encode(|r, _| ops::hive_updates::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static SUPPORT_STREAM_OP: __private::Op = __private::Op {
     produces: &["text/event-stream"],
@@ -286,13 +289,14 @@ async fn support_stream<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.support_stream(r)),
-        encode: |r, _| ops::support_stream::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.support_stream(r)).await?;
+        done.encode(|r, _| ops::support_stream::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static HIVE_BATCH_OP: __private::Op = __private::Op {
     takes_body: true,
@@ -309,13 +313,14 @@ async fn hive_batch<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: ops::hive_batch::decode_request,
-        call: |a, r| Box::pin(a.hive_batch(r)),
-        encode: |r, _| Ok(ops::hive_batch::encode_response(&r)),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(ops::hive_batch::decode_request)?;
+        let done = req.call(|r| api.hive_batch(r)).await?;
+        done.encode(|r, _| Ok(ops::hive_batch::encode_response(&r)))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }
 static HIVE_TOP_OP: __private::Op = __private::Op {
     produces: &["application/jsonl"],
@@ -326,11 +331,12 @@ async fn hive_top<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    let steps = __private::Steps {
-        api,
-        decode: |_| Ok(()),
-        call: |a, r| Box::pin(a.hive_top(r)),
-        encode: |r, _| ops::hive_top::encode_response(r),
+    let served = async {
+        let req = __private::Arrived::new(routed, call.map(|_| ()));
+        let req = req.read_body().await?;
+        let req = req.decode(|_| Ok(()))?;
+        let done = req.call(|r| api.hive_top(r)).await?;
+        done.encode(|r, _| ops::hive_top::encode_response(r))
     };
-    __private::serve(routed, call.map(|_| ()), &steps).await
+    served.await.unwrap_or_else(|refused| refused)
 }

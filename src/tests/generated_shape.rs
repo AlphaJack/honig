@@ -301,8 +301,8 @@ fn consecutive_alternatives_of_one_variant_are_a_range() {
     let files = common::generate(&common::spec("3.2.0", &paths, &schemes), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("0usize..=2usize=>"), "{server}");
+    let ops = common::squash(common::file(&files, "operations.rs"));
+    assert!(ops.contains("0usize..=2usize=>"), "{ops}");
 }
 
 /// A callback URL with no runtime expression is the text itself, not a JSON string mapped to text.
