@@ -7,7 +7,7 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 ## Run it
 
 ```console
-$ cargo run -p shop --example retries
+$ cargo run --package shop --example retries
 list:     ok after 2 requests
 create:   503 after 1 request
 again:    Acacia honey has the id 0

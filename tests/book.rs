@@ -1,4 +1,4 @@
-//! The examples of the book print what their pages show: each `$ cargo run -p shop --example <name>` block of
+//! The examples of the book print what their pages show: each `$ cargo run --package shop --example <name>` block of
 //! `docs/book/src` runs that example and compares its output with the lines below the command.
 
 #![expect(clippy::disallowed_methods, reason = "reads the book and runs its examples")]
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// The command that runs an example of the shop, up to its name.
-const RUN: &str = "$ cargo run -p shop --example ";
+const RUN: &str = "$ cargo run --package shop --example ";
 
 #[test]
 #[ignore = "compiles the shop"]

@@ -5,7 +5,7 @@ The generated `Client` has one method per operation. Each method returns exactly
 ## Run it
 
 ```console
-$ cargo run -p shop --example client
+$ cargo run --package shop --example client
 described: https://shop.example.com/api/internal/v1
 page:      Acacia honey (next: 1)
 product:   Acacia honey (ETag "0")

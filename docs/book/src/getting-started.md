@@ -22,9 +22,9 @@ Before we start, you need:
 Honig doesn't choose your HTTP library. The generated code sends and serves through an adapter, and you pick it. In the tutorial we serve with axum and send with reqwest:
 
 ```sh
-cargo add honig -F axum,reqwest
+cargo add honig --features axum,reqwest
 cargo add axum
-cargo add tokio -F macros,rt-multi-thread
+cargo add tokio --features macros,rt-multi-thread
 cargo add reqwest
 ```
 

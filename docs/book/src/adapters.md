@@ -20,7 +20,7 @@ In this example we serve the shop with axum beside a route of our own, call it w
 ## Run it
 
 ```console
-$ cargo run -p shop --example adapters
+$ cargo run --package shop --example adapters
 server:   GET /health (none)
 health:   ok
 server:   POST /products (req-1)

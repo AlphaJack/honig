@@ -24,8 +24,8 @@ Every command exits with one of these codes:
 $ cargo honig init openapi.yaml
 added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-cargo add honig@=x.y.z -F client,server,base64,idn,pkce,regress
-cargo add serde -F derive
+cargo add honig@=x.y.z --features client,server,base64,idn,pkce,regress
+cargo add serde --features derive
 cargo add serde_json
 cargo honig generate
 ```
@@ -45,7 +45,7 @@ $ cargo honig init shipping.yaml --module shipping
 | Argument | Effect |
 |---|---|
 | `generate billing` | Writes only the module `billing`. |
-| `generate -p shop` | Writes only the modules of the workspace member `shop`. |
+| `generate --package shop` | Writes only the modules of the workspace member `shop`. |
 | `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
 
 `generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message ends with the command to paste.
@@ -54,7 +54,7 @@ $ cargo honig init shipping.yaml --module shipping
 $ cargo honig generate
 error: Cargo.toml: the honig dependency lacks the features that generated code needs. Run:
 
-cargo add honig -F regress
+cargo add honig --features regress
 ```
 
 ```console

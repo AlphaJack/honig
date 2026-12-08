@@ -5,7 +5,7 @@ A string with a `format` becomes a type that only a string of that format can ha
 ## Run it
 
 ```console
-$ cargo run -p shop --example formats
+$ cargo run --package shop --example formats
 email:    ann@example.com (ann refused: true)
 decimal:  17.80 (17,80 refused: true)
 date:     2026-06-19T08:30:00Z (jiff alone: true)

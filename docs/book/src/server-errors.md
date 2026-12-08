@@ -5,7 +5,7 @@ The server answers some requests without a handler: no route, an invalid body, m
 ## Run it
 
 ```console
-$ cargo run -p shop --example errors
+$ cargo run --package shop --example errors
 cursor:    400 application/json
            {"message":"unknown cursor"}
 method:    405 application/json (Allow: GET, POST, HEAD, OPTIONS)

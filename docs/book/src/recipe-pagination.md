@@ -5,7 +5,7 @@ A catalog with thousands of products doesn't fit in one response. The server sen
 ## Run it
 
 ```console
-$ cargo run -p shop --example pagination
+$ cargo run --package shop --example pagination
 page:   Acacia honey, Buckwheat honey (next: 2)
 page:   Chestnut honey, Clover honey (next: 4)
 page:   Heather honey (next: none)

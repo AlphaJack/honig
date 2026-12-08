@@ -102,7 +102,7 @@ Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tab
 | Command at a virtual workspace root | Effect |
 |---|---|
 | `cargo honig generate` | Runs for every member with module tables. |
-| `cargo honig generate -p shop` | Runs for the member `shop` only. |
+| `cargo honig generate --package shop` | Runs for the member `shop` only. |
 | `cargo honig generate billing` | Runs for each member with the module `billing`. |
 
 A member with `honig = { workspace = true }` still manages its own Honig features. The `[workspace.dependencies]` table of the root pins the version.

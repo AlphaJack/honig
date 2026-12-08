@@ -71,7 +71,7 @@ async fn the_shop_serves_until_it_is_stopped() {
 
     for (line, shown) in tutorial_commands() {
         let line = line.strip_prefix("SHOP_TOKEN=").unwrap();
-        let (token, line) = line.split_once(" cargo run -p shop -- ").unwrap();
+        let (token, line) = line.split_once(" cargo run --package shop -- ").unwrap();
         let mut command = args(&["--addr", addr, "--token", token]);
         command.extend(words(line));
         let mut out = vec![];
