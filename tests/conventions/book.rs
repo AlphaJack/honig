@@ -48,6 +48,44 @@ fn code_in_the_book_comes_from_tested_files() {
     );
 }
 
+/// The `file:line` of each `console` or `json` block in `text` that shows output written by hand: a line that is no
+/// `$ ` command and no `{{#include}}`. Output comes from a run, under `docs/book/src/generated`.
+fn hand_written_output(file: &str, text: &str) -> Vec<String> {
+    let mut found = vec![];
+    let mut block: Option<(usize, bool)> = None;
+    for (i, line) in text.lines().enumerate() {
+        match (&mut block, line.trim_start()) {
+            (None, fence) if fence == "```console" || fence == "```json" => block = Some((i + 1, false)),
+            (Some((start, written)), "```") => {
+                if *written {
+                    found.push(format!("{file}:{start}"));
+                }
+                block = None;
+            }
+            (Some((_, written)), shown)
+                if !shown.is_empty() && !shown.starts_with("$ ") && included(shown).is_none() =>
+            {
+                *written = true;
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+#[test]
+fn output_in_the_book_comes_from_a_run() {
+    let found: Vec<String> = book_pages().iter().flat_map(|(file, text)| hand_written_output(file, text)).collect();
+    assert!(found.is_empty(), "output written in the book, not included from a run:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_command_alone_or_an_include_passes() {
+    let page = "```console\n$ cd shop\n```\n\n```console\n{{#include generated/run/x.console}}\n```\n\n\
+                ```json\n{\"id\": 0}\n```\n";
+    assert_eq!(hand_written_output("p.md", page), ["p.md:9"]);
+}
+
 /// Where the Rust of the running example is: the shop itself and the tests of its two APIs.
 const RUNNING_EXAMPLE: [&str; 4] =
     ["examples/shop/", "tests/e2e/tests/v32_catalog/", "tests/e2e/tests/public/", "tests/e2e/tests/internal/"];
