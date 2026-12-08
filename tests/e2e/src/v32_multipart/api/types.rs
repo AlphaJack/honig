@@ -29,6 +29,7 @@ impl UploadImageXChecksum {
 }
 ::honig::checked_str_impls!(UploadImageXChecksum);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadBody {
         pub image: ::honig::Binary,
@@ -66,6 +67,7 @@ impl UploadBody {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadBodyMeta {
         pub title: String,
@@ -87,6 +89,7 @@ impl UploadBodyMeta {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct UploadBodyBundle {
         #[serde(
@@ -110,6 +113,7 @@ impl UploadBodyBundle {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct PutIconBody {
         #[serde(
@@ -131,6 +135,7 @@ impl PutIconBody {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadScanBody {
         #[serde(

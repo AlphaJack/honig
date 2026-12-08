@@ -36,6 +36,7 @@ impl TryFrom<String> for Note {
 }
 ::honig::checked_str_impls!(Note);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Money {
         #[serde(rename = "amountCents")]
@@ -44,6 +45,7 @@ impl TryFrom<String> for Note {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Customer {
@@ -55,12 +57,14 @@ impl TryFrom<String> for Note {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Card {
         pub last4: CardLast4,
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Sepa {
         pub iban: String,
@@ -73,6 +77,7 @@ impl Sepa {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Car {
         pub kind: String,
@@ -89,6 +94,7 @@ impl Car {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Van {
         pub kind: String,
@@ -133,6 +139,7 @@ impl Vehicle {
 ::honig::checked_json!(Vehicle, VehicleVariants);
 ::honig::checked_impls!(Vehicle, VehicleVariants);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`OrderRequest`], with `secret` (`writeOnly`), without `id`, `createdAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Order {
@@ -177,6 +184,7 @@ impl Vehicle {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`OrderPageRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPage {
@@ -196,6 +204,7 @@ impl OrderPage {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Problem {
         #[serde(rename = "type")]
@@ -465,6 +474,7 @@ impl TryFrom<String> for ListOrdersCursor {
 }
 ::honig::checked_str_impls!(ListOrdersCursor);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct UploadDocumentBody {
         pub file: ::honig::Binary,
@@ -486,6 +496,7 @@ pub enum UploadDocumentBodyKind {
     UploadDocumentBodyKind { Contract => "contract", Invoice => "invoice" }
 );
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CookieFormFoColor {
         #[serde(rename = "R")]
@@ -497,6 +508,7 @@ pub enum UploadDocumentBodyKind {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Order`], with `id`, `createdAt` (`readOnly`), without `secret` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderRequest {
@@ -534,6 +546,7 @@ pub enum UploadDocumentBodyKind {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`OrderPage`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPageRequest {

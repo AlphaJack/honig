@@ -1,30 +1,35 @@
 //! The object types of a generated module, written by one macro each: the struct as it is, and its `Serialize` and
-//! `Deserialize` through `NoSeq`.
+//! `Deserialize` through `NoSeq`, either or both.
 
-/// Writes an object type: the struct as it is given, with the serde attributes of each field, and its `Serialize` and
-/// `Deserialize`. `Deserialize` decodes through `NoSeq`: `type: object` accepts no array. The body is a struct, so it
-/// looks and prints as one. The macro takes it in one step, so a struct of any number of fields stays inside the
-/// recursion limit.
+/// Writes an object type: the struct as it is given, with the serde attributes of each field, and each trait of
+/// `#[impls(Serialize, Deserialize)]` first on it, which its derive lists too. `Deserialize` decodes through `NoSeq`:
+/// `type: object` accepts no array. The body is a struct, so it looks and prints as one. The macro takes it in one
+/// step, so a struct of any number of fields stays inside the recursion limit.
 ///
-/// `#[unique_keys]` first on the struct writes through `UniqueKeys`: an extra map may not repeat a declared name.
+/// `#[unique_keys]` next writes through `UniqueKeys`: an extra map may not repeat a declared name.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! object {
-    (#[unique_keys] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@impl [$(#[$m])*] $name [UniqueKeys] $($body)*);
+    (#[impls($($side:ident),*)] #[unique_keys] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
+        $crate::object!(@impl [$($side)*] [$(#[$m])*] $name [UniqueKeys] $($body)*);
     };
-    ($(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@impl [$(#[$m])*] $name [] $($body)*);
+    (#[impls($($side:ident),*)] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
+        $crate::object!(@impl [$($side)*] [$(#[$m])*] $name [] $($body)*);
     };
-    (@impl [$(#[$m:meta])*] $name:ident [$($enc:ident)?] $($body:tt)*) => {
+    (@impl [$($side:ident)*] [$(#[$m:meta])*] $name:ident $enc:tt $($body:tt)*) => {
         $(#[$m])*
         #[serde(remote = "Self")]
         pub struct $name { $($body)* }
+        $($crate::object!(@$side $name $enc);)*
+    };
+    (@Deserialize $name:ident $enc:tt) => {
         impl<'de> ::serde::Deserialize<'de> for $name {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 Self::deserialize($crate::__private::NoSeq(d))
             }
         }
+    };
+    (@Serialize $name:ident [$($enc:ident)?]) => {
         impl ::serde::Serialize for $name {
             fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
                 Self::serialize(self, $crate::object!(@encode s $($enc)?))
@@ -40,6 +45,7 @@ mod tests {
     #![expect(unreachable_pub, reason = "`object!` writes public items, here in a private module")]
 
     crate::object! {
+        #[impls(Serialize, Deserialize)]
         #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
         pub struct Item {
             pub name: String,
@@ -65,6 +71,7 @@ mod tests {
     }
 
     crate::object! {
+        #[impls(Serialize, Deserialize)]
         #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
         pub struct Shapes {
             pub required: u8,

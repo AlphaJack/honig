@@ -15,6 +15,7 @@ pub(crate) mod needs;
 mod print;
 mod raw_text;
 mod rustdoc;
+mod sides;
 mod space;
 pub(crate) mod syntax;
 mod types;
@@ -27,6 +28,7 @@ use quote::quote;
 use crate::error::Error;
 use crate::ir::Api;
 use crate::ir::types::{Kind, Leaf, Ty};
+use sides::Sides;
 use space::Space;
 
 /// Version of Honig the generated code needs: always the generator's own.
@@ -117,7 +119,6 @@ pub(crate) struct Trees {
 /// list: then every one stays.
 fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     use crate::ir::http::OpKind;
-    use crate::ir::types::TypeId;
     let names = opts.operations.as_deref()?;
     let keeps = |op: &crate::ir::http::Operation| http::listed(names, op);
     let mut api = api.clone();
@@ -132,49 +133,10 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
         OpKind::Callback { parent, .. } => parents.contains(&parent.key()),
         OpKind::Path | OpKind::Webhook { .. } => keeps(op),
     });
-    let mut stack: Vec<TypeId> = Vec::new();
-    let mut subschemas: Vec<usize> = Vec::new();
-    for op in &api.http.operations {
-        let contents = op.body.iter().flat_map(|b| &b.contents).chain(op.responses.iter().flat_map(|r| &r.contents));
-        let headers = op.responses.iter().flat_map(|r| &r.headers).map(|h| &h.ty);
-        for t in op.params.iter().map(|p| &p.ty).chain(contents.map(|c| &c.ty)).chain(headers) {
-            crate::ir::types::all_refs(t, &mut stack);
-        }
-        subschemas.extend(op.params.iter().flat_map(|p| p.constraints.subschemas()));
-    }
-    let mut reached = vec![false; api.types.defs.len()];
-    let mut seen = vec![false; api.types.subschemas.len()];
-    loop {
-        if let Some(i) = subschemas.pop() {
-            if !std::mem::replace(&mut seen[i], true) {
-                let (t, c) = &api.types.subschemas[i];
-                crate::ir::types::all_refs(t, &mut stack);
-                subschemas.extend(c.subschemas());
-            }
-            continue;
-        }
-        let Some(id) = stack.pop() else { break };
-        if std::mem::replace(&mut reached[id.0], true) {
-            continue;
-        }
-        let kind = &api.types.defs[id.0].kind;
-        for t in crate::ir::types::def_types(kind) {
-            crate::ir::types::all_refs(t, &mut stack);
-        }
-        match kind {
-            Kind::Checked(c) => subschemas.extend(c.constraints.subschemas()),
-            Kind::Struct(s) => subschemas.extend(s.fields.iter().flat_map(|f| f.constraints.subschemas())),
-            Kind::Union(u) => subschemas.extend(u.variants.iter().flat_map(|v| v.constraints.subschemas())),
-            Kind::Alias(_)
-            | Kind::Newtype(_)
-            | Kind::StrEnum(_)
-            | Kind::IntEnum(_)
-            | Kind::Const(_)
-            | Kind::Pending => {}
-        }
-    }
-    for (def, reached) in api.types.defs.iter_mut().zip(reached) {
-        if !reached {
+    let (stack, subschemas) = sides::roots(&api, Sides::BOTH, Sides::BOTH);
+    let reached = sides::reach(&api, stack, subschemas);
+    for (def, on) in api.types.defs.iter_mut().zip(reached) {
+        if on == Sides::NONE {
             def.kind = Kind::Pending;
             def.rust_type = None;
         }
@@ -281,10 +243,11 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         }
         owned.insert(t)
     };
-    let space = Space::new(types, &opts.rust.libs);
-    let space = &space;
+    let mut space = Space::new(types, &opts.rust.libs);
     // A box can make two unions twins: the files find them again in the types as emitted.
-    let aliases = types::aliases(space, &opts.rust.derives);
+    let aliases = types::aliases(&space, &opts.rust.derives);
+    space.set_sides(sides::sides(api, opts), &aliases);
+    let space = &space;
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
     let root = root(api, opts, examples.is_some());
     let (binary, aliases) = (opts.rust.binary, &aliases);

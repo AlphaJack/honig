@@ -30,6 +30,7 @@ impl Open {
 ::honig::checked_json!(Open, Vec < serde_json::Value >);
 ::honig::checked_impls!(Open, Vec < serde_json::Value >);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct Route {
         pub start: Point,

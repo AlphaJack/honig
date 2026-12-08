@@ -7,6 +7,8 @@ use crate::ir::names::shortest_first;
 use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
 
+use super::sides::Sides;
+
 /// The types of the IR, the libraries that the target crate provides for `Leaf::Format` and which types contain a float.
 pub(crate) struct Space<'a> {
     /// Every named type.
@@ -27,6 +29,8 @@ pub(crate) struct Space<'a> {
     twins: Vec<Option<(TypeId, bool)>>,
     /// The earlier checked type of the same base and keywords that checks for each checked type, by `TypeId`.
     checked_firsts: Vec<Option<TypeId>>,
+    /// The serde traits of each definition by `TypeId`: both until [`Space::set_sides`].
+    sides: Vec<Sides>,
 }
 
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
@@ -93,7 +97,21 @@ impl<'a> Space<'a> {
             cyclic: on_cycle(&types.defs),
             twins: twins(types),
             checked_firsts: checked_firsts(types),
+            sides: vec![Sides::BOTH; types.defs.len()],
         }
+    }
+
+    /// Sets the serde traits of each definition. A twin declared as an alias of another adds its own to that one.
+    pub(crate) fn set_sides(&mut self, mut sides: Vec<Sides>, aliases: &BTreeMap<usize, usize>) {
+        for (&twin, &first) in aliases {
+            sides[first] = sides[first].or(sides[twin]);
+        }
+        self.sides = sides;
+    }
+
+    /// The serde traits of `id`.
+    pub(crate) fn sides(&self, id: TypeId) -> Sides {
+        self.sides[id.0]
     }
 
     /// The other type of `id` when it splits by direction ([`TypeSpace::split_directions`]), and whether `id` is the

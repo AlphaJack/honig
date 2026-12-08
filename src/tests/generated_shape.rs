@@ -3012,3 +3012,37 @@ fn an_accept_header_known_when_generating_is_static() {
     assert_eq!(accept("text/plain"), (true, false));
     assert_eq!(accept("text/pl\u{e4}in"), (false, true), "not ASCII");
 }
+
+/// An object derives only the serde traits that the generated code calls: a client encodes a request and a server
+/// decodes it. A response, a type that no operation reaches and every type with both halves keep both.
+#[test]
+fn an_object_derives_the_serde_traits_of_its_side() {
+    let order = json!({"type": "object", "properties": {"line": {"$ref": "#/components/schemas/Line"}}});
+    let line = json!({"type": "object", "properties": {"sku": {"type": "string"}}});
+    let receipt = json!({"type": "object", "properties": {"total": {"type": "integer"}}});
+    let body = |name: &str| {
+        let schema = json!({"$ref": format!("#/components/schemas/{name}")});
+        json!({"description": "ok", "content": {"application/json": {"schema": schema}}})
+    };
+    let post = json!({"operationId": "order", "requestBody": body("Order"), "responses": {"200": body("Receipt")}});
+    let paths = json!({"/orders": {"post": post}});
+    let schemas = json!({"schemas": {"Order": order, "Line": line, "Receipt": receipt, "Catalog": line}});
+    let doc = common::spec("3.2.0", &paths, &schemas);
+    let sides = |opts: crate::emit::Options| {
+        let files = common::generate(&doc, &[], &opts).expect("generates").files;
+        let types = common::file(&files, "types.rs").split_whitespace().collect::<Vec<_>>().join(" ");
+        ["Order", "Line", "Receipt", "Catalog"].map(|name| {
+            let object = types.split("::honig::object! {").find(|o| o.contains(&format!("pub struct {name} {{")));
+            let impls = object.and_then(|o| o.trim_start().strip_prefix("#[impls(")?.split_once(")]"));
+            impls.map_or_else(|| panic!("no object {name}"), |(sides, _)| sides.to_owned())
+        })
+    };
+    let both = "Serialize, Deserialize";
+    let defaults = crate::emit::Options::default;
+    assert_eq!(sides(defaults()), [both; 4]);
+    assert_eq!(sides(crate::emit::Options { server: false, ..defaults() }), ["Serialize", "Serialize", both, both]);
+    assert_eq!(sides(crate::emit::Options { client: false, ..defaults() }), ["Deserialize", "Deserialize", both, both]);
+    let mut listed = crate::emit::Options { server: false, ..defaults() };
+    listed.rust.derives = vec![("Order".to_owned(), vec!["serde::Deserialize".to_owned()])];
+    assert_eq!(sides(listed), [both; 4], "a derive setting adds the side to the type and what it refers to");
+}

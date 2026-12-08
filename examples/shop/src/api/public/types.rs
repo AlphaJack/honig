@@ -71,6 +71,7 @@ impl Product {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`JarRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
@@ -119,6 +120,7 @@ impl Jar {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`CourseRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Course {
@@ -154,6 +156,7 @@ impl Course {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Error {
         pub message: String,
@@ -166,6 +169,7 @@ impl Error {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct TokenRequest {
         pub grant_type: String,
@@ -222,6 +226,7 @@ impl TokenRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Token {
         pub access_token: String,
@@ -241,6 +246,7 @@ impl TokenRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct TokenError {
         /// `invalid_grant`, `authorization_pending` or `slow_down` (RFC 6749 and RFC 8628)
@@ -254,6 +260,7 @@ impl TokenError {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct DeviceCode {
         pub device_code: String,
@@ -269,6 +276,7 @@ impl TokenError {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`AccountRequest`], with `password` (`writeOnly`), without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Account {
@@ -283,6 +291,7 @@ impl Account {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Credentials {
         pub email: ::honig::EmailStr,
@@ -309,6 +318,7 @@ impl TryFrom<DealProperties> for Deal {
 }
 ::honig::checked_impls!(Deal, DealProperties);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Cart {
         /// A code that takes a percentage off the total
@@ -323,6 +333,7 @@ impl TryFrom<DealProperties> for Deal {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CartItem {
         pub sku: CartItemSku,
@@ -330,6 +341,7 @@ impl TryFrom<DealProperties> for Deal {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Order {
         pub id: i64,
@@ -356,6 +368,7 @@ pub enum OrderStatus {
     }
 );
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderStatusChange {
         #[serde(rename = "orderId")]
@@ -537,6 +550,7 @@ impl CartItemQuantity {
 }
 ::honig::checked_num_impls!(CartItemQuantity, i32);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct AuthorizeDeviceBody {
         pub client_id: String,
@@ -558,6 +572,7 @@ impl AuthorizeDeviceBody {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderEventsOkItem {
         pub data: OrderEventsOkItemData,
@@ -655,6 +670,7 @@ impl ProductRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Jar`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct JarRequest {
@@ -688,6 +704,7 @@ impl JarRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Course`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CourseRequest {
@@ -709,6 +726,7 @@ impl CourseRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Account`], with `id` (`readOnly`), without `password` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct AccountRequest {
@@ -717,6 +735,7 @@ impl CourseRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct DealProperties {
         pub name: String,

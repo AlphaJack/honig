@@ -34,7 +34,7 @@ The builder is the way to start. It has one setter per property, and a setter ac
 
 `new` accepts the required properties in order. A struct has it only when no required property is a checked type, so `new` can't fail, and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
 
-A struct literal and `serde_json::from_str` also build a value. A literal breaks when the description adds an optional property. Decoding turns every mistake into a run-time error. Keep both for tests.
+A struct literal and `serde_json::from_str` also build a value; a client decodes only the types that a response uses ([Add derives](types-custom.md#add-derives)). A literal breaks when the description adds an optional property. Decoding turns every mistake into a run-time error. Keep both for tests.
 
 ## Tell request and response types apart
 
