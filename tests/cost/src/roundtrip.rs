@@ -84,27 +84,30 @@ impl Kind {
 pub struct Trip {
     /// The kind of roundtrip.
     pub kind: Kind,
-    /// At most how many times the allocations of the baseline.
-    pub max_allocs: f64,
+    /// At most how many times the allocations of the baseline, at each of `cost::BENCH_SIZES`.
+    pub max_allocs: [f64; crate::BENCH_SIZES.len()],
     /// At most how many times the time of the baseline in a release build, at each of `cost::BENCH_SIZES`.
     pub max_time: [f64; crate::BENCH_SIZES.len()],
 }
 
-const fn trip(kind: Kind, (max_allocs, max_time): (f64, [f64; crate::BENCH_SIZES.len()])) -> Trip {
+const fn trip(
+    kind: Kind,
+    (max_allocs, max_time): ([f64; crate::BENCH_SIZES.len()], [f64; crate::BENCH_SIZES.len()]),
+) -> Trip {
     Trip { kind, max_allocs, max_time }
 }
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip(Kind::Upload, (1.05, [1.75, 1.75, 1.75, 1.75])),
-    trip(Kind::MultipartB64, (1.9, [1.9, 1.35, 1.05, 0.9])),
-    trip(Kind::Download, (1.15, [1.85, 1.8, 1.55, 1.05])),
-    trip(Kind::JsonGet, (1.05, [1.65, 1.25, 1.1, 1.1])),
-    trip(Kind::JsonPut, (1.05, [1.45, 1.2, 1.05, 1.05])),
-    trip(Kind::Sse, (1.3, [1.6, 1.5, 1.45, 1.45])),
-    trip(Kind::Jsonl, (1.15, [1.55, 1.65, 1.65, 1.6])),
-    trip(Kind::Xml, (0.7, [1.15, 1.1, 1.05, 1.05])),
-    trip(Kind::Form, (1.5, [1.7, 1.7, 1.7, 1.7])),
+    trip(Kind::Upload, ([1.05, 1.05, 1.05, 1.05], [1.75, 1.75, 1.75, 1.75])),
+    trip(Kind::MultipartB64, ([1.45, 1.4, 1.35, 1.25], [1.9, 1.35, 1.05, 0.9])),
+    trip(Kind::Download, ([1.15, 1.15, 1.15, 1.15], [1.85, 1.8, 1.55, 1.05])),
+    trip(Kind::JsonGet, ([1.0, 1.0, 1.0, 1.05], [1.65, 1.25, 1.1, 1.1])),
+    trip(Kind::JsonPut, ([1.05, 1.0, 1.0, 1.05], [1.45, 1.2, 1.05, 1.05])),
+    trip(Kind::Sse, ([1.3, 1.1, 1.05, 1.0], [1.6, 1.5, 1.45, 1.45])),
+    trip(Kind::Jsonl, ([1.15, 1.05, 1.05, 1.0], [1.55, 1.65, 1.65, 1.6])),
+    trip(Kind::Xml, ([0.6, 0.35, 0.25, 0.25], [1.15, 1.1, 1.05, 1.05])),
+    trip(Kind::Form, ([1.35, 1.35, 1.35, 1.35], [1.7, 1.7, 1.7, 1.7])),
 ];
 
 /// The server that the generated client sends to.

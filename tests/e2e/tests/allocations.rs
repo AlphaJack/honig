@@ -1,8 +1,9 @@
 //! The allocation bench of a pull request: no kind of path makes more than its `max_allocs` times the allocations of
-//! its hand-rolled baseline at any of `cost::BENCH_SIZES`. Counts do not depend on the machine or the build, so it runs
-//! with the other tests. The one exception is the box of each `std::sync::Mutex` on Apple targets: it is subtracted
-//! from the count of the generated side (`cost::lock_box`), so the budgets set on the CI apply on a Mac too. An extra
-//! copy of a body or a round trip through `serde_json::Value` shows here. `benches/time.rs` times the same paths.
+//! its hand-rolled baseline, each budget at its size of `cost::BENCH_SIZES`. Counts do not depend on the machine or the
+//! build, so it runs with the other tests. The one exception is the box of each `std::sync::Mutex` on Apple targets: it
+//! is subtracted from the count of the generated side (`cost::lock_box`), so the budgets set on the CI apply on a Mac
+//! too. An extra copy of a body or a round trip through `serde_json::Value` shows here. `benches/time.rs` times the
+//! same paths.
 
 use honig::Body;
 use honig::ByteStream;
@@ -33,7 +34,8 @@ fn no_generated_path_allocates_much_more_than_its_baseline() {
             let allocs = allocs.saturating_sub(cost::SERVER_LOCKS * cost::lock_box());
             let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
             let sides = [allocs as f64, baseline_allocs as f64];
-            rows.push(cost::Measured { path: path.name, size, sides, ratio, max: path.max_allocs });
+            let max = cost::allocs_at(&path.max_allocs, size);
+            rows.push(cost::Measured { path: path.name, size, sides, ratio, max });
         }
     }
     failed.extend(cost::print_rows(&table, 0, rows, None));
@@ -63,7 +65,8 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
             let allocs = allocs.saturating_sub(ROUNDTRIP_LOCKS * cost::lock_box());
             let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
             let sides = [allocs as f64, baseline_allocs as f64];
-            rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio, max: trip.max_allocs });
+            let max = cost::allocs_at(&trip.max_allocs, size);
+            rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio, max });
         }
     }
     failed.extend(cost::print_rows(&table, 0, rows, None));

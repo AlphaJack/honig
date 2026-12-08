@@ -79,7 +79,7 @@ fn judged(
     if !peak_ok {
         failed.push("peak");
     }
-    if allocs_ratio > path.max_allocs {
+    if allocs_ratio > cost::allocs_at(&path.max_allocs, size) {
         failed.push("allocations");
     }
     // A streamed body that its baseline sends in fewer pieces is written more often over a socket.
@@ -99,7 +99,7 @@ fn judged(
         base.allocs.to_string(),
         bench_support::results::shown(main_allocs, 0),
         format!("{allocs_ratio:.2}"),
-        format!("{:.2}", path.max_allocs),
+        format!("{:.2}", cost::allocs_at(&path.max_allocs, size)),
         head.frames.to_string(),
         base.frames.to_string(),
         if failed.is_empty() { "ok" } else { "FAIL" }.to_owned(),
