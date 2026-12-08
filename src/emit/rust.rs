@@ -101,10 +101,7 @@ pub(crate) const FILES: [(&str, &str); 6] = [
         "The `Client` with one method per operation, and the `WebhookClient` when the description has webhooks.",
     ),
     ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
-    (
-        "tests.rs",
-        "With `tests = true`: a test that decodes each example of the description into its type.",
-    ),
+    ("tests.rs", "With `tests = true`: a test that decodes each example of the description into its type."),
 ];
 
 /// The files of a generated module, each printed, or the error of a file whose tokens form no Rust file.
