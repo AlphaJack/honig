@@ -37,7 +37,7 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     // answer 501 until implemented instead of failing the build.
     let body = if allow_unimplemented {
         quote!({
-            let _ = req;
+            _ = req;
             std::future::ready(Err(::honig::__private::not_implemented()))
         })
     } else {
