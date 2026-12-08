@@ -71,6 +71,7 @@ impl Product {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`JarRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Jar {
@@ -119,6 +120,7 @@ impl Jar {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`CourseRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Course {
@@ -154,6 +156,7 @@ impl Course {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`ProductEventRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ProductEvent {
@@ -168,6 +171,7 @@ impl ProductEvent {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Error {
         pub message: String,
@@ -180,6 +184,7 @@ impl Error {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct StockLine {
         pub sku: StockLineSku,
@@ -187,6 +192,7 @@ impl Error {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ExportStarted {
         pub id: i64,
@@ -199,6 +205,7 @@ impl ExportStarted {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ExportReady {
         pub id: i64,
@@ -206,6 +213,7 @@ impl ExportStarted {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Imported {
         pub lines: i32,
@@ -322,6 +330,7 @@ impl ListProductsLimit {
 ::honig::checked_num_impls!(ListProductsLimit, i32);
 pub type PutLabelSku = JarSku;
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct PutLabelBody {
         #[serde(
@@ -397,6 +406,7 @@ impl ProductRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Jar`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct JarRequest {
@@ -430,6 +440,7 @@ impl JarRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Course`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CourseRequest {
@@ -451,6 +462,7 @@ impl CourseRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`ProductEvent`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ProductEventRequest {

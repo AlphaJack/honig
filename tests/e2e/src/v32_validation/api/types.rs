@@ -3,6 +3,7 @@ use ::honig::__private;
 pub type Sku = String;
 pub type Title = String;
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Listing {
         pub sku: Sku,
@@ -73,6 +74,7 @@ impl __private::formats::Check for CentsLimits {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct Wallet {
         #[serde(
@@ -311,6 +313,7 @@ impl AlwaysTrue {
 }
 ::honig::const_impls!(AlwaysTrue, VALUE);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Stamp {
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
@@ -342,6 +345,7 @@ impl __private::XmlShape for Stamp {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct NarrowStamp {
         pub at: NarrowStampAt,
@@ -428,6 +432,7 @@ impl From<CodeWordCode> for Code {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Exact {
         #[serde(
@@ -465,6 +470,7 @@ impl __private::XmlShape for Exact {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Degenerate {
         #[serde(
@@ -929,6 +935,7 @@ impl From<BundleCountBundle> for Bundle {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Ledger {
         #[serde(
@@ -963,6 +970,7 @@ impl __private::XmlShape for Ledger {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Entry {
         #[serde(
@@ -997,6 +1005,7 @@ impl __private::XmlShape for Entry {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct EntryFields {
         #[serde(
@@ -1031,6 +1040,7 @@ impl __private::XmlShape for EntryFields {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Line {
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
@@ -1062,6 +1072,7 @@ impl __private::XmlShape for Line {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Refusal {
         pub detail: String,
@@ -1098,6 +1109,7 @@ impl __private::XmlShape for Refusal {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Problem {
@@ -1145,6 +1157,7 @@ impl __private::XmlShape for Problem {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Closed {
@@ -1174,6 +1187,7 @@ impl __private::XmlShape for Closed {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct NoOptions {}
@@ -1196,6 +1210,7 @@ impl __private::XmlShape for NoOptions {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`BadgeRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Badge {
@@ -1229,6 +1244,7 @@ impl __private::XmlShape for Badge {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a response carries. A request carries [`LoginRequest`], with `password` (`writeOnly`), without `token` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Login {
@@ -1286,6 +1302,7 @@ impl Shipment {
 ::honig::checked_json!(Shipment, ShipmentVariants);
 ::honig::checked_impls!(Shipment, ShipmentVariants);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Loose {
         #[serde(
@@ -1364,6 +1381,7 @@ impl TryFrom<PaymentProperties> for Payment {
 }
 ::honig::checked_impls!(Payment, PaymentProperties);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Labelled {
         #[serde(
@@ -1459,6 +1477,7 @@ impl TryFrom<PairProperties> for Pair {
 }
 ::honig::checked_impls!(Pair, PairProperties);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Settings {
@@ -1582,6 +1601,7 @@ impl TryFrom<ProfileProperties> for Profile {
 }
 ::honig::checked_impls!(Profile, ProfileProperties);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Scored {
         #[serde(
@@ -1643,6 +1663,7 @@ impl TryFrom<std::collections::BTreeMap<String, ScoresValue>> for Scores {
 }
 ::honig::checked_impls!(Scores, std::collections::BTreeMap < String, ScoresValue >);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Price {
         #[serde(
@@ -1683,6 +1704,7 @@ impl __private::XmlShape for Price {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct Customer {
         pub name: CustomerName,
@@ -1772,6 +1794,7 @@ impl __private::XmlShape for Customer {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     /// label
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -1821,6 +1844,7 @@ impl TaggedLabelLabel {
 }
 ::honig::const_impls!(TaggedLabelLabel, VALUE);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     /// colour
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -1870,6 +1894,7 @@ impl TaggedColourColour {
 }
 ::honig::const_impls!(TaggedColourColour, VALUE);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ImpliedObject {
         pub name: String,
@@ -1898,6 +1923,7 @@ impl __private::XmlShape for ImpliedObject {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// ByEmail
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ReachByEmail {
@@ -1937,6 +1963,7 @@ impl __private::XmlShape for ReachByEmail {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// ByPhone
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ReachByPhone {
@@ -2173,6 +2200,7 @@ impl DegenerateHalf {
 }
 ::honig::checked_num_impls!(DegenerateHalf, i64);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// KindA
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LooseKindKindA {
@@ -2203,6 +2231,7 @@ impl __private::XmlShape for LooseKindKindA {
 }
 pub use IfObjectKind as LooseKindKindAKind;
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// KindB
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct LooseKindKindB {
@@ -2245,6 +2274,7 @@ impl LooseKindKindBKind {
 }
 ::honig::const_impls!(LooseKindKindBKind, VALUE);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// TextTree
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct TreeTextTree {
@@ -2280,6 +2310,7 @@ impl __private::XmlShape for TreeTextTree {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// NumberTree
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct TreeNumberTree {
@@ -2315,6 +2346,7 @@ impl __private::XmlShape for TreeNumberTree {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// SkuBundle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct BundleSkuBundle {
@@ -2353,6 +2385,7 @@ impl __private::XmlShape for BundleSkuBundle {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// CountBundle
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct BundleCountBundle {
@@ -2641,6 +2674,7 @@ impl From<MetaObject> for ShipmentElseMeta {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct MetaObject {
         #[serde(
@@ -2697,6 +2731,7 @@ impl ShipmentElseLabel {
 }
 ::honig::checked_str_impls!(ShipmentElseLabel);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ParcelsItem {
         #[serde(
@@ -3162,6 +3197,7 @@ impl From<IfObject> for KindedIf {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct IfObject {
@@ -3222,6 +3258,7 @@ impl From<TwoElsesAllOf1IfObject> for TwoElsesAllOf1If {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TwoElsesAllOf1IfObject {
@@ -3295,6 +3332,7 @@ impl ShipmentInternationalParcelsContains {
     ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants
 );
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ShipmentInternationalParcelsContainsObject {
@@ -3414,6 +3452,7 @@ impl ShipmentNot {
 ::honig::checked_json!(ShipmentNot, NotVariants);
 ::honig::checked_impls!(ShipmentNot, NotVariants);
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct NotObject {
@@ -3482,6 +3521,7 @@ impl VoucherDependentSchemasCode {
     VoucherDependentSchemasCode, VoucherDependentSchemasCodeVariants
 );
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct VoucherDependentSchemasCodeObject {
@@ -3507,6 +3547,7 @@ impl __private::XmlShape for VoucherDependentSchemasCodeObject {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Badge`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct BadgeRequest {
@@ -3535,6 +3576,7 @@ impl __private::XmlShape for BadgeRequest {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// What a request carries. A response carries [`Login`], with `token` (`readOnly`), without `password` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct LoginRequest {
@@ -3743,6 +3785,7 @@ impl From<ReachByPhone> for ReachVariants {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct KindedProperties {
         #[serde(
@@ -3777,6 +3820,7 @@ impl __private::XmlShape for KindedProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct TwoElsesProperties {
         pub kind: String,
@@ -3875,6 +3919,7 @@ impl From<ShipmentElse> for ShipmentVariants {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct VoucherProperties {
         #[serde(
@@ -3912,6 +3957,7 @@ impl __private::XmlShape for VoucherProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct PaymentProperties {
         #[serde(
@@ -3967,6 +4013,7 @@ impl __private::XmlShape for PaymentProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct PairProperties {
@@ -4008,6 +4055,7 @@ impl __private::XmlShape for PairProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ProfileProperties {
@@ -4053,6 +4101,7 @@ impl __private::XmlShape for ProfileProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ShipmentInternationalProperties {
         pub kind: ShipmentInternationalKind,
@@ -4165,6 +4214,7 @@ impl __private::XmlShape for ShipmentInternationalProperties {
 }
 pub type ShipmentInternationalLabelsProperties = LabelsProperties;
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ShipmentElseProperties {
         pub kind: ShipmentElseKind,
@@ -4278,6 +4328,7 @@ impl __private::XmlShape for ShipmentElseProperties {
     }
 }
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct LabelsProperties {

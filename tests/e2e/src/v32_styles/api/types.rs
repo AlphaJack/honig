@@ -2,6 +2,7 @@
 pub type Str = String;
 pub type Arr = Vec<String>;
 ::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Obj {
         #[serde(rename = "R")]

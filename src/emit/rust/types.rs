@@ -526,12 +526,13 @@ fn default_impl(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra:
     }
 }
 
-/// Returns `#[derive(...)]` with `Eq` whenever no float is reachable.
+/// Returns `#[derive(...)]` with `Eq` whenever no float is reachable, and the serde traits of `id` ([`Space::sides`]).
 fn derives(space: &Space<'_>, id: TypeId, default: bool) -> TokenStream {
     let eq = (!has_float(space, &Ty::Named(id))).then(|| quote!(Eq,));
     let default = default.then(|| quote!(Default,));
     let data = enums::data();
-    quote!(#[derive(#(#data,)* #eq #default serde::Serialize, serde::Deserialize)])
+    let serde = space.sides(id).traits();
+    quote!(#[derive(#(#data,)* #eq #default #(serde::#serde),*)])
 }
 
 /// Returns one field of `::honig::object!`: its kind, its name and its type, with the serde attributes that its kind
@@ -750,8 +751,10 @@ fn structure(
     // derived struct would also decode a JSON array field by field, and `type: object` allows none. An extra map
     // encodes through `UniqueKeys`: an entry named like a declared field would write the name twice.
     let encode = (s.additional.is_some() || !s.patterns.is_empty()).then(|| quote!(#[unique_keys]));
+    let sides = space.sides(id).traits();
     items.push(quote! {
         ::honig::object! {
+            #[impls(#(#sides),*)]
             #encode
             #doc
             #derive

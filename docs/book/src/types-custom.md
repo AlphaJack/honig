@@ -12,6 +12,8 @@ The `derives` setting adds derives to every type (`"*"`) or to one type by its R
 
 Honig skips a derive that the generator already emits. String and integer enums have only unit variants, so derives such as `sqlx::Type` fit them.
 
+A module with only a client or only a server derives on a struct that only request bodies use just the serde trait of its side: `Serialize` in a client, `Deserialize` in a server. Each one that it leaves out is one impl less to compile. List the other trait in `derives` to add it back, also to the types that the struct refers to.
+
 ## Reuse a type of your crate
 
 Put `x-rust-type: crate::domain::Money` on a schema `Money`, and Honig generates no type for it. `types::Money` becomes an alias of your type. Your type must meet two conditions:
