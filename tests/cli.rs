@@ -499,17 +499,25 @@ fn the_changes_of_the_tutorial_generate() {
     assert_eq!(in_crate(&dir, &["init", "openapi.yaml", "--module", "internal"]).0, Some(0));
     below_api(&dir);
     add_runtime(&dir, &["client", "server", "oauth", "regress", "base64", "multipart"]);
+    let cargo = dir.join("Cargo.toml");
+    let serde = "serde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
+    std::fs::write(&cargo, std::fs::read_to_string(&cargo).unwrap() + serde).unwrap();
+    std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
+    std::fs::write(dir.join("src").join("api").join("mod.rs"), "pub mod internal;\n").unwrap();
     assert_eq!(in_crate(&dir, &["generate"]).0, Some(0));
     let text = text.replacen("\npaths:\n", &format!("\npaths:\n{}", change("restock.yaml")), 1);
     std::fs::write(dir.join("openapi.yaml"), text).unwrap();
-    let (code, out, err) = in_crate(&dir, &["generate"]);
-    assert_eq!(code, Some(0), "{out}{err}");
+    // As the page runs it: in the directory of the crate, with no `--manifest`.
+    let mut generate = Command::new(env!("CARGO_BIN_EXE_cargo-honig"));
+    let generated = generate.args(["generate", "internal"]).current_dir(&dir).output().unwrap();
+    let (out, err) = (String::from_utf8(generated.stdout).unwrap(), String::from_utf8(generated.stderr).unwrap());
+    assert!(generated.status.success(), "{out}{err}");
     let book = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("tutorial-change.md"),
     );
     let book = book.unwrap();
-    let hint = console_output(&book, "cargo honig generate");
-    assert!(err.contains(&hint), "the page shows another hint than `generate` prints:\n{hint}\n---\n{err}");
+    let shown = console_output(&book, "cargo honig generate internal");
+    assert_eq!(shown, format!("{out}{err}").trim_end(), "the page shows other lines");
     // The first line of each compiler error on the page refers to an item that the change added.
     let quoted = |code: &str| {
         let line = book.lines().find(|line| line.starts_with(&format!("error[{code}]"))).unwrap();

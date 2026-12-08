@@ -88,10 +88,10 @@ fn etag(id: i64) -> String {
 }
 
 impl api::Api for Shop {
-    // ANCHOR: verify
-    type Bearer = ();
     type Staff = String;
     type Warehouse = String;
+    // ANCHOR: verify
+    type Bearer = ();
 
     /// Checks the bearer token of a request: the roles that the token grants, or nobody (401).
     async fn verify_bearer(

@@ -4,7 +4,7 @@
 
 {{#include ../../../README.md:lead}}
 
-The server of the honey shop answers `getProduct` with this handler. The `Response` enum has one variant per response that the description declares:
+Here is a taste. The server of a small honey shop answers `getProduct` with this handler, and the tutorial explains every name in it. `ops` holds one module per operation, and its `Response` enum has one variant per response that the description declares:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:get-product}}
