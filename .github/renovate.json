@@ -20,11 +20,6 @@
       "semanticCommitType": "chore"
     },
     {
-      "description": "cdnjs lists a 5.x build as 6.65.7: the playground uses the CodeMirror 5 global API",
-      "matchPackageNames": ["codemirror"],
-      "allowedVersions": "<6"
-    },
-    {
       "description": "dist generates release.yml: update it with `dist init`",
       "matchFileNames": [".github/workflows/release.yml"],
       "enabled": false
