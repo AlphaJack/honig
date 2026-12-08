@@ -173,7 +173,7 @@ pub mod upload {
                 body: __private::multipart_decode(
                     None,
                     __private::Message::content_type(req),
-                    body.clone(),
+                    body,
                 )?,
             })
         }
@@ -295,7 +295,7 @@ pub mod put_icon {
                 body: __private::multipart_decode(
                     None,
                     __private::Message::content_type(req),
-                    body.clone(),
+                    body,
                 )?,
                 part_types: ::honig::PartTypes::new(),
             })
@@ -407,7 +407,7 @@ pub mod upload_scan {
                 body: __private::multipart_decode(
                     None,
                     __private::Message::content_type(req),
-                    body.clone(),
+                    body,
                 )?,
             })
         }
@@ -530,7 +530,7 @@ pub mod deploy {
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                         )?,
                     )
                 },

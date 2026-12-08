@@ -22,6 +22,7 @@ pub(crate) const LINTS: &[&str] = &[
     "clippy::missing_const_for_fn",
     "clippy::option_if_let_else",
     "clippy::or_fun_call",
+    "clippy::redundant_clone",
     "clippy::string_lit_as_bytes",
     "clippy::too_long_first_doc_paragraph",
     "clippy::use_self",

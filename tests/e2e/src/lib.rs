@@ -11,6 +11,7 @@
 #![warn(clippy::missing_const_for_fn)]
 #![warn(clippy::option_if_let_else)]
 #![warn(clippy::or_fun_call)]
+#![warn(clippy::redundant_clone)]
 #![warn(clippy::string_lit_as_bytes)]
 #![warn(clippy::too_long_first_doc_paragraph)]
 #![warn(clippy::use_self)]

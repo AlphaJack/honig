@@ -1349,7 +1349,7 @@ pub mod create_product {
                         __private::multipart_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                         )?,
                     )
                 } else if __private::media_matches(
@@ -1360,7 +1360,7 @@ pub mod create_product {
                         __private::mixed_decode(
                             None,
                             __private::Message::content_type(req),
-                            body.clone(),
+                            body,
                             None,
                         )?,
                     )
