@@ -103,10 +103,7 @@ pub mod private {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -185,10 +182,7 @@ pub mod token {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -278,10 +272,7 @@ pub mod keyed {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

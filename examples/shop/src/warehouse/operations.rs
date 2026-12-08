@@ -129,12 +129,7 @@ pub mod get_stock {
                     .map(self::Response::Ok)
             }
             404 => Ok(self::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }

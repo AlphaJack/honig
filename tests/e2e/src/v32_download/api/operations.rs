@@ -129,12 +129,7 @@ pub mod get_export {
                 Ok(self::Response::Ok(::honig::Blob::arrived(body, stream)))
             }
             404 => Ok(self::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }
@@ -241,10 +236,7 @@ pub mod get_thumbnail {
             ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
             Ok(self::Response::Ok(::honig::Blob::arrived(body, stream).received_as(ct)))
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -428,12 +420,7 @@ pub mod get_manifest {
                 })
             }
             404 => Ok(self::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }
@@ -574,12 +561,7 @@ pub mod replace_manifest {
         match status {
             204 => Ok(self::Response::NoContent),
             412 => Ok(self::Response::PreconditionFailed),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }

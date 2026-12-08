@@ -242,10 +242,7 @@ impl Client {
             let status = head.status.as_u16();
             {
                 let Ok(typed) = ops::order_events::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(ops::order_events::Response::Default {

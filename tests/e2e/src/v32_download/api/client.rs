@@ -77,12 +77,7 @@ impl Client {
                 Ok(ops::get_export::Response::Ok(::honig::Blob::arrived(body, stream)))
             }
             404 => Ok(ops::get_export::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
     pub async fn get_thumbnail(
@@ -140,10 +135,7 @@ impl Client {
                 ),
             )
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn get_manifest(

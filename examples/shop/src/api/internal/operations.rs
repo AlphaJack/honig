@@ -355,10 +355,7 @@ pub mod list_products {
             })
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -583,10 +580,7 @@ pub mod create_product {
             }
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -724,10 +718,7 @@ pub mod create_export {
             ::honig::__private::json_decode(Some(status), &body)
                 .map(self::Response::Accepted)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -888,10 +879,7 @@ pub mod export_products {
                 ),
             )
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -1239,12 +1227,7 @@ pub mod get_product {
                 ::honig::__private::json_decode(Some(status), &body)
                     .map(self::Response::NotFound)
             }
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }
@@ -1384,12 +1367,7 @@ pub mod delete_product {
                 ::honig::__private::json_decode(Some(status), &body)
                     .map(self::Response::NotFound)
             }
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }
@@ -1555,12 +1533,7 @@ pub mod get_product_photo {
                 })
             }
             404 => Ok(self::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }
@@ -1850,10 +1823,7 @@ pub mod put_label {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
@@ -1952,10 +1922,7 @@ pub mod report_stock {
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }

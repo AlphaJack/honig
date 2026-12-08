@@ -123,12 +123,7 @@ impl Client {
                 })
             }
             404 => Ok(ops::get_certificate::Response::NotFound),
-            _ => {
-                Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                })
-            }
+            _ => ::honig::__private::unexpected_status(head.status, body),
         }
     }
 }

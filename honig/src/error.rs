@@ -180,6 +180,15 @@ pub fn not_implemented() -> ApiError {
     ApiError::detailed(http::StatusCode::NOT_IMPLEMENTED, "not implemented")
 }
 
+/// Returns `ClientError::UnexpectedStatus`: the response has a status that the operation does not declare.
+///
+/// # Errors
+///
+/// Always.
+pub fn unexpected_status<T>(status: http::StatusCode, body: bytes::Bytes) -> Result<T, ClientError> {
+    Err(ClientError::UnexpectedStatus { status, body })
+}
+
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.text() {

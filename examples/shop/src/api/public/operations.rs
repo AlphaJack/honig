@@ -300,10 +300,7 @@ pub mod list_products {
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -525,10 +522,7 @@ pub mod get_product {
             }
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -712,10 +706,7 @@ pub mod authorize {
             ::honig::__private::text_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -934,10 +925,7 @@ pub mod token {
             }
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -1078,10 +1066,7 @@ pub mod authorize_device {
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -1292,10 +1277,7 @@ pub mod create_account {
             409 => Ok(self::Response::Conflict),
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -1552,10 +1534,7 @@ pub mod sign_in {
             401 => Ok(self::Response::Unauthorized),
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -1764,10 +1743,7 @@ pub mod sign_out {
             })
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -1905,10 +1881,7 @@ pub mod list_deals {
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -2144,10 +2117,7 @@ pub mod checkout {
             }
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -2286,10 +2256,7 @@ pub mod list_orders {
             ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
             let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                return Err(::honig::ClientError::UnexpectedStatus {
-                    status: head.status,
-                    body,
-                });
+                return ::honig::__private::unexpected_status(head.status, body);
             };
             ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
             Ok(self::Response::Default {
@@ -2631,10 +2598,7 @@ pub mod cancel_order {
             404 => Ok(self::Response::NotFound),
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {
@@ -2811,10 +2775,7 @@ pub mod set_gift_note {
             404 => Ok(self::Response::NotFound),
             _ => {
                 let Ok(typed) = self::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(self::Response::Default {

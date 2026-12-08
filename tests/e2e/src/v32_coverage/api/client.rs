@@ -183,10 +183,7 @@ impl Client {
                     })?,
             })
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn put_blob_stream(
@@ -289,10 +286,7 @@ impl Client {
                     })?,
             })
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     /// List products
@@ -343,20 +337,14 @@ impl Client {
             if (200..300).contains(&status) {
                 let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(status)
                 else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 Ok(ops::list_products::Response::Successful {
                     status: typed,
                 })
             } else {
                 let Ok(typed) = ops::list_products::DefaultStatus::try_from(status) else {
-                    return Err(::honig::ClientError::UnexpectedStatus {
-                        status: head.status,
-                        body,
-                    });
+                    return ::honig::__private::unexpected_status(head.status, body);
                 };
                 ::honig::__private::check_media_of(
                     &head,
@@ -599,10 +587,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body) = resp.into_parts();
             let (body, _) = body.into_parts();
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         };
         let again = ::honig::__private::resendable(&req);
         let declared = move |
@@ -735,10 +720,7 @@ impl Client {
             ::honig::__private::check_media_of(&head, &body, &["application/zip"])?;
             Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn match_(
@@ -1266,10 +1248,7 @@ impl WebhookClient {
         if status == 200 {
             Ok(ops::new_product::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn on_sold(
@@ -1309,10 +1288,7 @@ impl WebhookClient {
         if status == 200 {
             Ok(ops::on_sold::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
     pub async fn shared(
@@ -1343,10 +1319,7 @@ impl WebhookClient {
         if status == 200 {
             Ok(ops::shared::Response::Ok)
         } else {
-            Err(::honig::ClientError::UnexpectedStatus {
-                status: head.status,
-                body,
-            })
+            ::honig::__private::unexpected_status(head.status, body)
         }
     }
 }
