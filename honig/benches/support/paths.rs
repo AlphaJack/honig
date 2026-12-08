@@ -8,6 +8,7 @@ use honig::Blob;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
+use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
@@ -347,7 +348,7 @@ fn long_media(size: usize) -> String {
 
 /// A `{}` response whose `Content-Type` has about `size` bytes of parameters.
 fn long_media_response(size: usize) -> honig::Response {
-    let mut resp = runtime::new_response(200);
+    let mut resp = runtime::new_response(StatusCode::OK);
     let media = built(http::HeaderValue::from_str(&long_media(size)));
     resp.headers_mut().insert(http::header::CONTENT_TYPE, media);
     *resp.body_mut() = Body::from(b"{}".to_vec());
@@ -837,7 +838,7 @@ pub(crate) const PATHS: &[Path] = &[
             (
                 size,
                 on(media, |m| {
-                    runtime::check_response_media(http::StatusCode::OK, m, Some(b"{}"), &["application/json"]).is_ok()
+                    runtime::check_response_media(StatusCode::OK, m, Some(b"{}"), &["application/json"]).is_ok()
                 }),
             )
         },
@@ -1084,7 +1085,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "set_blob_in",
         prepare: |size| {
             let blob = |b: &Vec<u8>| {
-                let mut resp = runtime::new_response(200);
+                let mut resp = runtime::new_response(StatusCode::OK);
                 let blob = Blob::from(Bytes::copy_from_slice(b)).with_media("image/png");
                 runtime::set_blob_in(&mut resp, "image/*", blob);
                 resp

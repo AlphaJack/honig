@@ -150,6 +150,7 @@ paths:
               itemEncoding: {contentType: application/octet-stream}
       responses:
         '201': {description: Created}
+        '299': {description: Queued for review.}
       callbacks:
         onSold:
           '{$request.body#/callbackUrl}':

@@ -181,7 +181,7 @@ pub mod create_shipment {
             let resp = self;
             let Self::Created(body) = resp;
             Ok({
-                let mut r = __private::new_response(201);
+                let mut r = __private::new_response(::honig::http::StatusCode::CREATED);
                 match media {
                     1 => {
                         __private::Message::set_body(
@@ -313,7 +313,7 @@ pub mod list_parcels {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode_root(
                         body,
@@ -518,7 +518,7 @@ pub mod label_parcels {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode_root(
                         body,
@@ -768,7 +768,9 @@ pub mod get_shipment {
             Ok(
                 match resp {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         match *body {
                             OkBody::Json(b) => {
                                 __private::Message::set_body(
@@ -795,7 +797,9 @@ pub mod get_shipment {
                         r
                     }
                     Self::NotFound(body) => {
-                        let mut r = __private::new_response(404);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::NOT_FOUND,
+                        );
                         match media {
                             1 => {
                                 __private::Message::set_body(

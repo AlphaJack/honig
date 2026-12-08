@@ -9,6 +9,7 @@ use honig::Body;
 use honig::http::HeaderMap;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use honig::http::header;
 use std::future::Future;
 
@@ -238,7 +239,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
     let missing = api::Client::new(
         "",
         support::loopback(|_| {
-            let mut r = new_response(404);
+            let mut r = new_response(StatusCode::NOT_FOUND);
             r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
             *r.body_mut() = Body::from(b"{}".to_vec());
             std::future::ready(r)

@@ -142,7 +142,7 @@ pub mod add_note {
             let resp = &self;
             let Self::Ok { body, x_count } = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 if let Some(h) = __private::encode_json_header(
                     &__private::to_value(&x_count)?,
                 ) {
@@ -260,7 +260,7 @@ pub mod set_grade {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

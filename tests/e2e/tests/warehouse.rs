@@ -3,6 +3,7 @@
 use honig::__private::new_response;
 use honig::Body;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use shop::warehouse::{self as api, operations as ops, types};
 
 /// A client whose warehouse answers every request with `body`.
@@ -10,7 +11,7 @@ fn client_answering(body: &'static str) -> api::Client {
     api::Client::new(
         "",
         tower::service_fn(move |_: honig::Request| async move {
-            let mut r = new_response(200);
+            let mut r = new_response(StatusCode::OK);
             r.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
             *r.body_mut() = Body::from(body.as_bytes().to_vec());
             Ok::<_, std::convert::Infallible>(r)

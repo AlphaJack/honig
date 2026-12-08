@@ -71,7 +71,7 @@ impl Reason {
     /// Returns a response with the status and the headers that the reason carries. That is `Allow` for 405 and the
     /// headers of the [`ApiError`] that a layer or your handler returned.
     pub fn head(&self) -> Response {
-        let mut r = crate::message::new_response(self.status().as_u16());
+        let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
             Self::Denied(e) | Self::Handler(e) => {
@@ -252,7 +252,7 @@ impl Problem {
     /// Returns the response: the status, the headers and the problem as `application/problem+json`.
     #[must_use]
     pub fn into_response(self) -> Response {
-        let mut r = crate::message::new_response(self.status);
+        let mut r = crate::message::new_response(crate::status::status_of(self.status));
         let body = serde_json::to_vec(&self).unwrap_or_default();
         *r.headers_mut() = self.headers;
         r.set_body("application/problem+json", body);

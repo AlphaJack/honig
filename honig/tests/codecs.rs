@@ -17,6 +17,7 @@ use honig::ByteStream;
 use honig::Bytes;
 use honig::ClientError;
 use honig::Items;
+use honig::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::task::Poll;
@@ -246,7 +247,7 @@ fn pieces(resp: &honig::Response) -> Vec<Bytes> {
 #[test]
 fn a_streamed_iterator_goes_out_in_few_pieces_with_the_same_bytes() {
     let items: Vec<u32> = (0..10_000).collect();
-    let mut resp = new_response(200);
+    let mut resp = new_response(StatusCode::OK);
     let source = Items::stream(futures_util::stream::iter(items.clone()));
     set_items(&mut resp, "application/jsonl", source, Framing::JsonLines).unwrap();
     let got = pieces(&resp);
@@ -278,7 +279,7 @@ fn a_streamed_item_goes_out_without_waiting_for_the_next() {
         }
         (n < 3).then_some((n, n + 1))
     });
-    let mut resp = new_response(200);
+    let mut resp = new_response(StatusCode::OK);
     set_items(&mut resp, "application/jsonl", Items::stream(source), Framing::JsonLines).unwrap();
     assert_eq!(pieces(&resp), [b"0\n".to_vec(), b"1\n".to_vec(), b"2\n".to_vec()]);
 }

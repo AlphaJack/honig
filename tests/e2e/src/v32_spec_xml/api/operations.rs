@@ -103,7 +103,7 @@ pub mod no_xml_object {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -198,7 +198,7 @@ pub mod no_xml_object_array {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -323,7 +323,7 @@ pub mod xml_attribute_prefix_and_namespace {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -414,7 +414,7 @@ pub mod xml_array_item_names {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -509,7 +509,7 @@ pub mod xml_array_name_without_wrapper {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -604,7 +604,7 @@ pub mod xml_array_wrapped {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -699,7 +699,7 @@ pub mod xml_array_wrapped_item_names {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -794,7 +794,7 @@ pub mod xml_array_wrapped_renamed {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -888,7 +888,7 @@ pub mod elements_with_attributes_and_text {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     String::into_bytes(body),
                 ),
@@ -983,7 +983,7 @@ pub mod referenced_element_with_cdata {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),
@@ -1077,7 +1077,7 @@ pub mod ordered_elements {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     String::into_bytes(body),
                 ),
@@ -1171,7 +1171,7 @@ pub mod ordered_elements_and_text {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     String::into_bytes(body),
                 ),
@@ -1266,7 +1266,7 @@ pub mod xml_with_null_values {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/xml",
                     __private::xml_encode(&body)?,
                 ),

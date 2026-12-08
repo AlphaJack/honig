@@ -322,7 +322,9 @@ pub mod list_products {
             Ok(
                 match resp {
                     Self::Ok { body, x_next } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &x_next,
                             __private::Enc::SIMPLE,
@@ -338,7 +340,7 @@ pub mod list_products {
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -532,21 +534,21 @@ pub mod create_product {
                 match resp {
                     Self::Created(body) => {
                         __private::body_response(
-                            201,
+                            ::honig::http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Forbidden(body) => {
                         __private::body_response(
-                            403,
+                            ::honig::http::StatusCode::FORBIDDEN,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -699,7 +701,7 @@ pub mod create_export {
             let Self::Accepted(body) = resp;
             Ok(
                 __private::body_response(
-                    202,
+                    ::honig::http::StatusCode::ACCEPTED,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -871,7 +873,7 @@ pub mod export_products {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 match body {
                     OkBody::Json(b) => {
                         __private::Message::set_body(
@@ -989,7 +991,9 @@ pub mod stream_product_events {
             Ok(
                 match resp {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         __private::set_items(
                             &mut r,
                             "text/event-stream",
@@ -998,8 +1002,12 @@ pub mod stream_product_events {
                         )?;
                         r
                     }
-                    Self::NoContent => __private::new_response(204),
-                    Self::Conflict => __private::new_response(409),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
+                    Self::Conflict => {
+                        __private::new_response(::honig::http::StatusCode::CONFLICT)
+                    }
                 },
             )
         }
@@ -1253,7 +1261,9 @@ pub mod get_product {
             Ok(
                 match resp {
                     Self::Ok { body, etag } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Enc::SIMPLE,
@@ -1268,7 +1278,9 @@ pub mod get_product {
                         r
                     }
                     Self::NotModified { etag } => {
-                        let mut r = __private::new_response(304);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::NOT_MODIFIED,
+                        );
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Enc::SIMPLE,
@@ -1279,7 +1291,7 @@ pub mod get_product {
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            404,
+                            ::honig::http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1434,10 +1446,12 @@ pub mod delete_product {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::NoContent => __private::new_response(204),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            404,
+                            ::honig::http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1613,7 +1627,9 @@ pub mod get_product_photo {
             Ok(
                 match resp {
                     Self::Ok { body, etag } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Enc::SIMPLE,
@@ -1623,7 +1639,9 @@ pub mod get_product_photo {
                         __private::set_blob_in(&mut r, "image/*", body);
                         r
                     }
-                    Self::NotFound => __private::new_response(404),
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
                 },
             )
         }
@@ -1757,9 +1775,17 @@ pub mod put_product_photo {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::NoContent => __private::new_response(204),
-                    Self::NotFound => __private::new_response(404),
-                    Self::PreconditionFailed => __private::new_response(412),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
+                    Self::PreconditionFailed => {
+                        __private::new_response(
+                            ::honig::http::StatusCode::PRECONDITION_FAILED,
+                        )
+                    }
                 },
             )
         }
@@ -1862,7 +1888,7 @@ pub mod import_products {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -2013,7 +2039,7 @@ pub mod put_label {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2132,7 +2158,7 @@ pub mod report_stock {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2223,7 +2249,7 @@ pub mod export_ready {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

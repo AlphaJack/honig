@@ -3,6 +3,7 @@
 use honig::__private::new_response;
 use honig::Body;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use shop::lab::{self as api, operations as ops};
 
 /// A lab that keeps one certificate and answers a `Range: bytes=<first>-` with the bytes from `first` on.
@@ -12,7 +13,7 @@ async fn lab(req: honig::Request) -> Result<honig::Response, std::convert::Infal
         .headers()
         .get("range")
         .and_then(|v| v.to_str().ok()?.strip_prefix("bytes=")?.strip_suffix('-')?.parse().ok());
-    let mut r = new_response(if first.is_some() { 206 } else { 200 });
+    let mut r = new_response(if first.is_some() { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK });
     let first: usize = first.unwrap_or(0);
     r.headers_mut().insert("content-type", HeaderValue::from_static("application/pdf"));
     if first > 0 {

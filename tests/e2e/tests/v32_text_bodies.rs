@@ -9,6 +9,7 @@ use honig::__private::body_response;
 use honig::__private::new_request;
 use honig::Body;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use honig::http::header;
 use std::future::Future;
 
@@ -107,7 +108,7 @@ async fn a_json_header_that_does_not_parse_is_refused() {
     let client = api::Client::new(
         "",
         support::loopback(|_| {
-            let mut r = body_response(200, "text/plain", b"HI".to_vec());
+            let mut r = body_response(StatusCode::OK, "text/plain", b"HI".to_vec());
             r.headers_mut().insert("x-count", HeaderValue::from_static("{"));
             std::future::ready(r)
         }),

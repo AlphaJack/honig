@@ -525,7 +525,7 @@ mod tests {
                 ("GET", "https://id.example/.well-known/openid-configuration")
             );
             assert_eq!(req.header("accept").as_deref(), Some("application/json"));
-            let resp = crate::message::body_response(status, "application/json", body);
+            let resp = crate::message::body_response(crate::status::status_of(status), "application/json", body);
             std::future::ready(Ok::<_, std::convert::Infallible>(resp))
         })
     }
@@ -585,7 +585,7 @@ mod tests {
         let transport = tower::service_fn(move |req: Request| {
             let form = String::from_utf8_lossy(req.body().bytes()).into_owned();
             kept.lock().unwrap().push((req.header("authorization").map(|a| a.to_string()), form));
-            let resp = crate::message::body_response(status, "application/json", body);
+            let resp = crate::message::body_response(crate::status::status_of(status), "application/json", body);
             std::future::ready(Ok::<_, std::convert::Infallible>(resp))
         });
         (transport, sent)

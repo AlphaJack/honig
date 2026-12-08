@@ -1023,6 +1023,26 @@ fn a_text_error_body_is_filled() {
     assert!(!g.diagnostics.iter().any(|d| d.message.contains("cannot fill")), "{:?}", g.diagnostics);
 }
 
+/// A response sends the `http` constant of its status, or the code checked when it is sent when no constant names it.
+#[test]
+fn responses_send_their_status_code() {
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/orders": {"post": {
+            "operationId": "createOrder",
+            "responses": {"201": {"description": "created"}, "299": {"description": "queued for review"}},
+        }}}),
+        &json!({}),
+    );
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let operations = common::squash(common::file(&files, "operations.rs"));
+    assert!(
+        operations.contains("Self::Created=>{__private::new_response(::honig::http::StatusCode::CREATED)}"),
+        "{operations}"
+    );
+    assert!(operations.contains("Self::Status299=>__private::new_response(__private::status_of(299))"), "{operations}");
+}
+
 /// Each operation sets the name of its span by the HTTP server conventions of OpenTelemetry. The `tracing`
 /// feature of Honig opens it. So generated code never refers to `tracing`.
 #[test]

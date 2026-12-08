@@ -67,11 +67,11 @@ pub trait StatusSet {
 /// let _ = honig::Undeclared::<Default>::OK;
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Undeclared<S>(u16, std::marker::PhantomData<S>);
+pub struct Undeclared<S>(http::StatusCode, std::marker::PhantomData<S>);
 
 impl<S> std::fmt::Debug for Undeclared<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} {}", self.0, reason(self.0).unwrap_or_default())
+        write!(f, "{} {}", self.0.as_u16(), self.0.canonical_reason().unwrap_or_default())
     }
 }
 
@@ -87,9 +87,8 @@ impl<S: StatusSet> Undeclared<S> {
 
     /// Returns `code` as a status of the set. A code outside it fails the build where a constant names it.
     const fn checked(code: http::StatusCode) -> Self {
-        let code = code.as_u16();
         assert!(
-            Self::allows(code),
+            Self::allows(code.as_u16()),
             "the operation declares this status as a response of its own, or it is outside the range"
         );
         Self(code, std::marker::PhantomData)
@@ -98,6 +97,12 @@ impl<S: StatusSet> Undeclared<S> {
     /// Returns the code.
     #[must_use]
     pub const fn as_u16(self) -> u16 {
+        self.0.as_u16()
+    }
+
+    /// Returns the status.
+    #[must_use]
+    pub const fn status_code(self) -> http::StatusCode {
         self.0
     }
 }
@@ -105,7 +110,12 @@ impl<S: StatusSet> Undeclared<S> {
 impl<S: StatusSet> TryFrom<u16> for Undeclared<S> {
     type Error = u16;
     fn try_from(code: u16) -> Result<Self, u16> {
-        if reason(code).is_some() && Self::allows(code) { Ok(Self(code, std::marker::PhantomData)) } else { Err(code) }
+        match http::StatusCode::from_u16(code) {
+            Ok(status) if status.canonical_reason().is_some() && Self::allows(code) => {
+                Ok(Self(status, std::marker::PhantomData))
+            }
+            _ => Err(code),
+        }
     }
 }
 
@@ -121,75 +131,83 @@ const fn contains(items: &[u16], item: u16) -> bool {
     false
 }
 
-/// Declares the constant of a registered status, under the name that `http::StatusCode` gives it.
-macro_rules! status {
-    ($name:ident) => {
-        #[doc = concat!("[`http::StatusCode::", stringify!($name), "`].")]
-        pub const $name: Self = Self::checked(http::StatusCode::$name);
+/// Declares the constant of each registered status in [`Undeclared`] and [`REGISTERED`], under the name that
+/// `http::StatusCode` gives it.
+macro_rules! registered {
+    ($($name:ident)*) => {
+        impl<S: StatusSet> Undeclared<S> {
+            $(
+                #[doc = concat!("[`http::StatusCode::", stringify!($name), "`].")]
+                pub const $name: Self = Self::checked(http::StatusCode::$name);
+            )*
+        }
+
+        /// Each registered status with the name of its `http::StatusCode` constant.
+        pub const REGISTERED: &[(u16, &str)] = &[$((http::StatusCode::$name.as_u16(), stringify!($name))),*];
     };
 }
 
-impl<S: StatusSet> Undeclared<S> {
-    status!(CONTINUE);
-    status!(SWITCHING_PROTOCOLS);
-    status!(PROCESSING);
-    status!(EARLY_HINTS);
-    status!(OK);
-    status!(CREATED);
-    status!(ACCEPTED);
-    status!(NON_AUTHORITATIVE_INFORMATION);
-    status!(NO_CONTENT);
-    status!(RESET_CONTENT);
-    status!(PARTIAL_CONTENT);
-    status!(MULTI_STATUS);
-    status!(ALREADY_REPORTED);
-    status!(IM_USED);
-    status!(MULTIPLE_CHOICES);
-    status!(MOVED_PERMANENTLY);
-    status!(FOUND);
-    status!(SEE_OTHER);
-    status!(NOT_MODIFIED);
-    status!(USE_PROXY);
-    status!(TEMPORARY_REDIRECT);
-    status!(PERMANENT_REDIRECT);
-    status!(BAD_REQUEST);
-    status!(UNAUTHORIZED);
-    status!(PAYMENT_REQUIRED);
-    status!(FORBIDDEN);
-    status!(NOT_FOUND);
-    status!(METHOD_NOT_ALLOWED);
-    status!(NOT_ACCEPTABLE);
-    status!(PROXY_AUTHENTICATION_REQUIRED);
-    status!(REQUEST_TIMEOUT);
-    status!(CONFLICT);
-    status!(GONE);
-    status!(LENGTH_REQUIRED);
-    status!(PRECONDITION_FAILED);
-    status!(PAYLOAD_TOO_LARGE);
-    status!(URI_TOO_LONG);
-    status!(UNSUPPORTED_MEDIA_TYPE);
-    status!(RANGE_NOT_SATISFIABLE);
-    status!(EXPECTATION_FAILED);
-    status!(IM_A_TEAPOT);
-    status!(MISDIRECTED_REQUEST);
-    status!(UNPROCESSABLE_ENTITY);
-    status!(LOCKED);
-    status!(FAILED_DEPENDENCY);
-    status!(TOO_EARLY);
-    status!(UPGRADE_REQUIRED);
-    status!(PRECONDITION_REQUIRED);
-    status!(TOO_MANY_REQUESTS);
-    status!(REQUEST_HEADER_FIELDS_TOO_LARGE);
-    status!(UNAVAILABLE_FOR_LEGAL_REASONS);
-    status!(INTERNAL_SERVER_ERROR);
-    status!(NOT_IMPLEMENTED);
-    status!(BAD_GATEWAY);
-    status!(SERVICE_UNAVAILABLE);
-    status!(GATEWAY_TIMEOUT);
-    status!(HTTP_VERSION_NOT_SUPPORTED);
-    status!(VARIANT_ALSO_NEGOTIATES);
-    status!(INSUFFICIENT_STORAGE);
-    status!(LOOP_DETECTED);
-    status!(NOT_EXTENDED);
-    status!(NETWORK_AUTHENTICATION_REQUIRED);
+registered! {
+    CONTINUE
+    SWITCHING_PROTOCOLS
+    PROCESSING
+    EARLY_HINTS
+    OK
+    CREATED
+    ACCEPTED
+    NON_AUTHORITATIVE_INFORMATION
+    NO_CONTENT
+    RESET_CONTENT
+    PARTIAL_CONTENT
+    MULTI_STATUS
+    ALREADY_REPORTED
+    IM_USED
+    MULTIPLE_CHOICES
+    MOVED_PERMANENTLY
+    FOUND
+    SEE_OTHER
+    NOT_MODIFIED
+    USE_PROXY
+    TEMPORARY_REDIRECT
+    PERMANENT_REDIRECT
+    BAD_REQUEST
+    UNAUTHORIZED
+    PAYMENT_REQUIRED
+    FORBIDDEN
+    NOT_FOUND
+    METHOD_NOT_ALLOWED
+    NOT_ACCEPTABLE
+    PROXY_AUTHENTICATION_REQUIRED
+    REQUEST_TIMEOUT
+    CONFLICT
+    GONE
+    LENGTH_REQUIRED
+    PRECONDITION_FAILED
+    PAYLOAD_TOO_LARGE
+    URI_TOO_LONG
+    UNSUPPORTED_MEDIA_TYPE
+    RANGE_NOT_SATISFIABLE
+    EXPECTATION_FAILED
+    IM_A_TEAPOT
+    MISDIRECTED_REQUEST
+    UNPROCESSABLE_ENTITY
+    LOCKED
+    FAILED_DEPENDENCY
+    TOO_EARLY
+    UPGRADE_REQUIRED
+    PRECONDITION_REQUIRED
+    TOO_MANY_REQUESTS
+    REQUEST_HEADER_FIELDS_TOO_LARGE
+    UNAVAILABLE_FOR_LEGAL_REASONS
+    INTERNAL_SERVER_ERROR
+    NOT_IMPLEMENTED
+    BAD_GATEWAY
+    SERVICE_UNAVAILABLE
+    GATEWAY_TIMEOUT
+    HTTP_VERSION_NOT_SUPPORTED
+    VARIANT_ALSO_NEGOTIATES
+    INSUFFICIENT_STORAGE
+    LOOP_DETECTED
+    NOT_EXTENDED
+    NETWORK_AUTHENTICATION_REQUIRED
 }

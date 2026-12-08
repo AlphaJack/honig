@@ -147,7 +147,7 @@ pub mod form_with_xml {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -410,7 +410,7 @@ pub mod parameter_examples {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -522,7 +522,7 @@ pub mod querystring_form {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -630,7 +630,7 @@ pub mod querystring_json {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -754,7 +754,7 @@ pub mod basic_multipart_form {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -942,7 +942,7 @@ pub mod multipart_form_with_encoding_objects {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1069,7 +1069,7 @@ pub mod multipart_form_with_multiple_files {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1196,7 +1196,7 @@ pub mod ordered_unnamed_multipart {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1353,7 +1353,7 @@ pub mod ordered_multipart_with_required_header {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1480,7 +1480,7 @@ pub mod nested_multipart_mixed {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1551,7 +1551,7 @@ pub mod streaming_multipart {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 let (ct, bytes) = __private::mixed_encode(
                     &body,
                     "multipart/mixed",
@@ -1632,7 +1632,9 @@ pub mod streaming_byte_ranges {
             let resp = self;
             let Self::PartialContent(body) = resp;
             Ok({
-                let mut r = __private::new_response(206);
+                let mut r = __private::new_response(
+                    ::honig::http::StatusCode::PARTIAL_CONTENT,
+                );
                 let (ct, bytes) = __private::mixed_encode(
                     &body,
                     "multipart/byteranges",
@@ -1750,7 +1752,7 @@ pub mod querystring_jsonpath {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1857,7 +1859,7 @@ pub mod collection_with_links {
             let resp = &self;
             let Self::Ok { body, link } = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 if let Some(h) = __private::encode_linkset_header(
                     &__private::to_value(&link)?,
                 ) {
@@ -1960,7 +1962,7 @@ pub mod standalone_json_linkset {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/linkset+json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -2055,7 +2057,7 @@ pub mod linkset_body {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/linkset",
                     __private::linkset_encode(body)?.into_bytes(),
                 ),
@@ -2150,7 +2152,7 @@ pub mod media_type_json {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -2287,7 +2289,7 @@ pub mod log_stream {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 match body {
                     OkBody::JsonSeq(b) => {
                         __private::set_items(
@@ -2448,7 +2450,7 @@ pub mod log_excerpt {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 match body {
                     OkBody::JsonSeq(b) => {
                         __private::set_items(
@@ -2551,7 +2553,7 @@ pub mod server_sent_event_streams {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

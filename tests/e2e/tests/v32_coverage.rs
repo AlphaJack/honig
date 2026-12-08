@@ -46,7 +46,7 @@ async fn form_fields_follow_their_encoding_style() {
                 if let Ok(mut s) = seen.lock() {
                     *s = String::from_utf8_lossy(req.body().bytes()).into_owned();
                 }
-                new_response(204)
+                new_response(StatusCode::NO_CONTENT)
             }
         }),
     )
