@@ -144,7 +144,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -153,7 +155,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::A => Box::pin(a(api, routed, call)).await,
         Operation::B => Box::pin(b(api, routed, call)).await,
@@ -175,15 +177,12 @@ async fn a<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::a::decode_request)?;
-        let done = req.call(|r| api.a(r)).await?;
-        done.encode(|r, _| Ok(ops::a::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::a).await?;
+    done.encode()
 }
 static B_OP: __private::Op = __private::Op::new(
     "b",
@@ -196,15 +195,12 @@ async fn b<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::b::decode_request)?;
-        let done = req.call(|r| api.b(r)).await?;
-        done.encode(|r, _| Ok(ops::b::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::b).await?;
+    done.encode()
 }
 static C_OP: __private::Op = __private::Op::new(
     "c",
@@ -217,13 +213,10 @@ async fn c<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::c::decode_request)?;
-        let done = req.call(|r| api.c(r)).await?;
-        done.encode(|r, _| Ok(ops::c::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::c).await?;
+    done.encode()
 }

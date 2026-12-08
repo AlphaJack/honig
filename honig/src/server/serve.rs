@@ -206,7 +206,8 @@ impl<Id: Operation> Exit<Id> {
 ///
 /// Each state has one step to the next. A step that fails returns the response of the error renderer instead:
 ///
-/// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`.
+/// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`Arrived::anonymous`]
+///    for one without.
 /// 2. [`Arrived::read_body`]: the query, `406`, `413` and the body.
 /// 3. [`Received::decode`]: the parameters and the body, checked.
 /// 4. [`Decoded::call`]: your handler.
@@ -215,9 +216,9 @@ impl<Id: Operation> Exit<Id> {
 /// A step exists only on its own state, so the steps cannot run out of order:
 ///
 /// ```compile_fail
-/// # use honig::__private::{Arrived, Incoming, Reason};
+/// # use honig::__private::Arrived;
 /// # fn skip<Id: honig::Operation>(arrived: Arrived<'_, (), Id>) {
-/// arrived.decode(|_: Incoming<'_>| Ok::<(), Reason>(()));
+/// arrived.decode::<()>();
 /// # }
 /// ```
 #[derive(Debug)]
@@ -277,18 +278,51 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     }
 }
 
-impl<'r, C, Id: Operation> Arrived<'r, Option<C>, Id> {
-    /// Returns the request of a sender with credentials: `401` without them.
+impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
+    /// Returns the request with who sent it as `security` finds it in what the server verified: `401` when it finds
+    /// no one.
     ///
     /// # Errors
     /// The response of the error renderer.
-    pub fn signed_in(self) -> Result<Arrived<'r, C, Id>, Response> {
-        let Self { routed, security, exit, matched } = self;
-        match security {
+    pub fn signed_in<S>(self, security: impl FnOnce(C) -> Option<S>) -> Result<Arrived<'r, S, Id>, Response> {
+        let Self { routed, security: verified, exit, matched } = self;
+        match security(verified) {
             Some(security) => Ok(Arrived { routed, security, exit, matched }),
             None => Err(exit.fail(Reason::Unauthorized)),
         }
     }
+
+    /// Returns the request of an operation without `security`: its handler gets `()` for who sent it.
+    pub fn anonymous(self) -> Arrived<'r, (), Id> {
+        let Self { routed, exit, matched, .. } = self;
+        Arrived { routed, security: (), exit, matched }
+    }
+}
+
+/// The parameters of an operation, decoded from the request that the server received. Generated code implements it for
+/// the `Params` of each operation. `()` is the parameters of an operation that has none.
+pub trait DecodeRequest: Sized {
+    /// Returns the parameters of `incoming`. Decoding checks every keyword of the description.
+    ///
+    /// # Errors
+    /// A value that breaks the description.
+    fn decode_request(incoming: Incoming<'_>) -> Result<Self, Reason>;
+}
+
+impl DecodeRequest for () {
+    fn decode_request(_: Incoming<'_>) -> Result<Self, Reason> {
+        Ok(())
+    }
+}
+
+/// The response of an operation, encoded as the HTTP response that the server sends. Generated code implements it for
+/// the `Response` of each operation.
+pub trait EncodeResponse {
+    /// Returns the HTTP response in the media type that `Accept` chose: an index in [`Op::produces`].
+    ///
+    /// # Errors
+    /// A body that does not encode.
+    fn encode_response(self, media: usize) -> Result<Response, crate::ClientError>;
 }
 
 /// A request with its query parsed and its body read.
@@ -305,15 +339,11 @@ pub struct Received<'r, C, Id> {
 }
 
 impl<C, Id: Operation> Received<'_, C, Id> {
-    /// Returns the request with its parameters and body decoded by `decode`, which checks every keyword of the
-    /// description: the handler gets only valid parameters.
+    /// Returns the request with its parameters and body decoded: the handler gets only valid parameters.
     ///
     /// # Errors
     /// The response of the error renderer.
-    pub fn decode<P>(
-        self,
-        decode: impl for<'i> FnOnce(Incoming<'i>) -> Result<P, Reason>,
-    ) -> Result<Decoded<P, C, Id>, Response> {
+    pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Response> {
         let Self { caps, raw_query, query, taken, media, security, ctx, exit } = self;
         let request = &ctx.request;
         let (body, stream) = match taken {
@@ -321,7 +351,7 @@ impl<C, Id: Operation> Received<'_, C, Id> {
             None => (request.body().shared(), crate::ByteStream::default()),
         };
         let incoming = Incoming { request, caps, raw_query, query: &query, body, stream, media };
-        match decode(incoming) {
+        match P::decode_request(incoming) {
             Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
             Err(reason) => Err(exit.fail(reason)),
         }
@@ -339,19 +369,20 @@ pub struct Decoded<P, C, Id> {
 }
 
 impl<P, C, Id: Operation> Decoded<P, C, Id> {
-    /// Returns the response of your handler `handle`.
+    /// Returns the response of `handle`, the method of your server `api` for the operation.
     ///
     /// # Errors
     /// The response of the error renderer to the error of the handler.
-    pub async fn call<R, F>(
+    pub async fn call<'a, A, R, F>(
         self,
-        handle: impl FnOnce(HandlerRequest<P, C, Id>) -> F,
+        api: &'a A,
+        handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id>) -> F,
     ) -> Result<Handled<R, Id>, Response>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
         let Self { params, security, ctx, media, exit } = self;
-        match handle(HandlerRequest { params, security, ctx }).await {
+        match handle(api, HandlerRequest { params, security, ctx }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Reason::Handler(e))),
         }
@@ -366,18 +397,14 @@ pub struct Handled<R, Id> {
     exit: Exit<Id>,
 }
 
-impl<R, Id: Operation> Handled<R, Id> {
-    /// Returns the HTTP response that `encode` writes in the media type that `Accept` chose (an index in
-    /// [`Op::produces`]).
+impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
+    /// Returns the HTTP response in the media type that `Accept` chose.
     ///
     /// # Errors
     /// The response of the error renderer when the response does not encode.
-    pub fn encode(
-        self,
-        encode: impl FnOnce(R, usize) -> Result<Response, crate::ClientError>,
-    ) -> Result<Response, Response> {
+    pub fn encode(self) -> Result<Response, Response> {
         let Self { response, media, exit } = self;
-        encode(response, media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
+        response.encode_response(media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
     }
 }
 

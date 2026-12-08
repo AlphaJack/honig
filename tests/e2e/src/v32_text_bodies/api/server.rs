@@ -137,7 +137,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -146,7 +148,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::AddNote => Box::pin(add_note(api, routed, call)).await,
         Operation::SetGrade => Box::pin(set_grade(api, routed, call)).await,
@@ -164,15 +166,12 @@ async fn add_note<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::add_note::decode_request)?;
-        let done = req.call(|r| api.add_note(r)).await?;
-        done.encode(|r, _| ops::add_note::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_note).await?;
+    done.encode()
 }
 static SET_GRADE_OP: __private::Op = __private::Op::new(
     "set_grade",
@@ -185,13 +184,10 @@ async fn set_grade<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::set_grade::decode_request)?;
-        let done = req.call(|r| api.set_grade(r)).await?;
-        done.encode(|r, _| Ok(ops::set_grade::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::set_grade).await?;
+    done.encode()
 }

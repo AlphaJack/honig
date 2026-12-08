@@ -157,11 +157,15 @@ pub mod public {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod me {
@@ -237,11 +241,15 @@ pub mod me {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod list_deals {
@@ -328,11 +336,15 @@ pub mod list_deals {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod read {
@@ -420,11 +432,15 @@ pub mod read {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod write {
@@ -500,11 +516,15 @@ pub mod write {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod checkout {
@@ -598,11 +618,15 @@ pub mod checkout {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod login {
@@ -690,11 +714,15 @@ pub mod login {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod cert {
@@ -770,11 +798,15 @@ pub mod cert {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod oidc {
@@ -850,10 +882,14 @@ pub mod oidc {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }

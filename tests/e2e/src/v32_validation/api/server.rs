@@ -190,7 +190,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -199,7 +201,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::GetMode => Box::pin(get_mode(api, routed, call)).await,
         Operation::CreateCustomer => Box::pin(create_customer(api, routed, call)).await,
@@ -222,15 +224,12 @@ async fn get_mode<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.get_mode(r)).await?;
-        done.encode(|r, _| ops::get_mode::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_mode).await?;
+    done.encode()
 }
 static CREATE_CUSTOMER_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -250,15 +249,12 @@ async fn create_customer<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::create_customer::decode_request)?;
-        let done = req.call(|r| api.create_customer(r)).await?;
-        done.encode(|r, _| ops::create_customer::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::create_customer).await?;
+    done.encode()
 }
 static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
     error_media: |status| match status {
@@ -277,15 +273,12 @@ async fn create_shipment<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::create_shipment::decode_request)?;
-        let done = req.call(|r| api.create_shipment(r)).await?;
-        done.encode(|r, _| ops::create_shipment::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::create_shipment).await?;
+    done.encode()
 }
 static LOGIN_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -295,15 +288,12 @@ async fn login<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::login::decode_request)?;
-        let done = req.call(|r| api.login(r)).await?;
-        done.encode(|r, _| ops::login::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::login).await?;
+    done.encode()
 }
 static ADD_CUSTOMER_OP: __private::Op = __private::Op::new(
     "add_customer",
@@ -316,15 +306,12 @@ async fn add_customer<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::add_customer::decode_request)?;
-        let done = req.call(|r| api.add_customer(r)).await?;
-        done.encode(|r, _| Ok(ops::add_customer::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_customer).await?;
+    done.encode()
 }
 static ADD_CLOSED_OP: __private::Op = __private::Op::new(
     "add_closed",
@@ -337,15 +324,12 @@ async fn add_closed<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::add_closed::decode_request)?;
-        let done = req.call(|r| api.add_closed(r)).await?;
-        done.encode(|r, _| Ok(ops::add_closed::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_closed).await?;
+    done.encode()
 }
 static ADD_BADGE_OP: __private::Op = __private::Op::new(
     "add_badge",
@@ -358,13 +342,10 @@ async fn add_badge<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::add_badge::decode_request)?;
-        let done = req.call(|r| api.add_badge(r)).await?;
-        done.encode(|r, _| Ok(ops::add_badge::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_badge).await?;
+    done.encode()
 }

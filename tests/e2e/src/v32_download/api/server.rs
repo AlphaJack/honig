@@ -167,7 +167,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -176,7 +178,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::GetExport => Box::pin(get_export(api, routed, call)).await,
         Operation::GetThumbnail => Box::pin(get_thumbnail(api, routed, call)).await,
@@ -204,15 +206,12 @@ async fn get_export<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::get_export::decode_request(&i))?;
-        let done = req.call(|r| api.get_export(r)).await?;
-        done.encode(|r, _| Ok(ops::get_export::encode_response(r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_export).await?;
+    done.encode()
 }
 static GET_THUMBNAIL_OP: __private::Op = __private::Op {
     produces: &["image/*"],
@@ -229,15 +228,12 @@ async fn get_thumbnail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::get_thumbnail::decode_request(&i))?;
-        let done = req.call(|r| api.get_thumbnail(r)).await?;
-        done.encode(|r, _| Ok(ops::get_thumbnail::encode_response(r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_thumbnail).await?;
+    done.encode()
 }
 static COUNT_SECTIONS_OP: __private::Op = __private::Op::new(
     "count_sections",
@@ -250,15 +246,12 @@ async fn count_sections<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::count_sections::decode_request(&i))?;
-        let done = req.call(|r| api.count_sections(r)).await?;
-        done.encode(|r, _| Ok(ops::count_sections::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::count_sections).await?;
+    done.encode()
 }
 static GET_MANIFEST_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -274,15 +267,12 @@ async fn get_manifest<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::get_manifest::decode_request(&i))?;
-        let done = req.call(|r| api.get_manifest(r)).await?;
-        done.encode(|r, _| ops::get_manifest::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_manifest).await?;
+    done.encode()
 }
 static REPLACE_MANIFEST_OP: __private::Op = __private::Op::new(
     "replace_manifest",
@@ -295,13 +285,10 @@ async fn replace_manifest<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::replace_manifest::decode_request)?;
-        let done = req.call(|r| api.replace_manifest(r)).await?;
-        done.encode(|r, _| Ok(ops::replace_manifest::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::replace_manifest).await?;
+    done.encode()
 }

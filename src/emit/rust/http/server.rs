@@ -160,9 +160,9 @@ pub(crate) fn server(
         )
     });
     let sec = Securities::new(api);
-    let ops = path_ops.iter().map(|op| server_op(space, api, &sec, op));
+    let ops = path_ops.iter().map(|op| server_op(api, &sec, op));
     let op_call = (!path_ops.is_empty()).then(op_call);
-    let webhooks = webhooks(api, space, &sec, allow_unimplemented, filled, live.as_ref());
+    let webhooks = webhooks(api, &sec, allow_unimplemented, filled, live.as_ref());
     let schemes = scheme_types(api, &path_ops);
     let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
@@ -286,7 +286,6 @@ fn webhook_route(found: &[TokenStream]) -> TokenStream {
 /// Returns the `webhooks` module: its `Api` trait and the server of each webhook or callback when the description declares any.
 fn webhooks(
     api: &Api,
-    space: &Space<'_>,
     sec: &Securities,
     allow_unimplemented: bool,
     filled: bool,
@@ -307,7 +306,7 @@ fn webhooks(
         let operations =
             operation_impl(&ident("Operation"), &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
         let webhook = webhook_enum(&hook_enum);
-        let ops = hooks.iter().map(|op| server_op(space, api, sec, op));
+        let ops = hooks.iter().map(|op| server_op(api, sec, op));
         let op_call = op_call();
         let scopes = scope_imports(api, &hooks);
         let route = webhook_route(&found);
@@ -317,11 +316,12 @@ fn webhooks(
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query };
-                match (self.webhook, routed.request.method().as_str()) {
+                let served = match (self.webhook, routed.request.method().as_str()) {
                     #(#arms)*
                     // `route` found the operation first.
-                    _ => ::honig::__private::new_response(404),
-                }
+                    _ => Ok(::honig::__private::new_response(404)),
+                };
+                served.unwrap_or_else(|refused| refused)
             })
         };
         let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call, live);
@@ -456,44 +456,23 @@ pub(crate) fn server_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Toke
     quote!(#security #decode #encode)
 }
 
-pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
+pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
     let m = op_path(op);
     let name = snake_ident(&op.name);
     let inputs = param_inputs(op);
-    let empty = takes_nothing(op);
     let security = sec.of(api, op);
     let op_name = lit(&snake(&op.name));
     let tr = ident("Api");
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = inputs.take;
-    let (params_fn, encode_fn) = (quote!(#m::decode_request), quote!(#m::encode_response));
-    // Decoding borrows the request unless it moves the body out; encoding borrows a response that carries nothing.
-    let decode = match (empty, inputs.fallible, inputs.body) {
-        (true, ..) => quote!(|_| Ok(())),
-        (false, true, true) => quote!(#params_fn),
-        (false, true, false) => quote!(|i| #params_fn(&i)),
-        (false, false, true) => quote!(|i| Ok(#params_fn(i))),
-        (false, false, false) => quote!(|i| Ok(#params_fn(&i))),
-    };
-    // The encoder receives the media type `Accept` chose only where a response is one type in several.
-    let encode = match (encode_fallible(op), carries_data(op), encodes_by_media(space, op)) {
-        (true, true, true) => quote!(#encode_fn),
-        (true, true, false) => quote!(|r, _| #encode_fn(r)),
-        (true, false, true) => quote!(|r, m| #encode_fn(&r, m)),
-        (true, false, false) => quote!(|r, _| #encode_fn(&r)),
-        (false, true, true) => quote!(|r, m| Ok(#encode_fn(r, m))),
-        (false, true, false) => quote!(|r, _| Ok(#encode_fn(r))),
-        (false, false, true) => quote!(|r, m| Ok(#encode_fn(&r, m))),
-        (false, false, false) => quote!(|r, _| Ok(#encode_fn(&r))),
-    };
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
     let arrived = if op.security.is_empty() {
-        quote!(::honig::__private::Arrived::new(routed, call.map(|_| ())))
+        quote!(::honig::__private::Arrived::new(routed, call).anonymous())
     } else {
-        quote!(::honig::__private::Arrived::new(routed, call.map(#m::security)).signed_in()?)
+        quote!(::honig::__private::Arrived::new(routed, call).signed_in(#m::security)?)
     };
     // Only what differs from `Op::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
@@ -513,15 +492,12 @@ pub(crate) fn server_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             api: &A,
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
-        ) -> ::honig::Response {
-            let served = async {
-                let req = #arrived;
-                let req = req.read_body().await?;
-                let req = req.decode(#decode)?;
-                let done = req.call(|r| api.#name(r)).await?;
-                done.encode(#encode)
-            };
-            served.await.unwrap_or_else(|refused| refused)
+        ) -> Result<::honig::Response, ::honig::Response> {
+            let req = #arrived;
+            let req = req.read_body().await?;
+            let req = req.decode()?;
+            let done = req.call(api, A::#name).await?;
+            done.encode()
         }
     }
 }

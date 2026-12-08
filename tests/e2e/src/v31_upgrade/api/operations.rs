@@ -130,42 +130,45 @@ pub mod get_file {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, query, .. } = *incoming;
-        Ok(self::Params {
-            path: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/path",
-            )?,
-            filter: __private::from_text(
-                __private::query_text(query, "filter", "/query/filter")?,
-                "/query/filter",
-            )?,
-            x_trace: __private::from_text(
-                __private::joined_header(req.headers(), "X-Trace")
-                    .map(__private::trimmed_header),
-                "/header/X-Trace",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, caps, query, .. } = incoming;
+            Ok(Self {
+                path: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/path",
+                )?,
+                filter: __private::from_text(
+                    __private::query_text(query, "filter", "/query/filter")?,
+                    "/query/filter",
+                )?,
+                x_trace: __private::from_text(
+                    __private::joined_header(req.headers(), "X-Trace")
+                        .map(__private::trimmed_header),
+                    "/header/X-Trace",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/json",
+                    __private::json_encode_unchecked(body)?,
+                ),
+            )
+        }
     }
 }
 pub mod admin {
@@ -228,11 +231,15 @@ pub mod admin {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod tags {

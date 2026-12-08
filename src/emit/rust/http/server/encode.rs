@@ -3,7 +3,7 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
-use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents, fallible_encode};
+use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents};
 use crate::emit::rust::http::shared::{Boxing, VariantShape};
 use crate::emit::rust::http::shared::{code, collapses, num, produces, send_media, status_code, variant_shape};
 use crate::emit::rust::names::pascal_with;
@@ -29,10 +29,6 @@ pub(crate) fn carries_data(op: &Operation) -> bool {
     })
 }
 
-pub(crate) fn encode_fallible(op: &Operation) -> bool {
-    op.responses.iter().any(|r| !r.headers.is_empty() || r.contents.iter().any(fallible_encode))
-}
-
 /// Does the encoder receive the media type `Accept` chose? When a response carries one type in several media types,
 /// and `Accept` can choose another than its first: one that the success offers too.
 pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
@@ -45,7 +41,7 @@ pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
 /// Encodes the implementation's response.
 pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &Boxing) -> TokenStream {
     let fn_name = format_ident!("encode_response");
-    let (fallible, carries) = (encode_fallible(op), carries_data(op));
+    let carries = carries_data(op);
     let produces = produces(op);
     // (bindings + types + body, patterns). Variants that bind the same types
     // and encode alike share one arm (clippy `match_same_arms`).
@@ -61,9 +57,9 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
         }
         fields.extend(r.headers.iter().map(|h| snake_ident(&h.name)));
         let pat = match variant_shape(r) {
-            VariantShape::Unit => quote!(#op_mod::Response::#variant),
-            VariantShape::Tuple => quote!(#op_mod::Response::#variant(body)),
-            VariantShape::Struct => quote!(#op_mod::Response::#variant { #(#fields),* }),
+            VariantShape::Unit => quote!(Self::#variant),
+            VariantShape::Tuple => quote!(Self::#variant(body)),
+            VariantShape::Struct => quote!(Self::#variant { #(#fields),* }),
         };
         let code = status_code(r).map_or_else(
             || quote!(status.as_u16()),
@@ -123,7 +119,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             None => groups.push((key, vec![pat], arm)),
         }
     }
-    encode_fn(&fn_name, op_mod, &groups, fallible, carries, encodes_by_media(space, op))
+    encode_fn(&fn_name, op_mod, &groups, carries, encodes_by_media(space, op))
 }
 
 /// Returns how the encoder reaches the body of a response variant that is `boxed` or not. A borrowed body encodes from
@@ -158,13 +154,12 @@ fn in_chosen_media(
     if arms.is_empty() { first } else { quote!(match media { #(#arms)* _ => { #first } }) }
 }
 
-/// Returns the encoder over `groups` (key, patterns, arm). It is a `Result` when encoding can fail. It is a borrowed
-/// response when no variant carries anything to move out. A response with one variant destructures it with no match.
+/// Returns the encoder over `groups` (key, patterns, arm). It borrows the response when no variant carries anything
+/// to move out. A response with one variant destructures it with no match.
 fn encode_fn(
     name: &proc_macro2::Ident,
     op_mod: &TokenStream,
     groups: &[(String, Vec<TokenStream>, TokenStream)],
-    fallible: bool,
     carries: bool,
     by_media: bool,
 ) -> TokenStream {
@@ -178,23 +173,15 @@ fn encode_fn(
             (None, quote!(match resp { #(#arms)* }))
         }
     };
-    let resp = if carries { quote!(#op_mod::Response) } else { quote!(&#op_mod::Response) };
-    let media = by_media.then(|| quote!(, media: usize));
-    if fallible {
-        quote! {
-            /// Returns the HTTP response that the server sends for `resp`.
-            pub fn #name(resp: #resp #media) -> Result<::honig::Response, ::honig::ClientError> {
+    // A response that carries nothing to move out is encoded from a borrow.
+    let resp = if carries { quote!(self) } else { quote!(&self) };
+    let media = if by_media { quote!(media) } else { quote!(_) };
+    quote! {
+        impl ::honig::__private::EncodeResponse for #op_mod::Response {
+            fn #name(self, #media: usize) -> Result<::honig::Response, ::honig::ClientError> {
+                let resp = #resp;
                 #bind
                 Ok(#expr)
-            }
-        }
-    } else {
-        quote! {
-            /// Returns the HTTP response that the server sends for `resp`.
-            #[must_use]
-            pub fn #name(resp: #resp #media) -> ::honig::Response {
-                #bind
-                #expr
             }
         }
     }

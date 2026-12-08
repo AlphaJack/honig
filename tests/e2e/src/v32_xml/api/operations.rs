@@ -157,47 +157,49 @@ pub mod create_shipment {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, media, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/xml"],
-        )?;
-        Ok(self::Params {
-            body: __private::xml_decode(None, &body)?,
-            media: self::Media::from_index(media),
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, media, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/xml"],
+            )?;
+            Ok(Self {
+                body: __private::xml_decode(None, &body)?,
+                media: self::Media::from_index(media),
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-        media: usize,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Created(body) = resp;
-        Ok({
-            let mut r = __private::new_response(201);
-            match media {
-                1 => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/json",
-                        __private::json_encode_unchecked(&body)?,
-                    );
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            media: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Created(body) = resp;
+            Ok({
+                let mut r = __private::new_response(201);
+                match media {
+                    1 => {
+                        __private::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            __private::json_encode_unchecked(&body)?,
+                        );
+                    }
+                    _ => {
+                        __private::Message::set_body(
+                            &mut r,
+                            "application/xml",
+                            __private::xml_encode(&body)?,
+                        );
+                    }
                 }
-                _ => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/xml",
-                        __private::xml_encode(&body)?,
-                    );
-                }
-            }
-            r
-        })
+                r
+            })
+        }
     }
 }
 pub mod list_parcels {
@@ -300,39 +302,42 @@ pub mod list_parcels {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode_root(
-                    body,
-                    {
-                        use super::types;
-                        static ROOT: __private::XmlNode = __private::XmlNode {
-                            name: "parcels",
-                            namespace: "",
-                            prefix: "",
-                            fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::List,
-                                    name: "parcel",
-                                    item: "parcel",
-                                    child: Some(<types::Parcel as __private::XmlShape>::xml),
-                                    required: true,
-                                    ..__private::XmlField::new("value")
-                                },
-                            ],
-                        };
-                        &ROOT
-                    },
-                )?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode_root(
+                        body,
+                        {
+                            use super::types;
+                            static ROOT: __private::XmlNode = __private::XmlNode {
+                                name: "parcels",
+                                namespace: "",
+                                prefix: "",
+                                fields: &[
+                                    __private::XmlField {
+                                        placement: __private::Placement::List,
+                                        name: "parcel",
+                                        item: "parcel",
+                                        child: Some(<types::Parcel as __private::XmlShape>::xml),
+                                        required: true,
+                                        ..__private::XmlField::new("value")
+                                    },
+                                ],
+                            };
+                            &ROOT
+                        },
+                    )?,
+                ),
+            )
+        }
     }
 }
 pub mod label_parcels {
@@ -467,59 +472,29 @@ pub mod label_parcels {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/xml"],
-        )?;
-        Ok(self::Params {
-            body: __private::xml_decode_root(
-                None,
-                &body,
-                {
-                    static ROOT: __private::XmlNode = __private::XmlNode {
-                        name: "labels",
-                        namespace: "",
-                        prefix: "",
-                        fields: &[
-                            __private::XmlField {
-                                placement: __private::Placement::List,
-                                name: "label",
-                                item: "label",
-                                required: true,
-                                ..__private::XmlField::new("value")
-                            },
-                        ],
-                    };
-                    &ROOT
-                },
-            )?,
-        })
-    }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode_root(
-                    body,
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/xml"],
+            )?;
+            Ok(Self {
+                body: __private::xml_decode_root(
+                    None,
+                    &body,
                     {
                         static ROOT: __private::XmlNode = __private::XmlNode {
-                            name: "labelled",
+                            name: "labels",
                             namespace: "",
                             prefix: "",
                             fields: &[
                                 __private::XmlField {
-                                    placement: __private::Placement::Text,
+                                    placement: __private::Placement::List,
+                                    name: "label",
+                                    item: "label",
                                     required: true,
                                     ..__private::XmlField::new("value")
                                 },
@@ -528,8 +503,41 @@ pub mod label_parcels {
                         &ROOT
                     },
                 )?,
-            ),
-        )
+            })
+        }
+    }
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode_root(
+                        body,
+                        {
+                            static ROOT: __private::XmlNode = __private::XmlNode {
+                                name: "labelled",
+                                namespace: "",
+                                prefix: "",
+                                fields: &[
+                                    __private::XmlField {
+                                        placement: __private::Placement::Text,
+                                        required: true,
+                                        ..__private::XmlField::new("value")
+                                    },
+                                ],
+                            };
+                            &ROOT
+                        },
+                    )?,
+                ),
+            )
+        }
     }
 }
 pub mod get_shipment {
@@ -739,72 +747,79 @@ pub mod get_shipment {
             _ => __private::unexpected_status(head.status, body),
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { caps, media, .. } = *incoming;
-        Ok(self::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-            media: self::Media::from_index(media),
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { caps, media, .. } = incoming;
+            Ok(Self {
+                id: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
+                media: self::Media::from_index(media),
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-        media: usize,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Ok(body) => {
-                    let mut r = __private::new_response(200);
-                    match *body {
-                        self::OkBody::Json(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/json",
-                                __private::json_encode_unchecked(&b)?,
-                            );
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            media: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            Ok(
+                match resp {
+                    Self::Ok(body) => {
+                        let mut r = __private::new_response(200);
+                        match *body {
+                            self::OkBody::Json(b) => {
+                                __private::Message::set_body(
+                                    &mut r,
+                                    "application/json",
+                                    __private::json_encode_unchecked(&b)?,
+                                );
+                            }
+                            self::OkBody::Xml(b) => {
+                                __private::Message::set_body(
+                                    &mut r,
+                                    "application/xml",
+                                    __private::xml_encode(&b)?,
+                                );
+                            }
+                            self::OkBody::Plain(b) => {
+                                __private::Message::set_body(
+                                    &mut r,
+                                    "text/plain",
+                                    String::into_bytes(b),
+                                );
+                            }
                         }
-                        self::OkBody::Xml(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/xml",
-                                __private::xml_encode(&b)?,
-                            );
-                        }
-                        self::OkBody::Plain(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "text/plain",
-                                String::into_bytes(b),
-                            );
-                        }
+                        r
                     }
-                    r
-                }
-                self::Response::NotFound(body) => {
-                    let mut r = __private::new_response(404);
-                    match media {
-                        1 => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/xml",
-                                __private::xml_encode(&body)?,
-                            );
+                    Self::NotFound(body) => {
+                        let mut r = __private::new_response(404);
+                        match media {
+                            1 => {
+                                __private::Message::set_body(
+                                    &mut r,
+                                    "application/xml",
+                                    __private::xml_encode(&body)?,
+                                );
+                            }
+                            _ => {
+                                __private::Message::set_body(
+                                    &mut r,
+                                    "application/json",
+                                    __private::json_encode_unchecked(&body)?,
+                                );
+                            }
                         }
-                        _ => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/json",
-                                __private::json_encode_unchecked(&body)?,
-                            );
-                        }
+                        r
                     }
-                    r
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }

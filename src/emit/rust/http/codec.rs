@@ -11,11 +11,6 @@ use crate::ir::http::{Content, ItemLimits};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{Kind, Leaf, Ty};
 
-/// Can encoding body `c` fail? Only a plain `String` text body and bytes cannot.
-pub(crate) fn fallible_encode(c: &Content) -> bool {
-    !matches!((c.kind, &c.ty), (MediaKind::Text, Ty::Leaf(Leaf::String)) | (MediaKind::Bytes, _))
-}
-
 /// Returns the `::honig::Framing` variant and the decode function of a sequential media kind.
 fn sequence(kind: MediaKind) -> (&'static str, &'static str) {
     match kind {
