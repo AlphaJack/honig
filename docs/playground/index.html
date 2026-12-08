@@ -17,7 +17,7 @@
         <span class="build" title="The version and the commit this page was built from"></span>
       </div>
       <div class="search">
-        <input type="search" id="search" placeholder="Search generated files" />
+        <input type="search" id="search" aria-label="Search" placeholder="Search generated files" />
       </div>
       <div id="stats">Loading generator…</div>
     </header>
@@ -25,7 +25,12 @@
       <section class="pane">
         <div class="bar">
           <select id="example" aria-label="Example"></select>
-          <input type="text" id="url" placeholder="https://example.org/openapi.yaml" />
+          <input
+            type="text"
+            id="url"
+            aria-label="Address of a description"
+            placeholder="https://example.org/openapi.yaml"
+          />
           <button id="fetch" title="Open this description alone">Open</button>
           <button id="merge" title="Add this description to the open ones: they merge into one API">
             Merge
