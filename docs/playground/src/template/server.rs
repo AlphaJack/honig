@@ -1,16 +1,11 @@
 use crate::api::{self, operations as ops};
 
-/// Serves the API at `addr` until Ctrl C, then lets the open requests finish.
+/// Serves the API at `addr`.
 pub async fn serve(addr: &str) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("serving on http://{addr}__base__");
     let service = api::Server::new(MyApi { db: Db }).into_service();
-    let router = axum::Router::new().fallback_service(service);
-    axum::serve(listener, router)
-        .with_graceful_shutdown(async {
-            tokio::signal::ctrl_c().await.ok();
-        })
-        .await
+    axum::serve(listener, axum::Router::new().fallback_service(service)).await
 }
 
 /// The state that the handlers share: each one reaches the database as `self.db`.
