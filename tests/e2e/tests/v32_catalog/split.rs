@@ -11,7 +11,6 @@ struct Split {
     products: BTreeMap<i64, types::Product>,
 }
 
-// ANCHOR: split
 /// The handlers of the products. Each takes the server and what the request carries.
 mod products {
     use super::{Split, api, ops, types};
@@ -35,7 +34,6 @@ impl api::Api for Split {
     ) -> Result<ops::get_product::Response, api::ApiError> {
         products::get(self, &req.params)
     }
-    // ANCHOR_END: split
 
     type Bearer = ();
 

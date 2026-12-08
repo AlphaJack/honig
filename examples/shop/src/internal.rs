@@ -328,7 +328,6 @@ impl api::Api for Shop {
     }
 }
 
-// ANCHOR: csv
 // Only the ID, the kind and the name, to keep the example short.
 /// The products as CSV: a header, then one row per product. A name is quoted, with its quotes doubled.
 fn csv(products: &[types::Product]) -> String {
@@ -342,7 +341,6 @@ fn csv(products: &[types::Product]) -> String {
     }
     text
 }
-// ANCHOR_END: csv
 
 #[cfg(test)]
 mod tests {
