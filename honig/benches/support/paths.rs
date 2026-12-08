@@ -255,6 +255,41 @@ impl Wide {
         WIDE.set(Some(self.node));
         runtime::xml_encode(self)
     }
+
+    /// Decodes `body` in the shape of this struct.
+    fn decode(&self, body: &[u8]) -> Result<WideRead, honig::ClientError> {
+        WIDE.set(Some(self.node));
+        runtime::xml_decode(None, body)
+    }
+}
+
+/// A [`Wide`] decoded: its members counted.
+struct WideRead(usize);
+
+impl XmlShape for WideRead {
+    fn xml() -> &'static XmlNode {
+        Wide::xml()
+    }
+}
+
+impl<'de> Deserialize<'de> for WideRead {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Members;
+        impl<'de> serde::de::Visitor<'de> for Members {
+            type Value = WideRead;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("an object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<WideRead, A::Error> {
+                let mut n = 0;
+                while map.next_entry::<serde::de::IgnoredAny, serde::de::IgnoredAny>()?.is_some() {
+                    n += 1;
+                }
+                Ok(WideRead(n))
+            }
+        }
+        d.deserialize_map(Members)
+    }
 }
 
 thread_local! {
@@ -407,6 +442,16 @@ pub(crate) const PATHS: &[Path] = &[
             let unknown: String = (0..size / UNKNOWN_BYTES).map(|i| format!("<u{i:08}/>")).collect();
             let body = order.replacen("</order>", &format!("{unknown}</order>"), 1).into_bytes();
             (body.len(), on(body, |b| runtime::xml_decode::<Order>(None, b)))
+        },
+    },
+    Path {
+        name: "xml_decode_wide",
+        prepare: |size| {
+            // One element of many fields in the order of its shape: a decoder that looks each child up among the
+            // fields, or each field among the children, is quadratic.
+            let wide = Wide::of(size / UNKNOWN_BYTES);
+            let body = built(wide.encode());
+            (body.len(), on((wide, body), |(wide, body)| wide.decode(body).map(|read| read.0)))
         },
     },
     Path {
