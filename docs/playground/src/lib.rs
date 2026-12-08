@@ -39,7 +39,7 @@ pub fn generate(files: &str) -> String {
         Err(d) => (vec![], d, 0, 0, json!({}), String::new(), vec![], None),
     };
     let files: Vec<Value> =
-        files.into_iter().map(|(name, code)| json!({ "name": name, "items": items(&code), "code": code })).collect();
+        files.into_iter().map(|(name, code)| file_json(name, code)).collect();
     let diagnostics: Vec<Value> = diagnostics
         .0
         .iter()
@@ -460,10 +460,75 @@ struct Group {
     code: String,
 }
 
-/// Returns the top-level items of `code`. An `impl` or a helper macro joins the type whose name it starts with.
+/// Returns a generated file for the page: its name, its code, its items and the names it defines.
 #[expect(clippy::disallowed_methods, reason = "reads a generated file back to list its items")]
-fn items(code: &str) -> Vec<Value> {
-    let Ok(file) = syn::parse_file(code) else { return vec![] };
+fn file_json(name: String, code: String) -> Value {
+    let Ok(file) = syn::parse_file(&code) else {
+        return json!({ "name": name, "items": [], "definitions": [], "code": code });
+    };
+    let mut found = vec![];
+    definitions(&file.items, "", &mut found);
+    json!({ "name": name, "items": items(&file, &code), "definitions": found, "code": code })
+}
+
+/// Adds each name that `items` define as its path inside the file and the line of the name, such as
+/// `pokemon_list::Request` or `Client::pokemon_list`: the page finds a path that you search for with them.
+fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
+    for item in items {
+        match item {
+            Item::Struct(s) => add(out, prefix, &s.ident),
+            Item::Enum(e) => add(out, prefix, &e.ident),
+            Item::Type(t) => add(out, prefix, &t.ident),
+            Item::Const(c) => add(out, prefix, &c.ident),
+            Item::Static(s) => add(out, prefix, &s.ident),
+            Item::Fn(f) => add(out, prefix, &f.sig.ident),
+            Item::Macro(m) => {
+                if let Some(ident) = after_keyword(m.mac.tokens.clone()) {
+                    add(out, prefix, &ident);
+                }
+            }
+            Item::Trait(t) => {
+                add(out, prefix, &t.ident);
+                let inner = format!("{prefix}{}::", t.ident);
+                for i in &t.items {
+                    match i {
+                        syn::TraitItem::Fn(f) => add(out, &inner, &f.sig.ident),
+                        syn::TraitItem::Type(t) => add(out, &inner, &t.ident),
+                        _ => {}
+                    }
+                }
+            }
+            Item::Impl(i) if i.trait_.is_none() => {
+                let Type::Path(ty) = &*i.self_ty else { continue };
+                let Some(last) = ty.path.segments.last() else { continue };
+                let inner = format!("{prefix}{}::", last.ident);
+                for i in &i.items {
+                    match i {
+                        syn::ImplItem::Fn(f) => add(out, &inner, &f.sig.ident),
+                        syn::ImplItem::Const(c) => add(out, &inner, &c.ident),
+                        _ => {}
+                    }
+                }
+            }
+            Item::Mod(m) => {
+                add(out, prefix, &m.ident);
+                if let Some((_, content)) = &m.content {
+                    definitions(content, &format!("{prefix}{}::", m.ident), out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Adds `ident` under `prefix` to the definitions.
+fn add(out: &mut Vec<Value>, prefix: &str, ident: &proc_macro2::Ident) {
+    out.push(json!({ "path": format!("{prefix}{ident}"), "line": ident.span().start().line }));
+}
+
+/// Returns the top-level items of `file`, printed as `code`. An `impl` or a helper macro joins the type whose name it
+/// starts with.
+fn items(file: &syn::File, code: &str) -> Vec<Value> {
     let lines: Vec<&str> = code.lines().collect();
     let starts: Vec<usize> = file.items.iter().map(start_line).collect();
     let mut groups: Vec<Group> = vec![];
@@ -521,7 +586,7 @@ fn define(item: &Item) -> Option<(&'static str, String)> {
         Item::Static(s) => ("static", s.ident.to_string()),
         Item::Fn(f) => ("fn", f.sig.ident.to_string()),
         Item::Macro(m) if m.mac.path.segments.last().is_some_and(|l| l.ident == "object") => {
-            ("struct", after_keyword(m.mac.tokens.clone())?)
+            ("struct", after_keyword(m.mac.tokens.clone())?.to_string())
         }
         _ => return None,
     })
@@ -564,12 +629,12 @@ fn label(item: &Item) -> String {
 }
 
 /// The identifier after the first `struct` or `enum` in `tokens`.
-fn after_keyword(tokens: TokenStream) -> Option<String> {
+fn after_keyword(tokens: TokenStream) -> Option<proc_macro2::Ident> {
     let mut seen = false;
     for t in tokens {
         if let TokenTree::Ident(i) = t {
             if seen {
-                return Some(i.to_string());
+                return Some(i);
             }
             seen = i == "struct" || i == "enum";
         }
@@ -648,6 +713,20 @@ mod tests {
         let code = main_code(true, true);
         assert!(code.contains("server::serve(\"127.0.0.1:3000\")") && code.contains("client::call(\"127.0.0.1:3000\")"), "{code}");
         assert!(include_str!("template/client.rs").contains("pub async fn call(addr: &str)"));
+    }
+
+    /// A path that the page searches for, such as `ops::get_product::Request`, ends in one of these.
+    #[test]
+    fn a_file_lists_the_paths_it_defines() {
+        let code = "pub mod get_product {\n    pub type Request<A> = ();\n}\nimpl Client {\n    pub fn get_product(&self) {}\n}\n";
+        let file = super::file_json("operations.rs".to_owned(), code.to_owned());
+        let found: Vec<String> = file["definitions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| format!("{} {}", d["path"].as_str().unwrap(), d["line"]))
+            .collect();
+        assert_eq!(found, ["get_product 1", "get_product::Request 2", "Client::get_product 5"]);
     }
 
     #[test]
