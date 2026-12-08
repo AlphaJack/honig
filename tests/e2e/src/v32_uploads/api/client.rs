@@ -37,8 +37,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::put_file::Params>,
     ) -> Result<ops::put_file::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let mut path = String::from("/files/");
+        let mut path = String::from(base_url);
+        path.push_str("/files/");
         path.push_str(
             &::honig::__private::encode_path(
                 "name",
@@ -57,7 +59,6 @@ impl Client {
             &[],
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

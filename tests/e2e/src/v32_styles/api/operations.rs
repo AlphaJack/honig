@@ -95,7 +95,8 @@ pub mod matrix_fs {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-s/");
+        let mut path = String::from(base_url);
+        path.push_str("/matrix-f-s/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -111,7 +112,6 @@ pub mod matrix_fs {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -197,7 +197,8 @@ pub mod matrix_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/matrix-f-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -213,7 +214,6 @@ pub mod matrix_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -299,7 +299,8 @@ pub mod matrix_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-f-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/matrix-f-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -315,7 +316,6 @@ pub mod matrix_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -401,7 +401,8 @@ pub mod matrix_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-t-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/matrix-t-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -417,7 +418,6 @@ pub mod matrix_ta {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -503,7 +503,8 @@ pub mod matrix_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/matrix-t-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/matrix-t-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -519,7 +520,6 @@ pub mod matrix_to {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -605,7 +605,8 @@ pub mod label_fs {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-s/");
+        let mut path = String::from(base_url);
+        path.push_str("/label-f-s/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -621,7 +622,6 @@ pub mod label_fs {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -707,7 +707,8 @@ pub mod label_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/label-f-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -723,7 +724,6 @@ pub mod label_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -809,7 +809,8 @@ pub mod label_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-f-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/label-f-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -825,7 +826,6 @@ pub mod label_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -911,7 +911,8 @@ pub mod label_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-t-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/label-t-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -927,7 +928,6 @@ pub mod label_ta {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1013,7 +1013,8 @@ pub mod label_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/label-t-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/label-t-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -1029,7 +1030,6 @@ pub mod label_to {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1115,7 +1115,8 @@ pub mod simple_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-f-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/simple-f-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -1127,7 +1128,6 @@ pub mod simple_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1213,7 +1213,8 @@ pub mod simple_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-f-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/simple-f-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -1225,7 +1226,6 @@ pub mod simple_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1311,7 +1311,8 @@ pub mod simple_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-t-a/");
+        let mut path = String::from(base_url);
+        path.push_str("/simple-t-a/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -1327,7 +1328,6 @@ pub mod simple_ta {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1413,7 +1413,8 @@ pub mod simple_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/simple-t-o/");
+        let mut path = String::from(base_url);
+        path.push_str("/simple-t-o/");
         path.push_str(
             &::honig::__private::encode_path(
                 "color",
@@ -1429,7 +1430,6 @@ pub mod simple_to {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1515,7 +1515,8 @@ pub mod form_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-f-a");
+        let mut path = String::from(base_url);
+        path.push_str("/form-f-a");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -1530,7 +1531,6 @@ pub mod form_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1616,7 +1616,8 @@ pub mod form_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-f-o");
+        let mut path = String::from(base_url);
+        path.push_str("/form-f-o");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -1631,7 +1632,6 @@ pub mod form_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1717,7 +1717,8 @@ pub mod form_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-t-a");
+        let mut path = String::from(base_url);
+        path.push_str("/form-t-a");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -1728,7 +1729,6 @@ pub mod form_ta {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1814,7 +1814,8 @@ pub mod form_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-t-o");
+        let mut path = String::from(base_url);
+        path.push_str("/form-t-o");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -1825,7 +1826,6 @@ pub mod form_to {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1911,7 +1911,8 @@ pub mod space_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/space-f-a");
+        let mut path = String::from(base_url);
+        path.push_str("/space-f-a");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -1926,7 +1927,6 @@ pub mod space_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2012,7 +2012,8 @@ pub mod space_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/space-f-o");
+        let mut path = String::from(base_url);
+        path.push_str("/space-f-o");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -2027,7 +2028,6 @@ pub mod space_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2113,7 +2113,8 @@ pub mod pipe_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/pipe-f-a");
+        let mut path = String::from(base_url);
+        path.push_str("/pipe-f-a");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -2128,7 +2129,6 @@ pub mod pipe_fa {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2214,7 +2214,8 @@ pub mod pipe_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/pipe-f-o");
+        let mut path = String::from(base_url);
+        path.push_str("/pipe-f-o");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -2229,7 +2230,6 @@ pub mod pipe_fo {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2315,7 +2315,8 @@ pub mod deep_o {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/deep-o");
+        let mut path = String::from(base_url);
+        path.push_str("/deep-o");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -2330,7 +2331,6 @@ pub mod deep_o {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2416,7 +2416,8 @@ pub mod header_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-f-a");
+        let mut path = String::from(base_url);
+        path.push_str("/header-f-a");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         if let Some(h) = ::honig::__private::encode_header(
@@ -2427,7 +2428,6 @@ pub mod header_fa {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2513,7 +2513,8 @@ pub mod header_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-f-o");
+        let mut path = String::from(base_url);
+        path.push_str("/header-f-o");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         if let Some(h) = ::honig::__private::encode_header(
@@ -2524,7 +2525,6 @@ pub mod header_fo {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2610,7 +2610,8 @@ pub mod header_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-t-a");
+        let mut path = String::from(base_url);
+        path.push_str("/header-t-a");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         if let Some(h) = ::honig::__private::encode_header(
@@ -2625,7 +2626,6 @@ pub mod header_ta {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2711,7 +2711,8 @@ pub mod header_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/header-t-o");
+        let mut path = String::from(base_url);
+        path.push_str("/header-t-o");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         if let Some(h) = ::honig::__private::encode_header(
@@ -2726,7 +2727,6 @@ pub mod header_to {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2812,7 +2812,8 @@ pub mod cookie_ta {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-t-a");
+        let mut path = String::from(base_url);
+        path.push_str("/cookie-t-a");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
@@ -2829,7 +2830,6 @@ pub mod cookie_ta {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2915,7 +2915,8 @@ pub mod cookie_to {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-t-o");
+        let mut path = String::from(base_url);
+        path.push_str("/cookie-t-o");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
@@ -2932,7 +2933,6 @@ pub mod cookie_to {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

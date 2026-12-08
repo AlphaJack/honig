@@ -88,7 +88,8 @@ pub mod upload {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/photos");
+        let mut path = String::from(base_url);
+        path.push_str("/photos");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
@@ -121,7 +122,6 @@ pub mod upload {
         ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -220,7 +220,8 @@ pub mod put_icon {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/icons");
+        let mut path = String::from(base_url);
+        path.push_str("/icons");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
         let (ct, bytes) = ::honig::__private::multipart_encode(
@@ -230,7 +231,6 @@ pub mod put_icon {
         ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -317,7 +317,8 @@ pub mod upload_scan {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/scans");
+        let mut path = String::from(base_url);
+        path.push_str("/scans");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let (ct, bytes) = ::honig::__private::multipart_encode_with(
@@ -328,7 +329,6 @@ pub mod upload_scan {
         ::honig::__private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -423,7 +423,8 @@ pub mod deploy {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/deploy");
+        let mut path = String::from(base_url);
+        path.push_str("/deploy");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -432,7 +433,6 @@ pub mod deploy {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

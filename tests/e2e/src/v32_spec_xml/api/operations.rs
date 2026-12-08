@@ -75,13 +75,13 @@ pub mod no_xml_object {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/no-xml-object");
+        let mut path = String::from(base_url);
+        path.push_str("/no-xml-object");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -167,13 +167,13 @@ pub mod no_xml_object_array {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/no-xml-object/array");
+        let mut path = String::from(base_url);
+        path.push_str("/no-xml-object/array");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -270,7 +270,8 @@ pub mod xml_attribute_prefix_and_namespace {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/people");
+        let mut path = String::from(base_url);
+        path.push_str("/people");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -282,7 +283,6 @@ pub mod xml_attribute_prefix_and_namespace {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -364,13 +364,13 @@ pub mod xml_array_item_names {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/arrays/item-names");
+        let mut path = String::from(base_url);
+        path.push_str("/arrays/item-names");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -456,13 +456,13 @@ pub mod xml_array_name_without_wrapper {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/arrays/unwrapped-name");
+        let mut path = String::from(base_url);
+        path.push_str("/arrays/unwrapped-name");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -548,13 +548,13 @@ pub mod xml_array_wrapped {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped");
+        let mut path = String::from(base_url);
+        path.push_str("/arrays/wrapped");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -640,13 +640,13 @@ pub mod xml_array_wrapped_item_names {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped-item-names");
+        let mut path = String::from(base_url);
+        path.push_str("/arrays/wrapped-item-names");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -732,13 +732,13 @@ pub mod xml_array_wrapped_renamed {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/arrays/wrapped-renamed");
+        let mut path = String::from(base_url);
+        path.push_str("/arrays/wrapped-renamed");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -823,13 +823,13 @@ pub mod elements_with_attributes_and_text {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/products");
+        let mut path = String::from(base_url);
+        path.push_str("/products");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -915,13 +915,13 @@ pub mod referenced_element_with_cdata {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/docs");
+        let mut path = String::from(base_url);
+        path.push_str("/docs");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1006,13 +1006,13 @@ pub mod ordered_elements {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/one-two-three");
+        let mut path = String::from(base_url);
+        path.push_str("/one-two-three");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1097,13 +1097,13 @@ pub mod ordered_elements_and_text {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/report");
+        let mut path = String::from(base_url);
+        path.push_str("/report");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1189,13 +1189,13 @@ pub mod xml_with_null_values {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/product");
+        let mut path = String::from(base_url);
+        path.push_str("/product");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
