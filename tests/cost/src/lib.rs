@@ -763,13 +763,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
-            ..path(
-                "xml",
-                "POST",
-                "/xml/shipments",
-                "application/xml",
-                ([0.65, 0.4, 0.25, 0.25], [1.1, 0.95, 0.9, 0.9]),
-            )
+            ..path("xml", "POST", "/xml/shipments", "application/xml", ([0.65, 0.4, 0.25, 0.25], [1.1, 0.95, 0.9, 0.9]))
         },
         Path {
             content_type: "application/x-www-form-urlencoded",
