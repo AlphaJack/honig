@@ -118,6 +118,7 @@ pub mod subscribe {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Created = resp;
         __private::new_response(201)
@@ -192,6 +193,7 @@ pub mod new_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         match resp {
             self::Response::Ok => __private::new_response(200),
@@ -260,6 +262,7 @@ pub mod on_event {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)

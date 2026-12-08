@@ -901,6 +901,7 @@ pub mod export_products {
         }
     }
     /// Returns the parameters of a request that the server received.
+    #[must_use]
     pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
         let __private::Incoming { media, .. } = *incoming;
         self::Params {
@@ -1714,6 +1715,7 @@ pub mod put_product_photo {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         match resp {
             self::Response::NoContent => __private::new_response(204),
@@ -1926,6 +1928,7 @@ pub mod put_label {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -2027,6 +2030,7 @@ pub mod report_stock {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -2098,6 +2102,7 @@ pub mod export_ready {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)

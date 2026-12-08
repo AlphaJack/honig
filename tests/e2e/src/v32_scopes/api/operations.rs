@@ -120,6 +120,7 @@ pub mod list_orders {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -187,6 +188,7 @@ pub mod create_order {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -254,6 +256,7 @@ pub mod list_refunds {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -321,6 +324,7 @@ pub mod create_refund {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -387,6 +391,7 @@ pub mod open {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)

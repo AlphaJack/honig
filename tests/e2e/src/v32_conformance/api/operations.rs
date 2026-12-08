@@ -83,6 +83,7 @@ pub mod open {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -150,6 +151,7 @@ pub mod inherits {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -245,6 +247,7 @@ pub mod ping {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Successful { status } = resp;
         __private::new_response(status.as_u16())
@@ -575,6 +578,7 @@ pub mod post_closed {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -692,6 +696,7 @@ pub mod optional_body {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -793,6 +798,7 @@ pub mod post_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -898,6 +904,7 @@ pub mod upload {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1109,6 +1116,7 @@ pub mod filter {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)

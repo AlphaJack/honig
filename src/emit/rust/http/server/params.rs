@@ -305,6 +305,7 @@ fn decoder(
         let constness = (op.params.is_empty() && op.body.is_none()).then(|| quote!(const));
         quote! {
             /// Returns the parameters of a request that the server received.
+            #[must_use]
             pub #constness fn #f(#param) -> #m::Params {
                 #bind
                 #value

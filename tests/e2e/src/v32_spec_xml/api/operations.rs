@@ -308,6 +308,7 @@ pub mod xml_attribute_prefix_and_namespace {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -845,6 +846,7 @@ pub mod elements_with_attributes_and_text {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         __private::body_response(200, "application/xml", String::into_bytes(body))
@@ -1018,6 +1020,7 @@ pub mod ordered_elements {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         __private::body_response(200, "application/xml", String::into_bytes(body))
@@ -1100,6 +1103,7 @@ pub mod ordered_elements_and_text {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         __private::body_response(200, "application/xml", String::into_bytes(body))

@@ -729,6 +729,7 @@ pub mod add_customer {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Created = resp;
         __private::new_response(201)
@@ -869,6 +870,7 @@ pub mod add_closed {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Created = resp;
         __private::new_response(201)
@@ -1015,6 +1017,7 @@ pub mod add_badge {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Created = resp;
         __private::new_response(201)

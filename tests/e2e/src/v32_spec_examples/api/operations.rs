@@ -140,6 +140,7 @@ pub mod form_with_xml {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -397,6 +398,7 @@ pub mod parameter_examples {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -503,6 +505,7 @@ pub mod querystring_form {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -605,6 +608,7 @@ pub mod querystring_json {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -723,6 +727,7 @@ pub mod basic_multipart_form {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -905,6 +910,7 @@ pub mod multipart_form_with_encoding_objects {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1026,6 +1032,7 @@ pub mod multipart_form_with_multiple_files {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1147,6 +1154,7 @@ pub mod ordered_unnamed_multipart {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1298,6 +1306,7 @@ pub mod ordered_multipart_with_required_header {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1419,6 +1428,7 @@ pub mod nested_multipart_mixed {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1675,6 +1685,7 @@ pub mod querystring_jsonpath {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -2179,6 +2190,7 @@ pub mod log_stream {
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the parameters of a request that the server received.
+    #[must_use]
     pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
         let __private::Incoming { media, .. } = *incoming;
         self::Params {
@@ -2333,6 +2345,7 @@ pub mod log_excerpt {
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the parameters of a request that the server received.
+    #[must_use]
     pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
         let __private::Incoming { media, .. } = *incoming;
         self::Params {
@@ -2440,6 +2453,7 @@ pub mod server_sent_event_streams {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)

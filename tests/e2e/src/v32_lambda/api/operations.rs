@@ -257,6 +257,7 @@ pub mod put_blob {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         {

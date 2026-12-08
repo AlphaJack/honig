@@ -118,6 +118,7 @@ pub mod get_export {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         match resp {
             self::Response::Ok(body) => {
@@ -228,6 +229,7 @@ pub mod get_thumbnail {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         {
@@ -345,6 +347,7 @@ pub mod count_sections {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -665,6 +668,7 @@ pub mod replace_manifest {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         match resp {
             self::Response::NoContent => __private::new_response(204),

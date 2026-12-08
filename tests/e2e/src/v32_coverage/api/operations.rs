@@ -245,6 +245,7 @@ pub mod submit_form {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1275,6 +1276,7 @@ pub mod create_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Created = resp;
         __private::new_response(201)
@@ -1581,6 +1583,7 @@ pub mod copy_products {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -1995,6 +1998,7 @@ pub mod delete_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -2110,6 +2114,7 @@ pub mod options_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -2225,6 +2230,7 @@ pub mod head_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -2340,6 +2346,7 @@ pub mod patch_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -2455,6 +2462,7 @@ pub mod trace_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -3183,6 +3191,7 @@ pub mod move_ {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: self::Response) -> ::honig::Response {
         let self::Response::Ok(body) = resp;
         {
@@ -3457,6 +3466,7 @@ pub mod get_stock {
         }
     }
     /// Returns the parameters of a request that the server received.
+    #[must_use]
     pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
         let __private::Incoming { media, .. } = *incoming;
         self::Params {
@@ -3865,6 +3875,7 @@ pub mod get_catalog {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -3981,6 +3992,7 @@ pub mod get_catalog_params {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::NoContent = resp;
         __private::new_response(204)
@@ -4124,6 +4136,7 @@ pub mod ping {
         }
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Default { status } = resp;
         __private::new_response(status.as_u16())
@@ -4871,6 +4884,7 @@ pub mod new_product {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -4970,6 +4984,7 @@ pub mod on_sold {
         })
     }
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)
@@ -5029,6 +5044,7 @@ pub mod shared {
         super::WebhookOperation,
     >;
     /// Returns the HTTP response that the server sends for `resp`.
+    #[must_use]
     pub fn encode_response(resp: &self::Response) -> ::honig::Response {
         let self::Response::Ok = resp;
         __private::new_response(200)

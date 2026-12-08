@@ -191,6 +191,7 @@ fn encode_fn(
     } else {
         quote! {
             /// Returns the HTTP response that the server sends for `resp`.
+            #[must_use]
             pub fn #name(resp: #resp #media) -> ::honig::Response {
                 #bind
                 #expr
