@@ -8,7 +8,7 @@ You tell Honig what to generate in your `Cargo.toml`. Each table `[package.metad
 {{#include ../manifests/init.toml}}
 ```
 
-Most projects never need more than this. This page covers the cases where you do. [Settings](settings.md) lists every setting.
+Most projects never need more. [Settings](settings.md) lists every setting.
 
 ## Generate only the client or only the server
 
@@ -51,7 +51,7 @@ Overlays apply to the merged document.
 
 ## Patch a description with overlays
 
-Sometimes a description that you don't own is wrong or has more than you want. Don't edit it: your changes would be lost with the next version. Write an [Overlay](https://spec.openapis.org/overlay/latest.html) instead and list it in the module table:
+A description that you don't own can be wrong or have more than you want. Don't edit it: the next version would undo your changes. Write an [Overlay](https://spec.openapis.org/overlay/latest.html) instead and list it in the module table:
 
 ```toml
 {{#include ../manifests/overlay.toml}}
@@ -62,8 +62,6 @@ This overlay removes one path and sets one `operationId`:
 ```yaml
 {{#include ../manifests/errata.overlay.yaml}}
 ```
-
-A few things to know:
 
 - Overlays apply in the listed order, to the description as written.
 - Honig supports Overlay 1.0 to 1.2 with every action. Targets are RFC 9535 JSONPath.
@@ -83,8 +81,6 @@ Then declare each module with `mod api;` and `mod billing;`. `cargo honig init b
 - The table name is the module name. It must be a Rust identifier and not a keyword.
 - The `honig` dependency needs the features of every module. One module with XML bodies needs the `xml` feature for the crate.
 - Each module has its own types. Identical schemas in two descriptions are two types, so the two APIs can change independently. Write `From` impls between them where you need to.
-
-`cargo honig generate` writes every module. `cargo honig generate billing` writes one. `validate` accepts a module name in the same way.
 
 Want to see it for real? The [tutorial](tutorial-server.md)'s `examples/shop` crate has two client modules beside its APIs:
 
