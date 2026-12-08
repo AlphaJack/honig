@@ -132,7 +132,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -141,7 +143,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::GetOrder => Box::pin(get_order(api, routed, call)).await,
         Operation::PutOrder => Box::pin(put_order(api, routed, call)).await,
@@ -165,15 +167,12 @@ async fn get_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::get_order::decode_request(&i))?;
-        let done = req.call(|r| api.get_order(r)).await?;
-        done.encode(|r, _| ops::get_order::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order).await?;
+    done.encode()
 }
 static PUT_ORDER_OP: __private::Op = __private::Op::new(
     "put_order",
@@ -186,13 +185,10 @@ async fn put_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::put_order::decode_request)?;
-        let done = req.call(|r| api.put_order(r)).await?;
-        done.encode(|r, _| Ok(ops::put_order::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::put_order).await?;
+    done.encode()
 }

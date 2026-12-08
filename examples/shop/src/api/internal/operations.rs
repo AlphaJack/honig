@@ -341,61 +341,64 @@ pub mod list_products {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { query, .. } = *incoming;
-        Ok(self::Params {
-            cursor: __private::from_text(
-                __private::query_text(query, "cursor", "/query/cursor")?,
-                "/query/cursor",
-            )?,
-            limit: __private::from_param(
-                __private::decode_query(
-                        query,
-                        "limit",
-                        "/query/limit",
-                        __private::Style::Form,
-                        __private::Shape::Primitive,
-                        true,
-                    )?
-                    .or_else(|| Some(serde_json::Value::from(20i64))),
-                "/query/limit",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { query, .. } = incoming;
+            Ok(Self {
+                cursor: __private::from_text(
+                    __private::query_text(query, "cursor", "/query/cursor")?,
+                    "/query/cursor",
+                )?,
+                limit: __private::from_param(
+                    __private::decode_query(
+                            query,
+                            "limit",
+                            "/query/limit",
+                            __private::Style::Form,
+                            __private::Shape::Primitive,
+                            true,
+                        )?
+                        .or_else(|| Some(serde_json::Value::from(20i64))),
+                    "/query/limit",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Ok { body, x_next } => {
-                    let mut r = __private::new_response(200);
-                    if let Some(h) = __private::encode_header(
-                        &x_next,
-                        __private::Enc::SIMPLE,
-                    )? {
-                        __private::Message::set_header(&mut r, "X-Next", h)?;
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            Ok(
+                match resp {
+                    Self::Ok { body, x_next } => {
+                        let mut r = __private::new_response(200);
+                        if let Some(h) = __private::encode_header(
+                            &x_next,
+                            __private::Enc::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "X-Next", h)?;
+                        }
+                        __private::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        );
+                        r
                     }
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    );
-                    r
-                }
-                self::Response::Default { status, body } => {
-                    __private::body_response(
-                        status.as_u16(),
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
+                    Self::Default { status, body } => {
+                        __private::body_response(
+                            status.as_u16(),
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 pub mod create_product {
@@ -611,49 +614,52 @@ pub mod create_product {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(self::Params {
-            body: __private::json_decode(None, &body)?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(Self {
+                body: __private::json_decode(None, &body)?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Created(body) => {
-                    __private::body_response(
-                        201,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-                self::Response::Forbidden(body) => {
-                    __private::body_response(
-                        403,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-                self::Response::Default { status, body } => {
-                    __private::body_response(
-                        status.as_u16(),
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            Ok(
+                match resp {
+                    Self::Created(body) => {
+                        __private::body_response(
+                            201,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::Forbidden(body) => {
+                        __private::body_response(
+                            403,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::Default { status, body } => {
+                        __private::body_response(
+                            status.as_u16(),
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
@@ -776,31 +782,34 @@ pub mod create_export {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { query, .. } = *incoming;
-        Ok(self::Params {
-            notify: __private::from_text(
-                __private::query_text(query, "notify", "/query/notify")?,
-                "/query/notify",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { query, .. } = incoming;
+            Ok(Self {
+                notify: __private::from_text(
+                    __private::query_text(query, "notify", "/query/notify")?,
+                    "/query/notify",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Accepted(body) = resp;
-        Ok(
-            __private::body_response(
-                202,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::Accepted(body) = resp;
+            Ok(
+                __private::body_response(
+                    202,
+                    "application/json",
+                    __private::json_encode_unchecked(body)?,
+                ),
+            )
+        }
     }
 }
 pub mod export_products {
@@ -948,39 +957,44 @@ pub mod export_products {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received.
-    #[must_use]
-    pub const fn decode_request(incoming: &__private::Incoming<'_>) -> self::Params {
-        let __private::Incoming { media, .. } = *incoming;
-        self::Params {
-            media: self::Media::from_index(media),
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { media, .. } = incoming;
+            Ok(Self {
+                media: self::Media::from_index(media),
+            })
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            match body {
-                self::OkBody::Json(b) => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/json",
-                        __private::json_encode_unchecked(&b)?,
-                    );
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok({
+                let mut r = __private::new_response(200);
+                match body {
+                    self::OkBody::Json(b) => {
+                        __private::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            __private::json_encode_unchecked(&b)?,
+                        );
+                    }
+                    self::OkBody::Csv(b) => {
+                        __private::Message::set_body(
+                            &mut r,
+                            "text/csv",
+                            String::into_bytes(b),
+                        );
+                    }
                 }
-                self::OkBody::Csv(b) => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "text/csv",
-                        String::into_bytes(b),
-                    );
-                }
-            }
-            r
-        })
+                r
+            })
+        }
     }
 }
 pub mod stream_product_events {
@@ -1069,26 +1083,29 @@ pub mod stream_product_events {
             _ => None,
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Ok(body) => {
-                    let mut r = __private::new_response(200);
-                    __private::set_items(
-                        &mut r,
-                        "text/event-stream",
-                        body,
-                        ::honig::Framing::Sse,
-                    )?;
-                    r
-                }
-                self::Response::NoContent => __private::new_response(204),
-                self::Response::Conflict => __private::new_response(409),
-            },
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            Ok(
+                match resp {
+                    Self::Ok(body) => {
+                        let mut r = __private::new_response(200);
+                        __private::set_items(
+                            &mut r,
+                            "text/event-stream",
+                            body,
+                            ::honig::Framing::Sse,
+                        )?;
+                        r
+                    }
+                    Self::NoContent => __private::new_response(204),
+                    Self::Conflict => __private::new_response(409),
+                },
+            )
+        }
     }
 }
 pub mod get_product {
@@ -1309,66 +1326,69 @@ pub mod get_product {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, .. } = *incoming;
-        Ok(self::Params {
-            product_id: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/productId",
-            )?,
-            if_none_match: __private::from_text(
-                __private::joined_header(req.headers(), "If-None-Match")
-                    .map(__private::trimmed_header),
-                "/header/If-None-Match",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, caps, .. } = incoming;
+            Ok(Self {
+                product_id: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/productId",
+                )?,
+                if_none_match: __private::from_text(
+                    __private::joined_header(req.headers(), "If-None-Match")
+                        .map(__private::trimmed_header),
+                    "/header/If-None-Match",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Ok { body, etag } => {
-                    let mut r = __private::new_response(200);
-                    if let Some(h) = __private::encode_header(
-                        &etag,
-                        __private::Enc::SIMPLE,
-                    )? {
-                        __private::Message::set_header(&mut r, "ETag", h)?;
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            Ok(
+                match resp {
+                    Self::Ok { body, etag } => {
+                        let mut r = __private::new_response(200);
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Enc::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
+                        __private::Message::set_body(
+                            &mut r,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        );
+                        r
                     }
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    );
-                    r
-                }
-                self::Response::NotModified { etag } => {
-                    let mut r = __private::new_response(304);
-                    if let Some(h) = __private::encode_header(
-                        &etag,
-                        __private::Enc::SIMPLE,
-                    )? {
-                        __private::Message::set_header(&mut r, "ETag", h)?;
+                    Self::NotModified { etag } => {
+                        let mut r = __private::new_response(304);
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Enc::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
+                        r
                     }
-                    r
-                }
-                self::Response::NotFound(body) => {
-                    __private::body_response(
-                        404,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
+                    Self::NotFound(body) => {
+                        __private::body_response(
+                            404,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 pub mod delete_product {
@@ -1492,37 +1512,40 @@ pub mod delete_product {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(self::Params {
-            product_id: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/productId",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { caps, .. } = incoming;
+            Ok(Self {
+                product_id: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/productId",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::NoContent => __private::new_response(204),
-                self::Response::NotFound(body) => {
-                    __private::body_response(
-                        404,
-                        "application/json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            Ok(
+                match resp {
+                    Self::NoContent => __private::new_response(204),
+                    Self::NotFound(body) => {
+                        __private::body_response(
+                            404,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 pub mod get_product_photo {
@@ -1666,41 +1689,44 @@ pub mod get_product_photo {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(self::Params {
-            product_id: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/productId",
-            )?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { caps, .. } = incoming;
+            Ok(Self {
+                product_id: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/productId",
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                self::Response::Ok { body, etag } => {
-                    let mut r = __private::new_response(200);
-                    if let Some(h) = __private::encode_header(
-                        &etag,
-                        __private::Enc::SIMPLE,
-                    )? {
-                        __private::Message::set_header(&mut r, "ETag", h)?;
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            Ok(
+                match resp {
+                    Self::Ok { body, etag } => {
+                        let mut r = __private::new_response(200);
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Enc::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
+                        __private::set_blob_in(&mut r, "image/*", body);
+                        r
                     }
-                    __private::set_blob_in(&mut r, "image/*", body);
-                    r
-                }
-                self::Response::NotFound => __private::new_response(404),
-            },
-        )
+                    Self::NotFound => __private::new_response(404),
+                },
+            )
+        }
     }
 }
 pub mod put_product_photo {
@@ -1799,36 +1825,42 @@ pub mod put_product_photo {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
-        __private::check_media(__private::Message::content_type(req), &["image/*"])?;
-        Ok(self::Params {
-            product_id: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/productId",
-            )?,
-            if_match: __private::from_text(
-                __private::joined_header(req.headers(), "If-Match")
-                    .map(__private::trimmed_header),
-                "/header/If-Match",
-            )?,
-            body: ::honig::Blob::received(body, &stream)
-                .received_as(__private::Message::content_type(req)),
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
+            __private::check_media(__private::Message::content_type(req), &["image/*"])?;
+            Ok(Self {
+                product_id: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/productId",
+                )?,
+                if_match: __private::from_text(
+                    __private::joined_header(req.headers(), "If-Match")
+                        .map(__private::trimmed_header),
+                    "/header/If-Match",
+                )?,
+                body: ::honig::Blob::received(body, &stream)
+                    .received_as(__private::Message::content_type(req)),
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        match resp {
-            self::Response::NoContent => __private::new_response(204),
-            self::Response::NotFound => __private::new_response(404),
-            self::Response::PreconditionFailed => __private::new_response(412),
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            Ok(
+                match resp {
+                    Self::NoContent => __private::new_response(204),
+                    Self::NotFound => __private::new_response(404),
+                    Self::PreconditionFailed => __private::new_response(412),
+                },
+            )
         }
     }
 }
@@ -1901,32 +1933,39 @@ pub mod import_products {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, stream, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/jsonl"],
-        )?;
-        Ok(self::Params {
-            body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, stream, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/jsonl"],
+            )?;
+            Ok(Self {
+                body: ::honig::Items::received(
+                    &body,
+                    &stream,
+                    ::honig::Framing::JsonLines,
+                )?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: &self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/json",
+                    __private::json_encode_unchecked(body)?,
+                ),
+            )
+        }
     }
 }
 pub mod put_label {
@@ -2039,31 +2078,40 @@ pub mod put_label {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(self::Params {
-            sku: __private::path_param(caps, 0, __private::Style::Simple, "/path/sku")?,
-            body: __private::multipart_decode(
-                None,
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, caps, body, .. } = incoming;
+            __private::check_media(
                 __private::Message::content_type(req),
-                body.clone(),
-            )?,
-            part_types: ::honig::PartTypes::new(),
-        })
+                &["multipart/form-data"],
+            )?;
+            Ok(Self {
+                sku: __private::path_param(
+                    caps,
+                    0,
+                    __private::Style::Simple,
+                    "/path/sku",
+                )?,
+                body: __private::multipart_decode(
+                    None,
+                    __private::Message::content_type(req),
+                    body.clone(),
+                )?,
+                part_types: ::honig::PartTypes::new(),
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod report_stock {
@@ -2159,25 +2207,29 @@ pub mod report_stock {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(self::Params {
-            body: __private::json_decode(None, &body)?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(Self {
+                body: __private::json_decode(None, &body)?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod export_ready {
@@ -2245,24 +2297,28 @@ pub mod export_ready {
             _ => None,
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(self::Params {
-            body: __private::json_decode(None, &body)?,
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(Self {
+                body: __private::json_decode(None, &body)?,
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }

@@ -93,18 +93,21 @@ pub mod no_xml_object {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod no_xml_object_array {
@@ -184,18 +187,21 @@ pub mod no_xml_object_array {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod xml_attribute_prefix_and_namespace {
@@ -287,31 +293,35 @@ pub mod xml_attribute_prefix_and_namespace {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the parameters of a request that the server received. A value that breaks the description is
-    /// refused.
-    pub fn decode_request(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<self::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/xml"],
-        )?;
-        Ok(self::Params {
-            body: if body.is_empty()
-                && __private::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(__private::xml_decode(None, &body)?)
-            },
-        })
+    impl __private::DecodeRequest for self::Params {
+        fn decode_request(
+            incoming: __private::Incoming<'_>,
+        ) -> Result<Self, ::honig::Reason> {
+            let __private::Incoming { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/xml"],
+            )?;
+            Ok(Self {
+                body: if body.is_empty()
+                    && __private::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(__private::xml_decode(None, &body)?)
+                },
+            })
+        }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
-        let self::Response::NoContent = resp;
-        __private::new_response(204)
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = &self;
+            let Self::NoContent = resp;
+            Ok(__private::new_response(204))
+        }
     }
 }
 pub mod xml_array_item_names {
@@ -391,18 +401,21 @@ pub mod xml_array_item_names {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod xml_array_name_without_wrapper {
@@ -482,18 +495,21 @@ pub mod xml_array_name_without_wrapper {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod xml_array_wrapped {
@@ -573,18 +589,21 @@ pub mod xml_array_wrapped {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod xml_array_wrapped_item_names {
@@ -664,18 +683,21 @@ pub mod xml_array_wrapped_item_names {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod xml_array_wrapped_renamed {
@@ -755,18 +777,21 @@ pub mod xml_array_wrapped_renamed {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod elements_with_attributes_and_text {
@@ -845,11 +870,21 @@ pub mod elements_with_attributes_and_text {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: self::Response) -> ::honig::Response {
-        let self::Response::Ok(body) = resp;
-        __private::body_response(200, "application/xml", String::into_bytes(body))
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    String::into_bytes(body),
+                ),
+            )
+        }
     }
 }
 pub mod referenced_element_with_cdata {
@@ -929,18 +964,21 @@ pub mod referenced_element_with_cdata {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }
 pub mod ordered_elements {
@@ -1019,11 +1057,21 @@ pub mod ordered_elements {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: self::Response) -> ::honig::Response {
-        let self::Response::Ok(body) = resp;
-        __private::body_response(200, "application/xml", String::into_bytes(body))
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    String::into_bytes(body),
+                ),
+            )
+        }
     }
 }
 pub mod ordered_elements_and_text {
@@ -1102,11 +1150,21 @@ pub mod ordered_elements_and_text {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    #[must_use]
-    pub fn encode_response(resp: self::Response) -> ::honig::Response {
-        let self::Response::Ok(body) = resp;
-        __private::body_response(200, "application/xml", String::into_bytes(body))
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    String::into_bytes(body),
+                ),
+            )
+        }
     }
 }
 pub mod xml_with_null_values {
@@ -1186,17 +1244,20 @@ pub mod xml_with_null_values {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns the HTTP response that the server sends for `resp`.
-    pub fn encode_response(
-        resp: self::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let self::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode(&body)?,
-            ),
-        )
+    impl __private::EncodeResponse for self::Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            let Self::Ok(body) = resp;
+            Ok(
+                __private::body_response(
+                    200,
+                    "application/xml",
+                    __private::xml_encode(&body)?,
+                ),
+            )
+        }
     }
 }

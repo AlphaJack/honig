@@ -16,6 +16,7 @@ const SPELLED_OUT: &[(&str, &str)] = &[
     ("call type", "call: __private::Call<"),
     ("server step", "fn to_response("),
     ("steps of an operation", "__private::Steps {"),
+    ("closure around a step", "let served = async"),
 ];
 
 /// Doc lines that say nothing the item's name does not.

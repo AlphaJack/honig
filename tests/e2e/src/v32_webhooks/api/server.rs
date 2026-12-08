@@ -162,11 +162,12 @@ pub mod webhooks {
                     caps: &[],
                     raw_query,
                 };
-                match (self.webhook, routed.request.method().as_str()) {
+                let served = match (self.webhook, routed.request.method().as_str()) {
                     (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
                     (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
-                    _ => __private::new_response(404),
-                }
+                    _ => Ok(__private::new_response(404)),
+                };
+                served.unwrap_or_else(|refused| refused)
             })
         }
     }
@@ -189,15 +190,12 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> ::honig::Response {
-        let served = async {
-            let req = __private::Arrived::new(routed, call.map(|_| ()));
-            let req = req.read_body().await?;
-            let req = req.decode(ops::new_product::decode_request)?;
-            let done = req.call(|r| api.new_product(r)).await?;
-            done.encode(|r, _| Ok(ops::new_product::encode_response(&r)))
-        };
-        served.await.unwrap_or_else(|refused| refused)
+    ) -> Result<::honig::Response, ::honig::Response> {
+        let req = __private::Arrived::new(routed, call).anonymous();
+        let req = req.read_body().await?;
+        let req = req.decode()?;
+        let done = req.call(api, A::new_product).await?;
+        done.encode()
     }
     static ON_EVENT_OP: __private::Op = __private::Op::new(
         "on_event",
@@ -210,15 +208,12 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> ::honig::Response {
-        let served = async {
-            let req = __private::Arrived::new(routed, call.map(|_| ()));
-            let req = req.read_body().await?;
-            let req = req.decode(ops::on_event::decode_request)?;
-            let done = req.call(|r| api.on_event(r)).await?;
-            done.encode(|r, _| Ok(ops::on_event::encode_response(&r)))
-        };
-        served.await.unwrap_or_else(|refused| refused)
+    ) -> Result<::honig::Response, ::honig::Response> {
+        let req = __private::Arrived::new(routed, call).anonymous();
+        let req = req.read_body().await?;
+        let req = req.decode()?;
+        let done = req.call(api, A::on_event).await?;
+        done.encode()
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::Subscribe)]];
@@ -303,7 +298,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -312,7 +309,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::Subscribe => Box::pin(subscribe(api, routed, call)).await,
     }
@@ -332,13 +329,10 @@ async fn subscribe<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::subscribe::decode_request)?;
-        let done = req.call(|r| api.subscribe(r)).await?;
-        done.encode(|r, _| Ok(ops::subscribe::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::subscribe).await?;
+    done.encode()
 }

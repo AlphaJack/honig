@@ -358,7 +358,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -367,7 +369,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::FormWithXml => Box::pin(form_with_xml(api, routed, call)).await,
         Operation::ParameterExamples => {
@@ -432,15 +434,12 @@ async fn form_with_xml<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::form_with_xml::decode_request)?;
-        let done = req.call(|r| api.form_with_xml(r)).await?;
-        done.encode(|r, _| Ok(ops::form_with_xml::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::form_with_xml).await?;
+    done.encode()
 }
 static PARAMETER_EXAMPLES_OP: __private::Op = __private::Op::new(
     "parameter_examples",
@@ -453,15 +452,12 @@ async fn parameter_examples<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::parameter_examples::decode_request(&i))?;
-        let done = req.call(|r| api.parameter_examples(r)).await?;
-        done.encode(|r, _| Ok(ops::parameter_examples::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::parameter_examples).await?;
+    done.encode()
 }
 static QUERYSTRING_FORM_OP: __private::Op = __private::Op::new(
     "querystring_form",
@@ -474,15 +470,12 @@ async fn querystring_form<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::querystring_form::decode_request(&i))?;
-        let done = req.call(|r| api.querystring_form(r)).await?;
-        done.encode(|r, _| Ok(ops::querystring_form::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::querystring_form).await?;
+    done.encode()
 }
 static QUERYSTRING_JSON_OP: __private::Op = __private::Op::new(
     "querystring_json",
@@ -495,15 +488,12 @@ async fn querystring_json<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::querystring_json::decode_request(&i))?;
-        let done = req.call(|r| api.querystring_json(r)).await?;
-        done.encode(|r, _| Ok(ops::querystring_json::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::querystring_json).await?;
+    done.encode()
 }
 static BASIC_MULTIPART_FORM_OP: __private::Op = __private::Op::new(
     "basic_multipart_form",
@@ -516,15 +506,12 @@ async fn basic_multipart_form<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::basic_multipart_form::decode_request)?;
-        let done = req.call(|r| api.basic_multipart_form(r)).await?;
-        done.encode(|r, _| Ok(ops::basic_multipart_form::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::basic_multipart_form).await?;
+    done.encode()
 }
 static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::Op = __private::Op::new(
     "multipart_form_with_encoding_objects",
@@ -537,17 +524,12 @@ async fn multipart_form_with_encoding_objects<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::multipart_form_with_encoding_objects::decode_request)?;
-        let done = req.call(|r| api.multipart_form_with_encoding_objects(r)).await?;
-        done.encode(|r, _| Ok(
-            ops::multipart_form_with_encoding_objects::encode_response(&r),
-        ))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::multipart_form_with_encoding_objects).await?;
+    done.encode()
 }
 static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::Op = __private::Op::new(
     "multipart_form_with_multiple_files",
@@ -560,17 +542,12 @@ async fn multipart_form_with_multiple_files<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::multipart_form_with_multiple_files::decode_request)?;
-        let done = req.call(|r| api.multipart_form_with_multiple_files(r)).await?;
-        done.encode(|r, _| Ok(
-            ops::multipart_form_with_multiple_files::encode_response(&r),
-        ))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::multipart_form_with_multiple_files).await?;
+    done.encode()
 }
 static ORDERED_UNNAMED_MULTIPART_OP: __private::Op = __private::Op::new(
     "ordered_unnamed_multipart",
@@ -583,15 +560,12 @@ async fn ordered_unnamed_multipart<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::ordered_unnamed_multipart::decode_request)?;
-        let done = req.call(|r| api.ordered_unnamed_multipart(r)).await?;
-        done.encode(|r, _| Ok(ops::ordered_unnamed_multipart::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::ordered_unnamed_multipart).await?;
+    done.encode()
 }
 static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::Op = __private::Op::new(
     "ordered_multipart_with_required_header",
@@ -604,18 +578,12 @@ async fn ordered_multipart_with_required_header<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req
-            .decode(ops::ordered_multipart_with_required_header::decode_request)?;
-        let done = req.call(|r| api.ordered_multipart_with_required_header(r)).await?;
-        done.encode(|r, _| Ok(
-            ops::ordered_multipart_with_required_header::encode_response(&r),
-        ))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::ordered_multipart_with_required_header).await?;
+    done.encode()
 }
 static NESTED_MULTIPART_MIXED_OP: __private::Op = __private::Op::new(
     "nested_multipart_mixed",
@@ -628,15 +596,12 @@ async fn nested_multipart_mixed<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::nested_multipart_mixed::decode_request)?;
-        let done = req.call(|r| api.nested_multipart_mixed(r)).await?;
-        done.encode(|r, _| Ok(ops::nested_multipart_mixed::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::nested_multipart_mixed).await?;
+    done.encode()
 }
 static STREAMING_MULTIPART_OP: __private::Op = __private::Op {
     produces: &["multipart/mixed"],
@@ -652,15 +617,12 @@ async fn streaming_multipart<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.streaming_multipart(r)).await?;
-        done.encode(|r, _| ops::streaming_multipart::encode_response(r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::streaming_multipart).await?;
+    done.encode()
 }
 static STREAMING_BYTE_RANGES_OP: __private::Op = __private::Op {
     produces: &["multipart/byteranges"],
@@ -676,15 +638,12 @@ async fn streaming_byte_ranges<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.streaming_byte_ranges(r)).await?;
-        done.encode(|r, _| ops::streaming_byte_ranges::encode_response(r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::streaming_byte_ranges).await?;
+    done.encode()
 }
 static QUERYSTRING_JSONPATH_OP: __private::Op = __private::Op::new(
     "querystring_jsonpath",
@@ -697,15 +656,12 @@ async fn querystring_jsonpath<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| ops::querystring_jsonpath::decode_request(&i))?;
-        let done = req.call(|r| api.querystring_jsonpath(r)).await?;
-        done.encode(|r, _| Ok(ops::querystring_jsonpath::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::querystring_jsonpath).await?;
+    done.encode()
 }
 static COLLECTION_WITH_LINKS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -721,15 +677,12 @@ async fn collection_with_links<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.collection_with_links(r)).await?;
-        done.encode(|r, _| ops::collection_with_links::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::collection_with_links).await?;
+    done.encode()
 }
 static STANDALONE_JSON_LINKSET_OP: __private::Op = __private::Op {
     produces: &["application/linkset+json"],
@@ -745,15 +698,12 @@ async fn standalone_json_linkset<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.standalone_json_linkset(r)).await?;
-        done.encode(|r, _| ops::standalone_json_linkset::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::standalone_json_linkset).await?;
+    done.encode()
 }
 static LINKSET_BODY_OP: __private::Op = __private::Op {
     produces: &["application/linkset"],
@@ -769,15 +719,12 @@ async fn linkset_body<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.linkset_body(r)).await?;
-        done.encode(|r, _| ops::linkset_body::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::linkset_body).await?;
+    done.encode()
 }
 static MEDIA_TYPE_JSON_OP: __private::Op = __private::Op {
     produces: &["application/json"],
@@ -793,15 +740,12 @@ async fn media_type_json<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|_| Ok(()))?;
-        let done = req.call(|r| api.media_type_json(r)).await?;
-        done.encode(|r, _| ops::media_type_json::encode_response(&r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::media_type_json).await?;
+    done.encode()
 }
 static LOG_STREAM_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
@@ -817,15 +761,12 @@ async fn log_stream<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| Ok(ops::log_stream::decode_request(&i)))?;
-        let done = req.call(|r| api.log_stream(r)).await?;
-        done.encode(|r, _| ops::log_stream::encode_response(r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::log_stream).await?;
+    done.encode()
 }
 static LOG_EXCERPT_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
@@ -841,15 +782,12 @@ async fn log_excerpt<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(|i| Ok(ops::log_excerpt::decode_request(&i)))?;
-        let done = req.call(|r| api.log_excerpt(r)).await?;
-        done.encode(|r, _| ops::log_excerpt::encode_response(r))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::log_excerpt).await?;
+    done.encode()
 }
 static SERVER_SENT_EVENT_STREAMS_OP: __private::Op = __private::Op {
     takes_body: true,
@@ -865,13 +803,10 @@ async fn server_sent_event_streams<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::server_sent_event_streams::decode_request)?;
-        let done = req.call(|r| api.server_sent_event_streams(r)).await?;
-        done.encode(|r, _| Ok(ops::server_sent_event_streams::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::server_sent_event_streams).await?;
+    done.encode()
 }

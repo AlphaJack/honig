@@ -151,7 +151,9 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
-            dispatch(&*self.0, call.operation(), routed, call).await
+            dispatch(&*self.0, call.operation(), routed, call)
+                .await
+                .unwrap_or_else(|refused| refused)
         })
     }
 }
@@ -160,7 +162,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
+) -> Result<::honig::Response, ::honig::Response> {
     match op {
         Operation::Upload => Box::pin(upload(api, routed, call)).await,
         Operation::PutIcon => Box::pin(put_icon(api, routed, call)).await,
@@ -183,15 +185,12 @@ async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::upload::decode_request)?;
-        let done = req.call(|r| api.upload(r)).await?;
-        done.encode(|r, _| Ok(ops::upload::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::upload).await?;
+    done.encode()
 }
 static PUT_ICON_OP: __private::Op = __private::Op::new(
     "put_icon",
@@ -204,15 +203,12 @@ async fn put_icon<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::put_icon::decode_request)?;
-        let done = req.call(|r| api.put_icon(r)).await?;
-        done.encode(|r, _| Ok(ops::put_icon::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::put_icon).await?;
+    done.encode()
 }
 static UPLOAD_SCAN_OP: __private::Op = __private::Op::new(
     "upload_scan",
@@ -225,15 +221,12 @@ async fn upload_scan<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::upload_scan::decode_request)?;
-        let done = req.call(|r| api.upload_scan(r)).await?;
-        done.encode(|r, _| Ok(ops::upload_scan::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::upload_scan).await?;
+    done.encode()
 }
 static DEPLOY_OP: __private::Op = __private::Op::new(
     "deploy",
@@ -246,13 +239,10 @@ async fn deploy<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    let served = async {
-        let req = __private::Arrived::new(routed, call.map(|_| ()));
-        let req = req.read_body().await?;
-        let req = req.decode(ops::deploy::decode_request)?;
-        let done = req.call(|r| api.deploy(r)).await?;
-        done.encode(|r, _| Ok(ops::deploy::encode_response(&r)))
-    };
-    served.await.unwrap_or_else(|refused| refused)
+) -> Result<::honig::Response, ::honig::Response> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::deploy).await?;
+    done.encode()
 }

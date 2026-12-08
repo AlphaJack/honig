@@ -21,7 +21,6 @@ pub(crate) struct ParamInputs {
     pub(crate) raw_query: bool,
     pub(crate) query: bool,
     pub(crate) body: bool,
-    pub(crate) fallible: bool,
     /// A binary or sequential body: moved out of the request into the parameters.
     pub(crate) take: bool,
 }
@@ -42,8 +41,6 @@ pub(crate) fn param_inputs(op: &Operation) -> ParamInputs {
         raw_query: has(Location::QueryString),
         query: has(Location::Query),
         body: op.body.is_some() || has(Location::Part),
-        // A body of another media type than the declared ones is refused.
-        fallible: !op.params.is_empty() || op.body.is_some(),
         take: takes_body(op),
     }
 }
@@ -262,53 +259,26 @@ pub(crate) fn server_params(
     // The media type that `Accept` chose by its index in the `produces` of the operation. Same list and same order.
     let media =
         crate::emit::rust::http::shared::chooses_media(op).then(|| quote!(media: #m::Media::from_index(media),));
-    let value = quote!(#m::Params { #(#fields)* #body #part_types #media });
-    decoder(op, &f, m, inputs, &read, media_check.as_ref(), &value)
+    let value = quote!(Self { #(#fields)* #body #part_types #media });
+    decoder(&f, m, &read, media_check.as_ref(), &value)
 }
 
 /// Returns the decoder `f`. It binds what it uses of the `Incoming`, checks the media type of the body and builds
 /// `value`.
 fn decoder(
-    op: &Operation,
     f: &proc_macro2::Ident,
     m: &TokenStream,
-    inputs: &ParamInputs,
     read: &[TokenStream],
     media_check: Option<&TokenStream>,
     value: &TokenStream,
 ) -> TokenStream {
-    // Every field except the body is a reference. It is copied out of a borrowed `Incoming` and moved out of an owned
-    // one.
-    let (param, bind) = if inputs.body {
-        (
-            quote!(incoming: ::honig::__private::Incoming<'_>),
-            quote!(let ::honig::__private::Incoming { #(#read,)* .. } = incoming;),
-        )
-    } else {
-        (
-            quote!(incoming: &::honig::__private::Incoming<'_>),
-            quote!(let ::honig::__private::Incoming { #(#read,)* .. } = *incoming;),
-        )
-    };
-    if inputs.fallible {
-        quote! {
-            /// Returns the parameters of a request that the server received. A value that breaks the description is
-            /// refused.
-            pub fn #f(#param) -> Result<#m::Params, ::honig::Reason> {
+    let bind = quote!(let ::honig::__private::Incoming { #(#read,)* .. } = incoming;);
+    quote! {
+        impl ::honig::__private::DecodeRequest for #m::Params {
+            fn #f(incoming: ::honig::__private::Incoming<'_>) -> Result<Self, ::honig::Reason> {
                 #bind
                 #media_check
                 Ok(#value)
-            }
-        }
-    } else {
-        // With nothing to decode except the media type that `Accept` chose it is copied out. That is a `const fn`.
-        let constness = (op.params.is_empty() && op.body.is_none()).then(|| quote!(const));
-        quote! {
-            /// Returns the parameters of a request that the server received.
-            #[must_use]
-            pub #constness fn #f(#param) -> #m::Params {
-                #bind
-                #value
             }
         }
     }
