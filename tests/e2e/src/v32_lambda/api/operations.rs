@@ -107,7 +107,8 @@ pub mod get_item {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/items/");
+        let mut path = String::from(base_url);
+        path.push_str("/items/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -140,7 +141,6 @@ pub mod get_item {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

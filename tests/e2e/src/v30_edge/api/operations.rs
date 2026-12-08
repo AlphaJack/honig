@@ -231,7 +231,8 @@ pub mod list_orders {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/orders");
+        let mut path = String::from(base_url);
+        path.push_str("/orders");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -286,7 +287,6 @@ pub mod list_orders {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -540,7 +540,8 @@ pub mod create_order {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/orders");
+        let mut path = String::from(base_url);
+        path.push_str("/orders");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(
@@ -560,7 +561,6 @@ pub mod create_order {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -814,7 +814,8 @@ pub mod get_order {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/orders/");
+        let mut path = String::from(base_url);
+        path.push_str("/orders/");
         path.push_str(
             &::honig::__private::encode_path(
                 "orderId",
@@ -836,7 +837,6 @@ pub mod get_order {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -995,7 +995,8 @@ pub mod upload_document {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/orders/");
+        let mut path = String::from(base_url);
+        path.push_str("/orders/");
         path.push_str(
             &::honig::__private::encode_path(
                 "orderId",
@@ -1015,7 +1016,6 @@ pub mod upload_document {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1099,7 +1099,8 @@ pub mod cookie_form_fa {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-form-f-a");
+        let mut path = String::from(base_url);
+        path.push_str("/cookie-form-f-a");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
@@ -1116,7 +1117,6 @@ pub mod cookie_form_fa {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1202,7 +1202,8 @@ pub mod cookie_form_fo {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/cookie-form-f-o");
+        let mut path = String::from(base_url);
+        path.push_str("/cookie-form-f-o");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
@@ -1219,7 +1220,6 @@ pub mod cookie_form_fo {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

@@ -93,7 +93,8 @@ pub mod form_with_xml {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/form-with-xml");
+        let mut path = String::from(base_url);
+        path.push_str("/form-with-xml");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -109,7 +110,6 @@ pub mod form_with_xml {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -254,7 +254,8 @@ pub mod parameter_examples {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/users/");
+        let mut path = String::from(base_url);
+        path.push_str("/users/");
         path.push_str(
             &::honig::__private::encode_path(
                 "username",
@@ -308,7 +309,6 @@ pub mod parameter_examples {
         ::honig::__private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -401,7 +401,8 @@ pub mod querystring_form {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/querystring/form");
+        let mut path = String::from(base_url);
+        path.push_str("/querystring/form");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_querystring(
             &mut query,
@@ -411,7 +412,6 @@ pub mod querystring_form {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -504,7 +504,8 @@ pub mod querystring_json {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/querystring/json");
+        let mut path = String::from(base_url);
+        path.push_str("/querystring/json");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_querystring(
             &mut query,
@@ -514,7 +515,6 @@ pub mod querystring_json {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -607,7 +607,8 @@ pub mod basic_multipart_form {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/basic");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/basic");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -616,7 +617,6 @@ pub mod basic_multipart_form {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -737,7 +737,8 @@ pub mod multipart_form_with_encoding_objects {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/encoding");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/encoding");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
@@ -765,7 +766,6 @@ pub mod multipart_form_with_encoding_objects {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -861,7 +861,8 @@ pub mod multipart_form_with_multiple_files {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/files");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/files");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -870,7 +871,6 @@ pub mod multipart_form_with_multiple_files {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -961,7 +961,8 @@ pub mod ordered_unnamed_multipart {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/ordered");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/ordered");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -974,7 +975,6 @@ pub mod ordered_unnamed_multipart {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1086,7 +1086,8 @@ pub mod ordered_multipart_with_required_header {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/related");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/related");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -1107,7 +1108,6 @@ pub mod ordered_multipart_with_required_header {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1198,7 +1198,8 @@ pub mod nested_multipart_mixed {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/multipart/nested");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/nested");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
@@ -1211,7 +1212,6 @@ pub mod nested_multipart_mixed {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1288,13 +1288,13 @@ pub mod streaming_multipart {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/multipart/streaming");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/streaming");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "multipart/mixed")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1355,7 +1355,8 @@ pub mod streaming_byte_ranges {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/multipart/byteranges");
+        let mut path = String::from(base_url);
+        path.push_str("/multipart/byteranges");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -1365,7 +1366,6 @@ pub mod streaming_byte_ranges {
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1438,7 +1438,8 @@ pub mod querystring_jsonpath {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/querystring/jsonpath");
+        let mut path = String::from(base_url);
+        path.push_str("/querystring/jsonpath");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_querystring(
             &mut query,
@@ -1448,7 +1449,6 @@ pub mod querystring_jsonpath {
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1538,13 +1538,13 @@ pub mod collection_with_links {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/collection");
+        let mut path = String::from(base_url);
+        path.push_str("/collection");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1644,7 +1644,8 @@ pub mod standalone_json_linkset {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/collection/linkset-json");
+        let mut path = String::from(base_url);
+        path.push_str("/collection/linkset-json");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -1654,7 +1655,6 @@ pub mod standalone_json_linkset {
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1740,7 +1740,8 @@ pub mod linkset_body {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/collection/linkset");
+        let mut path = String::from(base_url);
+        path.push_str("/collection/linkset");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -1750,7 +1751,6 @@ pub mod linkset_body {
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1843,13 +1843,13 @@ pub mod media_type_json {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/products");
+        let mut path = String::from(base_url);
+        path.push_str("/products");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1966,7 +1966,8 @@ pub mod log_stream {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/logs/stream");
+        let mut path = String::from(base_url);
+        path.push_str("/logs/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -1986,7 +1987,6 @@ pub mod log_stream {
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2081,7 +2081,8 @@ pub mod log_excerpt {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/logs/excerpt");
+        let mut path = String::from(base_url);
+        path.push_str("/logs/excerpt");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -2101,7 +2102,6 @@ pub mod log_excerpt {
         )?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

@@ -1518,7 +1518,8 @@ pub mod get_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -1536,7 +1537,6 @@ pub mod get_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1672,7 +1672,8 @@ pub mod put_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -1690,7 +1691,6 @@ pub mod put_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1796,7 +1796,8 @@ pub mod delete_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -1813,7 +1814,6 @@ pub mod delete_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -1915,7 +1915,8 @@ pub mod options_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -1932,7 +1933,6 @@ pub mod options_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2034,7 +2034,8 @@ pub mod head_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -2051,7 +2052,6 @@ pub mod head_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2153,7 +2153,8 @@ pub mod patch_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -2170,7 +2171,6 @@ pub mod patch_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2272,7 +2272,8 @@ pub mod trace_product {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -2289,7 +2290,6 @@ pub mod trace_product {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2404,7 +2404,8 @@ pub mod search {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/search");
+        let mut path = String::from(base_url);
+        path.push_str("/search");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_querystring(
             &mut query,
@@ -2424,7 +2425,6 @@ pub mod search {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2534,7 +2534,8 @@ pub mod search_jars {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/jars/search");
+        let mut path = String::from(base_url);
+        path.push_str("/jars/search");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -2569,7 +2570,6 @@ pub mod search_jars {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2693,7 +2693,8 @@ pub mod create_receipt {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/receipts");
+        let mut path = String::from(base_url);
+        path.push_str("/receipts");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -2711,7 +2712,6 @@ pub mod create_receipt {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2834,7 +2834,8 @@ pub mod create_tasting {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/tastings");
+        let mut path = String::from(base_url);
+        path.push_str("/tastings");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -2852,7 +2853,6 @@ pub mod create_tasting {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -2962,7 +2962,8 @@ pub mod move_ {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/jars/");
+        let mut path = String::from(base_url);
+        path.push_str("/jars/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -2981,7 +2982,6 @@ pub mod move_ {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3095,7 +3095,8 @@ pub mod match_ {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/jars/");
+        let mut path = String::from(base_url);
+        path.push_str("/jars/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -3114,7 +3115,6 @@ pub mod match_ {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3244,7 +3244,8 @@ pub mod get_stock {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/stock");
+        let mut path = String::from(base_url);
+        path.push_str("/stock");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         ::honig::__private::Message::set_header(
@@ -3262,7 +3263,6 @@ pub mod get_stock {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3438,7 +3438,8 @@ pub mod get_report {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/reports/");
+        let mut path = String::from(base_url);
+        path.push_str("/reports/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -3463,7 +3464,6 @@ pub mod get_report {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3612,7 +3612,8 @@ pub mod get_catalog {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/catalog");
+        let mut path = String::from(base_url);
+        path.push_str("/catalog");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -3637,7 +3638,6 @@ pub mod get_catalog {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3744,7 +3744,8 @@ pub mod get_catalog_params {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/catalog/params");
+        let mut path = String::from(base_url);
+        path.push_str("/catalog/params");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -3760,7 +3761,6 @@ pub mod get_catalog_params {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -3895,7 +3895,8 @@ pub mod ping {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/ping");
+        let mut path = String::from(base_url);
+        path.push_str("/ping");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -3905,7 +3906,6 @@ pub mod ping {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -4025,7 +4025,8 @@ pub mod archive {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/archive");
+        let mut path = String::from(base_url);
+        path.push_str("/archive");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -4036,7 +4037,6 @@ pub mod archive {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -4159,7 +4159,8 @@ pub mod unarchive {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/archive");
+        let mut path = String::from(base_url);
+        path.push_str("/archive");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("DELETE", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -4170,7 +4171,6 @@ pub mod unarchive {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -4317,7 +4317,8 @@ pub mod add_note {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/notes");
+        let mut path = String::from(base_url);
+        path.push_str("/notes");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -4333,7 +4334,6 @@ pub mod add_note {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -4503,7 +4503,8 @@ pub mod find_box {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let path = String::from("/boxes");
+        let mut path = String::from(base_url);
+        path.push_str("/boxes");
         let mut query: Vec<String> = Vec::new();
         ::honig::__private::encode_query(
             &mut query,
@@ -4562,7 +4563,6 @@ pub mod find_box {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

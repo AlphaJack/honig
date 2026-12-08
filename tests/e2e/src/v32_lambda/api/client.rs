@@ -48,8 +48,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::put_blob::Params>,
     ) -> Result<ops::put_blob::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let mut path = String::from("/items/");
+        let mut path = String::from(base_url);
+        path.push_str("/items/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -73,7 +75,6 @@ impl Client {
             &[],
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -99,8 +100,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::put_blob::Params>,
     ) -> Result<ops::put_blob::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let mut path = String::from("/items/");
+        let mut path = String::from(base_url);
+        path.push_str("/items/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -124,7 +127,6 @@ impl Client {
             &[],
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status().as_u16(), 200) {

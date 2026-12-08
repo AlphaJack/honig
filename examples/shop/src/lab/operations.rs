@@ -118,7 +118,8 @@ pub mod get_certificate {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/certificates/");
+        let mut path = String::from(base_url);
+        path.push_str("/certificates/");
         path.push_str(
             &::honig::__private::encode_path(
                 "batch",
@@ -137,7 +138,6 @@ pub mod get_certificate {
         }
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

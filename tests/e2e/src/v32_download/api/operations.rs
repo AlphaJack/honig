@@ -93,7 +93,8 @@ pub mod get_export {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/exports/");
+        let mut path = String::from(base_url);
+        path.push_str("/exports/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -106,7 +107,6 @@ pub mod get_export {
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/zip")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -201,7 +201,8 @@ pub mod get_thumbnail {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/exports/");
+        let mut path = String::from(base_url);
+        path.push_str("/exports/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -215,7 +216,6 @@ pub mod get_thumbnail {
         ::honig::__private::Message::set_header(&mut req, "Accept", "image/*")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -338,7 +338,8 @@ pub mod get_manifest {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/exports/");
+        let mut path = String::from(base_url);
+        path.push_str("/exports/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -352,7 +353,6 @@ pub mod get_manifest {
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -528,7 +528,8 @@ pub mod replace_manifest {
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = ::honig::__private::IntoArg::into_arg(p);
-        let mut path = String::from("/exports/");
+        let mut path = String::from(base_url);
+        path.push_str("/exports/");
         path.push_str(
             &::honig::__private::encode_path(
                 "id",
@@ -552,7 +553,6 @@ pub mod replace_manifest {
         );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

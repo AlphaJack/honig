@@ -106,7 +106,8 @@ pub mod list_orders {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/orders");
+        let mut path = String::from(base_url);
+        path.push_str("/orders");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -116,7 +117,6 @@ pub mod list_orders {
             super::SECURITY_0,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -188,7 +188,8 @@ pub mod create_order {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/orders");
+        let mut path = String::from(base_url);
+        path.push_str("/orders");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -198,7 +199,6 @@ pub mod create_order {
             super::SECURITY_1,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -270,7 +270,8 @@ pub mod list_refunds {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/refunds");
+        let mut path = String::from(base_url);
+        path.push_str("/refunds");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -280,7 +281,6 @@ pub mod list_refunds {
             super::SECURITY_2,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -352,7 +352,8 @@ pub mod create_refund {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/refunds");
+        let mut path = String::from(base_url);
+        path.push_str("/refunds");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -362,7 +363,6 @@ pub mod create_refund {
             super::SECURITY_3,
             with,
         )?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }
@@ -433,12 +433,12 @@ pub mod open {
         base_url: &str,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let path = String::from("/public");
+        let mut path = String::from(base_url);
+        path.push_str("/public");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
-        ::honig::__private::at_base(&mut req, base_url)?;
         let (head, body) = req.into_parts();
         Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
     }

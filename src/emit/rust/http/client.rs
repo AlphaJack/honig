@@ -218,14 +218,18 @@ fn server_arg(op: &Operation, m: &TokenStream) -> Option<TokenStream> {
 
 pub(crate) fn client_path(op: &Operation, m: &TokenStream, hook: bool) -> (Option<TokenStream>, TokenStream) {
     let mut pieces = template(&op.path).into_iter().peekable();
-    // A leading literal starts the string and not an
-    // empty `String` plus `push_str`.
-    let start = match pieces.next_if(Result::is_ok) {
-        Some(Ok(l)) => {
-            let l = lit(&l);
-            quote!(String::from(#l))
+    // Without servers of its own the operation goes to `base_url`: the path starts with it, so `new_request` parses
+    // the whole target once. A leading literal otherwise starts the string, and not an empty `String` plus `push_str`.
+    let start = if op.servers.is_empty() && !hook {
+        quote!(String::from(base_url))
+    } else {
+        match pieces.next_if(Result::is_ok) {
+            Some(Ok(l)) => {
+                let l = lit(&l);
+                quote!(String::from(#l))
+            }
+            _ => quote!(String::new()),
         }
-        _ => quote!(String::new()),
     };
     let path: Vec<TokenStream> = pieces
         .map(|piece| match piece {
@@ -348,6 +352,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
     let lifetime = arg.is_some().then(|| quote!(<'p>));
     let (_, build) = build_request(space, op, false, true);
+    let at_base = (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;));
     let response = client_response(space, op, &m, &bx, &[], false);
     let decode = (!only_sequence(op)).then(|| {
         quote! {
@@ -373,7 +378,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
             #build
             let with = super::super::client::Credentials::WITH;
             ::honig::__private::apply_auth(&mut req, &credentials.values, #security, with)?;
-            ::honig::__private::at_base(&mut req, base_url)?;
+            #at_base
             let (head, body) = req.into_parts();
             Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
         }
@@ -413,11 +418,13 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             ::honig::__private::propagate_trace(&mut req);
         }
     } else {
+        let at_base = (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;));
         quote! {
+            let base_url = self.base_url.as_str();
             #build
             let credentials = self.credentials.resolve(#security, #operation).await?;
             ::honig::__private::apply_auth(&mut req, &credentials.values, #security, Credentials::WITH)?;
-            ::honig::__private::at_base(&mut req, &self.base_url)?;
+            #at_base
             ::honig::__private::propagate_trace(&mut req);
         }
     };

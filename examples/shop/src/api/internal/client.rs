@@ -332,8 +332,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::put_product_photo::Params>,
     ) -> Result<ops::put_product_photo::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let mut path = String::from("/products/");
+        let mut path = String::from(base_url);
+        path.push_str("/products/");
         path.push_str(
             &::honig::__private::encode_path(
                 "productId",
@@ -361,7 +363,6 @@ impl Client {
             ops::SECURITY_0,
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
@@ -383,8 +384,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::import_products::Params>,
     ) -> Result<ops::import_products::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let path = String::from("/products/import");
+        let mut path = String::from(base_url);
+        path.push_str("/products/import");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
@@ -404,7 +407,6 @@ impl Client {
             ops::SECURITY_2,
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();

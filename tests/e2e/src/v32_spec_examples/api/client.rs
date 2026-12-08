@@ -580,8 +580,10 @@ impl Client {
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::server_sent_event_streams::Params>,
     ) -> Result<ops::server_sent_event_streams::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
         let p = ::honig::__private::IntoArg::into_arg(p).into_owned();
-        let path = String::from("/events");
+        let mut path = String::from(base_url);
+        path.push_str("/events");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
         ::honig::__private::set_items(
@@ -600,7 +602,6 @@ impl Client {
             &[],
             Credentials::WITH,
         )?;
-        ::honig::__private::at_base(&mut req, &self.base_url)?;
         ::honig::__private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body) = resp.into_parts();
