@@ -61,6 +61,7 @@ pub mod search_orders {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -148,6 +149,7 @@ pub mod update_order {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -233,6 +235,7 @@ pub mod status_at {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -330,6 +333,7 @@ pub mod status_by_key {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -421,6 +425,7 @@ pub mod latest_meta {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -518,6 +523,7 @@ pub mod file_raw {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -627,6 +633,7 @@ pub mod file_ext {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -737,6 +744,7 @@ pub mod mix_literal_tail {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -838,6 +846,7 @@ pub mod mix_mixed_tail {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -940,6 +949,7 @@ pub mod mix_var_tail {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.

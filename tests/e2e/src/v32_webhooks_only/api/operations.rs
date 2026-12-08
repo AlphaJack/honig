@@ -58,5 +58,6 @@ pub mod order_shipped {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }

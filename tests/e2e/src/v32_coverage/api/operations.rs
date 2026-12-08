@@ -163,6 +163,7 @@ pub mod submit_form {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -388,6 +389,7 @@ pub mod put_blob {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
 }
 /// List products
@@ -690,6 +692,7 @@ pub mod list_products {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         pub const FIRST_SERVER: &str = "https://products.example.com";
@@ -1023,6 +1026,7 @@ pub mod create_product {
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Oauth2;
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod callbacks {
         #[must_use]
@@ -1241,6 +1245,7 @@ pub mod search_products {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -1384,6 +1389,7 @@ pub mod copy_products {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -1514,6 +1520,7 @@ pub mod get_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -1650,6 +1657,7 @@ pub mod put_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         use super::super::super::types;
@@ -1794,6 +1802,7 @@ pub mod delete_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -1913,6 +1922,7 @@ pub mod options_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2032,6 +2042,7 @@ pub mod head_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2151,6 +2162,7 @@ pub mod patch_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2270,6 +2282,7 @@ pub mod trace_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2402,6 +2415,7 @@ pub mod search {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2532,6 +2546,7 @@ pub mod search_jars {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2692,6 +2707,7 @@ pub mod create_receipt {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2835,6 +2851,7 @@ pub mod create_tasting {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2965,6 +2982,7 @@ pub mod move_ {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3100,6 +3118,7 @@ pub mod match_ {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3250,6 +3269,7 @@ pub mod get_stock {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3450,6 +3470,7 @@ pub mod get_report {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3632,6 +3653,7 @@ pub mod get_catalog {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3764,6 +3786,7 @@ pub mod get_catalog_params {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -3917,6 +3940,7 @@ pub mod ping {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -4047,6 +4071,7 @@ pub mod archive {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -4185,6 +4210,7 @@ pub mod unarchive {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -4345,6 +4371,7 @@ pub mod add_note {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -4533,6 +4560,7 @@ pub mod find_box {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -4706,6 +4734,7 @@ pub mod new_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -4789,6 +4818,7 @@ pub mod on_sold {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -4852,6 +4882,7 @@ pub mod shared {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request<A> = ::honig::HandlerRequest<
         (),
         Security<A>,

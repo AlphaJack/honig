@@ -63,6 +63,7 @@ pub mod subscribe {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub mod callbacks {
         #[must_use]
@@ -188,6 +189,7 @@ pub mod new_product {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }
 pub mod on_event {
@@ -244,5 +246,6 @@ pub mod on_event {
             }
         }
     }
+    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.
     pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
 }

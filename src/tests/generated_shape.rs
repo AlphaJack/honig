@@ -1084,6 +1084,8 @@ fn params_new_and_one_name_per_type() {
     assert!(server.contains("req: ops::get_repo::Request"), "{server}");
     // `list` has no parameter and no body: its handler gets `()` as `req.params`.
     assert!(ops.contains("pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;"), "{ops}");
+    // The alias says what its fields are: an editor shows its doc, not the fields of the runtime's struct.
+    assert!(ops.contains("    /// What a handler receives: `req.params`, `req.security` and `req.ctx`.\n    pub type Request"), "{ops}");
 }
 
 /// `new` accepts exactly the required properties without a spec default; the rest start empty or at that default.

@@ -55,10 +55,11 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
 pub(crate) fn request_alias(op: &Operation) -> TokenStream {
     let params = if takes_nothing(op) { quote!(()) } else { quote!(Params) };
     let id = if is_path(op) { quote!(super::Operation) } else { quote!(super::WebhookOperation) };
+    let doc = quote!(#[doc = " What a handler receives: `req.params`, `req.security` and `req.ctx`."]);
     if op.security.is_empty() {
-        return quote!(pub type Request = ::honig::HandlerRequest<#params, (), #id>;);
+        return quote!(#doc pub type Request = ::honig::HandlerRequest<#params, (), #id>;);
     }
-    quote!(pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, #id>;)
+    quote!(#doc pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, #id>;)
 }
 
 /// Returns the type of the `req` argument of a handler of `op`: `Request<Self>`, without `Self` for an operation
