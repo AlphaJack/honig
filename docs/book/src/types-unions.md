@@ -83,4 +83,4 @@ This is `enum Remark { Integer(i64), Other(serde_json::Value) }`. The value `tru
 
 `generate` warns about branches that overlap. [Schema rules](schema-rules.md#ambiguous-branches) explains each warning, and also `if`/`then` schemas, generic schemas and schemas that refer to themselves.
 
-Next: [your own types](types-custom.md).
+Next: [the client](client.md).

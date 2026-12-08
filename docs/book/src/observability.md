@@ -73,4 +73,4 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them. Abov
 {{#include ../../../examples/shop/examples/observability.rs}}
 ```
 
-Next: [performance](performance.md).
+Next: [sign in with a session cookie](recipe-login.md).

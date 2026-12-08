@@ -8,7 +8,6 @@ use tower::ServiceExt;
 use super::Shop;
 use super::auth::{Claims, Gated};
 
-// ANCHOR: claims-layer
 /// Your auth layer: it attaches the claims of a bearer token that `verify_token` accepts. A request without them goes
 /// on, and the server answers it `401`.
 fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
@@ -18,7 +17,6 @@ fn claims_layer(mut req: axum::extract::Request) -> axum::extract::Request {
     }
     req
 }
-// ANCHOR_END: claims-layer
 
 /// The claims of a token, or `None` for a token that nobody issued. Your own check goes here, such as the verification
 /// of a JWT or a lookup of a session. These tests know three tokens: ann is one of the staff.

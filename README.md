@@ -98,4 +98,4 @@ The generator and the `honig` dependency must have the same version. If they don
 
 ## Full documentation
 
-The [book](https://alphajack.github.io/honig) has a tutorial, guides, recipes and the reference.
+The [book](https://alphajack.github.io/honig) has a tutorial, examples and the reference.

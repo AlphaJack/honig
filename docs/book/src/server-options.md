@@ -8,4 +8,4 @@ Change the body limit of the server, or let a layer outside it answer in the err
 
 Two more methods have pages of their own: `operation_layer` in [Layers](layers.md), and `into_service` in [Adapters](adapters.md).
 
-Next: [the generated module](generated-module.md).
+Next: [performance](performance.md).
