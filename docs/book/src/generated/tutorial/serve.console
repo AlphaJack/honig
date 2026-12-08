@@ -1,0 +1,2 @@
+$ SHOP_TOKEN=secret cargo run --package shop -- serve
+serving the honey shop on http://127.0.0.1:3000
