@@ -78,7 +78,7 @@ impl syn::visit_mut::VisitMut for FlatBlocks {
 }
 
 /// `::honig::__private::x` becomes `__private::x`, in macro arguments too, and each module that refers to `__private`
-/// imports it once: a nested one here, a file in [`print`]. A snake-case name never starts with `_`, so no item of a
+/// imports it once: a nested one here, a file in [`print()`]. A snake-case name never starts with `_`, so no item of a
 /// description shadows it.
 #[derive(Default)]
 struct ShortPrivate {
