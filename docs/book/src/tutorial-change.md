@@ -30,26 +30,12 @@ Add an operation that restocks a product to `internal.yaml`:
 Generate and build:
 
 ```console
-$ cargo honig generate internal
-generated src/api/internal (14 operations, 22 types)
-hint: the handlers below need `use crate::api::internal::{self as api, operations as ops};`
-hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
-    async fn restock_product(
-        &self,
-        _req: ops::restock_product::Request<Self>,
-    ) -> Result<ops::restock_product::Response, api::ApiError> {
-        todo!()
-    }
-
-$ cargo check
-error[E0046]: not all trait items implemented, missing: `restock_product`
-  --> examples/shop/src/internal.rs:90:1
-   |
-90 |   impl api::Api for Shop {
-   |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
+{{#include generated/tutorial/restock.console}}
 ```
 
 The server doesn't build until `Shop` has a `restock_product` method. And you don't have to work out the signature: `generate` printed the whole method with a `todo!()` body, and the `use` line that its paths need, which `internal.rs` already has. Paste the method into the `impl` and fill it in like the handlers we wrote for the server. Its argument is `_req` until the body uses it: then rename it `req`.
+
+The second error is in `layers.rs`. The rate limit gives each operation a cost, and its `match` lists every operation, so a new one waits for our decision. Restocking writes: add `RestockProduct` to the arm that costs `WRITE`.
 
 ## Add a response
 
@@ -62,14 +48,7 @@ Now add a `410` response to `getProduct`:
 Generate and build again:
 
 ```console
-$ cargo honig generate internal
-generated src/api/internal (14 operations, 22 types)
-$ cargo check
-error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_product::Error::Gone)` not covered
-   --> examples/shop/src/cli.rs:175:11
-    |
-175 |     match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::Error::Gone)` not covered
+{{#include generated/tutorial/discontinued.console}}
 ```
 
 This time the error is on the client side, in the `get` function that we read in the last chapter. A `410` is no success, so it is a variant of the `Error` of `get_product`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
