@@ -484,64 +484,6 @@ fn deny_warnings_fails_on_a_warning() {
     assert_eq!(in_crate(&dir, &["generate"]).0, Some(0), "a warning alone writes the module");
 }
 
-/// The two changes of the tutorial (`docs/book/manifests/tutorial`) generate in the shop's internal description: a new
-/// operation, whose handler `generate` prints, and a new response.
-#[test]
-fn the_changes_of_the_tutorial_generate() {
-    let tutorial = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("manifests").join("tutorial");
-    let change = |name: &str| std::fs::read_to_string(tutorial.join(name)).unwrap();
-    let internal = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples").join("shop").join("internal.yaml");
-    let text = std::fs::read_to_string(internal).unwrap();
-    let (head, tail) = text.split_once("operationId: getProduct\n").unwrap();
-    let tail = tail.replacen("      responses:\n", &format!("      responses:\n{}", change("discontinued.yaml")), 1);
-    let text = format!("{head}operationId: getProduct\n{tail}");
-    let dir = scratch_crate("book_tutorial");
-    std::fs::write(dir.join("openapi.yaml"), &text).unwrap();
-    assert_eq!(in_crate(&dir, &["init", "openapi.yaml", "--module", "internal"]).0, Some(0));
-    below_api(&dir);
-    add_runtime(&dir, &["client", "server", "oauth", "regress", "base64", "multipart"]);
-    let cargo = dir.join("Cargo.toml");
-    let serde = "serde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
-    std::fs::write(&cargo, std::fs::read_to_string(&cargo).unwrap() + serde).unwrap();
-    std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
-    std::fs::write(dir.join("src").join("api").join("mod.rs"), "pub mod internal;\n").unwrap();
-    assert_eq!(in_crate(&dir, &["generate"]).0, Some(0));
-    let text = text.replacen("\npaths:\n", &format!("\npaths:\n{}", change("restock.yaml")), 1);
-    std::fs::write(dir.join("openapi.yaml"), text).unwrap();
-    // As the page runs it: in the directory of the crate, with no `--manifest`.
-    let mut generate = Command::new(env!("CARGO_BIN_EXE_cargo-honig"));
-    let generated = generate.args(["generate", "internal"]).current_dir(&dir).output().unwrap();
-    let (out, err) = (String::from_utf8(generated.stdout).unwrap(), String::from_utf8(generated.stderr).unwrap());
-    assert!(generated.status.success(), "{out}{err}");
-    let book = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").join("book").join("src").join("tutorial-change.md"),
-    );
-    let book = book.unwrap();
-    let shown = console_output(&book, "cargo honig generate internal");
-    assert_eq!(shown, format!("{out}{err}").trim_end(), "the page shows other lines");
-    // The first line of each compiler error on the page refers to an item that the change added.
-    let quoted = |code: &str| {
-        let line = book.lines().find(|line| line.starts_with(&format!("error[{code}]"))).unwrap();
-        line.split('`').nth(1).unwrap().rsplit("::").next().unwrap().trim_end_matches(')').to_owned()
-    };
-    let api = dir.join("src").join("api").join("internal");
-    let server = std::fs::read_to_string(api.join("server.rs")).unwrap();
-    assert!(server.contains(&format!("fn {}(", quoted("E0046"))), "no handler of the new operation");
-    let operations = std::fs::read_to_string(api.join("operations.rs")).unwrap();
-    assert!(operations.contains(&format!("        {},\n", quoted("E0004"))), "no 410 answer of get_product");
-    // Each error points at a line of the shop that still has the code that the page shows.
-    let lines: Vec<&str> = book.lines().collect();
-    for (i, line) in lines.iter().enumerate() {
-        let Some(at) = line.trim_start().strip_prefix("--> ") else { continue };
-        let mut parts = at.split(':');
-        let (file, number) = (parts.next().unwrap(), parts.next().unwrap());
-        let shown = lines[i + 2].strip_prefix(&format!("{number} |")).unwrap().trim();
-        let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file)).unwrap();
-        let actual = source.lines().nth(number.parse::<usize>().unwrap() - 1).unwrap().trim();
-        assert_eq!(shown, actual, "{at}");
-    }
-}
-
 /// Each manifest of the book (`docs/book/manifests`) generates with no warning, with the shop's description at each of its paths.
 #[test]
 fn the_manifests_of_the_book_generate() {

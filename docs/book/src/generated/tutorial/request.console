@@ -1,0 +1,7 @@
+$ curl --request POST http://127.0.0.1:3000/api/internal/v1/products \
+    --header 'Authorization: Bearer secret' \
+    --header 'Content-Type: application/json' \
+    --data '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
+    --write-out '\n%{http_code}\n'
+{"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
+400

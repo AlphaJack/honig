@@ -1,0 +1,22 @@
+$ cargo honig generate internal
+generated src/api/internal (14 operations, 22 types)
+hint: the handlers below need `use crate::api::internal::{self as api, operations as ops};`
+hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
+    async fn restock_product(
+        &self,
+        _req: ops::restock_product::Request<Self>,
+    ) -> Result<ops::restock_product::Response, api::ApiError> {
+        todo!()
+    }
+$ cargo check
+error[E0046]: not all trait items implemented, missing: `restock_product`
+  --> examples/shop/src/internal.rs:90:1
+   |
+90 |   impl api::Api for Shop {
+   |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
+
+error[E0004]: non-exhaustive patterns: `api::internal::operations::Operation::RestockProduct` not covered
+   --> examples/shop/src/layers.rs:101:11
+    |
+101 |     match operation {
+    |           ^^^^^^^^^ pattern `api::internal::operations::Operation::RestockProduct` not covered

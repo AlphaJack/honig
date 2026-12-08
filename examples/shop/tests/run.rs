@@ -69,44 +69,6 @@ async fn the_shop_serves_until_it_is_stopped() {
         "{metrics}"
     );
 
-    for (line, shown) in tutorial_commands() {
-        let line = line.strip_prefix("SHOP_TOKEN=").unwrap();
-        let (token, line) = line.split_once(" cargo run --package shop -- ").unwrap();
-        let mut command = args(&["--addr", addr, "--token", token]);
-        command.extend(words(line));
-        let mut out = vec![];
-        let printed = match shop::cli::run(command, &mut out, std::future::pending()).await {
-            Ok(()) => String::from_utf8(out).unwrap(),
-            Err(e) => format!("Error: {e}"),
-        };
-        assert_eq!(printed.trim_end(), shown, "{line}");
-    }
-
     stop.send(()).unwrap();
     server.await.unwrap().unwrap();
-}
-
-/// Each command of the console block of `tutorial-client.md` and what it prints. A command line that `clap` refuses
-/// is left out: it exits the process.
-fn tutorial_commands() -> Vec<(String, String)> {
-    let page = include_str!("../../../docs/book/src/tutorial-client.md");
-    let block = page.split("```console\n").nth(1).unwrap().split("```").next().unwrap();
-    block
-        .split("$ ")
-        .filter_map(|run| run.split_once('\n'))
-        .filter(|(_, shown)| !shown.starts_with("error:"))
-        .map(|(line, shown)| (line.to_owned(), shown.trim_end().to_owned()))
-        .collect()
-}
-
-/// The words of a command line: spaces split them, except inside double quotes.
-fn words(line: &str) -> Vec<String> {
-    line.split('"')
-        .enumerate()
-        .flat_map(
-            |(i, part)| {
-                if i % 2 == 1 { vec![part.to_owned()] } else { part.split_whitespace().map(str::to_owned).collect() }
-            },
-        )
-        .collect()
 }

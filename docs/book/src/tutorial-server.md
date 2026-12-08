@@ -127,20 +127,13 @@ Each API serves under the path of the `servers` URL of its description: `/api/v1
 Time to try it. Start the server. `SHOP_TOKEN` sets the bearer token that it accepts:
 
 ```console
-$ SHOP_TOKEN=secret cargo run --package shop -- serve
-serving the honey shop on http://127.0.0.1:3000
+{{#include generated/tutorial/serve.console}}
 ```
 
 Now send a product with that token. We break the rules on purpose: this SKU doesn't match the `pattern` of the description.
 
 ```console
-$ curl --request POST http://127.0.0.1:3000/api/internal/v1/products \
-    --header 'Authorization: Bearer secret' \
-    --header 'Content-Type: application/json' \
-    --data '{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}' \
-    --write-out '\n%{http_code}\n'
-{"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
-400
+{{#include generated/tutorial/request.console}}
 ```
 
 The server answered `400` before any handler ran, and the body is the `Error` schema of the catalog. You didn't write a single line of validation.
@@ -148,21 +141,7 @@ The server answered `400` before any handler ran, and the body is the `Error` sc
 The server also printed one line for this request. Here it is on several lines:
 
 ```json
-{
-  "duration_us": 786,
-  "error.type": "invalid",
-  "http.request.body.size": 56,
-  "http.request.method": "POST",
-  "http.response.body.size": 61,
-  "http.response.status_code": 400,
-  "http.route": "/products",
-  "operation": "create_product",
-  "otel.kind": "server",
-  "otel.name": "POST /products",
-  "schemes": "bearer",
-  "scopes": "staff",
-  "violations": 1
-}
+{{#include generated/tutorial/wide-event.json}}
 ```
 
 That's a wide event: one record with the facts of the request, built from the `tracing` span that Honig opens for it. A `tracing` layer of the shop prints it.

@@ -1,6 +1,10 @@
-//! The output of each example of the shop, under `docs/book/src/generated/run`: the command and what it prints. The
-//! page of the example includes that file, so the page cannot drift from the program. A stale file is rewritten and
-//! the test fails. Commit the new file.
+//! What the book shows a command print comes from running it, under `docs/book/src/generated`:
+//! - `run`: the output of each example of the shop;
+//! - `tutorial`: what `cargo honig generate` and `cargo check` print for each change of the tutorial, and what the
+//!   shop and `curl` print when the tutorial runs them.
+//!
+//! The page includes that file, so it cannot drift from the code. A stale file is rewritten and the test fails. Commit
+//! the new file.
 
 #![expect(clippy::disallowed_methods, reason = "runs the examples and writes their output for the book")]
 
@@ -16,6 +20,17 @@ fn root() -> &'static Path {
 
 fn out_dir() -> PathBuf {
     root().join("docs").join("book").join("src").join("generated").join("run")
+}
+
+/// Writes `text` to `path` when it differs, and prints it, so a run in CI shows what changed. Returns whether it did.
+fn rewrite(path: &Path, text: &str) -> bool {
+    let stale = std::fs::read_to_string(path).ok().as_deref() != Some(text);
+    if stale {
+        eprintln!("rewrote {}:\n{text}", path.display());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    stale
 }
 
 /// The names of the examples of the shop, sorted.
@@ -52,10 +67,7 @@ fn each_example_writes_the_output_that_its_page_includes() {
     let names = examples();
     let mut stale = vec![];
     for name in &names {
-        let path = out.join(format!("{name}.console"));
-        let text = output(name);
-        if std::fs::read_to_string(&path).ok().as_ref() != Some(&text) {
-            std::fs::write(&path, text).unwrap();
+        if rewrite(&out.join(format!("{name}.console")), &output(name)) {
             stale.push(name.clone());
         }
     }
@@ -79,4 +91,217 @@ fn each_example_writes_the_output_that_its_page_includes() {
         .collect();
     assert!(unshown.is_empty(), "no page includes the output of these examples: {unshown:?}");
     assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/run: {stale:?}");
+}
+
+/// Copies the folder `from` into `to`, without its `target`.
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap();
+        if path.is_dir() {
+            if name != "target" {
+                copy_dir(&path, &to.join(name));
+            }
+        } else {
+            std::fs::copy(&path, to.join(name)).unwrap();
+        }
+    }
+}
+
+/// A copy of the shop, of the runtime and of its bench helpers in a workspace of their own, with the workspace settings
+/// of the repository.
+fn shop_copy() -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-tutorial");
+    std::fs::remove_dir_all(&dir).ok();
+    for crate_dir in ["honig", "examples/shop", "tests/bench-support"] {
+        copy_dir(&root().join(crate_dir), &dir.join(crate_dir));
+    }
+    let mut manifest: toml_edit::DocumentMut =
+        std::fs::read_to_string(root().join("Cargo.toml")).unwrap().parse().unwrap();
+    manifest.retain(|key, _| key == "workspace");
+    let workspace = manifest["workspace"].as_table_mut().unwrap();
+    workspace.remove("exclude");
+    workspace["members"] = toml_edit::value(toml_edit::Array::from_iter(["honig", "examples/shop"]));
+    std::fs::write(dir.join("Cargo.toml"), manifest.to_string()).unwrap();
+    std::fs::copy(root().join("Cargo.lock"), dir.join("Cargo.lock")).unwrap();
+    dir
+}
+
+/// Runs `program` with `args` in `dir`. Returns what it printed, both streams, with the paths of the copy as they are
+/// in the repository.
+fn printed(program: &str, args: &[&str], dir: &Path) -> String {
+    let run = Command::new(program)
+        .args(args)
+        .current_dir(dir)
+        .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples"))
+        .env("CARGO_TERM_COLOR", "never")
+        .output()
+        .unwrap();
+    let text = format!("{}{}", String::from_utf8(run.stdout).unwrap(), String::from_utf8(run.stderr).unwrap());
+    text.replace("--> src/", "--> examples/shop/src/")
+}
+
+/// Puts `change` right after the first `at` that follows `anchor` in the description of the copy.
+fn change_description(shop: &Path, (anchor, at): (&str, &str), change: &str) {
+    let path = shop.join("internal.yaml");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (head, tail) = text.split_once(anchor).unwrap();
+    let tail = tail.replacen(at, &format!("{at}{change}"), 1);
+    std::fs::write(&path, format!("{head}{anchor}{tail}")).unwrap();
+}
+
+/// Each error of `cargo check`: its message and the line of the shop that it points at, without the notes, the help
+/// and the summary. The notes point into the standard library, so they change with each release of Rust.
+fn errors(checked: &str) -> String {
+    let mut blocks: Vec<Vec<&str>> = vec![];
+    let mut inside = false;
+    for line in checked.lines() {
+        let trimmed = line.trim_start();
+        if line.starts_with("error[") {
+            blocks.push(vec![]);
+            inside = true;
+        } else if line.is_empty() || ["note:", "help:", ":::", "= "].iter().any(|start| trimmed.starts_with(start)) {
+            inside = false;
+        }
+        if inside {
+            blocks.last_mut().unwrap().push(line);
+        }
+    }
+    for block in &mut blocks {
+        while block.last().is_some_and(|line| line.trim() == "|") {
+            block.pop();
+        }
+    }
+    blocks.iter().map(|block| block.join("\n")).collect::<Vec<_>>().join("\n\n")
+}
+
+/// One change of the tutorial on a copy of the shop: what `cargo honig generate internal` and `cargo check` print.
+fn after_change(shop: &Path, place: (&str, &str), change: &str) -> String {
+    let manifests = root().join("docs").join("book").join("manifests").join("tutorial");
+    change_description(shop, place, &std::fs::read_to_string(manifests.join(change)).unwrap());
+    let generated = printed(env!("CARGO_BIN_EXE_cargo-honig"), &["generate", "internal"], shop);
+    let checked = printed(env!("CARGO"), &["check", "--quiet"], shop);
+    format!("$ cargo honig generate internal\n{generated}$ cargo check\n{}\n", errors(&checked))
+}
+
+#[test]
+#[ignore = "compiles the shop"]
+fn each_change_of_the_tutorial_writes_what_cargo_prints() {
+    let shop = shop_copy().join("examples").join("shop");
+    let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
+    let restock = after_change(&shop, ("\npaths:\n", ""), "restock.yaml");
+    // The reader pastes the handler that `generate` printed into the `impl`, as the page says.
+    let (_, hint) = restock.split_once("`impl api::Api`:\n").unwrap_or_else(|| panic!("no handler hint:\n{restock}"));
+    let (handler, _) = hint.split_once("$ cargo check").unwrap();
+    let internal = shop.join("src").join("internal.rs");
+    let source = std::fs::read_to_string(&internal).unwrap();
+    let impl_line = "impl api::Api for Shop {\n";
+    std::fs::write(&internal, source.replacen(impl_line, &format!("{impl_line}{handler}\n\n"), 1)).unwrap();
+    // And gives the new operation the cost of a write, as the page says.
+    let layers = shop.join("src").join("layers.rs");
+    let source = std::fs::read_to_string(&layers).unwrap();
+    let writes = "        | ops::Operation::ReportStock => WRITE,";
+    assert!(source.contains(writes), "layers.rs has no line `{writes}`");
+    let restock_writes = "        | ops::Operation::ReportStock\n        | ops::Operation::RestockProduct => WRITE,";
+    let source = source.replacen(writes, restock_writes, 1);
+    std::fs::write(&layers, source).unwrap();
+    let discontinued = after_change(&shop, ("operationId: getProduct\n", "      responses:\n"), "discontinued.yaml");
+    let stale: Vec<&str> = [("restock", restock), ("discontinued", discontinued)]
+        .into_iter()
+        .filter(|(name, text)| rewrite(&out.join(format!("{name}.console")), text))
+        .map(|(name, _)| name)
+        .collect();
+    assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
+}
+
+/// The address that the pages show: the default `--addr` of the shop.
+const SHOWN_ADDR: &str = "127.0.0.1:3000";
+
+/// The request of `tutorial-server.md`: a product whose SKU breaks the `pattern` of the description. Each pair is a
+/// flag of `curl` and its value.
+const CURL: [(&str, &str); 4] = [
+    ("--header", "'Authorization: Bearer secret'"),
+    ("--header", "'Content-Type: application/json'"),
+    ("--data", r#"'{"kind": "jar", "name": "Acacia honey", "sku": "acacia"}'"#),
+    ("--write-out", r"'\n%{http_code}\n'"),
+];
+
+/// The commands of `tutorial-client.md`: the token of each and the arguments of the shop after `--`.
+const CLIENT: [(&str, &[&str]); 5] = [
+    ("secret", &["add", "Acacia honey", "--kind", "jar", "--sku", "ACA-0001"]),
+    ("secret", &["get", "0"]),
+    ("secret", &["get", "7"]),
+    ("invalid", &["add", "Acacia honey", "--kind", "jar"]),
+    ("secret", &["add", "Acacia honey", "--kind", "jar", "--sku", "acacia"]),
+];
+
+/// `word` as the reader types it in a shell.
+fn quoted(word: &str) -> String {
+    if word.contains(' ') { format!("\"{word}\"") } else { word.to_owned() }
+}
+
+#[test]
+#[ignore = "compiles and runs the shop"]
+fn the_tutorial_writes_what_the_shop_and_curl_print() {
+    use std::io::BufRead as _;
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples");
+    let built = Command::new(env!("CARGO"))
+        .args(["build", "--package", "shop", "--quiet"])
+        .current_dir(root())
+        .env("CARGO_TARGET_DIR", &target)
+        .status()
+        .unwrap();
+    assert!(built.success());
+    let shop = target.join("debug").join("shop");
+    let mut server = Command::new(&shop)
+        .args(["--addr", "127.0.0.1:0", "serve"])
+        .env("SHOP_TOKEN", "secret")
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = std::io::BufReader::new(server.stdout.take().unwrap()).lines();
+    let ready = lines.next().unwrap().unwrap();
+    let addr = ready.strip_prefix("serving the honey shop on http://").unwrap().to_owned();
+    let shown = |text: &str| text.replace(&addr, SHOWN_ADDR);
+    let serve = format!("$ SHOP_TOKEN=secret cargo run --package shop -- serve\n{}\n", shown(&ready));
+
+    let url = "/api/internal/v1/products";
+    let mut curl = Command::new("curl");
+    curl.args(["--silent", "--request", "POST", &format!("http://{addr}{url}")]);
+    for (flag, value) in CURL {
+        curl.args([flag, value.trim_matches('\'')]);
+    }
+    let answer = curl.output().unwrap();
+    let mut request = format!("$ curl --request POST http://{SHOWN_ADDR}{url}");
+    for (flag, value) in CURL {
+        request.push_str(&format!(" \\\n    {flag} {value}"));
+    }
+    let request = format!("{request}\n{}\n", String::from_utf8(answer.stdout).unwrap().trim_end());
+    let event: std::collections::BTreeMap<String, serde_json::Value> =
+        serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+    let event: std::collections::BTreeMap<_, _> = event.into_iter().filter(|(key, _)| key != "duration_us").collect();
+    let event = serde_json::to_string_pretty(&event).unwrap() + "\n";
+
+    let mut client = String::new();
+    for (token, args) in CLIENT {
+        let run = Command::new(&shop).args(["--addr", &addr]).args(args).env("SHOP_TOKEN", token).output().unwrap();
+        let words: Vec<String> = args.iter().map(|word| quoted(word)).collect();
+        client.push_str(&format!("$ SHOP_TOKEN={token} cargo run --package shop -- {}\n", words.join(" ")));
+        let printed = format!("{}{}", String::from_utf8(run.stdout).unwrap(), String::from_utf8(run.stderr).unwrap());
+        client.push_str(&format!("{}\n", shown(printed.trim_end())));
+    }
+    server.kill().unwrap();
+    server.wait().unwrap();
+
+    let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
+    let files = [
+        ("serve.console", serve),
+        ("request.console", request),
+        ("wide-event.json", event),
+        ("client.console", client),
+    ];
+    let stale: Vec<&str> =
+        files.into_iter().filter(|(name, text)| rewrite(&out.join(name), text)).map(|(name, _)| name).collect();
+    assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
 }

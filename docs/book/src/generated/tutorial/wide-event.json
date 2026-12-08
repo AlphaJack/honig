@@ -1,0 +1,14 @@
+{
+  "error.type": "invalid",
+  "http.request.body.size": 56,
+  "http.request.method": "POST",
+  "http.response.body.size": 61,
+  "http.response.status_code": 400,
+  "http.route": "/products",
+  "operation": "create_product",
+  "otel.kind": "server",
+  "otel.name": "POST /products",
+  "schemes": "bearer",
+  "scopes": "staff",
+  "violations": 1
+}
