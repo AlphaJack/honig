@@ -151,8 +151,18 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::GetItem => Box::pin(get_item(api, routed, call)).await,
-        Operation::PutBlob => Box::pin(put_blob(api, routed, call)).await,
+        Operation::GetItem => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::get_item),
+                )
+                .await
+        }
+        Operation::PutBlob => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::put_blob),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -169,17 +179,6 @@ static GET_ITEM_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_item<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_item).await?;
-    done.encode()
-}
 static PUT_BLOB_OP: __private::Op = __private::Op {
     takes_body: true,
     produces: &["application/octet-stream"],
@@ -191,14 +190,3 @@ static PUT_BLOB_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn put_blob<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_blob).await?;
-    done.encode()
-}

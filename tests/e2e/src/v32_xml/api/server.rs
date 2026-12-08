@@ -150,10 +150,54 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
-        Operation::ListParcels => Box::pin(list_parcels(api, routed, call)).await,
-        Operation::LabelParcels => Box::pin(label_parcels(api, routed, call)).await,
-        Operation::GetShipment => Box::pin(get_shipment(api, routed, call)).await,
+        Operation::CreateShipment => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::create_shipment,
+                    ),
+                )
+                .await
+        }
+        Operation::ListParcels => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::list_parcels,
+                    ),
+                )
+                .await
+        }
+        Operation::LabelParcels => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::label_parcels,
+                    ),
+                )
+                .await
+        }
+        Operation::GetShipment => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::get_shipment,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -170,32 +214,10 @@ static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_shipment<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_shipment).await?;
-    done.encode()
-}
 static LIST_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new("list_parcels", "GET", "/parcels", "GET /parcels", error_schema)
 };
-async fn list_parcels<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_parcels).await?;
-    done.encode()
-}
 static LABEL_PARCELS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -206,17 +228,6 @@ static LABEL_PARCELS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn label_parcels<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::label_parcels).await?;
-    done.encode()
-}
 static GET_SHIPMENT_OP: __private::Op = __private::Op {
     produces: &["application/json", "application/xml", "text/plain"],
     error_media: |status| match status {
@@ -231,14 +242,3 @@ static GET_SHIPMENT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_shipment<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_shipment).await?;
-    done.encode()
-}

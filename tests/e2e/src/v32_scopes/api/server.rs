@@ -243,11 +243,58 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
-        Operation::CreateOrder => Box::pin(create_order(api, routed, call)).await,
-        Operation::ListRefunds => Box::pin(list_refunds(api, routed, call)).await,
-        Operation::CreateRefund => Box::pin(create_refund(api, routed, call)).await,
-        Operation::Open => Box::pin(open(api, routed, call)).await,
+        Operation::ListOrders => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::list_orders::security,
+                        Api::list_orders,
+                    ),
+                )
+                .await
+        }
+        Operation::CreateOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::create_order::security,
+                        Api::create_order,
+                    ),
+                )
+                .await
+        }
+        Operation::ListRefunds => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::list_refunds::security,
+                        Api::list_refunds,
+                    ),
+                )
+                .await
+        }
+        Operation::CreateRefund => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::create_refund::security,
+                        Api::create_refund,
+                    ),
+                )
+                .await
+        }
+        Operation::Open => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::open))
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -258,50 +305,14 @@ static LIST_ORDERS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("list_orders", "GET", "/orders", "GET /orders", error_schema)
 };
-async fn list_orders<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::list_orders::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_orders).await?;
-    done.encode()
-}
 static CREATE_ORDER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
     ..__private::Op::new("create_order", "POST", "/orders", "POST /orders", error_schema)
 };
-async fn create_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::create_order::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_order).await?;
-    done.encode()
-}
 static LIST_REFUNDS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
     ..__private::Op::new("list_refunds", "GET", "/refunds", "GET /refunds", error_schema)
 };
-async fn list_refunds<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::list_refunds::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_refunds).await?;
-    done.encode()
-}
 static CREATE_REFUND_OP: __private::Op = __private::Op {
     security: ops::SECURITY_3,
     ..__private::Op::new(
@@ -312,18 +323,6 @@ static CREATE_REFUND_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_refund<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::create_refund::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_refund).await?;
-    done.encode()
-}
 static OPEN_OP: __private::Op = __private::Op::new(
     "open",
     "GET",
@@ -331,14 +330,3 @@ static OPEN_OP: __private::Op = __private::Op::new(
     "GET /public",
     error_schema,
 );
-async fn open<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::open).await?;
-    done.encode()
-}

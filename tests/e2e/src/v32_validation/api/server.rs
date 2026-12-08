@@ -208,13 +208,76 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::GetMode => Box::pin(get_mode(api, routed, call)).await,
-        Operation::CreateCustomer => Box::pin(create_customer(api, routed, call)).await,
-        Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
-        Operation::Login => Box::pin(login(api, routed, call)).await,
-        Operation::AddCustomer => Box::pin(add_customer(api, routed, call)).await,
-        Operation::AddClosed => Box::pin(add_closed(api, routed, call)).await,
-        Operation::AddBadge => Box::pin(add_badge(api, routed, call)).await,
+        Operation::GetMode => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::get_mode),
+                )
+                .await
+        }
+        Operation::CreateCustomer => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::create_customer,
+                    ),
+                )
+                .await
+        }
+        Operation::CreateShipment => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::create_shipment,
+                    ),
+                )
+                .await
+        }
+        Operation::Login => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::login))
+                .await
+        }
+        Operation::AddCustomer => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::add_customer,
+                    ),
+                )
+                .await
+        }
+        Operation::AddClosed => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::add_closed,
+                    ),
+                )
+                .await
+        }
+        Operation::AddBadge => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::add_badge,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -225,17 +288,6 @@ static GET_MODE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("get_mode", "GET", "/mode", "GET /mode", error_schema)
 };
-async fn get_mode<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_mode).await?;
-    done.encode()
-}
 static CREATE_CUSTOMER_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     error_media: |status| match status {
@@ -250,17 +302,6 @@ static CREATE_CUSTOMER_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_customer<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_customer).await?;
-    done.encode()
-}
 static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
     error_media: |status| match status {
         400 => &["application/problem+json"],
@@ -274,32 +315,10 @@ static CREATE_SHIPMENT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_shipment<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_shipment).await?;
-    done.encode()
-}
 static LOGIN_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("login", "POST", "/logins", "POST /logins", error_schema)
 };
-async fn login<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::login).await?;
-    done.encode()
-}
 static ADD_CUSTOMER_OP: __private::Op = __private::Op::new(
     "add_customer",
     "POST",
@@ -307,17 +326,6 @@ static ADD_CUSTOMER_OP: __private::Op = __private::Op::new(
     "POST /customers/import",
     error_schema,
 );
-async fn add_customer<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::add_customer).await?;
-    done.encode()
-}
 static ADD_CLOSED_OP: __private::Op = __private::Op::new(
     "add_closed",
     "POST",
@@ -325,17 +333,6 @@ static ADD_CLOSED_OP: __private::Op = __private::Op::new(
     "POST /closed",
     error_schema,
 );
-async fn add_closed<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::add_closed).await?;
-    done.encode()
-}
 static ADD_BADGE_OP: __private::Op = __private::Op::new(
     "add_badge",
     "POST",
@@ -343,14 +340,3 @@ static ADD_BADGE_OP: __private::Op = __private::Op::new(
     "POST /badges",
     error_schema,
 );
-async fn add_badge<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::add_badge).await?;
-    done.encode()
-}

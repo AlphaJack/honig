@@ -169,10 +169,32 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::Upload => Box::pin(upload(api, routed, call)).await,
-        Operation::PutIcon => Box::pin(put_icon(api, routed, call)).await,
-        Operation::UploadScan => Box::pin(upload_scan(api, routed, call)).await,
-        Operation::Deploy => Box::pin(deploy(api, routed, call)).await,
+        Operation::Upload => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::upload))
+                .await
+        }
+        Operation::PutIcon => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::put_icon),
+                )
+                .await
+        }
+        Operation::UploadScan => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::upload_scan,
+                    ),
+                )
+                .await
+        }
+        Operation::Deploy => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::deploy))
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -186,17 +208,6 @@ static UPLOAD_OP: __private::Op = __private::Op::new(
     "POST /photos",
     error_schema,
 );
-async fn upload<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::upload).await?;
-    done.encode()
-}
 static PUT_ICON_OP: __private::Op = __private::Op::new(
     "put_icon",
     "PUT",
@@ -204,17 +215,6 @@ static PUT_ICON_OP: __private::Op = __private::Op::new(
     "PUT /icons",
     error_schema,
 );
-async fn put_icon<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_icon).await?;
-    done.encode()
-}
 static UPLOAD_SCAN_OP: __private::Op = __private::Op::new(
     "upload_scan",
     "POST",
@@ -222,17 +222,6 @@ static UPLOAD_SCAN_OP: __private::Op = __private::Op::new(
     "POST /scans",
     error_schema,
 );
-async fn upload_scan<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::upload_scan).await?;
-    done.encode()
-}
 static DEPLOY_OP: __private::Op = __private::Op::new(
     "deploy",
     "POST",
@@ -240,14 +229,3 @@ static DEPLOY_OP: __private::Op = __private::Op::new(
     "POST /deploy",
     error_schema,
 );
-async fn deploy<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::deploy).await?;
-    done.encode()
-}

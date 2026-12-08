@@ -402,10 +402,11 @@ fn scope_imports(api: &Api, hooks: &[&Operation]) -> Option<TokenStream> {
 fn hook_arms(hooks: &[(&Operation, proc_macro2::Ident)]) -> (Vec<TokenStream>, Vec<TokenStream>, Vec<TokenStream>) {
     let mut out = (vec![], vec![], vec![]);
     for (op, key) in hooks {
-        let (method, v, f) = (lit(&op.method), operation_variant(op), snake_ident(&op.name));
+        let (method, v) = (lit(&op.method), operation_variant(op));
         out.0.push(quote!((Webhook::#key, #method) => Ok((Operation::#v, ::honig::__private::Spans::default())),));
         out.1.push(quote!((Webhook::#key, #method)));
-        out.2.push(quote!((Webhook::#key, #method) => #f(api, routed, call).await,));
+        let serve = serve_call(op);
+        out.2.push(quote!((Webhook::#key, #method) => #serve.await,));
     }
     out
 }
@@ -478,23 +479,15 @@ pub(crate) fn server_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Toke
 }
 
 pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
-    let m = op_path(op);
-    let name = snake_ident(&op.name);
     let inputs = param_inputs(op);
     let security = sec.of(api, op);
     let op_name = lit(&snake(&op.name));
-    let tr = ident("Api");
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = inputs.take;
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
-    let arrived = if op.security.is_empty() {
-        quote!(::honig::__private::Arrived::new(routed, call).anonymous())
-    } else {
-        quote!(::honig::__private::Arrived::new(routed, call).signed_in(#m::security)?)
-    };
     // Only what differs from `Op::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
     let set: Vec<TokenStream> = (!op.security.is_empty())
@@ -507,18 +500,6 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         .collect();
     let new = quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema));
     let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
-    quote! {
-        static #info: ::honig::__private::Op = #op_value;
-        async fn #name<A: #tr>(
-            api: &A,
-            routed: ::honig::__private::Routed<'_>,
-            call: OpCall<A>,
-        ) -> Result<::honig::Response, ::honig::Response> {
-            let req = #arrived;
-            let req = req.read_body().await?;
-            let req = req.decode()?;
-            let done = req.call(api, A::#name).await?;
-            done.encode()
-        }
-    }
+    quote!(static #info: ::honig::__private::Op = #op_value;)
 }
+

@@ -297,12 +297,78 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
-        Operation::CreateOrder => Box::pin(create_order(api, routed, call)).await,
-        Operation::GetOrder => Box::pin(get_order(api, routed, call)).await,
-        Operation::UploadDocument => Box::pin(upload_document(api, routed, call)).await,
-        Operation::CookieFormFa => Box::pin(cookie_form_fa(api, routed, call)).await,
-        Operation::CookieFormFo => Box::pin(cookie_form_fo(api, routed, call)).await,
+        Operation::ListOrders => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::list_orders::security,
+                        Api::list_orders,
+                    ),
+                )
+                .await
+        }
+        Operation::CreateOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::create_order::security,
+                        Api::create_order,
+                    ),
+                )
+                .await
+        }
+        Operation::GetOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::get_order::security,
+                        Api::get_order,
+                    ),
+                )
+                .await
+        }
+        Operation::UploadDocument => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::upload_document::security,
+                        Api::upload_document,
+                    ),
+                )
+                .await
+        }
+        Operation::CookieFormFa => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::cookie_form_fa,
+                    ),
+                )
+                .await
+        }
+        Operation::CookieFormFo => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::cookie_form_fo,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -318,36 +384,12 @@ static LIST_ORDERS_OP: __private::Op = __private::Op {
     },
     ..__private::Op::new("list_orders", "GET", "/orders", "GET /orders", error_schema)
 };
-async fn list_orders<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::list_orders::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_orders).await?;
-    done.encode()
-}
 static CREATE_ORDER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/problem+json"],
     ..__private::Op::new("create_order", "POST", "/orders", "POST /orders", error_schema)
 };
-async fn create_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::create_order::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_order).await?;
-    done.encode()
-}
 static GET_ORDER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -360,17 +402,6 @@ static GET_ORDER_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::get_order::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_order).await?;
-    done.encode()
-}
 static UPLOAD_DOCUMENT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new(
@@ -381,18 +412,6 @@ static UPLOAD_DOCUMENT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn upload_document<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::upload_document::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::upload_document).await?;
-    done.encode()
-}
 static COOKIE_FORM_FA_OP: __private::Op = __private::Op::new(
     "cookie_form_fa",
     "GET",
@@ -400,17 +419,6 @@ static COOKIE_FORM_FA_OP: __private::Op = __private::Op::new(
     "GET /cookie-form-f-a",
     error_schema,
 );
-async fn cookie_form_fa<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::cookie_form_fa).await?;
-    done.encode()
-}
 static COOKIE_FORM_FO_OP: __private::Op = __private::Op::new(
     "cookie_form_fo",
     "GET",
@@ -418,14 +426,3 @@ static COOKIE_FORM_FO_OP: __private::Op = __private::Op::new(
     "GET /cookie-form-f-o",
     error_schema,
 );
-async fn cookie_form_fo<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::cookie_form_fo).await?;
-    done.encode()
-}

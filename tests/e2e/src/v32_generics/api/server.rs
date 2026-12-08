@@ -169,10 +169,42 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
-        Operation::TagTree => Box::pin(tag_tree(api, routed, call)).await,
-        Operation::OrderPage => Box::pin(order_page(api, routed, call)).await,
-        Operation::AnyPage => Box::pin(any_page(api, routed, call)).await,
+        Operation::ListProducts => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::list_products,
+                    ),
+                )
+                .await
+        }
+        Operation::TagTree => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::tag_tree),
+                )
+                .await
+        }
+        Operation::OrderPage => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::order_page,
+                    ),
+                )
+                .await
+        }
+        Operation::AnyPage => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::any_page),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -189,59 +221,15 @@ static LIST_PRODUCTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn list_products<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_products).await?;
-    done.encode()
-}
 static TAG_TREE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("tag_tree", "GET", "/tags", "GET /tags", error_schema)
 };
-async fn tag_tree<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::tag_tree).await?;
-    done.encode()
-}
 static ORDER_PAGE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("order_page", "GET", "/orders", "GET /orders", error_schema)
 };
-async fn order_page<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::order_page).await?;
-    done.encode()
-}
 static ANY_PAGE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("any_page", "GET", "/any", "GET /any", error_schema)
 };
-async fn any_page<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::any_page).await?;
-    done.encode()
-}

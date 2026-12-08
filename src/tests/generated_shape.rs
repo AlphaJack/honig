@@ -273,6 +273,22 @@ fn a_dispatch_chunk_of_one_operation_has_no_match() {
     assert!(!server.contains("matchat{_=>"), "{server}");
 }
 
+/// Dispatch hands each operation to the runtime's `serve`: no operation gets an async function of its own to compile.
+#[test]
+fn dispatch_serves_an_operation_through_the_runtime() {
+    let op = |id: &str, security: serde_json::Value| {
+        json!({"operationId": id, "security": security, "responses": {"204": {"description": "ok"}}})
+    };
+    let paths = json!({"/jar": {"get": op("open_jar", json!([])), "put": op("fill_jar", json!([{"key": []}]))}});
+    let schemes = json!({"securitySchemes": {"key": {"type": "apiKey", "in": "header", "name": "X-Key"}}});
+    let doc = common::spec("3.2.0", &paths, &schemes);
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let server = common::squash(common::file(&files, "server.rs"));
+    assert!(server.contains("serve(api,routed,call,__private::anyone,Api::open_jar)"), "{server}");
+    assert!(server.contains("serve(api,routed,call,ops::fill_jar::security,Api::fill_jar)"), "{server}");
+    assert!(!server.contains("asyncfnopen_jar<"), "{server}");
+}
+
 /// The error schemas are const `Option`s: `error_schema` returns a const in every arm, also when no arm is `None`.
 #[test]
 fn error_schemas_are_returned_as_consts() {

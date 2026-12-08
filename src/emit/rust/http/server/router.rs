@@ -7,9 +7,8 @@ use quote::{ToTokens, format_ident, quote};
 
 use crate::emit::rust::http::paths::specificity;
 use crate::emit::rust::http::paths::{Seg, template_segs};
-use crate::emit::rust::http::shared::{DISPATCH_CHUNK, is_path, num, operation_variant};
-use crate::emit::rust::syntax::lit;
-use crate::emit::rust::syntax::snake_ident;
+use crate::emit::rust::http::shared::{DISPATCH_CHUNK, is_path, num, op_path, operation_variant};
+use crate::emit::rust::syntax::{lit, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::Operation;
 
@@ -45,8 +44,8 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     // The future of each operation is boxed. So `dispatch` stays a small match. Otherwise it would be one state
     // machine that contains every operation (and your handler) inline. That is large in code and on the stack.
     let arm = |op: &&Operation| {
-        let (v, name) = (operation_variant(op), snake_ident(&op.name));
-        quote!(Operation::#v => Box::pin(#name(api, routed, call)).await,)
+        let (v, serve) = (operation_variant(op), serve_call(op));
+        quote!(Operation::#v => Box::pin(#serve).await,)
     };
     if path_ops.len() <= DISPATCH_CHUNK {
         let arms = path_ops.iter().map(arm);
@@ -68,17 +67,17 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     let parts = chunks.iter().zip(&fs).map(|(ops, f)| {
         // A chunk of one operation calls it: a `match` of one `_` arm is no choice.
         if let [op] = ops {
-            let name = snake_ident(&op.name);
+            let serve = serve_call(op);
             return quote! {
                 async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, ::honig::Response> {
-                    Box::pin(#name(api, routed, call)).await
+                    Box::pin(#serve).await
                 }
             };
         }
         let arms = ops.iter().enumerate().map(|(i, op)| {
-            let name = snake_ident(&op.name);
+            let serve = serve_call(op);
             let at = if i + 1 == ops.len() { quote!(_) } else { num(i).into_token_stream() };
-            quote!(#at => Box::pin(#name(api, routed, call)).await,)
+            quote!(#at => Box::pin(#serve).await,)
         });
         quote! {
             async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, ::honig::Response> {
@@ -456,4 +455,11 @@ mod tests {
         // `/{b}/v1` keeps a brace, so it is no base path. Expanded twice it would be `/v1/v1`.
         assert_eq!(base_paths(&[s]), Vec::<String>::new());
     }
+}
+
+/// Returns the future that serves `op` with `api`, `routed` and `call` in scope.
+pub(crate) fn serve_call(op: &Operation) -> TokenStream {
+    let (name, m) = (snake_ident(&op.name), op_path(op));
+    let security = if op.security.is_empty() { quote!(::honig::__private::anyone) } else { quote!(#m::security) };
+    quote!(::honig::__private::serve(api, routed, call, #security, Api::#name))
 }

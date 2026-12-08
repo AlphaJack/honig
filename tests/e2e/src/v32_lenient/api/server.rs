@@ -150,8 +150,30 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::GetOrder => Box::pin(get_order(api, routed, call)).await,
-        Operation::PutOrder => Box::pin(put_order(api, routed, call)).await,
+        Operation::GetOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::get_order,
+                    ),
+                )
+                .await
+        }
+        Operation::PutOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::put_order,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -168,17 +190,6 @@ static GET_ORDER_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_order).await?;
-    done.encode()
-}
 static PUT_ORDER_OP: __private::Op = __private::Op::new(
     "put_order",
     "POST",
@@ -186,14 +197,3 @@ static PUT_ORDER_OP: __private::Op = __private::Op::new(
     "POST /orders",
     error_schema,
 );
-async fn put_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_order).await?;
-    done.encode()
-}

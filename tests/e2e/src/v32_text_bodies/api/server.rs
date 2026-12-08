@@ -155,8 +155,24 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::AddNote => Box::pin(add_note(api, routed, call)).await,
-        Operation::SetGrade => Box::pin(set_grade(api, routed, call)).await,
+        Operation::AddNote => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::add_note),
+                )
+                .await
+        }
+        Operation::SetGrade => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::set_grade,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -167,17 +183,6 @@ static ADD_NOTE_OP: __private::Op = __private::Op {
     produces: &["text/plain"],
     ..__private::Op::new("add_note", "POST", "/notes", "POST /notes", error_schema)
 };
-async fn add_note<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::add_note).await?;
-    done.encode()
-}
 static SET_GRADE_OP: __private::Op = __private::Op::new(
     "set_grade",
     "PUT",
@@ -185,14 +190,3 @@ static SET_GRADE_OP: __private::Op = __private::Op::new(
     "PUT /grades",
     error_schema,
 );
-async fn set_grade<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::set_grade).await?;
-    done.encode()
-}

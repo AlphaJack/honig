@@ -185,11 +185,66 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::GetExport => Box::pin(get_export(api, routed, call)).await,
-        Operation::GetThumbnail => Box::pin(get_thumbnail(api, routed, call)).await,
-        Operation::CountSections => Box::pin(count_sections(api, routed, call)).await,
-        Operation::GetManifest => Box::pin(get_manifest(api, routed, call)).await,
-        Operation::ReplaceManifest => Box::pin(replace_manifest(api, routed, call)).await,
+        Operation::GetExport => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::get_export,
+                    ),
+                )
+                .await
+        }
+        Operation::GetThumbnail => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::get_thumbnail,
+                    ),
+                )
+                .await
+        }
+        Operation::CountSections => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::count_sections,
+                    ),
+                )
+                .await
+        }
+        Operation::GetManifest => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::get_manifest,
+                    ),
+                )
+                .await
+        }
+        Operation::ReplaceManifest => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::replace_manifest,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -207,17 +262,6 @@ static GET_EXPORT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_export<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_export).await?;
-    done.encode()
-}
 static GET_THUMBNAIL_OP: __private::Op = __private::Op {
     produces: &["image/*"],
     ranges: true,
@@ -229,17 +273,6 @@ static GET_THUMBNAIL_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_thumbnail<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_thumbnail).await?;
-    done.encode()
-}
 static COUNT_SECTIONS_OP: __private::Op = __private::Op::new(
     "count_sections",
     "GET",
@@ -247,17 +280,6 @@ static COUNT_SECTIONS_OP: __private::Op = __private::Op::new(
     "GET /exports/{id}/sections",
     error_schema,
 );
-async fn count_sections<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::count_sections).await?;
-    done.encode()
-}
 static GET_MANIFEST_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -268,17 +290,6 @@ static GET_MANIFEST_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_manifest<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_manifest).await?;
-    done.encode()
-}
 static REPLACE_MANIFEST_OP: __private::Op = __private::Op::new(
     "replace_manifest",
     "PUT",
@@ -286,14 +297,3 @@ static REPLACE_MANIFEST_OP: __private::Op = __private::Op::new(
     "PUT /exports/{id}/manifest",
     error_schema,
 );
-async fn replace_manifest<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::replace_manifest).await?;
-    done.encode()
-}

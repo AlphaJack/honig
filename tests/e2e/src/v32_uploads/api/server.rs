@@ -142,7 +142,12 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::PutFile => Box::pin(put_file(api, routed, call)).await,
+        Operation::PutFile => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::put_file),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -160,14 +165,3 @@ static PUT_FILE_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn put_file<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_file).await?;
-    done.encode()
-}

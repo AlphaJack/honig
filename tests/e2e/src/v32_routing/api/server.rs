@@ -287,16 +287,114 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::SearchOrders => Box::pin(search_orders(api, routed, call)).await,
-        Operation::UpdateOrder => Box::pin(update_order(api, routed, call)).await,
-        Operation::StatusAt => Box::pin(status_at(api, routed, call)).await,
-        Operation::StatusByKey => Box::pin(status_by_key(api, routed, call)).await,
-        Operation::LatestMeta => Box::pin(latest_meta(api, routed, call)).await,
-        Operation::FileRaw => Box::pin(file_raw(api, routed, call)).await,
-        Operation::FileExt => Box::pin(file_ext(api, routed, call)).await,
-        Operation::MixLiteralTail => Box::pin(mix_literal_tail(api, routed, call)).await,
-        Operation::MixMixedTail => Box::pin(mix_mixed_tail(api, routed, call)).await,
-        Operation::MixVarTail => Box::pin(mix_var_tail(api, routed, call)).await,
+        Operation::SearchOrders => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::search_orders,
+                    ),
+                )
+                .await
+        }
+        Operation::UpdateOrder => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::update_order,
+                    ),
+                )
+                .await
+        }
+        Operation::StatusAt => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::status_at,
+                    ),
+                )
+                .await
+        }
+        Operation::StatusByKey => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::status_by_key,
+                    ),
+                )
+                .await
+        }
+        Operation::LatestMeta => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::latest_meta,
+                    ),
+                )
+                .await
+        }
+        Operation::FileRaw => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::file_raw),
+                )
+                .await
+        }
+        Operation::FileExt => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::file_ext),
+                )
+                .await
+        }
+        Operation::MixLiteralTail => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::mix_literal_tail,
+                    ),
+                )
+                .await
+        }
+        Operation::MixMixedTail => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::mix_mixed_tail,
+                    ),
+                )
+                .await
+        }
+        Operation::MixVarTail => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::mix_var_tail,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -310,17 +408,6 @@ static SEARCH_ORDERS_OP: __private::Op = __private::Op::new(
     "GET /orders/search",
     error_schema,
 );
-async fn search_orders<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::search_orders).await?;
-    done.encode()
-}
 static UPDATE_ORDER_OP: __private::Op = __private::Op::new(
     "update_order",
     "POST",
@@ -328,17 +415,6 @@ static UPDATE_ORDER_OP: __private::Op = __private::Op::new(
     "POST /orders/{id}",
     error_schema,
 );
-async fn update_order<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::update_order).await?;
-    done.encode()
-}
 static STATUS_AT_OP: __private::Op = __private::Op::new(
     "status_at",
     "GET",
@@ -346,17 +422,6 @@ static STATUS_AT_OP: __private::Op = __private::Op::new(
     "GET /status/@",
     error_schema,
 );
-async fn status_at<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::status_at).await?;
-    done.encode()
-}
 static STATUS_BY_KEY_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -367,17 +432,6 @@ static STATUS_BY_KEY_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn status_by_key<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::status_by_key).await?;
-    done.encode()
-}
 static LATEST_META_OP: __private::Op = __private::Op::new(
     "latest_meta",
     "GET",
@@ -385,17 +439,6 @@ static LATEST_META_OP: __private::Op = __private::Op::new(
     "GET /files/latest/meta",
     error_schema,
 );
-async fn latest_meta<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::latest_meta).await?;
-    done.encode()
-}
 static FILE_RAW_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -406,17 +449,6 @@ static FILE_RAW_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn file_raw<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::file_raw).await?;
-    done.encode()
-}
 static FILE_EXT_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -427,17 +459,6 @@ static FILE_EXT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn file_ext<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::file_ext).await?;
-    done.encode()
-}
 static MIX_LITERAL_TAIL_OP: __private::Op = __private::Op::new(
     "mix_literal_tail",
     "GET",
@@ -445,17 +466,6 @@ static MIX_LITERAL_TAIL_OP: __private::Op = __private::Op::new(
     "GET /m/{a}.json/x",
     error_schema,
 );
-async fn mix_literal_tail<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::mix_literal_tail).await?;
-    done.encode()
-}
 static MIX_MIXED_TAIL_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -466,17 +476,6 @@ static MIX_MIXED_TAIL_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn mix_mixed_tail<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::mix_mixed_tail).await?;
-    done.encode()
-}
 static MIX_VAR_TAIL_OP: __private::Op = __private::Op::new(
     "mix_var_tail",
     "GET",
@@ -484,14 +483,3 @@ static MIX_VAR_TAIL_OP: __private::Op = __private::Op::new(
     "GET /m/{a}.json/{c}",
     error_schema,
 );
-async fn mix_var_tail<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::mix_var_tail).await?;
-    done.encode()
-}

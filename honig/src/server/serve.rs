@@ -202,12 +202,39 @@ impl<Id: Operation> Exit<Id> {
     }
 }
 
+/// Serves `routed` as the operation of `call`: the steps of [`Arrived`] in order, with `security` to find who sent it
+/// and `handle`, the method of your server `api` for the operation.
+///
+/// # Errors
+/// The response of the error renderer.
+pub async fn serve<'r, 'a, A, C, S, Id, P, R, F>(
+    api: &'a A,
+    routed: Routed<'r>,
+    call: Call<C, Id>,
+    security: impl FnOnce(C) -> Option<S>,
+    handle: impl FnOnce(&'a A, HandlerRequest<P, S, Id>) -> F,
+) -> Result<Response, Response>
+where
+    Id: Operation,
+    P: DecodeRequest,
+    R: EncodeResponse,
+    F: Future<Output = Result<R, ApiError>>,
+{
+    let req = Arrived::new(routed, call).signed_in(security)?.read_body().await?;
+    req.decode::<P>()?.call(api, handle).await?.encode()
+}
+
+/// The `security` of [`serve`] for an operation without `security`: its handler gets `()` for who sent it.
+pub fn anyone<C>(_: C) -> Option<()> {
+    Some(())
+}
+
 /// A request routed to its operation: the first state of serving it. `C` is what the server verified of who sent it.
 ///
 /// Each state has one step to the next. A step that fails returns the response of the error renderer instead:
 ///
-/// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`Arrived::anonymous`]
-///    for one without.
+/// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`anyone`] for one
+///    without.
 /// 2. [`Arrived::read_body`]: the query, `406`, `413` and the body.
 /// 3. [`Received::decode`]: the parameters and the body, checked.
 /// 4. [`Decoded::call`]: your handler.
@@ -290,12 +317,6 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             Some(security) => Ok(Arrived { routed, security, exit, matched }),
             None => Err(exit.fail(Reason::Unauthorized)),
         }
-    }
-
-    /// Returns the request of an operation without `security`: its handler gets `()` for who sent it.
-    pub fn anonymous(self) -> Arrived<'r, (), Id> {
-        let Self { routed, exit, matched, .. } = self;
-        Arrived { routed, security: (), exit, matched }
     }
 }
 

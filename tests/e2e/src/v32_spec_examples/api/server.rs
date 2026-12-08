@@ -376,51 +376,245 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::FormWithXml => Box::pin(form_with_xml(api, routed, call)).await,
-        Operation::ParameterExamples => {
-            Box::pin(parameter_examples(api, routed, call)).await
+        Operation::FormWithXml => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::form_with_xml,
+                    ),
+                )
+                .await
         }
-        Operation::QuerystringForm => Box::pin(querystring_form(api, routed, call)).await,
-        Operation::QuerystringJson => Box::pin(querystring_json(api, routed, call)).await,
+        Operation::ParameterExamples => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::parameter_examples,
+                    ),
+                )
+                .await
+        }
+        Operation::QuerystringForm => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::querystring_form,
+                    ),
+                )
+                .await
+        }
+        Operation::QuerystringJson => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::querystring_json,
+                    ),
+                )
+                .await
+        }
         Operation::BasicMultipartForm => {
-            Box::pin(basic_multipart_form(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::basic_multipart_form,
+                    ),
+                )
+                .await
         }
         Operation::MultipartFormWithEncodingObjects => {
-            Box::pin(multipart_form_with_encoding_objects(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::multipart_form_with_encoding_objects,
+                    ),
+                )
+                .await
         }
         Operation::MultipartFormWithMultipleFiles => {
-            Box::pin(multipart_form_with_multiple_files(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::multipart_form_with_multiple_files,
+                    ),
+                )
+                .await
         }
         Operation::OrderedUnnamedMultipart => {
-            Box::pin(ordered_unnamed_multipart(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::ordered_unnamed_multipart,
+                    ),
+                )
+                .await
         }
         Operation::OrderedMultipartWithRequiredHeader => {
-            Box::pin(ordered_multipart_with_required_header(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::ordered_multipart_with_required_header,
+                    ),
+                )
+                .await
         }
         Operation::NestedMultipartMixed => {
-            Box::pin(nested_multipart_mixed(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::nested_multipart_mixed,
+                    ),
+                )
+                .await
         }
         Operation::StreamingMultipart => {
-            Box::pin(streaming_multipart(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::streaming_multipart,
+                    ),
+                )
+                .await
         }
         Operation::StreamingByteRanges => {
-            Box::pin(streaming_byte_ranges(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::streaming_byte_ranges,
+                    ),
+                )
+                .await
         }
         Operation::QuerystringJsonpath => {
-            Box::pin(querystring_jsonpath(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::querystring_jsonpath,
+                    ),
+                )
+                .await
         }
         Operation::CollectionWithLinks => {
-            Box::pin(collection_with_links(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::collection_with_links,
+                    ),
+                )
+                .await
         }
         Operation::StandaloneJsonLinkset => {
-            Box::pin(standalone_json_linkset(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::standalone_json_linkset,
+                    ),
+                )
+                .await
         }
-        Operation::LinksetBody => Box::pin(linkset_body(api, routed, call)).await,
-        Operation::MediaTypeJson => Box::pin(media_type_json(api, routed, call)).await,
-        Operation::LogStream => Box::pin(log_stream(api, routed, call)).await,
-        Operation::LogExcerpt => Box::pin(log_excerpt(api, routed, call)).await,
+        Operation::LinksetBody => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::linkset_body,
+                    ),
+                )
+                .await
+        }
+        Operation::MediaTypeJson => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::media_type_json,
+                    ),
+                )
+                .await
+        }
+        Operation::LogStream => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::log_stream,
+                    ),
+                )
+                .await
+        }
+        Operation::LogExcerpt => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::log_excerpt,
+                    ),
+                )
+                .await
+        }
         Operation::ServerSentEventStreams => {
-            Box::pin(server_sent_event_streams(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::server_sent_event_streams,
+                    ),
+                )
+                .await
         }
     }
 }
@@ -435,17 +629,6 @@ static FORM_WITH_XML_OP: __private::Op = __private::Op::new(
     "POST /form-with-xml",
     error_schema,
 );
-async fn form_with_xml<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::form_with_xml).await?;
-    done.encode()
-}
 static PARAMETER_EXAMPLES_OP: __private::Op = __private::Op::new(
     "parameter_examples",
     "GET",
@@ -453,17 +636,6 @@ static PARAMETER_EXAMPLES_OP: __private::Op = __private::Op::new(
     "GET /users/{username}",
     error_schema,
 );
-async fn parameter_examples<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::parameter_examples).await?;
-    done.encode()
-}
 static QUERYSTRING_FORM_OP: __private::Op = __private::Op::new(
     "querystring_form",
     "GET",
@@ -471,17 +643,6 @@ static QUERYSTRING_FORM_OP: __private::Op = __private::Op::new(
     "GET /querystring/form",
     error_schema,
 );
-async fn querystring_form<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::querystring_form).await?;
-    done.encode()
-}
 static QUERYSTRING_JSON_OP: __private::Op = __private::Op::new(
     "querystring_json",
     "GET",
@@ -489,17 +650,6 @@ static QUERYSTRING_JSON_OP: __private::Op = __private::Op::new(
     "GET /querystring/json",
     error_schema,
 );
-async fn querystring_json<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::querystring_json).await?;
-    done.encode()
-}
 static BASIC_MULTIPART_FORM_OP: __private::Op = __private::Op::new(
     "basic_multipart_form",
     "POST",
@@ -507,17 +657,6 @@ static BASIC_MULTIPART_FORM_OP: __private::Op = __private::Op::new(
     "POST /multipart/basic",
     error_schema,
 );
-async fn basic_multipart_form<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::basic_multipart_form).await?;
-    done.encode()
-}
 static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::Op = __private::Op::new(
     "multipart_form_with_encoding_objects",
     "POST",
@@ -525,17 +664,6 @@ static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::Op = __private::Op::n
     "POST /multipart/encoding",
     error_schema,
 );
-async fn multipart_form_with_encoding_objects<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::multipart_form_with_encoding_objects).await?;
-    done.encode()
-}
 static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::Op = __private::Op::new(
     "multipart_form_with_multiple_files",
     "POST",
@@ -543,17 +671,6 @@ static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::Op = __private::Op::new
     "POST /multipart/files",
     error_schema,
 );
-async fn multipart_form_with_multiple_files<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::multipart_form_with_multiple_files).await?;
-    done.encode()
-}
 static ORDERED_UNNAMED_MULTIPART_OP: __private::Op = __private::Op::new(
     "ordered_unnamed_multipart",
     "POST",
@@ -561,17 +678,6 @@ static ORDERED_UNNAMED_MULTIPART_OP: __private::Op = __private::Op::new(
     "POST /multipart/ordered",
     error_schema,
 );
-async fn ordered_unnamed_multipart<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::ordered_unnamed_multipart).await?;
-    done.encode()
-}
 static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::Op = __private::Op::new(
     "ordered_multipart_with_required_header",
     "POST",
@@ -579,17 +685,6 @@ static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::Op = __private::Op:
     "POST /multipart/related",
     error_schema,
 );
-async fn ordered_multipart_with_required_header<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::ordered_multipart_with_required_header).await?;
-    done.encode()
-}
 static NESTED_MULTIPART_MIXED_OP: __private::Op = __private::Op::new(
     "nested_multipart_mixed",
     "POST",
@@ -597,17 +692,6 @@ static NESTED_MULTIPART_MIXED_OP: __private::Op = __private::Op::new(
     "POST /multipart/nested",
     error_schema,
 );
-async fn nested_multipart_mixed<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::nested_multipart_mixed).await?;
-    done.encode()
-}
 static STREAMING_MULTIPART_OP: __private::Op = __private::Op {
     produces: &["multipart/mixed"],
     ..__private::Op::new(
@@ -618,17 +702,6 @@ static STREAMING_MULTIPART_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn streaming_multipart<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::streaming_multipart).await?;
-    done.encode()
-}
 static STREAMING_BYTE_RANGES_OP: __private::Op = __private::Op {
     produces: &["multipart/byteranges"],
     ..__private::Op::new(
@@ -639,17 +712,6 @@ static STREAMING_BYTE_RANGES_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn streaming_byte_ranges<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::streaming_byte_ranges).await?;
-    done.encode()
-}
 static QUERYSTRING_JSONPATH_OP: __private::Op = __private::Op::new(
     "querystring_jsonpath",
     "GET",
@@ -657,17 +719,6 @@ static QUERYSTRING_JSONPATH_OP: __private::Op = __private::Op::new(
     "GET /querystring/jsonpath",
     error_schema,
 );
-async fn querystring_jsonpath<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::querystring_jsonpath).await?;
-    done.encode()
-}
 static COLLECTION_WITH_LINKS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -678,17 +729,6 @@ static COLLECTION_WITH_LINKS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn collection_with_links<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::collection_with_links).await?;
-    done.encode()
-}
 static STANDALONE_JSON_LINKSET_OP: __private::Op = __private::Op {
     produces: &["application/linkset+json"],
     ..__private::Op::new(
@@ -699,17 +739,6 @@ static STANDALONE_JSON_LINKSET_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn standalone_json_linkset<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::standalone_json_linkset).await?;
-    done.encode()
-}
 static LINKSET_BODY_OP: __private::Op = __private::Op {
     produces: &["application/linkset"],
     ..__private::Op::new(
@@ -720,17 +749,6 @@ static LINKSET_BODY_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn linkset_body<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::linkset_body).await?;
-    done.encode()
-}
 static MEDIA_TYPE_JSON_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new(
@@ -741,17 +759,6 @@ static MEDIA_TYPE_JSON_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn media_type_json<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::media_type_json).await?;
-    done.encode()
-}
 static LOG_STREAM_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
     ..__private::Op::new(
@@ -762,17 +769,6 @@ static LOG_STREAM_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn log_stream<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::log_stream).await?;
-    done.encode()
-}
 static LOG_EXCERPT_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
     ..__private::Op::new(
@@ -783,17 +779,6 @@ static LOG_EXCERPT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn log_excerpt<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::log_excerpt).await?;
-    done.encode()
-}
 static SERVER_SENT_EVENT_STREAMS_OP: __private::Op = __private::Op {
     takes_body: true,
     ..__private::Op::new(
@@ -804,14 +789,3 @@ static SERVER_SENT_EVENT_STREAMS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn server_sent_event_streams<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::server_sent_event_streams).await?;
-    done.encode()
-}

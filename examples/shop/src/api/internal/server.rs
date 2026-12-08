@@ -345,7 +345,14 @@ pub mod webhooks {
                 };
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     (Webhook::ExportReady, "POST") => {
-                        export_ready(api, routed, call).await
+                        __private::serve(
+                                api,
+                                routed,
+                                call,
+                                ops::export_ready::security,
+                                Api::export_ready,
+                            )
+                            .await
                     }
                     _ => Ok(__private::new_response(404)),
                 };
@@ -368,18 +375,6 @@ pub mod webhooks {
             error_schema,
         )
     };
-    async fn export_ready<A: Api>(
-        api: &A,
-        routed: __private::Routed<'_>,
-        call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
-        let req = __private::Arrived::new(routed, call)
-            .signed_in(ops::export_ready::security)?;
-        let req = req.read_body().await?;
-        let req = req.decode()?;
-        let done = req.call(api, A::export_ready).await?;
-        done.encode()
-    }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListProducts), ("POST", Operation::CreateProduct)],
@@ -566,24 +561,150 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
-        Operation::CreateProduct => Box::pin(create_product(api, routed, call)).await,
-        Operation::CreateExport => Box::pin(create_export(api, routed, call)).await,
-        Operation::ExportProducts => Box::pin(export_products(api, routed, call)).await,
-        Operation::StreamProductEvents => {
-            Box::pin(stream_product_events(api, routed, call)).await
+        Operation::ListProducts => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::list_products::security,
+                        Api::list_products,
+                    ),
+                )
+                .await
         }
-        Operation::GetProduct => Box::pin(get_product(api, routed, call)).await,
-        Operation::DeleteProduct => Box::pin(delete_product(api, routed, call)).await,
+        Operation::CreateProduct => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::create_product::security,
+                        Api::create_product,
+                    ),
+                )
+                .await
+        }
+        Operation::CreateExport => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::create_export::security,
+                        Api::create_export,
+                    ),
+                )
+                .await
+        }
+        Operation::ExportProducts => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::export_products::security,
+                        Api::export_products,
+                    ),
+                )
+                .await
+        }
+        Operation::StreamProductEvents => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::stream_product_events::security,
+                        Api::stream_product_events,
+                    ),
+                )
+                .await
+        }
+        Operation::GetProduct => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::get_product::security,
+                        Api::get_product,
+                    ),
+                )
+                .await
+        }
+        Operation::DeleteProduct => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::delete_product::security,
+                        Api::delete_product,
+                    ),
+                )
+                .await
+        }
         Operation::GetProductPhoto => {
-            Box::pin(get_product_photo(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::get_product_photo::security,
+                        Api::get_product_photo,
+                    ),
+                )
+                .await
         }
         Operation::PutProductPhoto => {
-            Box::pin(put_product_photo(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::put_product_photo::security,
+                        Api::put_product_photo,
+                    ),
+                )
+                .await
         }
-        Operation::ImportProducts => Box::pin(import_products(api, routed, call)).await,
-        Operation::PutLabel => Box::pin(put_label(api, routed, call)).await,
-        Operation::ReportStock => Box::pin(report_stock(api, routed, call)).await,
+        Operation::ImportProducts => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::import_products::security,
+                        Api::import_products,
+                    ),
+                )
+                .await
+        }
+        Operation::PutLabel => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::put_label::security,
+                        Api::put_label,
+                    ),
+                )
+                .await
+        }
+        Operation::ReportStock => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::report_stock::security,
+                        Api::report_stock,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -602,18 +723,6 @@ static LIST_PRODUCTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn list_products<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::list_products::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_products).await?;
-    done.encode()
-}
 static CREATE_PRODUCT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
     produces: &["application/json"],
@@ -626,18 +735,6 @@ static CREATE_PRODUCT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_product<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::create_product::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_product).await?;
-    done.encode()
-}
 static CREATE_EXPORT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
     produces: &["application/json"],
@@ -649,18 +746,6 @@ static CREATE_EXPORT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn create_export<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::create_export::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::create_export).await?;
-    done.encode()
-}
 static EXPORT_PRODUCTS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json", "text/csv"],
@@ -672,18 +757,6 @@ static EXPORT_PRODUCTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn export_products<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::export_products::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::export_products).await?;
-    done.encode()
-}
 static STREAM_PRODUCT_EVENTS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
@@ -695,18 +768,6 @@ static STREAM_PRODUCT_EVENTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn stream_product_events<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::stream_product_events::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::stream_product_events).await?;
-    done.encode()
-}
 static GET_PRODUCT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -722,18 +783,6 @@ static GET_PRODUCT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_product<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::get_product::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_product).await?;
-    done.encode()
-}
 static DELETE_PRODUCT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     error_media: |status| match status {
@@ -748,18 +797,6 @@ static DELETE_PRODUCT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn delete_product<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::delete_product::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::delete_product).await?;
-    done.encode()
-}
 static GET_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["image/*"],
@@ -772,18 +809,6 @@ static GET_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_product_photo<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::get_product_photo::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_product_photo).await?;
-    done.encode()
-}
 static PUT_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     takes_body: true,
@@ -795,18 +820,6 @@ static PUT_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn put_product_photo<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::put_product_photo::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_product_photo).await?;
-    done.encode()
-}
 static IMPORT_PRODUCTS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
     takes_body: true,
@@ -819,18 +832,6 @@ static IMPORT_PRODUCTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn import_products<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::import_products::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::import_products).await?;
-    done.encode()
-}
 static PUT_LABEL_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
     ..__private::Op::new(
@@ -841,30 +842,7 @@ static PUT_LABEL_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn put_label<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::put_label::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_label).await?;
-    done.encode()
-}
 static REPORT_STOCK_OP: __private::Op = __private::Op {
     security: ops::SECURITY_3,
     ..__private::Op::new("report_stock", "POST", "/stock", "POST /stock", error_schema)
 };
-async fn report_stock<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::report_stock::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::report_stock).await?;
-    done.encode()
-}

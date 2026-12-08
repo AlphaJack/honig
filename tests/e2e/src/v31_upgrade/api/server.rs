@@ -156,8 +156,16 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::GetFile => Box::pin(get_file(api, routed, call)).await,
-        Operation::Admin => Box::pin(admin(api, routed, call)).await,
+        Operation::GetFile => {
+            Box::pin(
+                    __private::serve(api, routed, call, __private::anyone, Api::get_file),
+                )
+                .await
+        }
+        Operation::Admin => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::admin))
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -174,17 +182,6 @@ static GET_FILE_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_file<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_file).await?;
-    done.encode()
-}
 static ADMIN_OP: __private::Op = __private::Op::new(
     "admin",
     "GET",
@@ -192,14 +189,3 @@ static ADMIN_OP: __private::Op = __private::Op::new(
     "GET /admin",
     error_schema,
 );
-async fn admin<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::admin).await?;
-    done.encode()
-}

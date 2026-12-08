@@ -289,40 +289,161 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::NoXmlObject => Box::pin(no_xml_object(api, routed, call)).await,
+        Operation::NoXmlObject => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::no_xml_object,
+                    ),
+                )
+                .await
+        }
         Operation::NoXmlObjectArray => {
-            Box::pin(no_xml_object_array(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::no_xml_object_array,
+                    ),
+                )
+                .await
         }
         Operation::XmlAttributePrefixAndNamespace => {
-            Box::pin(xml_attribute_prefix_and_namespace(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_attribute_prefix_and_namespace,
+                    ),
+                )
+                .await
         }
         Operation::XmlArrayItemNames => {
-            Box::pin(xml_array_item_names(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_array_item_names,
+                    ),
+                )
+                .await
         }
         Operation::XmlArrayNameWithoutWrapper => {
-            Box::pin(xml_array_name_without_wrapper(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_array_name_without_wrapper,
+                    ),
+                )
+                .await
         }
         Operation::XmlArrayWrapped => {
-            Box::pin(xml_array_wrapped(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_array_wrapped,
+                    ),
+                )
+                .await
         }
         Operation::XmlArrayWrappedItemNames => {
-            Box::pin(xml_array_wrapped_item_names(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_array_wrapped_item_names,
+                    ),
+                )
+                .await
         }
         Operation::XmlArrayWrappedRenamed => {
-            Box::pin(xml_array_wrapped_renamed(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_array_wrapped_renamed,
+                    ),
+                )
+                .await
         }
         Operation::ElementsWithAttributesAndText => {
-            Box::pin(elements_with_attributes_and_text(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::elements_with_attributes_and_text,
+                    ),
+                )
+                .await
         }
         Operation::ReferencedElementWithCdata => {
-            Box::pin(referenced_element_with_cdata(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::referenced_element_with_cdata,
+                    ),
+                )
+                .await
         }
-        Operation::OrderedElements => Box::pin(ordered_elements(api, routed, call)).await,
+        Operation::OrderedElements => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::ordered_elements,
+                    ),
+                )
+                .await
+        }
         Operation::OrderedElementsAndText => {
-            Box::pin(ordered_elements_and_text(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::ordered_elements_and_text,
+                    ),
+                )
+                .await
         }
         Operation::XmlWithNullValues => {
-            Box::pin(xml_with_null_values(api, routed, call)).await
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::xml_with_null_values,
+                    ),
+                )
+                .await
         }
     }
 }
@@ -340,17 +461,6 @@ static NO_XML_OBJECT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn no_xml_object<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::no_xml_object).await?;
-    done.encode()
-}
 static NO_XML_OBJECT_ARRAY_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -361,17 +471,6 @@ static NO_XML_OBJECT_ARRAY_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn no_xml_object_array<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::no_xml_object_array).await?;
-    done.encode()
-}
 static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::Op = __private::Op::new(
     "xml_attribute_prefix_and_namespace",
     "POST",
@@ -379,17 +478,6 @@ static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::Op = __private::Op::new
     "POST /people",
     error_schema,
 );
-async fn xml_attribute_prefix_and_namespace<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_attribute_prefix_and_namespace).await?;
-    done.encode()
-}
 static XML_ARRAY_ITEM_NAMES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -400,17 +488,6 @@ static XML_ARRAY_ITEM_NAMES_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_array_item_names<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_array_item_names).await?;
-    done.encode()
-}
 static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -421,17 +498,6 @@ static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_array_name_without_wrapper<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_array_name_without_wrapper).await?;
-    done.encode()
-}
 static XML_ARRAY_WRAPPED_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -442,17 +508,6 @@ static XML_ARRAY_WRAPPED_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_array_wrapped<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_array_wrapped).await?;
-    done.encode()
-}
 static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -463,17 +518,6 @@ static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_array_wrapped_item_names<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_array_wrapped_item_names).await?;
-    done.encode()
-}
 static XML_ARRAY_WRAPPED_RENAMED_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -484,17 +528,6 @@ static XML_ARRAY_WRAPPED_RENAMED_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_array_wrapped_renamed<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_array_wrapped_renamed).await?;
-    done.encode()
-}
 static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -505,17 +538,6 @@ static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn elements_with_attributes_and_text<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::elements_with_attributes_and_text).await?;
-    done.encode()
-}
 static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -526,17 +548,6 @@ static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn referenced_element_with_cdata<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::referenced_element_with_cdata).await?;
-    done.encode()
-}
 static ORDERED_ELEMENTS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -547,17 +558,6 @@ static ORDERED_ELEMENTS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn ordered_elements<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::ordered_elements).await?;
-    done.encode()
-}
 static ORDERED_ELEMENTS_AND_TEXT_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -568,17 +568,6 @@ static ORDERED_ELEMENTS_AND_TEXT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn ordered_elements_and_text<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::ordered_elements_and_text).await?;
-    done.encode()
-}
 static XML_WITH_NULL_VALUES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
     ..__private::Op::new(
@@ -589,14 +578,3 @@ static XML_WITH_NULL_VALUES_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn xml_with_null_values<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::xml_with_null_values).await?;
-    done.encode()
-}

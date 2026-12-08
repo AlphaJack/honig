@@ -186,11 +186,42 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::ListItems => Box::pin(list_items(api, routed, call)).await,
-        Operation::Upload => Box::pin(upload(api, routed, call)).await,
-        Operation::Tag => Box::pin(tag(api, routed, call)).await,
-        Operation::Rows => Box::pin(rows(api, routed, call)).await,
-        Operation::ListKeys => Box::pin(list_keys(api, routed, call)).await,
+        Operation::ListItems => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::list_items,
+                    ),
+                )
+                .await
+        }
+        Operation::Upload => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::upload))
+                .await
+        }
+        Operation::Tag => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::tag))
+                .await
+        }
+        Operation::Rows => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::rows))
+                .await
+        }
+        Operation::ListKeys => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::list_keys,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -207,17 +238,6 @@ static LIST_ITEMS_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn list_items<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_items).await?;
-    done.encode()
-}
 static UPLOAD_OP: __private::Op = __private::Op::new(
     "upload",
     "POST",
@@ -225,17 +245,6 @@ static UPLOAD_OP: __private::Op = __private::Op::new(
     "POST /upload",
     error_schema,
 );
-async fn upload<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::upload).await?;
-    done.encode()
-}
 static TAG_OP: __private::Op = __private::Op::new(
     "tag",
     "POST",
@@ -243,17 +252,6 @@ static TAG_OP: __private::Op = __private::Op::new(
     "POST /tags",
     error_schema,
 );
-async fn tag<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::tag).await?;
-    done.encode()
-}
 static ROWS_OP: __private::Op = __private::Op::new(
     "rows",
     "GET",
@@ -261,29 +259,7 @@ static ROWS_OP: __private::Op = __private::Op::new(
     "GET /rows/{ssv}/{pipes}/{tsv}",
     error_schema,
 );
-async fn rows<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::rows).await?;
-    done.encode()
-}
 static LIST_KEYS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
     ..__private::Op::new("list_keys", "GET", "/keys", "GET /keys", error_schema)
 };
-async fn list_keys<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::list_keys).await?;
-    done.encode()
-}

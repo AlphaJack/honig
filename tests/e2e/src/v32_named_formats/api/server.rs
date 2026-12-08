@@ -141,7 +141,18 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::PutStamp => Box::pin(put_stamp(api, routed, call)).await,
+        Operation::PutStamp => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::put_stamp,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -155,14 +166,3 @@ static PUT_STAMP_OP: __private::Op = __private::Op::new(
     "POST /stamps",
     error_schema,
 );
-async fn put_stamp<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::put_stamp).await?;
-    done.encode()
-}

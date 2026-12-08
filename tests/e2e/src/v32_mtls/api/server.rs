@@ -315,9 +315,30 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::Private => Box::pin(private(api, routed, call)).await,
-        Operation::Token => Box::pin(token(api, routed, call)).await,
-        Operation::Keyed => Box::pin(keyed(api, routed, call)).await,
+        Operation::Private => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::private::security,
+                        Api::private,
+                    ),
+                )
+                .await
+        }
+        Operation::Token => {
+            Box::pin(
+                    __private::serve(api, routed, call, ops::token::security, Api::token),
+                )
+                .await
+        }
+        Operation::Keyed => {
+            Box::pin(
+                    __private::serve(api, routed, call, ops::keyed::security, Api::keyed),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -328,44 +349,11 @@ static PRIVATE_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("private", "GET", "/private", "GET /private", error_schema)
 };
-async fn private<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::private::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::private).await?;
-    done.encode()
-}
 static TOKEN_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
     ..__private::Op::new("token", "GET", "/token", "GET /token", error_schema)
 };
-async fn token<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::token::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::token).await?;
-    done.encode()
-}
 static KEYED_OP: __private::Op = __private::Op {
     security: ops::SECURITY_2,
     ..__private::Op::new("keyed", "GET", "/keyed", "GET /keyed", error_schema)
 };
-async fn keyed<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::keyed::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::keyed).await?;
-    done.encode()
-}

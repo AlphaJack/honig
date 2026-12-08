@@ -304,16 +304,110 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::Open => Box::pin(open(api, routed, call)).await,
-        Operation::Inherits => Box::pin(inherits(api, routed, call)).await,
-        Operation::Ping => Box::pin(ping(api, routed, call)).await,
-        Operation::GetItem => Box::pin(get_item(api, routed, call)).await,
-        Operation::PostClosed => Box::pin(post_closed(api, routed, call)).await,
-        Operation::OptionalBody => Box::pin(optional_body(api, routed, call)).await,
-        Operation::PostProduct => Box::pin(post_product(api, routed, call)).await,
-        Operation::Upload => Box::pin(upload(api, routed, call)).await,
-        Operation::Cookies => Box::pin(cookies(api, routed, call)).await,
-        Operation::Filter => Box::pin(filter(api, routed, call)).await,
+        Operation::Open => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::open))
+                .await
+        }
+        Operation::Inherits => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::inherits::security,
+                        Api::inherits,
+                    ),
+                )
+                .await
+        }
+        Operation::Ping => {
+            Box::pin(__private::serve(api, routed, call, __private::anyone, Api::ping))
+                .await
+        }
+        Operation::GetItem => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::get_item::security,
+                        Api::get_item,
+                    ),
+                )
+                .await
+        }
+        Operation::PostClosed => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::post_closed::security,
+                        Api::post_closed,
+                    ),
+                )
+                .await
+        }
+        Operation::OptionalBody => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::optional_body::security,
+                        Api::optional_body,
+                    ),
+                )
+                .await
+        }
+        Operation::PostProduct => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::post_product::security,
+                        Api::post_product,
+                    ),
+                )
+                .await
+        }
+        Operation::Upload => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::upload::security,
+                        Api::upload,
+                    ),
+                )
+                .await
+        }
+        Operation::Cookies => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::cookies::security,
+                        Api::cookies,
+                    ),
+                )
+                .await
+        }
+        Operation::Filter => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        ops::filter::security,
+                        Api::filter,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -327,32 +421,10 @@ static OPEN_OP: __private::Op = __private::Op::new(
     "GET /public",
     error_schema,
 );
-async fn open<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::open).await?;
-    done.encode()
-}
 static INHERITS_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("inherits", "GET", "/inherits", "GET /inherits", error_schema)
 };
-async fn inherits<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::inherits::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::inherits).await?;
-    done.encode()
-}
 static PING_OP: __private::Op = __private::Op::new(
     "ping",
     "GET",
@@ -360,17 +432,6 @@ static PING_OP: __private::Op = __private::Op::new(
     "GET /ping",
     error_schema,
 );
-async fn ping<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::ping).await?;
-    done.encode()
-}
 static GET_ITEM_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     produces: &["application/json"],
@@ -383,33 +444,10 @@ static GET_ITEM_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn get_item<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::get_item::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::get_item).await?;
-    done.encode()
-}
 static POST_CLOSED_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("post_closed", "POST", "/closed", "POST /closed", error_schema)
 };
-async fn post_closed<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::post_closed::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::post_closed).await?;
-    done.encode()
-}
 static OPTIONAL_BODY_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new(
@@ -420,18 +458,6 @@ static OPTIONAL_BODY_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn optional_body<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::optional_body::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::optional_body).await?;
-    done.encode()
-}
 static POST_PRODUCT_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new(
@@ -442,60 +468,15 @@ static POST_PRODUCT_OP: __private::Op = __private::Op {
         error_schema,
     )
 };
-async fn post_product<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call)
-        .signed_in(ops::post_product::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::post_product).await?;
-    done.encode()
-}
 static UPLOAD_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("upload", "POST", "/upload", "POST /upload", error_schema)
 };
-async fn upload<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::upload::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::upload).await?;
-    done.encode()
-}
 static COOKIES_OP: __private::Op = __private::Op {
     security: ops::SECURITY_1,
     ..__private::Op::new("cookies", "GET", "/cookies", "GET /cookies", error_schema)
 };
-async fn cookies<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::cookies::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::cookies).await?;
-    done.encode()
-}
 static FILTER_OP: __private::Op = __private::Op {
     security: ops::SECURITY_0,
     ..__private::Op::new("filter", "GET", "/filter", "GET /filter", error_schema)
 };
-async fn filter<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).signed_in(ops::filter::security)?;
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::filter).await?;
-    done.encode()
-}

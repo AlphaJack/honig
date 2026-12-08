@@ -173,8 +173,26 @@ pub mod webhooks {
                     raw_query,
                 };
                 let served = match (self.webhook, routed.request.method().as_str()) {
-                    (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                    (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
+                    (Webhook::NewProduct, "POST") => {
+                        __private::serve(
+                                api,
+                                routed,
+                                call,
+                                __private::anyone,
+                                Api::new_product,
+                            )
+                            .await
+                    }
+                    (Webhook::OnEvent, "POST") => {
+                        __private::serve(
+                                api,
+                                routed,
+                                call,
+                                __private::anyone,
+                                Api::on_event,
+                            )
+                            .await
+                    }
                     _ => Ok(__private::new_response(404)),
                 };
                 served.unwrap_or_else(|refused| refused)
@@ -196,17 +214,6 @@ pub mod webhooks {
         "POST newProduct",
         error_schema,
     );
-    async fn new_product<A: Api>(
-        api: &A,
-        routed: __private::Routed<'_>,
-        call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
-        let req = __private::Arrived::new(routed, call).anonymous();
-        let req = req.read_body().await?;
-        let req = req.decode()?;
-        let done = req.call(api, A::new_product).await?;
-        done.encode()
-    }
     static ON_EVENT_OP: __private::Op = __private::Op::new(
         "on_event",
         "POST",
@@ -214,17 +221,6 @@ pub mod webhooks {
         "POST onEvent",
         error_schema,
     );
-    async fn on_event<A: Api>(
-        api: &A,
-        routed: __private::Routed<'_>,
-        call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
-        let req = __private::Arrived::new(routed, call).anonymous();
-        let req = req.read_body().await?;
-        let req = req.decode()?;
-        let done = req.call(api, A::on_event).await?;
-        done.encode()
-    }
 }
 static METHODS: &[&[(&str, Operation)]] = &[&[("POST", Operation::Subscribe)]];
 static ROUTES: &[__private::Node] = &[
@@ -321,7 +317,18 @@ async fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, ::honig::Response> {
     match op {
-        Operation::Subscribe => Box::pin(subscribe(api, routed, call)).await,
+        Operation::Subscribe => {
+            Box::pin(
+                    __private::serve(
+                        api,
+                        routed,
+                        call,
+                        __private::anyone,
+                        Api::subscribe,
+                    ),
+                )
+                .await
+        }
     }
 }
 type OpCall<A> = __private::Call<
@@ -335,14 +342,3 @@ static SUBSCRIBE_OP: __private::Op = __private::Op::new(
     "POST /subscriptions",
     error_schema,
 );
-async fn subscribe<A: Api>(
-    api: &A,
-    routed: __private::Routed<'_>,
-    call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
-    let req = __private::Arrived::new(routed, call).anonymous();
-    let req = req.read_body().await?;
-    let req = req.decode()?;
-    let done = req.call(api, A::subscribe).await?;
-    done.encode()
-}
