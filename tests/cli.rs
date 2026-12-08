@@ -219,7 +219,7 @@ fn generate_prints_the_handler_of_a_new_operation() {
     let handler = "hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
     async fn restock_product(
         &self,
-        req: ops::restock_product::Request<Self>,
+        _req: ops::restock_product::Request<Self>,
     ) -> Result<ops::restock_product::Response, api::ApiError> {
         todo!()
     }
@@ -272,6 +272,7 @@ fn the_printed_handlers_compile_where_they_are_pasted() {
         .args(["check", "--quiet"])
         .current_dir(&dir)
         .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("pasted-handlers-target"))
+        .env("RUSTFLAGS", "-D warnings")
         .output()
         .unwrap();
     assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));

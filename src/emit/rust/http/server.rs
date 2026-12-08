@@ -74,7 +74,7 @@ pub(crate) fn api_handler(op: &Operation) -> TokenStream {
     let answer = quote!(Result<#m::Response, api::ApiError>);
     let req = request_ty(op, &m);
     quote! {
-        async fn #name(&self, req: #req) -> #answer {
+        async fn #name(&self, _req: #req) -> #answer {
             todo!()
         }
     }
