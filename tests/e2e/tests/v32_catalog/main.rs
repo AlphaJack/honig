@@ -42,6 +42,7 @@ mod layers;
 mod observability;
 mod recipes;
 mod schemas;
+mod secrets;
 mod split;
 mod stub;
 mod uploads;

@@ -1,6 +1,7 @@
 //! The span of a request and the handler's view of the request.
 
-use crate::{Reason, Response, message::path_and_query, server::auth::SatisfiedSecurity, server::operation::Op};
+use crate::server::auth::{SatisfiedSecurity, schemes};
+use crate::{Reason, Response, message::path_and_query, server::operation::Op};
 use std::net::SocketAddr;
 
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
@@ -82,7 +83,7 @@ impl Event {
         if self.0.is_disabled() {
             return;
         }
-        let schemes: Vec<&str> = satisfied.auth.iter().map(|(s, _)| s.name()).collect();
+        let schemes = schemes(&satisfied.auth);
         if !schemes.is_empty() {
             self.0.record("schemes", schemes.join(" "));
         }
@@ -118,7 +119,9 @@ impl Event {
 ///     ctx.request.method()
 /// }
 /// ```
-#[derive(Debug)]
+///
+/// Its `Debug` shows the method, the path, the schemes of the credentials and the operation, and no header, query or
+/// credential.
 #[non_exhaustive]
 pub struct Context<Id = ()> {
     /// The request as received. An operation that consumes its body finds it empty here.
@@ -128,6 +131,17 @@ pub struct Context<Id = ()> {
     pub(crate) auth: Vec<(crate::auth::Scheme, String)>,
     /// The operation being served: one variant of the generated `Operation`.
     pub operation: Id,
+}
+
+impl<Id: std::fmt::Debug> std::fmt::Debug for Context<Id> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Context")
+            .field("method", self.request.method())
+            .field("path", &self.request.uri().path())
+            .field("schemes", &schemes(&self.auth))
+            .field("operation", &self.operation)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<Id> Context<Id> {

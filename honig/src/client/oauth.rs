@@ -7,6 +7,7 @@ use crate::base64::base64url;
 #[cfg(all(feature = "pkce", not(target_arch = "wasm32")))]
 mod random;
 mod refreshing;
+use crate::auth::HIDDEN;
 use crate::{
     ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message, params::pct,
 };
@@ -44,9 +45,6 @@ impl fmt::Debug for Token {
             .finish()
     }
 }
-
-/// What `Debug` shows in place of a secret.
-const HIDDEN: &str = "<hidden>";
 
 /// The registration of this program at the authorization server: its client ID and, for a confidential client, its
 /// secret. Every flow function accepts it. Its `Debug` hides the secret.
