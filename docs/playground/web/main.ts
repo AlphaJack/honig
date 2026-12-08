@@ -1,0 +1,947 @@
+import "./style.css";
+import { createEditor, languageOf, monaco } from "./editor.ts";
+import GeneratorWorker from "./worker.ts?worker";
+import internalYaml from "../../../examples/shop/internal.yaml?raw";
+import publicYaml from "../../../examples/shop/public.yaml?raw";
+
+declare const __HONIG_VERSION__: string;
+declare const __HONIG_BUILD__: string;
+
+interface Item {
+  kind: string;
+  name: string;
+  line: number;
+  code: string;
+}
+interface File {
+  name: string;
+  code: string;
+  items: Item[];
+  lines?: string[];
+  lower?: string[];
+  spaced?: string[];
+}
+interface Place {
+  file: string;
+  line: number;
+  ch: number | null;
+}
+interface Diagnostic {
+  level: string;
+  pointer: string;
+  message: string;
+  place?: Place | null;
+}
+interface Output {
+  files: File[];
+  diagnostics: Diagnostic[];
+  operations: number;
+  types: number;
+  yours?: Record<string, string>;
+  output?: string;
+  needed?: string[] | null;
+  runtime?: string | null;
+  version?: string;
+}
+interface Finished {
+  out?: string;
+  failed?: string;
+  unloaded?: string;
+  ms: number;
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+// A release shows its version, `main` its commit beside it and a local build `local`.
+document.querySelector(".build")!.textContent = __HONIG_BUILD__
+  ? `${__HONIG_VERSION__} (${__HONIG_BUILD__})`
+  : __HONIG_VERSION__;
+
+let worker: Worker;
+function startWorker() {
+  worker = new GeneratorWorker();
+  worker.onmessage = finished;
+  // A failure that the worker cannot catch, such as a module that does not load: the run ends with it.
+  worker.onerror = (e) => {
+    e.preventDefault();
+    finished({ data: { unloaded: e.message || "the generator's module did not load", ms: 0 } });
+  };
+}
+
+const KINDS = [
+  {
+    id: "operation",
+    label: "Operations",
+    files: ["operations.rs"],
+    hint: "One module per operation: its Params, its Response enum and their body types.",
+  },
+  {
+    id: "struct",
+    label: "Structs",
+    files: ["types.rs"],
+    hint: "Each object schema as a struct, with one field per property.",
+  },
+  {
+    id: "enum",
+    label: "Enums",
+    files: ["types.rs", "operations.rs"],
+    hint: "Each enum schema as a Rust enum, and the OAuth scopes of the operations.",
+  },
+  {
+    id: "union",
+    label: "Unions",
+    files: ["types.rs"],
+    hint: "Each oneOf or anyOf as an enum with one variant per branch.",
+  },
+  {
+    id: "newtype",
+    label: "Newtypes",
+    files: ["types.rs"],
+    hint: "A string or number with limits (pattern, length, range) as a type that checks them.",
+  },
+  {
+    id: "alias",
+    label: "Aliases",
+    files: ["types.rs"],
+    hint: "A schema that is only another type under its own name.",
+  },
+  {
+    id: "tags",
+    label: "Tags",
+    files: ["operations.rs"],
+    hint: "The operations grouped by the tags of the description, one module per tag.",
+  },
+];
+type Kind = (typeof KINDS)[number];
+// What each generated file contains: the generator's own description of its files.
+const FILE_HINTS: Record<string, string> = {
+  "mod.rs":
+    "The root of the module: it declares the other files and re-exports the client, the server and the items of Honig that the generated signatures refer to.",
+  "types.rs": "The schemas of the description as Rust types: structs, enums and newtypes.",
+  "operations.rs":
+    "One module per operation with its Params, its Response enum and their body types.",
+  "client.rs":
+    "The Client with one method per operation, and the WebhookClient when the description has webhooks.",
+  "server.rs":
+    "The Api trait with one method per operation, the router and the Server of this API.",
+  "documented_examples.rs":
+    "With tests = true: a test that decodes each example of the description into its type.",
+};
+// What you write around the module: built from it, and checked to compile for the examples of this page.
+const YOURS = [
+  {
+    id: "main.rs",
+    label: "main.rs",
+    hint: "Runs the server with serve as its first argument, else the client once.",
+  },
+  { id: "server.rs", label: "server.rs", hint: "Implements the Api trait and serves it." },
+  { id: "client.rs", label: "client.rs", hint: "Connects and calls one operation." },
+];
+const SETTINGS = "Cargo.toml";
+
+// The text of an example of the book without the markers of its includes.
+const unmarked = (text: string) =>
+  text
+    .split("\n")
+    .filter((l) => !l.includes("# ANCHOR"))
+    .join("\n");
+// Each example is a crate: its descriptions by file name, built into the page or from a URL.
+const EXAMPLES: { label: string; files?: Record<string, string>; url?: string }[] = [
+  { label: "Honey Shop (public)", files: { "public.yaml": unmarked(publicYaml) } },
+  { label: "Honey Shop (internal)", files: { "internal.yaml": unmarked(internalYaml) } },
+  // A public description: it fills the URL bar, so the source of the file stays in view.
+  { label: "PokéAPI", url: "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml" },
+  {
+    label: "Stripe",
+    url: "https://raw.githubusercontent.com/stripe/openapi/refs/heads/master/openapi/spec3.json",
+  },
+];
+
+const settingsFor = (descriptions: string[]) => `[package]
+name = "playground"
+edition = "2024"
+
+[dependencies]
+# The page fills in the features that the description needs. Others switch string formats to their crates: "uuid",
+# "url", "ipnet", "jiff". "ureq" instead of "reqwest" makes the client blocking.
+honig = { features = [] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+
+[package.metadata.honig.api]
+# Several descriptions merge into one API.
+descriptions = [${descriptions.map((d) => JSON.stringify(d)).join(", ")}]
+client = true
+server = true
+tests = false
+# client = { allow_unknown_values = true }
+# server = { allow_unimplemented = true }
+# overlays = ["fix.overlay.yaml"]
+# operations = ["listProducts"]
+# keep_unknown_properties = true
+# formats = { uuid = "crate::Id" }
+# derives = { "*" = ["Hash"] }
+`;
+
+let out: Output | null = null;
+let tab = "operation";
+let selected: string | null = null;
+let timer = 0;
+// The files of the crate: one model each, so each keeps its own marks, and the view state of each.
+let docs = new Map<string, monaco.editor.ITextModel>();
+const views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
+let active = SETTINGS;
+
+const spec = createEditor($("spec"));
+const code = createEditor($("code"), { readOnly: true, language: "rust" });
+const codeModel = code.getModel()!;
+
+function newDoc(name: string, text: string) {
+  const model = monaco.editor.createModel(text, languageOf(name, text));
+  // A change that the page makes with setValue does not start a run; one that you type does.
+  model.onDidChangeContent((e) => {
+    if (!e.isFlush) schedule();
+  });
+  return model;
+}
+
+function dropDoc(name: string) {
+  docs.get(name)?.dispose();
+  docs.delete(name);
+  views.delete(name);
+}
+
+function setFiles(files: Record<string, string>) {
+  for (const name of docs.keys()) dropDoc(name);
+  docs = new Map(Object.entries(files).map(([name, text]) => [name, newDoc(name, text)]));
+  open([...docs.keys()].find((n) => n !== SETTINGS) ?? SETTINGS);
+}
+
+function open(name: string) {
+  if (docs.has(active) && spec.getModel() === docs.get(active))
+    views.set(active, spec.saveViewState());
+  active = name;
+  spec.setModel(docs.get(name)!);
+  const view = views.get(name);
+  if (view) spec.restoreViewState(view);
+  renderSources();
+}
+
+function renderSources() {
+  const nav = $("sources");
+  nav.innerHTML = "";
+  for (const name of docs.keys()) {
+    const b = document.createElement("button");
+    b.className =
+      "source" + (name === active ? " on" : "") + (name === SETTINGS ? " settings" : "");
+    b.append(name);
+    const level = out?.diagnostics.find((d) => fileOf(d) === name)?.level;
+    if (level) {
+      const dot = document.createElement("span");
+      dot.className = "dot " + level;
+      b.append(dot);
+    }
+    if (name !== SETTINGS) {
+      const x = document.createElement("span");
+      x.className = "x";
+      x.textContent = "×";
+      x.title = `Remove ${name}`;
+      x.onclick = (e) => {
+        e.stopPropagation();
+        dropDoc(name);
+        if (active === name) open(SETTINGS);
+        else renderSources();
+        run();
+      };
+      b.append(x);
+    }
+    b.onclick = () => open(name);
+    nav.append(b);
+  }
+  const add = document.createElement("button");
+  add.id = "add";
+  add.title = "Add a file: another description to merge, or an overlay";
+  add.textContent = "+";
+  add.onclick = () => {
+    const name = prompt(
+      "File name, such as fix.overlay.yaml or billing.yaml. List it in Cargo.toml under descriptions or overlays.",
+    );
+    if (!name || docs.has(name)) return;
+    docs.set(
+      name,
+      newDoc(
+        name,
+        name.includes("overlay")
+          ? "overlay: 1.2.0\ninfo:\n  title: Fix\n  version: 1.0.0\nactions: []\n"
+          : "",
+      ),
+    );
+    open(name);
+  };
+  nav.append(add);
+}
+
+// Sorted by name: the generator keeps the order of the description, which is hard to scan in a long list.
+function itemsOf(k: Kind) {
+  return out!.files
+    .filter((f) => k.files.includes(f.name))
+    .flatMap((f) => f.items.filter((i) => i.kind === k.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Where `needle` starts in `text`: 2 at a word start (`_`, `.`, `/`, `:`, a capital after a small letter), 1 inside a
+// word, 0 nowhere. So `logit` finds `logit_bias` before `xlogit`.
+function rank(text: string, needle: string) {
+  const lower = text.toLowerCase();
+  let best = 0;
+  for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + 1)) {
+    const before = text[at - 1] ?? "";
+    if (
+      at === 0 ||
+      "_./:".includes(before) ||
+      (/[a-z]/.test(before) && /[A-Z]/.test(text[at] ?? ""))
+    )
+      return 2;
+    best = 1;
+  }
+  return best;
+}
+
+// The words of a name as one lowercase phrase: `BerryDetail` is `berry detail`, so a query for `berry de` finds it.
+function spaced(name: string) {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_./:]+/g, " ")
+    .toLowerCase();
+}
+
+// Whether every word of the query occurs in the line or in the name of the item that the line belongs to.
+function matches(words: string[], lower: string, name: string) {
+  return words.every((w) => lower.includes(w) || name.includes(w));
+}
+
+function show(text: string | null | undefined, line?: number) {
+  $("empty").hidden = text != null;
+  $("copy-file").hidden = text == null || !tab.startsWith("yours:");
+  if (text == null) $("empty").textContent = "Nothing here for this description.";
+  codeModel.setValue(text ?? "");
+  if (line != null) {
+    // setValue cleared the decoration of the line found before.
+    codeModel.deltaDecorations(
+      [],
+      [
+        {
+          range: new monaco.Range(line + 1, 1, line + 1, 1),
+          options: { isWholeLine: true, className: "found" },
+        },
+      ],
+    );
+    code.revealLineNearTop(line + 1);
+  } else {
+    code.setScrollPosition({ scrollTop: 0, scrollLeft: 0 });
+  }
+}
+
+function tabButton(
+  nav: HTMLElement,
+  id: string,
+  label: string,
+  count: number | null,
+  hint?: string,
+) {
+  const b = document.createElement("button");
+  b.className = "tab" + (tab === id ? " on" : "");
+  if (hint) b.title = hint;
+  b.innerHTML = count == null ? "" : `<small>${count}</small>`;
+  b.prepend(label);
+  b.onclick = () => {
+    tab = id;
+    selected = null;
+    $<HTMLInputElement>("search").value = "";
+    render();
+  };
+  nav.append(b);
+}
+
+function renderTabs() {
+  const o = out!;
+  $("kinds").innerHTML = "";
+  $("files").innerHTML = "";
+  $("yours").innerHTML = "";
+  const label = (nav: HTMLElement, text: string) =>
+    nav.append(
+      Object.assign(document.createElement("span"), { className: "row", textContent: text }),
+    );
+  label($("files"), `${o.output}/ (generated)`);
+  if (YOURS.some((y) => o.yours?.[y.id])) label($("yours"), "src/ (your code)");
+  for (const y of YOURS)
+    if (o.yours?.[y.id]) tabButton($("yours"), "yours:" + y.id, y.label, null, y.hint);
+  for (const k of KINDS) {
+    const n = itemsOf(k).length;
+    if (n) tabButton($("kinds"), k.id, k.label, n, k.hint);
+  }
+  for (const f of o.files)
+    tabButton($("files"), "file:" + f.name, f.name, null, FILE_HINTS[f.name]);
+}
+
+function listItem(
+  label: string,
+  hint: { kind: string; line: string } | null,
+  chosen: boolean,
+  onclick: () => void,
+) {
+  const li = document.createElement("li");
+  li.className = chosen ? "on" : "";
+  li.title = label;
+  if (hint?.kind) {
+    const em = document.createElement("em");
+    em.textContent = hint.kind;
+    li.append(em);
+  }
+  li.append(label);
+  if (hint?.line) {
+    const s = document.createElement("span");
+    s.className = "hit";
+    s.textContent = hint.line;
+    li.append(s);
+  }
+  li.onclick = onclick;
+  $("items").append(li);
+}
+
+function renderList(k: Kind) {
+  const items = itemsOf(k);
+  if (!items.some((i) => i.name === selected)) selected = items[0]?.name ?? null;
+  $("items").innerHTML = "";
+  for (const i of items)
+    listItem(i.name, null, i.name === selected, () => {
+      selected = i.name;
+      renderList(k);
+    });
+  show(items.find((i) => i.name === selected)?.code ?? null);
+}
+
+// Every line of the generated files that matches the query, once per item: `logit_bias` finds the field, its
+// `serde(rename)` and each type and operation that refers to it. A hit opens its whole file at that line.
+function renderSearch(q: string) {
+  const needle = q.toLowerCase().split(/\s+/).join(" ");
+  const words = needle.split(" ");
+  const hits: {
+    key: string;
+    file: string;
+    owner: Item | null;
+    at: number;
+    line: string;
+    score: number;
+  }[] = [];
+  // Each file is split and lowercased once per run, not once per keystroke.
+  search: for (const f of out!.files) {
+    f.lines ??= f.code.split("\n");
+    f.lower ??= f.code.toLowerCase().split("\n");
+    f.spaced ??= f.items.map((i) => spaced(i.name));
+    const starts = f.items.map((i) => i.line - 1);
+    let last = null;
+    let k = -1;
+    for (const [n, l] of f.lines.entries()) {
+      while (k + 1 < starts.length && starts[k + 1]! <= n) k++;
+      const owner = f.items[k] ?? null;
+      const name = owner ? f.spaced[k]! : "";
+      if (!matches(words, f.lower[n]!, name)) continue;
+      const key = `${f.name}:${owner?.name ?? n}`;
+      if (key === last) continue;
+      last = key;
+      const score =
+        owner?.name.toLowerCase() === needle || name === needle
+          ? 3
+          : rank(owner?.name ?? l, needle) || rank(name, needle);
+      hits.push({ key, file: f.name, owner, at: n, line: l.trim(), score });
+      if (hits.length === 300) break search;
+    }
+  }
+  hits.sort((a, b) => b.score - a.score);
+  if (!hits.some((h) => h.key === selected)) selected = hits[0]?.key ?? null;
+  $("items").innerHTML = "";
+  for (const h of hits) {
+    listItem(
+      h.owner?.name ?? `line ${h.at + 1}`,
+      { kind: h.file, line: h.line },
+      h.key === selected,
+      () => {
+        selected = h.key;
+        renderSearch(q);
+      },
+    );
+  }
+  const pick = hits.find((h) => h.key === selected);
+  $("view").className = "view";
+  for (const b of document.querySelectorAll("#files .tab"))
+    b.classList.toggle("on", b.textContent === pick?.file);
+  if (pick) show(out!.files.find((f) => f.name === pick.file)!.code, pick.at);
+  else {
+    show(null);
+    $("empty").textContent = `Nothing generated contains “${q}”.`;
+  }
+}
+
+function render() {
+  if (!out) return;
+  if (!out.files.length) {
+    $("kinds").innerHTML = $("files").innerHTML = $("yours").innerHTML = "";
+    $("view").className = "view file";
+    show(null);
+    $("empty").textContent = "No code: fix the errors under the files on the left.";
+    return;
+  }
+  const visible = KINDS.filter((k) => itemsOf(k).length).map((k) => k.id);
+  if (!/^(file|yours):/.test(tab) && !visible.includes(tab)) tab = visible[0] ?? "file:mod.rs";
+  if (tab.startsWith("file:") && !out.files.some((f) => "file:" + f.name === tab))
+    tab = "file:mod.rs";
+  if (tab.startsWith("yours:") && !out.yours?.[tab.slice(6)]) tab = visible[0] ?? "file:mod.rs";
+  const q = $<HTMLInputElement>("search").value.trim();
+  renderTabs();
+  if (q) {
+    for (const b of document.querySelectorAll("#kinds .tab")) b.classList.remove("on");
+    renderSearch(q);
+  } else if (tab.startsWith("file:")) {
+    $("view").className = "view file";
+    show(out.files.find((f) => "file:" + f.name === tab)!.code);
+  } else if (tab.startsWith("yours:")) {
+    $("view").className = "view file";
+    show(out.yours![tab.slice(6)]);
+  } else {
+    $("view").className = "view";
+    renderList(KINDS.find((k) => k.id === tab)!);
+  }
+}
+
+// The file of a diagnostic: `file#pointer` when several descriptions merge, `Cargo.toml:` for a setting, else the
+// only description.
+function fileOf(d: Diagnostic) {
+  const named = d.pointer.match(/^([^#]+)#/);
+  if (named) return named[1]!;
+  if (d.message.startsWith(`${SETTINGS}:`)) return SETTINGS;
+  const descriptions = [...docs.keys()].filter((n) => n !== SETTINGS);
+  return descriptions.length === 1 ? descriptions[0]! : null;
+}
+
+// The line of `pointer` in the lines of a YAML or JSON text: each segment is a key (or list item) of the block
+// before. `index` keeps the children of each block that a lookup scanned, so a file is scanned about once for all
+// the pointers of a run, however many there are.
+const KEY = /^(?:- )?(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s"'#][^:#]*?))\s*:(?:\s|$)/;
+type Index = Map<number, Map<string, number>>;
+function lineOf(lines: string[], pointer: string, index: Index) {
+  const indent = (l: string) => l.length - l.trimStart().length;
+  const keyOf = (t: string) => {
+    const m = t.match(KEY);
+    return m ? (m[1] ?? m[2] ?? m[3] ?? null) : null;
+  };
+  // The children of the block that starts at `at` (-1: the whole file), by key and by position.
+  const children = (at: number) => {
+    const known = index.get(at);
+    if (known) return known;
+    const kids = new Map<string, number>();
+    const head = at < 0 ? "" : lines[at]!.trimStart();
+    // A list item `- key: value` starts its own block: its first key is on its line, the rest two columns in.
+    const own = at < 0 ? -1 : indent(lines[at]!) + (head.startsWith("- ") ? 1 : 0);
+    const first = keyOf(head);
+    if (head.startsWith("- ") && first != null) kids.set(first, at);
+    let child = null;
+    let n = 0;
+    for (let i = at + 1; i < lines.length; i++) {
+      const t = lines[i]!.trimStart();
+      if (!t || t.startsWith("#")) continue;
+      const d = indent(lines[i]!);
+      if (d <= own) break;
+      child ??= d;
+      if (d !== child) continue;
+      const key = t.startsWith("- ") ? null : keyOf(t);
+      if (key != null) kids.set(key, i);
+      else if (!/^[}\]]/.test(t)) kids.set(String(n++), i);
+    }
+    index.set(at, kids);
+    return kids;
+  };
+  // A JSON document is one object: its opening brace is the root block.
+  let at = /^[{[]$/.test(lines[0]?.trim() ?? "") ? 0 : -1;
+  for (const raw of pointer.split("/").slice(1)) {
+    const next = children(at).get(raw.replaceAll("~1", "/").replaceAll("~0", "~"));
+    if (next == null) break;
+    at = next;
+  }
+  return Math.max(at, 0);
+}
+
+// Where a diagnostic is in its file: the line and column of a parse error, else the line of its pointer. `lines`
+// keeps the lines of each file, split once for all the diagnostics of a run.
+function placeOf(
+  d: Diagnostic,
+  lines: Map<string, { text: string[]; index: Index }>,
+): Place | null {
+  const file = fileOf(d);
+  const model = file ? docs.get(file) : undefined;
+  if (!file || !model) return null;
+  let split = lines.get(file);
+  if (!split) lines.set(file, (split = { text: model.getLinesContent(), index: new Map() }));
+  const m = d.message.match(/line (\d+)(?: column (\d+))?/);
+  if (m) return { file, line: Number(m[1]) - 1, ch: m[2] ? Number(m[2]) - 1 : null };
+  if (file === SETTINGS) {
+    // The first `key` that the message quotes, on its own line of the module's table.
+    const keys = [...d.message.matchAll(/`([\w.-]+)`/g)].map((k) => k[1]!);
+    const line = split.text.findIndex((l) =>
+      keys.some((k) => new RegExp(`^${k.replace(/[.]/g, "\\.")}\\s*=`).test(l)),
+    );
+    return { file, line: Math.max(line, 0), ch: null };
+  }
+  const pointer = d.pointer.replace(/^[^#]*#/, "");
+  return { file, line: pointer ? lineOf(split.text, pointer, split.index) : 0, ch: null };
+}
+
+// The marks of every file: a squiggle with the message, a mark on the scrollbar and a tinted line per diagnostic.
+const tinted = new Map<monaco.editor.ITextModel, string[]>();
+function renderMarks() {
+  for (const [name, model] of docs) {
+    const markers: monaco.editor.IMarkerData[] = [];
+    const lines: monaco.editor.IModelDeltaDecoration[] = [];
+    for (const d of out?.diagnostics ?? []) {
+      const p = d.place;
+      if (!p || p.file !== name || p.line >= model.getLineCount()) continue;
+      const line = p.line + 1;
+      const text = model.getLineContent(line);
+      const from = (p.ch ?? text.length - text.trimStart().length) + 1;
+      markers.push({
+        severity: d.level === "error" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+        message: d.message,
+        startLineNumber: line,
+        startColumn: from,
+        endLineNumber: line,
+        endColumn: Math.max(from + 1, text.trimEnd().length + 1),
+      });
+      lines.push({
+        range: new monaco.Range(line, 1, line, 1),
+        options: { isWholeLine: true, className: "line-" + d.level },
+      });
+    }
+    monaco.editor.setModelMarkers(model, "honig", markers);
+    tinted.set(model, model.deltaDecorations(tinted.get(model) ?? [], lines));
+  }
+}
+
+// Every diagnostic as one line of text, errors first: its level, file and line, pointer and message.
+const order = (d: Diagnostic) => (d.level === "error" ? 0 : 1);
+function diagnosticsText() {
+  return [...out!.diagnostics]
+    .sort((a, b) => order(a) - order(b))
+    .map((d) => {
+      const p = d.place;
+      const where = [p ? `${p.file}:${p.line + 1}` : "", d.pointer].filter(Boolean).join(" ");
+      return `${d.level}${where ? ` ${where}` : ""}: ${d.message}`;
+    })
+    .join("\n");
+}
+
+function renderDiags() {
+  const o = out!;
+  const lines = new Map();
+  for (const d of o.diagnostics) d.place = placeOf(d, lines);
+  const box = $("diags");
+  box.innerHTML = "";
+  const errors = o.diagnostics.filter((d) => d.level === "error").length;
+  const warnings = o.diagnostics.length - errors;
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  $("problems").hidden = !o.diagnostics.length;
+  $("tally").textContent = `${count(errors, "error")}, ${count(warnings, "warning")}`;
+  for (const d of [...o.diagnostics].sort((a, b) => order(a) - order(b))) {
+    const p = d.place;
+    const [first, ...rest] = d.message.split("\n");
+    const div = document.createElement("div");
+    div.className = "diag " + d.level;
+    div.innerHTML = '<div class="head"><b></b><code></code><span></span></div>';
+    div.querySelector("b")!.textContent = d.level;
+    div.querySelector("code")!.textContent = p ? `${p.file}:${p.line + 1}` : "";
+    div.querySelector("span")!.textContent = first ?? "";
+    if (d.pointer) div.title = d.pointer;
+    if (rest.length) {
+      const pre = document.createElement("pre");
+      pre.textContent = rest.join("\n");
+      div.append(pre);
+    }
+    if (p) {
+      div.onclick = () => {
+        if (active !== p.file) open(p.file);
+        const position = { lineNumber: p.line + 1, column: (p.ch ?? 0) + 1 };
+        spec.focus();
+        spec.setPosition(position);
+        spec.revealPositionInCenter(position);
+      };
+    }
+    box.append(div);
+  }
+  renderMarks();
+  renderSources();
+}
+
+// One run at a time: a change during a run queues one more, with the files as they are when that run starts.
+let busy = false;
+let queued = false;
+let ticker = 0;
+
+function busyFor(label: string) {
+  const t0 = performance.now();
+  document.body.classList.add("busy");
+  clearInterval(ticker);
+  $("stats").innerHTML = '<span class="spinner"></span><span></span>';
+  const text = $("stats").lastChild!;
+  const tick = () => {
+    text.textContent = `${label} ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  };
+  tick();
+  ticker = window.setInterval(tick, 100);
+}
+
+function idle() {
+  clearInterval(ticker);
+  document.body.classList.remove("busy");
+}
+
+function schedule() {
+  clearTimeout(timer);
+  timer = window.setTimeout(run, 400);
+}
+
+function run() {
+  if (busy) {
+    queued = true;
+    return;
+  }
+  busy = true;
+  const files = Object.fromEntries([...docs].map(([name, model]) => [name, model.getValue()]));
+  const size = Object.values(files).reduce((n, t) => n + t.length, 0);
+  busyFor(`Generating from ${(size / 1e6).toFixed(1)} MB…`);
+  worker.postMessage({ files: JSON.stringify(files) });
+}
+
+function stopped(message: string, stats: string) {
+  out = {
+    files: [],
+    diagnostics: [{ level: "error", pointer: "", message }],
+    operations: 0,
+    types: 0,
+  };
+  renderDiags();
+  render();
+  $("stats").textContent = stats;
+}
+
+function finished({ data }: { data: Finished }) {
+  busy = false;
+  idle();
+  if (data.unloaded) {
+    stopped(`The generator did not load: ${data.unloaded}.`, "The generator did not load");
+    return;
+  }
+  if (data.failed) {
+    // A panic leaves the module unusable: the next run starts a fresh worker.
+    worker.terminate();
+    startWorker();
+    stopped(
+      `The generator stopped: ${data.failed}. This is a honig bug: please report it with the description.`,
+      "The generator stopped",
+    );
+    return;
+  }
+  const o: Output = JSON.parse(data.out!);
+  out = o;
+  // A crate fresh from an example gets the version of the generator and the features that its description needs. They
+  // change no generated code, so the run stands. Any other crate shows why its dependency does not fit.
+  const settings = docs.get(SETTINGS);
+  const empty = /^honig = \{ features = \[\] \}$/m;
+  if (o.needed && settings && empty.test(settings.getValue())) {
+    const features = [...new Set(["axum", "reqwest", ...o.needed])]
+      .map((f) => JSON.stringify(f))
+      .join(", ");
+    settings.setValue(
+      settings
+        .getValue()
+        .replace(empty, `honig = { version = "=${o.version}", features = [${features}] }`),
+    );
+  } else if (o.runtime) {
+    o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
+  }
+  showStats(Math.round(data.ms));
+  renderDiags();
+  render();
+  if (queued) {
+    queued = false;
+    run();
+  }
+}
+
+function showStats(ms: number) {
+  const o = out!;
+  const errors = o.diagnostics.filter((d) => d.level === "error").length;
+  const warnings = o.diagnostics.length - errors;
+  const lines = o.files.reduce((n, f) => n + f.code.split("\n").length, 0);
+  const fmt = (n: number) => n.toLocaleString("en").replaceAll(",", " ");
+  const count = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
+  // Up to 10 seconds in milliseconds, longer in seconds: `9 572 ms`, `10.4 s`.
+  const took = ms < 10000 ? `${fmt(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+  $("stats").textContent = o.files.length
+    ? `${count(lines, "line")}, ${count(warnings, "warning")} in ${took}`
+    : `${count(errors, "error")} in ${took}`;
+}
+
+const text = async (src: string) => (await fetch(src)).text();
+const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+function loadExample(files: Record<string, string>) {
+  setFiles({ [SETTINGS]: settingsFor(Object.keys(files)), ...files });
+  run();
+}
+
+// Adds the description at `url` as a file and lists it in `descriptions`. With `merge` it joins the open descriptions
+// into one API, else it replaces them.
+async function addUrl(url: string, merge: boolean) {
+  if (!url) return;
+  try {
+    busyFor("Fetching…");
+    const body = await text(url);
+    if (!docs.has(SETTINGS)) docs.set(SETTINGS, newDoc(SETTINGS, settingsFor([])));
+    if (!merge) for (const name of docs.keys()) if (name !== SETTINGS) dropDoc(name);
+    let name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "openapi.yaml");
+    while (docs.has(name)) name = name.replace(/(\.\w+)?$/, (ext) => `-2${ext}`);
+    docs.set(name, newDoc(name, body));
+    const settings = docs.get(SETTINGS)!;
+    settings.setValue(
+      settings
+        .getValue()
+        .replace(
+          /^descriptions = \[(.*)\]$/m,
+          (_, list: string) =>
+            `descriptions = [${merge && list ? `${list}, ` : ""}${JSON.stringify(name)}]`,
+        ),
+    );
+    open(name);
+    busy = false;
+    run();
+  } catch (e) {
+    idle();
+    $("stats").textContent = `Cannot fetch ${url}: ${reason(e)}`;
+  }
+}
+
+for (const [i, e] of EXAMPLES.entries())
+  $<HTMLSelectElement>("example").add(new Option(e.label, String(i)));
+spec.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
+// The editors draw only the lines on screen, so the browser's find misses the rest: Ctrl/Cmd+F outside an editor
+// opens the search of the editor of the pane clicked last.
+let searched = spec;
+document.addEventListener("pointerdown", (e) => {
+  const pane = (e.target as Element).closest(".pane");
+  if (pane) searched = pane.contains(code.getDomNode()) ? code : spec;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.key !== "f") return;
+  e.preventDefault();
+  searched.focus();
+  void searched.getAction("actions.find")?.run();
+});
+// The clipboard API needs a secure page; elsewhere a hidden text area and `copy` do it.
+function copy(value: string) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value);
+  const area = Object.assign(document.createElement("textarea"), { value });
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  return ok ? Promise.resolve() : Promise.reject(new Error("the browser refused to copy"));
+}
+// When the browser refuses the clipboard, the text opens selected under the list, ready for Cmd+C or Ctrl+C.
+function showCopy(value: string) {
+  const area = Object.assign(document.createElement("textarea"), {
+    id: "copy-text",
+    value,
+    readOnly: true,
+  });
+  $("copy-text")?.remove();
+  $("diags").before(area);
+  area.select();
+}
+$("copy-all").addEventListener("click", () => {
+  const all = diagnosticsText();
+  const lines = all.split("\n").length;
+  copy(all)
+    .then(
+      () => {
+        $("copy-all").textContent = `Copied ${lines} ${lines === 1 ? "line" : "lines"}`;
+      },
+      (e: unknown) => {
+        console.error("copy", e);
+        $("copy-all").textContent = "Select and copy below";
+        showCopy(all);
+      },
+    )
+    .finally(() => setTimeout(() => ($("copy-all").textContent = "Copy all"), 2000));
+});
+$("copy-file").addEventListener("click", () => {
+  const button = $("copy-file");
+  copy(codeModel.getValue())
+    .then(
+      () => {
+        button.textContent = "Copied";
+      },
+      (e: unknown) => {
+        console.error("copy", e);
+        button.textContent = "Copy refused";
+      },
+    )
+    .finally(() => setTimeout(() => (button.textContent = "Copy"), 2000));
+});
+// A large module takes a while to search: wait until the typing pauses.
+let typing = 0;
+$("search").addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = window.setTimeout(() => {
+    selected = null;
+    render();
+  }, 150);
+});
+$<HTMLSelectElement>("example").addEventListener("change", (e) => {
+  const example = EXAMPLES[Number((e.target as HTMLSelectElement).value)]!;
+  if (example.url) {
+    $<HTMLInputElement>("url").value = example.url;
+    setFiles({ [SETTINGS]: settingsFor([]) });
+    void addUrl(example.url, false);
+  } else {
+    loadExample(example.files!);
+  }
+});
+$("fetch").addEventListener(
+  "click",
+  () => void addUrl($<HTMLInputElement>("url").value.trim(), false),
+);
+$("merge").addEventListener(
+  "click",
+  () => void addUrl($<HTMLInputElement>("url").value.trim(), true),
+);
+$("split").addEventListener("pointerdown", (e) => {
+  const main = document.querySelector("main")!;
+  const split = $("split");
+  split.setPointerCapture(e.pointerId);
+  split.classList.add("drag");
+  document.body.classList.add("dragging");
+  const move = (ev: PointerEvent) => {
+    const box = main.getBoundingClientRect();
+    const x = Math.min(Math.max(ev.clientX - box.left, 240), box.width - 320);
+    document.body.style.setProperty("--left", `${x}px`);
+  };
+  const up = () => {
+    split.removeEventListener("pointermove", move);
+    split.classList.remove("drag");
+    document.body.classList.remove("dragging");
+  };
+  split.addEventListener("pointermove", move);
+  split.addEventListener("pointerup", up, { once: true });
+});
+startWorker();
+loadExample(EXAMPLES[0]!.files!);
