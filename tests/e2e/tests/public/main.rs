@@ -271,7 +271,7 @@ async fn a_constant_is_checked_when_the_crate_builds() {
 /// The answer to a sign-in that carries `lines` as `Set-Cookie`, as a browser reads it when `browser`.
 async fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops::sign_in::Response, api::ClientError> {
     let transport = tower::service_fn(move |_: api::Request| {
-        let mut resp = new_response(204);
+        let mut resp = new_response(StatusCode::NO_CONTENT);
         resp.headers_mut().insert("x-csrf-token", HeaderValue::from_static("c-ann"));
         for line in lines {
             resp.headers_mut().append("set-cookie", HeaderValue::from_static(line));

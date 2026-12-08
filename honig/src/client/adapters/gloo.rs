@@ -84,7 +84,7 @@ impl GlooTransport {
         let built = self.build(&head, body);
         // Network and CORS failures surface as one opaque `TypeError`.
         let resp = built?.send().await.map_err(ClientError::transport)?;
-        let mut out = crate::message::new_response(resp.status());
+        let mut out = crate::message::new_response(crate::status::status_of(resp.status()));
         out.extensions_mut().insert(crate::message::HidesSetCookie);
         for (k, v) in resp.headers().entries() {
             if let (Ok(k), Ok(v)) = (http::HeaderName::try_from(k), http::HeaderValue::try_from(v)) {

@@ -7,6 +7,7 @@ use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::Body;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use honig::http::header;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -113,7 +114,7 @@ async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
         "",
         support::loopback(move |req: api::Request| {
             *keep.lock().unwrap() = req.body().bytes().to_vec();
-            async { new_response(204) }
+            async { new_response(StatusCode::NO_CONTENT) }
         }),
     )
     .unwrap();
@@ -161,7 +162,7 @@ async fn part_headers_travel_in_their_part() {
         "",
         support::loopback(move |req: api::Request| {
             *keep.lock().unwrap() = req.body().bytes().to_vec();
-            async { new_response(201) }
+            async { new_response(StatusCode::CREATED) }
         }),
     )
     .unwrap();
@@ -204,7 +205,7 @@ async fn a_multipart_part_nests_its_own_parts() {
         "",
         support::loopback(move |req: api::Request| {
             *keep.lock().unwrap() = req.body().bytes().to_vec();
-            async { new_response(201) }
+            async { new_response(StatusCode::CREATED) }
         }),
     )
     .unwrap();
@@ -240,7 +241,7 @@ async fn a_base64_field_travels_transfer_encoded() {
         "",
         support::loopback(move |req: api::Request| {
             *keep.lock().unwrap() = req.body().bytes().to_vec();
-            async { new_response(204) }
+            async { new_response(StatusCode::NO_CONTENT) }
         }),
     )
     .unwrap();

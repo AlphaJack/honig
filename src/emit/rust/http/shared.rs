@@ -1,6 +1,6 @@
 //! What the generated operations, client, server and tests share: names, shapes and body plans.
 
-use honig::__private::{FINAL, reason};
+use honig::__private::{FINAL, REGISTERED, reason};
 use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
@@ -43,6 +43,20 @@ pub(crate) fn num(n: usize) -> Literal {
 
 pub(crate) fn code(c: u16) -> Literal {
     Literal::u16_unsuffixed(c)
+}
+
+/// The `StatusCode` of `c`: its `http` constant, or the code checked when the response is sent when no constant names it.
+pub(crate) fn status_value(c: u16) -> TokenStream {
+    match REGISTERED.iter().find(|(registered, _)| *registered == c) {
+        Some((_, name)) => {
+            let name = format_ident!("{name}");
+            quote!(::honig::http::StatusCode::#name)
+        }
+        None => {
+            let c = code(c);
+            quote!(::honig::__private::status_of(#c))
+        }
+    }
 }
 
 /// The variant of the generated `Operation` (or `WebhookOperation`) for `op`.

@@ -141,7 +141,7 @@ pub mod matrix_fs {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -261,7 +261,7 @@ pub mod matrix_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -381,7 +381,7 @@ pub mod matrix_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -501,7 +501,7 @@ pub mod matrix_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -621,7 +621,7 @@ pub mod matrix_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -734,7 +734,7 @@ pub mod label_fs {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -854,7 +854,7 @@ pub mod label_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -974,7 +974,7 @@ pub mod label_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1094,7 +1094,7 @@ pub mod label_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1214,7 +1214,7 @@ pub mod label_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1326,7 +1326,7 @@ pub mod simple_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1438,7 +1438,7 @@ pub mod simple_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1558,7 +1558,7 @@ pub mod simple_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1678,7 +1678,7 @@ pub mod simple_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1794,7 +1794,7 @@ pub mod form_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1911,7 +1911,7 @@ pub mod form_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2018,7 +2018,7 @@ pub mod form_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2129,7 +2129,7 @@ pub mod form_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2245,7 +2245,7 @@ pub mod space_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2362,7 +2362,7 @@ pub mod space_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2478,7 +2478,7 @@ pub mod pipe_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2595,7 +2595,7 @@ pub mod pipe_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2712,7 +2712,7 @@ pub mod deep_o {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2821,7 +2821,7 @@ pub mod header_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -2930,7 +2930,7 @@ pub mod header_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -3046,7 +3046,7 @@ pub mod header_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -3162,7 +3162,7 @@ pub mod header_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -3281,7 +3281,7 @@ pub mod cookie_ta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -3400,7 +3400,7 @@ pub mod cookie_to {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

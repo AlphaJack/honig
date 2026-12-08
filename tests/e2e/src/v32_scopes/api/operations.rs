@@ -139,7 +139,7 @@ pub mod list_orders {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -224,7 +224,7 @@ pub mod create_order {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -309,7 +309,7 @@ pub mod list_refunds {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -394,7 +394,7 @@ pub mod create_refund {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -466,7 +466,7 @@ pub mod open {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

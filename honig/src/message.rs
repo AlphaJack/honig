@@ -124,16 +124,20 @@ pub(crate) fn copy_request(req: &Request) -> Request {
     copy
 }
 
-/// Creates an empty response with this status. A status out of range is `500`.
+/// Creates an empty response with this status.
 #[inline]
-pub fn new_response(status: u16) -> Response {
+pub fn new_response(status: http::StatusCode) -> Response {
     let mut resp = Response::new(Body::default());
-    *resp.status_mut() = http::StatusCode::from_u16(status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
+    *resp.status_mut() = status;
     resp
 }
 
 /// Returns a response with this body and its `Content-Type` and no other header.
-pub fn body_response(status: u16, content_type: impl Into<Cow<'static, str>>, body: impl Into<Body>) -> Response {
+pub fn body_response(
+    status: http::StatusCode,
+    content_type: impl Into<Cow<'static, str>>,
+    body: impl Into<Body>,
+) -> Response {
     let mut resp = new_response(status);
     resp.set_body(content_type, body);
     resp
@@ -324,7 +328,7 @@ mod tests {
 
     #[test]
     fn a_body_of_an_undeclared_media_type_is_an_error() {
-        let resp = body_response(200, "text/html", "<p>hi</p>");
+        let resp = body_response(http::StatusCode::OK, "text/html", "<p>hi</p>");
         assert!(check_body_media(&resp, &["text/html", "application/json"]).is_ok());
         let err = check_body_media(&resp, &["application/json"]).unwrap_err();
         assert!(

@@ -127,11 +127,15 @@ pub mod get_export {
             Ok(
                 match resp {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         __private::set_blob(&mut r, "application/zip", body);
                         r
                     }
-                    Self::NotFound => __private::new_response(404),
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
                 },
             )
         }
@@ -244,7 +248,7 @@ pub mod get_thumbnail {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_blob_in(&mut r, "image/*", body);
                 r
             })
@@ -371,7 +375,7 @@ pub mod count_sections {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -536,7 +540,9 @@ pub mod get_manifest {
             Ok(
                 match resp {
                     Self::Ok { body, etag, last_modified } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Enc::SIMPLE,
@@ -556,7 +562,9 @@ pub mod get_manifest {
                         );
                         r
                     }
-                    Self::NotFound => __private::new_response(404),
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
                 },
             )
         }
@@ -707,8 +715,14 @@ pub mod replace_manifest {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::NoContent => __private::new_response(204),
-                    Self::PreconditionFailed => __private::new_response(412),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
+                    Self::PreconditionFailed => {
+                        __private::new_response(
+                            ::honig::http::StatusCode::PRECONDITION_FAILED,
+                        )
+                    }
                 },
             )
         }

@@ -88,7 +88,7 @@ pub mod search_orders {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -184,7 +184,7 @@ pub mod update_order {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -256,7 +256,7 @@ pub mod status_at {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -375,7 +375,7 @@ pub mod status_by_key {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -451,7 +451,7 @@ pub mod latest_meta {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -571,7 +571,7 @@ pub mod file_raw {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -698,7 +698,7 @@ pub mod file_ext {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -799,7 +799,7 @@ pub mod mix_literal_tail {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -917,7 +917,7 @@ pub mod mix_mixed_tail {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -1016,7 +1016,7 @@ pub mod mix_var_tail {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Accepted = resp;
-            Ok(__private::new_response(202))
+            Ok(__private::new_response(::honig::http::StatusCode::ACCEPTED))
         }
     }
 }

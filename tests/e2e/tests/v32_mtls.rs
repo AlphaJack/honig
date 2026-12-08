@@ -8,6 +8,7 @@ use honig::__private::new_response;
 use honig::Pkce;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
@@ -185,7 +186,7 @@ fn recorder(seen: &Seen) -> impl api::Transport {
     let keep = seen.clone();
     support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = Some(req);
-        std::future::ready(new_response(204))
+        std::future::ready(new_response(StatusCode::NO_CONTENT))
     })
 }
 

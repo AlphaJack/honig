@@ -363,7 +363,9 @@ pub mod list_orders {
             Ok(
                 match resp {
                     Self::Ok { body, x_next_cursor } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &x_next_cursor,
                             __private::Enc::SIMPLE,
@@ -379,7 +381,7 @@ pub mod list_orders {
                     }
                     Self::ClientError { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -611,21 +613,21 @@ pub mod create_order {
                 match resp {
                     Self::Created(body) => {
                         __private::body_response(
-                            201,
+                            ::honig::http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::UnprocessableEntity(body) => {
                         __private::body_response(
-                            422,
+                            ::honig::http::StatusCode::UNPROCESSABLE_ENTITY,
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -890,7 +892,9 @@ pub mod get_order {
             Ok(
                 match resp {
                     Self::Ok { body, x_request_id } => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         if let Some(h) = __private::encode_header(
                             &x_request_id,
                             __private::Enc::SIMPLE,
@@ -906,14 +910,14 @@ pub mod get_order {
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            404,
+                            ::honig::http::StatusCode::NOT_FOUND,
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1085,7 +1089,7 @@ pub mod upload_document {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1202,7 +1206,7 @@ pub mod cookie_form_fa {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1321,7 +1325,7 @@ pub mod cookie_form_fo {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

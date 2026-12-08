@@ -186,7 +186,7 @@ pub mod upload {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Created = resp;
-            Ok(__private::new_response(201))
+            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
 }
@@ -310,7 +310,7 @@ pub mod put_icon {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -422,7 +422,7 @@ pub mod upload_scan {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -548,7 +548,7 @@ pub mod deploy {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

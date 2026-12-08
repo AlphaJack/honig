@@ -90,7 +90,7 @@ pub mod open {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -175,7 +175,7 @@ pub mod inherits {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -263,7 +263,7 @@ pub mod ping {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Successful { status } = resp;
-            Ok(__private::new_response(status.as_u16()))
+            Ok(__private::new_response(status.status_code()))
         }
     }
 }
@@ -458,14 +458,14 @@ pub mod get_item {
                 match resp {
                     Self::Successful { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -590,7 +590,7 @@ pub mod post_closed {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -725,7 +725,7 @@ pub mod optional_body {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -844,7 +844,7 @@ pub mod post_product {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -967,7 +967,7 @@ pub mod upload {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -1063,7 +1063,9 @@ pub mod cookies {
             let resp = &self;
             let Self::NoContent { set_cookie } = resp;
             Ok({
-                let mut r = __private::new_response(204);
+                let mut r = __private::new_response(
+                    ::honig::http::StatusCode::NO_CONTENT,
+                );
                 for h in __private::encode_header_lines(&set_cookie)? {
                     __private::Message::set_header(&mut r, "Set-Cookie", h)?;
                 }
@@ -1212,7 +1214,7 @@ pub mod filter {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

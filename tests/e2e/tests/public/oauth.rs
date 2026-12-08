@@ -3,6 +3,7 @@
 
 use honig::__private::body_response;
 use honig::http::HeaderValue;
+use honig::http::StatusCode;
 use honig::{OAuthClient, Pkce};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -53,14 +54,14 @@ fn token_endpoint(challenge: &str, form: &str) -> api::Response {
     let refresh = is("grant_type", "refresh_token") && is("refresh_token", "r-1");
     if code {
         json(
-            200,
+            StatusCode::OK,
             serde_json::json!({"access_token": "read", "token_type": "Bearer", "expires_in": 0,
             "refresh_token": "r-1"}),
         )
     } else if refresh {
-        json(200, serde_json::json!({"access_token": "write", "token_type": "Bearer", "expires_in": 3600}))
+        json(StatusCode::OK, serde_json::json!({"access_token": "write", "token_type": "Bearer", "expires_in": 3600}))
     } else {
-        json(400, serde_json::json!({"error": "invalid_grant"}))
+        json(StatusCode::BAD_REQUEST, serde_json::json!({"error": "invalid_grant"}))
     }
 }
 

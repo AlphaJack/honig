@@ -11,6 +11,7 @@ use honig::__private::xml_encode;
 use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::Request;
+use honig::http::StatusCode;
 use std::sync::Arc;
 
 #[test]
@@ -81,7 +82,7 @@ async fn request(accept: &str) -> api::Request {
         "",
         support::loopback(move |req: api::Request| {
             *keep.lock().unwrap() = Some(req);
-            std::future::ready(new_response(500))
+            std::future::ready(new_response(StatusCode::INTERNAL_SERVER_ERROR))
         }),
     )
     .unwrap();
@@ -209,7 +210,7 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
     let other = api::Client::new(
         "",
         support::loopback(|_| async {
-            let mut response = new_response(200);
+            let mut response = new_response(StatusCode::OK);
             let body = "<shipment><parcel><name>Honeycomb</name></parcel></shipment>";
             Message::set_body(&mut response, "application/xml", body.as_bytes().to_vec());
             response

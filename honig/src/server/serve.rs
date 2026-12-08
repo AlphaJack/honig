@@ -60,7 +60,7 @@ impl<Id: Operation> Config<Id> {
     pub(crate) fn unrouted(&self, errors: ProblemSchemas, head: &http::request::Parts, reason: Reason) -> Response {
         let event = Event::new(None, &head.method);
         if let (true, Reason::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &reason) {
-            let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT.as_u16());
+            let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
             if let Ok(value) = http::HeaderValue::from_str(&crate::reject::allow_header(allow)) {
                 resp.headers_mut().insert(http::header::ALLOW, value);
             }

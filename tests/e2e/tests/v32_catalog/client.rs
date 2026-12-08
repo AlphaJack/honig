@@ -32,7 +32,7 @@ fn header<'r>(req: &'r api::Request, name: &str) -> Option<&'r str> {
 }
 
 /// A response with `status` and the JSON `body`.
-fn json(status: u16, body: &serde_json::Value) -> api::Response {
+fn json(status: StatusCode, body: &serde_json::Value) -> api::Response {
     body_response(status, "application/json", body.to_string().into_bytes())
 }
 
@@ -46,7 +46,7 @@ async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Res
 async fn the_client_asks_for_the_media_type_it_picks() {
     let client = catalog(|req| {
         assert_eq!(header(&req, "Accept"), Some("text/csv, application/json;q=0.9"));
-        std::future::ready(body_response(200, "text/csv", b"id,kind,name\n".to_vec()))
+        std::future::ready(body_response(StatusCode::OK, "text/csv", b"id,kind,name\n".to_vec()))
     });
     let csv = ops::export_products::OkBody::Csv("id,kind,name\n".to_owned());
     assert_eq!(export_as_csv(&client).await.unwrap(), ops::export_products::Response::Ok(csv));
@@ -59,8 +59,9 @@ struct WebShop {
 
 #[tokio::test]
 async fn one_struct_owns_clients_of_different_transports() {
-    let in_memory =
-        WebShop { client: catalog(|_| std::future::ready(body_response(200, "text/csv", b"id\n".to_vec()))) };
+    let in_memory = WebShop {
+        client: catalog(|_| std::future::ready(body_response(StatusCode::OK, "text/csv", b"id\n".to_vec()))),
+    };
     let client = api::Client::new("http://127.0.0.1:9", ReqwestTransport::new()).unwrap();
     let over_http = WebShop { client: client.with_bearer("secret") };
     let csv = ops::export_products::OkBody::Csv("id\n".to_owned());
@@ -86,10 +87,10 @@ async fn a_token_source_picks_its_token_by_the_operation() {
             let sent = header(&req, "Authorization").unwrap_or_default().to_owned();
             std::future::ready(if req.uri().path().ends_with("/export") {
                 assert_eq!(sent, "Bearer export-token");
-                body_response(200, "text/csv", b"id\n".to_vec())
+                body_response(StatusCode::OK, "text/csv", b"id\n".to_vec())
             } else {
                 assert_eq!(sent, "Bearer shop-token");
-                json(200, &serde_json::json!([]))
+                json(StatusCode::OK, &serde_json::json!([]))
             })
         }),
     )
@@ -152,7 +153,7 @@ async fn page(
 async fn the_builder_sets_each_parameter_by_its_name() {
     let client = catalog(|req| {
         assert_eq!(req.uri().query(), Some("cursor=5&limit=10"));
-        std::future::ready(json(200, &serde_json::json!([])))
+        std::future::ready(json(StatusCode::OK, &serde_json::json!([])))
     });
     let listed = page(&client, 10.try_into().unwrap(), "5".to_owned()).await.unwrap();
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
@@ -257,8 +258,8 @@ fn events_response(
     last_event_id: Option<&str>,
     retry: Duration,
 ) -> api::Response {
-    let Some(items) = feed(events, last_event_id, retry) else { return new_response(409) };
-    let mut resp = new_response(200);
+    let Some(items) = feed(events, last_event_id, retry) else { return new_response(StatusCode::CONFLICT) };
+    let mut resp = new_response(StatusCode::OK);
     set_items(&mut resp, "text/event-stream", items, api::Framing::Sse).unwrap();
     resp
 }
@@ -345,7 +346,7 @@ async fn the_feed_resumes_after_the_last_event_read() {
         std::future::ready(match last.as_deref() {
             None => events_response(&events[..1], None, Duration::ZERO),
             Some("e1") => events_response(&events, Some("e1"), Duration::ZERO),
-            Some(_) => new_response(204),
+            Some(_) => new_response(StatusCode::NO_CONTENT),
         })
     });
     let mut events = vec![];
@@ -379,13 +380,13 @@ async fn delete(client: &api::Client, id: i64) -> Result<(), api::ClientError> {
 /// `ClientError`.
 #[tokio::test]
 async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), api::ClientError> {
-    delete(&catalog(|_| std::future::ready(new_response(204))), 7).await?;
-    let missing = catalog(|_| std::future::ready(json(404, &serde_json::json!({"message": "gone"}))));
+    delete(&catalog(|_| std::future::ready(new_response(StatusCode::NO_CONTENT))), 7).await?;
+    let missing = catalog(|_| std::future::ready(json(StatusCode::NOT_FOUND, &serde_json::json!({"message": "gone"}))));
     let err = delete(&missing, 7).await.unwrap_err();
     assert_eq!(err.to_string(), r#"status 404 (NotFound): {"message":"gone"}"#);
     assert!(matches!(err, api::ClientError::ErrorResponse { status: StatusCode::NOT_FOUND, .. }));
     assert!(!remove(&missing, 7).await?);
-    assert!(remove(&catalog(|_| std::future::ready(new_response(204))), 7).await?);
+    assert!(remove(&catalog(|_| std::future::ready(new_response(StatusCode::NO_CONTENT))), 7).await?);
     Ok(())
 }
 

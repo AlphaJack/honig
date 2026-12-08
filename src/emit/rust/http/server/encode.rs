@@ -5,7 +5,7 @@ use quote::{format_ident, quote};
 
 use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents};
 use crate::emit::rust::http::shared::{Boxing, VariantShape};
-use crate::emit::rust::http::shared::{code, collapses, num, produces, send_media, status_code, variant_shape};
+use crate::emit::rust::http::shared::{collapses, num, produces, send_media, status_code, status_value, variant_shape};
 use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit};
@@ -61,13 +61,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             VariantShape::Tuple => quote!(Self::#variant(body)),
             VariantShape::Struct => quote!(Self::#variant { #(#fields),* }),
         };
-        let code = status_code(r).map_or_else(
-            || quote!(status.as_u16()),
-            |c| {
-                let c = code(c);
-                quote!(#c)
-            },
-        );
+        let code = status_code(r).map_or_else(|| quote!(status.status_code()), status_value);
         let tys: Vec<&Ty> = r.contents.iter().map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty)).collect();
         let shape = format!("{fields:?} {tys:?} {} {:?}", bx.resp[i], r.status);
         let headers = r.headers.iter().map(|h| {

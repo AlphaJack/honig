@@ -125,7 +125,7 @@ pub mod subscribe {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Created = resp;
-            Ok(__private::new_response(201))
+            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
 }
@@ -206,8 +206,10 @@ pub mod new_product {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::Ok => __private::new_response(200),
-                    Self::Gone => __private::new_response(410),
+                    Self::Ok => __private::new_response(::honig::http::StatusCode::OK),
+                    Self::Gone => {
+                        __private::new_response(::honig::http::StatusCode::GONE)
+                    }
                 },
             )
         }
@@ -281,7 +283,7 @@ pub mod on_event {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }

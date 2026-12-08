@@ -167,10 +167,10 @@ async fn a_done_marker_ends_the_feed() {
 async fn a_declared_error_on_a_reconnection_is_typed() {
     let calls = Arc::new(AtomicUsize::new(0));
     let transport = support::loopback(move |_: honig::Request| {
-        let (status, media, body): (u16, &str, &[u8]) = if calls.fetch_add(1, Ordering::Relaxed) == 0 {
-            (200, "text/event-stream", b"id: e1\nretry: 1\ndata: {\"hive\":\"a\",\"jars\":1}\n\n")
+        let (status, media, body): (StatusCode, &str, &[u8]) = if calls.fetch_add(1, Ordering::Relaxed) == 0 {
+            (StatusCode::OK, "text/event-stream", b"id: e1\nretry: 1\ndata: {\"hive\":\"a\",\"jars\":1}\n\n")
         } else {
-            (409, "text/plain", b"")
+            (StatusCode::CONFLICT, "text/plain", b"")
         };
         let mut resp = new_response(status);
         resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(media));

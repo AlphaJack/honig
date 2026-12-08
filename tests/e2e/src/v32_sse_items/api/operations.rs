@@ -89,7 +89,9 @@ pub mod hive_stream {
             Ok(
                 match resp {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         __private::set_items(
                             &mut r,
                             "text/event-stream",
@@ -98,7 +100,9 @@ pub mod hive_stream {
                         )?;
                         r
                     }
-                    Self::Conflict => __private::new_response(409),
+                    Self::Conflict => {
+                        __private::new_response(::honig::http::StatusCode::CONFLICT)
+                    }
                 },
             )
         }
@@ -172,7 +176,7 @@ pub mod hive_lines {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
                     &mut r,
                     "application/jsonl",
@@ -254,7 +258,7 @@ pub mod hive_updates {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
                     &mut r,
                     "text/event-stream",
@@ -340,7 +344,7 @@ pub mod support_stream {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
                     &mut r,
                     "text/event-stream",
@@ -432,7 +436,7 @@ pub mod hive_batch {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::NoContent = resp;
-            Ok(__private::new_response(204))
+            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
 }
@@ -504,7 +508,7 @@ pub mod hive_top {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
                     &mut r,
                     "application/jsonl",

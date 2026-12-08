@@ -192,14 +192,14 @@ pub mod list_products {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -380,21 +380,21 @@ pub mod get_product {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            404,
+                            ::honig::http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -622,14 +622,14 @@ pub mod authorize {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "text/html",
                             String::into_bytes(body),
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(&body)?,
                         )
@@ -810,21 +810,21 @@ pub mod token {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::BadRequest(body) => {
                         __private::body_response(
-                            400,
+                            ::honig::http::StatusCode::BAD_REQUEST,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -978,14 +978,14 @@ pub mod authorize_device {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1159,15 +1159,17 @@ pub mod create_account {
                 match resp {
                     Self::Created(body) => {
                         __private::body_response(
-                            201,
+                            ::honig::http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
-                    Self::Conflict => __private::new_response(409),
+                    Self::Conflict => {
+                        __private::new_response(::honig::http::StatusCode::CONFLICT)
+                    }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1373,7 +1375,9 @@ pub mod sign_in {
             Ok(
                 match resp {
                     Self::NoContent { set_cookie, x_csrf_token } => {
-                        let mut r = __private::new_response(204);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::NO_CONTENT,
+                        );
                         for h in __private::encode_header_lines(&set_cookie)? {
                             __private::Message::set_header(&mut r, "Set-Cookie", h)?;
                         }
@@ -1385,10 +1389,12 @@ pub mod sign_in {
                         }
                         r
                     }
-                    Self::Unauthorized => __private::new_response(401),
+                    Self::Unauthorized => {
+                        __private::new_response(::honig::http::StatusCode::UNAUTHORIZED)
+                    }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1560,7 +1566,9 @@ pub mod sign_out {
             Ok(
                 match resp {
                     Self::NoContent { set_cookie } => {
-                        let mut r = __private::new_response(204);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::NO_CONTENT,
+                        );
                         for h in __private::encode_header_lines(&set_cookie)? {
                             __private::Message::set_header(&mut r, "Set-Cookie", h)?;
                         }
@@ -1568,7 +1576,7 @@ pub mod sign_out {
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1723,14 +1731,14 @@ pub mod list_deals {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1952,21 +1960,21 @@ pub mod checkout {
                 match resp {
                     Self::Created(body) => {
                         __private::body_response(
-                            201,
+                            ::honig::http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::UnprocessableEntity(body) => {
                         __private::body_response(
-                            422,
+                            ::honig::http::StatusCode::UNPROCESSABLE_ENTITY,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -2122,14 +2130,14 @@ pub mod list_orders {
                 match resp {
                     Self::Ok(body) => {
                         __private::body_response(
-                            200,
+                            ::honig::http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -2267,7 +2275,9 @@ pub mod order_events {
             Ok(
                 match resp {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(200);
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
                         __private::set_items(
                             &mut r,
                             "text/event-stream",
@@ -2278,7 +2288,7 @@ pub mod order_events {
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(&body)?,
                         )
@@ -2485,11 +2495,15 @@ pub mod cancel_order {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::NoContent => __private::new_response(204),
-                    Self::NotFound => __private::new_response(404),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -2707,11 +2721,15 @@ pub mod set_gift_note {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::NoContent => __private::new_response(204),
-                    Self::NotFound => __private::new_response(404),
+                    Self::NoContent => {
+                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                    }
+                    Self::NotFound => {
+                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                    }
                     Self::Default { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )

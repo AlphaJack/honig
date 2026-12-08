@@ -340,7 +340,7 @@ fn webhooks(
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     #(#arms)*
                     // `route` found the operation first.
-                    _ => Ok(::honig::__private::new_response(404)),
+                    _ => Ok(::honig::__private::new_response(::honig::http::StatusCode::NOT_FOUND)),
                 };
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })

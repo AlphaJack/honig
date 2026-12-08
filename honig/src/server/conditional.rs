@@ -297,7 +297,7 @@ mod tests {
     }
 
     fn ok(headers: &[(&'static str, &'static str)]) -> Response {
-        let mut r = crate::message::body_response(200, "application/json", b"{}".as_slice());
+        let mut r = crate::message::body_response(http::StatusCode::OK, "application/json", b"{}".as_slice());
         for (k, v) in headers {
             r.set_header(k, *v).unwrap();
         }

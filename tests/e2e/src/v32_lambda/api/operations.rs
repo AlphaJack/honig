@@ -187,7 +187,7 @@ pub mod get_item {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -279,7 +279,7 @@ pub mod put_blob {
             let resp = self;
             let Self::Ok(body) = resp;
             Ok({
-                let mut r = __private::new_response(200);
+                let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_blob(&mut r, "application/octet-stream", body);
                 r
             })

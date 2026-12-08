@@ -127,7 +127,7 @@ mod tests {
     }
 
     fn response() -> Response {
-        let mut resp = crate::message::new_response(201);
+        let mut resp = crate::message::new_response(http::StatusCode::CREATED);
         resp.set_header("Location", "/orders/7").unwrap();
         resp.set_body("application/json", br#"{"id":7}"#.as_slice());
         resp

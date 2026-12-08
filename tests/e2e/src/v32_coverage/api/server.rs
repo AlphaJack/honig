@@ -564,7 +564,9 @@ pub mod webhooks {
                     (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
                     (Webhook::OnSold, "POST") => on_sold(api, routed, call).await,
                     (Webhook::Shared, "POST") => shared(api, routed, call).await,
-                    _ => Ok(__private::new_response(404)),
+                    _ => {
+                        Ok(__private::new_response(::honig::http::StatusCode::NOT_FOUND))
+                    }
                 };
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })

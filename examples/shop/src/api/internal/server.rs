@@ -373,7 +373,9 @@ pub mod webhooks {
                     (Webhook::ExportReady, "POST") => {
                         export_ready(api, routed, call).await
                     }
-                    _ => Ok(__private::new_response(404)),
+                    _ => {
+                        Ok(__private::new_response(::honig::http::StatusCode::NOT_FOUND))
+                    }
                 };
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })

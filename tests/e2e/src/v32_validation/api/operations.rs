@@ -97,7 +97,7 @@ pub mod get_mode {
             let Self::Ok(body) = resp;
             Ok(
                 __private::body_response(
-                    200,
+                    ::honig::http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -307,14 +307,14 @@ pub mod create_customer {
                 match resp {
                     Self::Created(body) => {
                         __private::body_response(
-                            201,
+                            ::honig::http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode(body)?,
                         )
                     }
                     Self::ClientError { status, body } => {
                         __private::body_response(
-                            status.as_u16(),
+                            status.status_code(),
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -456,10 +456,12 @@ pub mod create_shipment {
             let resp = &self;
             Ok(
                 match resp {
-                    Self::Created => __private::new_response(201),
+                    Self::Created => {
+                        __private::new_response(::honig::http::StatusCode::CREATED)
+                    }
                     Self::BadRequest(body) => {
                         __private::body_response(
-                            400,
+                            ::honig::http::StatusCode::BAD_REQUEST,
                             "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -589,7 +591,7 @@ pub mod login {
             let Self::Created(body) = resp;
             Ok(
                 __private::body_response(
-                    201,
+                    ::honig::http::StatusCode::CREATED,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -726,7 +728,7 @@ pub mod add_customer {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Created = resp;
-            Ok(__private::new_response(201))
+            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
 }
@@ -876,7 +878,7 @@ pub mod add_closed {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Created = resp;
-            Ok(__private::new_response(201))
+            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
 }
@@ -1028,7 +1030,7 @@ pub mod add_badge {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let resp = &self;
             let Self::Created = resp;
-            Ok(__private::new_response(201))
+            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
 }
