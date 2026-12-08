@@ -22,7 +22,8 @@ pub(crate) fn raw_strings(code: &str) -> String {
             _ => 1,
         };
         let (literal, after) = from.split_at(len);
-        let (prefix, text) = literal.strip_prefix('b').filter(|t| t.starts_with('"')).map_or(("", literal), |t| ("b", t));
+        let (prefix, text) =
+            literal.strip_prefix('b').filter(|t| t.starts_with('"')).map_or(("", literal), |t| ("b", t));
         match raw(text).filter(|_| text.starts_with('"')) {
             Some(raw) => {
                 out.push_str(prefix);
