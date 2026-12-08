@@ -115,22 +115,6 @@ pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Resu
     Ok(items)
 }
 
-/// Returns what a block sets for the rest of the stream with or without data. That is its last `id` and its last
-/// `retry` that is all digits in milliseconds. An empty `id` clears the last event ID. An `id` with a NUL is ignored.
-pub(crate) fn sse_state(block: &str) -> (Option<&str>, Option<u64>) {
-    let (mut id, mut retry) = (None, None);
-    for line in sse_lines(block) {
-        let (k, v) = line.split_once(':').unwrap_or((line, ""));
-        let v = v.strip_prefix(' ').unwrap_or(v);
-        match k {
-            "id" if !v.contains('\0') => id = Some(v),
-            "retry" if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) => retry = v.parse().ok().or(retry),
-            _ => {}
-        }
-    }
-    (id, retry)
-}
-
 /// Returns the end of the first event in `buf` and how much to consume with its
 /// blank line. A blank line is a line ending (`\r\n`, `\n` or `\r`) right after another
 /// (WHATWG "Parsing an event stream"). A trailing `\r` may be the start of
@@ -202,7 +186,15 @@ fn sse_lines(block: &str) -> impl Iterator<Item = &str> {
 
 /// Returns one event of a `text/event-stream` body parsed as WHATWG says (3.2 section 4.14.5), with its [`Fields`].
 pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) -> Result<T, ClientError> {
-    let fields = Fields::of(block);
+    sse_item_of(status, block, Fields::of(block))
+}
+
+/// Returns one event of `block` as [`sse_item`] does, from its `fields` already parsed.
+pub(crate) fn sse_item_of<T: DeserializeOwned>(
+    status: Option<u16>,
+    block: &str,
+    fields: Fields<'_>,
+) -> Result<T, ClientError> {
     // The mirror of `sse_encode`. A struct whose fields are all event fields was
     // written field by field. Its `data` is never a whole item even when it
     // contains a JSON object. Any other struct was written whole as JSON in `data`.
@@ -256,17 +248,19 @@ pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) ->
 
 /// The fields of one event: `data` lines join with `\n`, the last `event` and `id` win, and `retry` is a number only when
 /// all digits. Other fields and comments are ignored.
-#[derive(Default)]
-struct Fields<'a> {
-    data: Option<Cow<'a, str>>,
+#[derive(Default, Clone)]
+pub(crate) struct Fields<'a> {
+    pub(crate) data: Option<Cow<'a, str>>,
     event: Option<&'a str>,
-    id: Option<&'a str>,
-    retry: Option<u64>,
+    /// The last `id` without a NUL: an empty one clears the last event ID.
+    pub(crate) id: Option<&'a str>,
+    /// The last `retry` that is all digits, in milliseconds.
+    pub(crate) retry: Option<u64>,
 }
 
 impl<'a> Fields<'a> {
     /// Returns the fields of `block`. One `data` line is borrowed, not copied.
-    fn of(block: &'a str) -> Self {
+    pub(crate) fn of(block: &'a str) -> Self {
         let mut fields = Self::default();
         for line in sse_lines(block).filter(|l| !l.starts_with(':')) {
             let (k, v) = line.split_once(':').unwrap_or((line, ""));
@@ -550,9 +544,13 @@ mod tests {
 
     #[test]
     fn a_block_sets_the_last_event_id_and_retry_with_or_without_data() {
-        assert_eq!(sse_state("id: 5\nretry: 10\nretry: x"), (Some("5"), Some(10)));
-        assert_eq!(sse_state("id\ndata: a"), (Some(""), None), "an empty id clears it");
-        assert_eq!(sse_state("id: a\0b\n: c"), (None, None), "an id with a NUL is ignored");
+        let state = |block| {
+            let f = Fields::of(block);
+            (f.id, f.retry)
+        };
+        assert_eq!(state("id: 5\nretry: 10\nretry: x"), (Some("5"), Some(10)));
+        assert_eq!(state("id\ndata: a"), (Some(""), None), "an empty id clears it");
+        assert_eq!(state("id: a\0b\n: c"), (None, None), "an id with a NUL is ignored");
     }
 
     #[test]

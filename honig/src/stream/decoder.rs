@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use super::state::State;
 use super::{Counted, Framing, Reconnected};
 use crate::ClientError;
-use crate::codec::{sse_boundary, sse_comment_only, sse_item, sse_state};
+use crate::codec::{Fields, sse_boundary, sse_comment_only, sse_item, sse_item_of};
 use crate::source::ByteStream;
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
@@ -55,14 +55,15 @@ pub(crate) struct Record<'a> {
     status: Option<u16>,
     framing: Framing,
     bytes: &'a [u8],
-    /// The text of `bytes` when it was already decoded from UTF-8: an SSE event is, to find its `id` and `retry`.
-    text: Option<&'a str>,
+    /// The text of `bytes` and its fields when they were already parsed: an SSE event's are, to find its `id` and
+    /// `retry`.
+    event: Option<(&'a str, Fields<'a>)>,
 }
 
 impl<'a> Record<'a> {
     /// Returns the record of `bytes`.
     const fn new(status: Option<u16>, framing: Framing, bytes: &'a [u8]) -> Self {
-        Self { status, framing, bytes, text: None }
+        Self { status, framing, bytes, event: None }
     }
 }
 
@@ -71,8 +72,8 @@ fn decode<U: DeserializeOwned>(record: &Record<'_>) -> Result<U, ClientError> {
     let (status, bytes) = (record.status, record.bytes);
     match record.framing {
         Framing::JsonLines | Framing::JsonSeq => crate::codec::json_record(status, bytes),
-        Framing::Sse => match record.text {
-            Some(text) => sse_item(status, text),
+        Framing::Sse => match &record.event {
+            Some((text, fields)) => sse_item_of(status, text, fields.clone()),
             None => sse_item(status, &String::from_utf8_lossy(bytes)),
         },
         #[cfg(feature = "base64")]
@@ -137,17 +138,19 @@ impl<T: DeserializeOwned> Decoder<T> {
             if let Some(at) = self.take_record() {
                 if let State::Sse(sse) = &mut self.state {
                     let text = String::from_utf8_lossy(self.buf.get(at.clone()).unwrap_or_default());
-                    let (id, retry) = sse_state(&text);
-                    if let Some(id) = id {
+                    let fields = Fields::of(&text);
+                    if let Some(id) = fields.id {
                         id.clone_into(&mut sse.last_event_id);
                     }
-                    if let Some(ms) = retry {
+                    if let Some(ms) = fields.retry {
                         sse.retry = Duration::from_millis(ms);
                     }
-                    if crate::codec::blank_record(text.as_bytes()) || sse_comment_only(&text) {
+                    // A block without `data` dispatches no event: only comments, or only `id`, `event` or `retry`.
+                    if fields.data.is_none() {
                         continue;
                     }
-                    let record = Record { text: Some(&text), ..self.record(self.buf.get(at).unwrap_or_default()) };
+                    let record =
+                        Record { event: Some((&text, fields)), ..self.record(self.buf.get(at).unwrap_or_default()) };
                     return Poll::Ready(Some((self.item)(&record)));
                 }
                 let record = self.buf.get(at).unwrap_or_default();
@@ -384,13 +387,14 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Framing, Record, decode};
+    use super::{Fields, Framing, Record, decode};
 
-    /// An SSE event decodes from the text that `poll_item` already checked for its `id` and `retry`: its bytes are
-    /// not decoded from UTF-8 again.
+    /// An SSE event decodes from the fields that `poll_item` already parsed for its `id` and `retry`: its bytes are
+    /// not decoded or parsed again.
     #[test]
-    fn an_event_decodes_from_its_checked_text() {
-        let record = Record { text: Some("data: 2\n"), ..Record::new(None, Framing::Sse, b"data: 1\n") };
+    fn an_event_decodes_from_its_parsed_fields() {
+        let text = "data: 2\n";
+        let record = Record { event: Some((text, Fields::of(text))), ..Record::new(None, Framing::Sse, b"data: 1\n") };
         assert_eq!(decode::<u32>(&record).unwrap(), 2);
     }
 }
