@@ -88,6 +88,7 @@ pub(crate) fn scheme_value_enum(api: &Api, ops: &[&Operation], name: &str, tr: &
     let (name, tr) = (ident(name), ident(tr));
     let several = used.len() > 1;
     let variants: Vec<_> = used.iter().map(|(_, v)| ident(v)).collect();
+    let labels = used.iter().map(|(_, v)| v.as_str());
     let getters = used.iter().map(|(_, v)| {
         let (variant, getter) = (ident(v), crate::emit::rust::syntax::snake_ident(&Name::new(v)));
         let others: Vec<_> = variants.iter().filter(|o| **o != variant).collect();
@@ -107,6 +108,13 @@ pub(crate) fn scheme_value_enum(api: &Api, ops: &[&Operation], name: &str, tr: &
         impl<A: #tr> Clone for #name<A> {
             fn clone(&self) -> Self {
                 match self { #(Self::#variants(v) => Self::#variants(v.clone()),)* }
+            }
+        }
+
+        // The variant only: a value is a credential.
+        impl<A: #tr> std::fmt::Debug for #name<A> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str(match self { #(Self::#variants(..) => #labels,)* })
             }
         }
 
@@ -161,7 +169,7 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
         return Some(quote!(pub type Security<A> = <A as super::super::server::#tr>::#scheme;));
     }
     let mut seen: Vec<String> = Vec::new();
-    let mut clones = vec![];
+    let (mut clones, mut names) = (vec![], vec![]);
     let variants: Vec<TokenStream> = (security_variants(api, op).into_iter())
         .filter_map(|(variant, schemes)| {
             if seen.contains(&variant) {
@@ -171,8 +179,10 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
             let v = ident(&variant);
             if schemes.is_empty() {
                 clones.push(quote!(Self::#v => Self::#v,));
+                names.push(quote!(Self::#v => #variant,));
                 return Some(quote!(#v,));
             }
+            names.push(quote!(Self::#v(..) => #variant,));
             let values: Vec<_> = (0..schemes.len()).map(|i| quote::format_ident!("v{i}")).collect();
             clones.push(quote!(Self::#v(#(#values),*) => Self::#v(#(#values.clone()),*),));
             let fields = schemes.iter().map(|s| ident(s));
@@ -188,6 +198,13 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
         impl<A: super::super::server::#tr> Clone for Security<A> {
             fn clone(&self) -> Self {
                 match self { #(#clones)* }
+            }
+        }
+
+        // The variant only: a value is a credential.
+        impl<A: super::super::server::#tr> std::fmt::Debug for Security<A> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str(match self { #(#names)* })
             }
         }
     })

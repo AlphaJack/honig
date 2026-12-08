@@ -3,6 +3,7 @@
 #![warn(clippy::allow_attributes)]
 #![warn(clippy::allow_attributes_without_reason)]
 #![warn(clippy::clone_on_ref_ptr)]
+#![warn(clippy::derive_partial_eq_without_eq)]
 #![warn(clippy::indexing_slicing)]
 #![warn(clippy::let_underscore_untyped)]
 #![warn(clippy::iter_on_empty_collections)]
@@ -17,6 +18,7 @@
 #![warn(clippy::use_self)]
 #![warn(clippy::wildcard_enum_match_arm)]
 #![warn(missing_docs)]
+#![warn(missing_debug_implementations)]
 #![warn(unused_qualifications)]
 /// Generated from `tests/fixtures/v20/collection-formats.yaml`.
 pub mod v20_collection_formats {

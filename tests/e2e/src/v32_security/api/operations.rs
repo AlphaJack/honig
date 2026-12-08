@@ -296,6 +296,16 @@ pub mod list_deals {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -389,6 +399,16 @@ pub mod read {
                 Self::Oauth2(v0) => Self::Oauth2(v0.clone()),
                 Self::ApiKey(v0) => Self::ApiKey(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Oauth2(..) => "Oauth2",
+                    Self::ApiKey(..) => "ApiKey",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -571,6 +591,15 @@ pub mod checkout {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::ApiKeyAndCookieKey(..) => "ApiKeyAndCookieKey",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -671,6 +700,16 @@ pub mod login {
                 Self::Basic(v0) => Self::Basic(v0.clone()),
                 Self::QueryKey(v0) => Self::QueryKey(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Basic(..) => "Basic",
+                    Self::QueryKey(..) => "QueryKey",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;

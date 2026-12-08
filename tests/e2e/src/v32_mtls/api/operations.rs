@@ -234,6 +234,15 @@ pub mod keyed {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::BasicAuthAndQueryKey(..) => "BasicAuthAndQueryKey",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.

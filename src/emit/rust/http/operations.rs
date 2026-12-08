@@ -1009,14 +1009,16 @@ pub(crate) fn with_media_doc(doc: Option<String>, contents: &[Content]) -> Optio
     })
 }
 
+/// Returns `Eq,` when no body or header of `responses` contains a float.
+fn responses_eq<'r>(space: &Space<'_>, responses: impl Iterator<Item = &'r Resp>) -> Option<TokenStream> {
+    let tys: Vec<&Ty> =
+        responses.flat_map(|r| r.contents.iter().map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty))).collect();
+    eq_derive(space, &tys)
+}
+
 /// Emits the `Response` enum of one operation and its per-status content enums.
 pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Space<'_>, op: &Operation, bx: &Boxing) {
-    let mut rtys: Vec<&Ty> = vec![];
-    for r in &op.responses {
-        rtys.extend(r.contents.iter().map(|c| &c.ty));
-        rtys.extend(r.headers.iter().map(|h| &h.ty));
-    }
-    let eq = eq_derive(space, &rtys);
+    let eq = responses_eq(space, op.responses.iter());
     let variant = |(i, r): (usize, &Resp)| {
         let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
         let v = pascal_ident(&r.variant);
@@ -1054,6 +1056,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
         }
     });
     if op.responses.iter().any(Resp::is_success) {
+        let eq = responses_eq(space, op.responses.iter().filter(|r| !r.is_success()));
         items.push(quote! {
             /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
             /// a `ClientError::ErrorResponse`.

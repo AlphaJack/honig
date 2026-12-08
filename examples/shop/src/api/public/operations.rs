@@ -1468,6 +1468,15 @@ pub mod sign_out {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -1630,6 +1639,16 @@ pub mod list_deals {
                 Self::Anonymous => Self::Anonymous,
                 Self::Session(v0) => Self::Session(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Session(..) => "Session",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -1813,6 +1832,15 @@ pub mod checkout {
                     Self::CsrfAndSession(v0.clone(), v1.clone())
                 }
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
@@ -2009,6 +2037,16 @@ pub mod list_orders {
             }
         }
     }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Session(..) => "Session",
+                    Self::Account(..) => "Account",
+                },
+            )
+        }
+    }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
@@ -2161,6 +2199,16 @@ pub mod order_events {
                 Self::Session(v0) => Self::Session(v0.clone()),
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Session(..) => "Session",
+                    Self::Account(..) => "Account",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -2322,6 +2370,16 @@ pub mod cancel_order {
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                    Self::Account(..) => "Account",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
@@ -2522,6 +2580,16 @@ pub mod set_gift_note {
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                    Self::Account(..) => "Account",
+                },
+            )
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
