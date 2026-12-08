@@ -1,12 +1,32 @@
 # Errors
 
-Give every error of your API one body, whether your handler or the server answers.
+The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one function of your `Api`, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
 
-The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one function of your `Api`, `error_response`, so your API has one error format.
+## Run it
 
-## Know which errors the server answers without your handler
+```console
+$ cargo run -p shop --example errors
+cursor:    400 application/json
+           {"message":"unknown cursor"}
+method:    405 application/json (Allow: GET, POST, HEAD, OPTIONS)
+           {"message":"Method Not Allowed"}
+id:        400 application/problem+json
+           {"type":"about:blank","title":"Bad Request","status":400,"detail":"/path/productId: is not a number in the range of `int64`","errors":[{"detail":"is not a number in the range of `int64`","pointer":"#/path/productId"}]}
+method:    405 application/problem+json (Allow: GET, HEAD, OPTIONS)
+           {"type":"about:blank","title":"Method Not Allowed","status":405}
+missing:   404 application/json
+           {"message":"no such product"}
+```
 
-Each of these answers goes out before or without your handler. All of them go through `error_response`, so they have the error format of your description:
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/errors.rs}}
+```
+
+## The errors that the server answers
+
+Each of these answers goes out before or without your handler:
 
 | Status | When |
 |---|---|
@@ -38,7 +58,7 @@ Honig fills an error body only where a standard defines the members: RFC 9457 `a
 
 ## Write `error_response`
 
-The catalog declares its own `Error` with a `message`. The tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
+The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
 `rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
 
@@ -46,34 +66,21 @@ The catalog declares its own `Error` with a `message`. The tutorial [fills it](t
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request. `ApiError::new` accepts the status and the body: a type of an error schema of your description. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out as JSON, in the media type that the description declares for the operation and status, the one that `Accept` prefers of several, and `application/json` when it declares none. The span of the request records it as `error.detail`:
+Return `Err(api::ApiError)` to refuse a request, as the cursor of the internal API does. `ApiError::new` accepts the status and the body: a type of an error schema of your description. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out in the media type that the description declares for the operation and status, and `application/json` when it declares none. The span of the request records it as `error.detail`.
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:with-body}}
-```
+If the operation declares the response, return its variant, as the public API does with its `404`. Keep `ApiError` for the failures that the operation doesn't declare.
 
-> [!TIP]
-> If the operation declares the response, return its variant, as the tutorial does with `Response::NotFound(error)`. Keep `ApiError` for the failures that the operation doesn't declare.
-
-## Return an error of your own code
-
-`?` converts any error of your own code, such as one of a database or a file, into a `500`. The client gets a fixed message and the span of the request records the cause:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/recipes.rs:own-error}}
-```
-
-A value that your handler built and its schema refuses is also a `500`, with what the schema refuses. The error of a chunk or an item of a streamed body keeps its own status.
+`?` converts any error of your own code, such as one of a database or a file, into a `500`. The client gets a fixed message and the span of the request records the cause. A value that your handler built and its schema refuses is also a `500`. The error of a chunk or an item of a streamed body keeps its own status.
 
 ## Change the default problem body
 
-`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`.
-
-The [public API](authentication.md#two-credentials-at-once) of the shop answers a refusal of the server itself with a problem body. It sends the body of a handler's `ApiError` as it is, then sets `instance` to the trace ID of the request. `error_response` runs inside the span of the request, and [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header:
+`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`. The public API sends the body of a handler's `ApiError` as it is, and sets `instance` to the trace ID of the request:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}
 ```
+
+`error_response` runs inside the span of the request. [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header.
 
 ## Make every layer answer in the same format
 
