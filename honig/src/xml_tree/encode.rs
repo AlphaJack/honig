@@ -302,6 +302,8 @@ struct Fields<'o, 'n> {
     shape: &'static [XmlField<XmlNode>],
     /// The key of the map entry whose value comes next.
     key: Option<String>,
+    /// Where in the shape the next field is looked for first: fields come in its order.
+    next: usize,
     way: Way,
 }
 
@@ -313,8 +315,9 @@ enum Way {
 
 /// The fields written as they come.
 struct Streamed {
-    /// The start tag still accepts attributes.
-    open: bool,
+    /// Where the `>` that closes the start tag is, once a text or an element is written. An attribute that comes
+    /// after one goes before it.
+    tag_end: Option<usize>,
     /// The index in the shape of the last attribute, text and element written.
     attribute: Option<usize>,
     text: Option<usize>,
@@ -356,17 +359,24 @@ impl<'o, 'n> Fields<'o, 'n> {
                     return other_way();
                 }
                 write::open(out, tag, extra);
-                Way::Streamed(Streamed { open: true, attribute: None, text: None, element: None })
+                Way::Streamed(Streamed { tag_end: None, attribute: None, text: None, element: None })
             }
             Mode::Ordered => {
                 Way::Ordered(Ordered { inline, slots: shape.iter().map(|_| None).collect(), unlisted: Map::new() })
             }
         };
-        Ok(Self { out, tag, extra, shape, key: None, way })
+        Ok(Self { out, tag, extra, shape, key: None, next: 0, way })
     }
 
     fn field<T: Serialize + ?Sized>(&mut self, key: &str, v: &T) -> Result {
-        let found = self.shape.iter().enumerate().find(|(_, f)| f.wire == key);
+        // From the field after the last one found, then from the start: one comparison for a field in order.
+        let (earlier, later) = self.shape.split_at(self.next.min(self.shape.len()));
+        let at = |fields: &[XmlField<XmlNode>]| fields.iter().position(|f| f.wire == key);
+        let i = at(later).map(|i| i + self.next).or_else(|| at(earlier));
+        let found = i.and_then(|i| Some((i, self.shape.get(i)?)));
+        if let Some(i) = i {
+            self.next = i + 1;
+        }
         match &mut self.way {
             Way::Streamed(streamed) => {
                 let (i, f) = found.ok_or(Stop::OtherWay)?;
@@ -396,9 +406,9 @@ impl<'o, 'n> Fields<'o, 'n> {
 
 impl Streamed {
     fn end_start_tag(&mut self, out: &mut String) {
-        if self.open {
+        if self.tag_end.is_none() {
+            self.tag_end = Some(out.len());
             out.push('>');
-            self.open = false;
         }
     }
 
@@ -414,13 +424,19 @@ impl Streamed {
             return other_way();
         }
         if f.attribute() {
-            if !self.open || !after(&mut self.attribute, i) {
+            if !after(&mut self.attribute, i) {
                 return other_way();
             }
             let mark = out.len();
             write::attribute_start(out, write::field(f));
             if v.serialize(Scalar { out, cdata: false })? {
                 write::attribute_end(out);
+                // A type that declares the attribute after an element: it moves into the start tag.
+                if let Some(end) = &mut self.tag_end {
+                    let attribute = out.split_off(mark);
+                    out.insert_str(*end, &attribute);
+                    *end += attribute.len();
+                }
             } else {
                 // `null` writes no attribute.
                 out.truncate(mark);
