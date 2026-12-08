@@ -56,5 +56,5 @@ Here's what the compiler reports after you change the description and generate a
 ## Where to start
 
 - **New to Honig?** Follow the tutorial from [Getting started](getting-started.md). We build the server and the client of a small honey shop together.
-- **Got a task in mind?** Each guide explains one part. Each recipe combines parts into a whole setup.
+- **Got a task in mind?** Each example is one program that runs one part or a whole setup.
 - **Looking something up?** The reference lists every command, setting, feature and format.

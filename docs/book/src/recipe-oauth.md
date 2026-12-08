@@ -2,7 +2,7 @@
 
 Use this when your app acts for a shopper and must not see the shopper's password.
 
-A shopper signs in on a page of the authorization server, and your app gets a token with the permissions that the shopper granted. This recipe is the authorization code flow with PKCE, from the side of the client. It needs the `pkce` feature of Honig.
+A shopper signs in on a page of the authorization server, and your app gets a token with the permissions that the shopper granted. This example is the authorization code flow with PKCE, from the side of the client. It needs the `pkce` feature of Honig.
 
 ```mermaid
 sequenceDiagram
@@ -57,4 +57,4 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 
 A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. See [Scopes and roles](authentication.md#check-scopes-and-roles). [OAuth2](client-oauth.md) lists the functions of the other flows.
 
-Next: [reuse an auth layer](recipe-claims.md).
+Next: [send and receive a callback](recipe-callbacks.md).

@@ -29,4 +29,4 @@ A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
 
-Next: [the recipes, starting with signing in with a session cookie](recipe-login.md).
+Next: [the generated module](generated-module.md).

@@ -9,13 +9,12 @@
 - [Use the client](tutorial-client.md)
 - [Change the API](tutorial-change.md)
 
-# Guides
+# Examples
 
 - [Types](types.md)
   - [Checked types](types-checked.md)
   - [String formats](types-formats.md)
   - [Unions](types-unions.md)
-  - [Your own types](types-custom.md)
 - [Client](client.md)
   - [OAuth2](client-oauth.md)
   - [Retries and caching](client-retries.md)
@@ -27,13 +26,8 @@
 - [Adapters](adapters.md)
 - [Deploy](deploy.md)
 - [Observability](observability.md)
-- [Performance](performance.md)
-
-# Recipes
-
 - [Sign in with a session cookie](recipe-login.md)
 - [Sign in with OAuth2](recipe-oauth.md)
-- [Reuse an auth layer](recipe-claims.md)
 - [Send and receive a callback](recipe-callbacks.md)
 - [Run the client in the browser](recipe-browser.md)
 - [Read a list page by page](recipe-pagination.md)
@@ -48,8 +42,10 @@
 - [Schema to type](schema-types.md)
 - [Schema rules](schema-rules.md)
 - [Format types](formats.md)
+- [Your own types](types-custom.md)
 - [Request handling](request-handling.md)
 - [Server options](server-options.md)
+- [Performance](performance.md)
 - [Generated module](generated-module.md)
 - [OpenAPI upgrades](upgrading.md)
 - [Troubleshooting](troubleshooting.md)

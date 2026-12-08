@@ -22,4 +22,4 @@ With `jiff` on, `time()` and `offset()` return the parts as `jiff` types.
 
 `format: duration` stays `api::DurationStr` with the `jiff` feature on. [`DurationStr`](https://docs.rs/honig/latest/honig/type.DurationStr.html) explains why and how to calculate with one.
 
-Next: [request handling](request-handling.md).
+Next: [your own types](types-custom.md).

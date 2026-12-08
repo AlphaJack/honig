@@ -80,14 +80,12 @@ impl api::Api for Server {
     no_back_office!();
 }
 
-// ANCHOR: claims
 /// What the auth layer that you already run puts in the extensions of a request that it accepted.
 #[derive(Clone)]
 pub struct Claims {
     pub sub: String,
     pub roles: Vec<String>,
 }
-// ANCHOR_END: claims
 
 /// A catalog behind an auth layer.
 pub(super) struct Gated;
@@ -97,7 +95,6 @@ impl api::Api for Gated {
         super::error_body(rejection)
     }
 
-    // ANCHOR: claims-verify
     type Bearer = String;
 
     /// The layer in front already checked the request, so the token is not checked again. The subject of the claims is
@@ -115,7 +112,6 @@ impl api::Api for Gated {
             )
         }))
     }
-    // ANCHOR_END: claims-verify
 
     async fn list_products(
         &self,

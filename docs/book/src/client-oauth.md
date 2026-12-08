@@ -33,7 +33,7 @@ In a device authorization flow (OpenAPI 3.2) the program shows a code, the user 
 
 ## Use the other flows
 
-The authorization code flow has a recipe of its own: [Sign in with OAuth2](recipe-oauth.md).
+The authorization code flow has an example of its own: [Sign in with OAuth2](recipe-oauth.md).
 
 | Flow | Functions |
 |---|---|
