@@ -59,7 +59,7 @@ In a handler `?` turns a `BuildError` into a `500`: the inputs of a handler are 
 
 `from_static` checks a fixed value once, when the crate builds.
 
-The internal API has no such string. The [public API](authentication.md#two-credentials-at-once) of the shop has one: the gift note of an order.
+The internal API has no such string. The [public API](authentication.md#read-the-credential-in-a-handler) of the shop has one: the gift note of an order.
 
 ```yaml
 {{#include ../../../examples/shop/public.yaml:gift-note}}

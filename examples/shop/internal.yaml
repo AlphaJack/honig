@@ -305,7 +305,6 @@ paths:
       responses:
         '204':
           description: Stored
-  # ANCHOR: stock
   /stock:
     post:
       operationId: reportStock
@@ -321,7 +320,6 @@ paths:
       responses:
         '204':
           description: Recorded
-  # ANCHOR_END: stock
 components:
   securitySchemes:
     bearer:

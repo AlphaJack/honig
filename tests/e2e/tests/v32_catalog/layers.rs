@@ -406,11 +406,9 @@ pub(super) async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<Op
 async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
     use api::operations::create_product;
     let client = |tamper: fn(api::Request) -> api::Request| {
-        // ANCHOR: read-body
         let service = api::Server::new(Shop::default())
             .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
             .into_service();
-        // ANCHOR_END: read-body
         api::Client::new("", crate::support::loopback(move |req| service.handle(tamper(sign(req)))))
             .unwrap()
             .with_bearer("secret")
