@@ -35,6 +35,14 @@ tower-http = { version = "0.7", default-features = false, features = ["cors"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 
+# The example `retries`: a reqwest-middleware stack that retries and caches. Only `http-cache-reqwest` 1.0 builds on
+# reqwest 0.13, and it is still an alpha. `moka` keeps the cache in memory.
+[dev-dependencies]
+honig = { path = "../../honig", features = ["reqwest-middleware"] }
+reqwest-middleware = "0.5"
+reqwest-retry = "0.9"
+http-cache-reqwest = { version = "=1.0.0-alpha.11", default-features = false, features = ["manager-moka", "url-standard", "reqwest-middleware"] }
+
 # The API for callers that the shop does not deploy: the web shop and the apps of others.
 [package.metadata.honig.public]
 descriptions = ["public.yaml"]
@@ -64,3 +72,4 @@ server = false
 descriptions = ["shipping.yaml"]
 server = false
 formats = { decimal = "crate::Cents" }
+
