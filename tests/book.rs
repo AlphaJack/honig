@@ -22,10 +22,11 @@ fn out_dir() -> PathBuf {
     root().join("docs").join("book").join("src").join("generated").join("run")
 }
 
-/// Writes `text` to `path` when it differs. Returns whether it did.
+/// Writes `text` to `path` when it differs, and prints it, so a run in CI shows what changed. Returns whether it did.
 fn rewrite(path: &Path, text: &str) -> bool {
     let stale = std::fs::read_to_string(path).ok().as_deref() != Some(text);
     if stale {
+        eprintln!("rewrote {}:\n{text}", path.display());
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     }
@@ -134,6 +135,7 @@ fn printed(program: &str, args: &[&str], dir: &Path) -> String {
         .args(args)
         .current_dir(dir)
         .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples"))
+        .env("CARGO_TERM_COLOR", "never")
         .output()
         .unwrap();
     let text = format!("{}{}", String::from_utf8(run.stdout).unwrap(), String::from_utf8(run.stderr).unwrap());
@@ -290,6 +292,7 @@ fn the_tutorial_writes_what_the_shop_and_curl_print() {
         client.push_str(&format!("{}\n", shown(printed.trim_end())));
     }
     server.kill().unwrap();
+    server.wait().unwrap();
 
     let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
     let files = [
