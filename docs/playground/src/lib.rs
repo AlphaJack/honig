@@ -1,6 +1,6 @@
 //! The generator as one JavaScript function: the text of a description in, the items of its module out.
 
-use cargo_honig::__private::{RUNTIME_VERSION, generate_files};
+use cargo_honig::__private::{RUNTIME_VERSION, generate_files, lines};
 use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -24,13 +24,13 @@ use wasm_bindgen::prelude::wasm_bindgen;
 #[wasm_bindgen]
 #[must_use]
 pub fn generate(files: &str) -> String {
-    let files: Vec<(String, String)> = match serde_json::from_str::<serde_json::Map<String, Value>>(files) {
+    let sources: Vec<(String, String)> = match serde_json::from_str::<serde_json::Map<String, Value>>(files) {
         Ok(map) => map.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_owned())).collect(),
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
-    let blocking = honig_features(&files).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
-    let settings = files.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
-    let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&files) {
+    let blocking = honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
+    let settings = sources.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
+    let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&sources) {
         Ok((g, output, runtime)) => {
             let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
             let yours = your_code(&g.files, &handlers, blocking);
@@ -45,15 +45,40 @@ pub fn generate(files: &str) -> String {
     };
     let files: Vec<Value> =
         files.into_iter().map(|(name, code)| file_json(name, code)).collect();
+    let pointers: Vec<&str> = diagnostics.0.iter().map(|d| d.pointer.as_str()).collect();
+    let lines = diagnostic_lines(&pointers, &sources);
     let diagnostics: Vec<Value> = diagnostics
         .0
         .iter()
-        .map(
-            |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
-        )
+        .zip(lines)
+        .map(|(d, line)| {
+            json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message, "line": line })
+        })
         .collect();
     json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "runtime": runtime, "settings": settings })
         .to_string()
+}
+
+/// The line of each of `pointers` in its description: a pointer names the description, unless there is only one.
+fn diagnostic_lines(pointers: &[&str], sources: &[(String, String)]) -> Vec<Option<u64>> {
+    let descriptions: Vec<&(String, String)> = sources.iter().filter(|(name, _)| name != "Cargo.toml").collect();
+    let mut found = vec![None; pointers.len()];
+    for (name, text) in &descriptions {
+        let own: Vec<usize> = (0..pointers.len())
+            .filter(|&i| match pointers[i].split_once('#') {
+                Some((file, _)) => file == name,
+                None => descriptions.len() == 1,
+            })
+            .collect();
+        if own.is_empty() {
+            continue;
+        }
+        let mine: Vec<&str> = own.iter().map(|&i| pointers[i]).collect();
+        for (i, line) in own.into_iter().zip(lines(text, &mine)) {
+            found[i] = line;
+        }
+    }
+    found
 }
 
 /// Returns `settings` with `name` in the `descriptions` of its first module: after the others with `merge`, else
@@ -757,6 +782,20 @@ mod tests {
         let settings = "[dependencies]\nhonig = { version = \"=1.2.3\", features = [\n    \"ureq\",\n] }\n";
         let features = honig_features(&[("Cargo.toml".to_owned(), settings.to_owned())]);
         assert_eq!(features, Some(vec!["ureq".to_owned()]));
+    }
+
+    /// A conflict between two merged descriptions points at the line of the second one.
+    #[test]
+    fn a_diagnostic_has_the_line_of_its_description() {
+        let description = |ty: &str| {
+            format!("openapi: 3.2.0\ninfo:\n  title: Shop\n  version: '1'\npaths: {{}}\ncomponents:\n  schemas:\n    Price:\n      type: {ty}\n")
+        };
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"billing.yaml\"]\n";
+        let files = serde_json::json!({ "Cargo.toml": settings, "public.yaml": description("string"), "billing.yaml": description("integer") });
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
+        let diagnostic = &out["diagnostics"][0];
+        assert_eq!(diagnostic["pointer"], "billing.yaml#/components/schemas/Price", "{out}");
+        assert_eq!(diagnostic["line"], 8);
     }
 
     /// A path that the page searches for, such as `ops::get_product::Request`, ends in one of these.

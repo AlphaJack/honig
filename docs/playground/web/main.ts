@@ -34,6 +34,8 @@ interface Diagnostic {
   level: string;
   pointer: string;
   message: string;
+  // From 1, in the description that the diagnostic is about.
+  line?: number | null;
   place?: Place | null;
 }
 interface Output {
@@ -546,76 +548,25 @@ function fileOf(d: Diagnostic) {
   return descriptions.length === 1 ? descriptions[0]! : null;
 }
 
-// The line of `pointer` in the lines of a YAML or JSON text: each segment is a key (or list item) of the block
-// before. `index` keeps the children of each block that a lookup scanned, so a file is scanned about once for all
-// the pointers of a run, however many there are.
-const KEY = /^(?:- )?(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s"'#][^:#]*?))\s*:(?:\s|$)/;
-type Index = Map<number, Map<string, number>>;
-function lineOf(lines: string[], pointer: string, index: Index) {
-  const indent = (l: string) => l.length - l.trimStart().length;
-  const keyOf = (t: string) => {
-    const m = t.match(KEY);
-    return m ? (m[1] ?? m[2] ?? m[3] ?? null) : null;
-  };
-  // The children of the block that starts at `at` (-1: the whole file), by key and by position.
-  const children = (at: number) => {
-    const known = index.get(at);
-    if (known) return known;
-    const kids = new Map<string, number>();
-    const head = at < 0 ? "" : lines[at]!.trimStart();
-    // A list item `- key: value` starts its own block: its first key is on its line, the rest two columns in.
-    const own = at < 0 ? -1 : indent(lines[at]!) + (head.startsWith("- ") ? 1 : 0);
-    const first = keyOf(head);
-    if (head.startsWith("- ") && first != null) kids.set(first, at);
-    let child = null;
-    let n = 0;
-    for (let i = at + 1; i < lines.length; i++) {
-      const t = lines[i]!.trimStart();
-      if (!t || t.startsWith("#")) continue;
-      const d = indent(lines[i]!);
-      if (d <= own) break;
-      child ??= d;
-      if (d !== child) continue;
-      const key = t.startsWith("- ") ? null : keyOf(t);
-      if (key != null) kids.set(key, i);
-      else if (!/^[}\]]/.test(t)) kids.set(String(n++), i);
-    }
-    index.set(at, kids);
-    return kids;
-  };
-  // A JSON document is one object: its opening brace is the root block.
-  let at = /^[{[]$/.test(lines[0]?.trim() ?? "") ? 0 : -1;
-  for (const raw of pointer.split("/").slice(1)) {
-    const next = children(at).get(raw.replaceAll("~1", "/").replaceAll("~0", "~"));
-    if (next == null) break;
-    at = next;
-  }
-  return Math.max(at, 0);
-}
-
 // Where a diagnostic is in its file: the line and column of a parse error, else the line of its pointer. `lines`
 // keeps the lines of each file, split once for all the diagnostics of a run.
-function placeOf(
-  d: Diagnostic,
-  lines: Map<string, { text: string[]; index: Index }>,
-): Place | null {
+function placeOf(d: Diagnostic, lines: Map<string, string[]>): Place | null {
   const file = fileOf(d);
   const model = file ? docs.get(file) : undefined;
   if (!file || !model) return null;
-  let split = lines.get(file);
-  if (!split) lines.set(file, (split = { text: model.getLinesContent(), index: new Map() }));
   const m = d.message.match(/line (\d+)(?: column (\d+))?/);
   if (m) return { file, line: Number(m[1]) - 1, ch: m[2] ? Number(m[2]) - 1 : null };
   if (file === SETTINGS) {
+    let text = lines.get(file);
+    if (!text) lines.set(file, (text = model.getLinesContent()));
     // The first `key` that the message quotes, on its own line of the module's table.
     const keys = [...d.message.matchAll(/`([\w.-]+)`/g)].map((k) => k[1]!);
-    const line = split.text.findIndex((l) =>
+    const line = text.findIndex((l) =>
       keys.some((k) => new RegExp(`^${k.replace(/[.]/g, "\\.")}\\s*=`).test(l)),
     );
     return { file, line: Math.max(line, 0), ch: null };
   }
-  const pointer = d.pointer.replace(/^[^#]*#/, "");
-  return { file, line: pointer ? lineOf(split.text, pointer, split.index) : 0, ch: null };
+  return { file, line: (d.line ?? 1) - 1, ch: null };
 }
 
 // The marks of every file: a squiggle with the message, a mark on the scrollbar and a tinted line per diagnostic.
@@ -663,7 +614,7 @@ function diagnosticsText() {
 
 function renderDiags() {
   const o = out!;
-  const lines = new Map();
+  const lines = new Map<string, string[]>();
   for (const d of o.diagnostics) d.place = placeOf(d, lines);
   const box = $("diags");
   box.innerHTML = "";
