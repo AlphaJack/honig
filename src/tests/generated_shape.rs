@@ -1496,9 +1496,8 @@ fn a_range_check_names_its_bounds() {
     ));
     assert!(types.contains("__private::Bounds{max:Some(100),..__private::Bounds::NONE}"), "{types}");
     assert!(
-        types.contains(
-            "__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0)}"
-        ),
+        types
+            .contains("__private::Bounds{min:Some(0.5),max:Some(2.0),exclusive_min:Some(0.0),exclusive_max:Some(3.0)}"),
         "{types}"
     );
 }
@@ -1570,10 +1569,7 @@ fn pattern_properties_beside_properties_are_typed_maps() {
     let types = tags(x.clone(), n.clone());
     assert!(types.contains("pub pattern_1: std::collections::BTreeMap<String, TagsPattern1>"), "{types}");
     assert!(types.contains("pub pattern_2: std::collections::BTreeMap<String, String>"), "{types}");
-    assert!(
-        types.contains("__private::Closed") && !types.contains("__private::pattern_matches("),
-        "{types}"
-    );
+    assert!(types.contains("__private::Closed") && !types.contains("__private::pattern_matches("), "{types}");
     assert_eq!(types, tags(n, x));
 }
 
@@ -1585,10 +1581,7 @@ fn values_that_no_scalar_type_holds_are_unit_types() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Sized": mixed}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(
-        types.contains("::honig::const_impls!(") && !types.contains("__private::content_equal"),
-        "{types}"
-    );
+    assert!(types.contains("::honig::const_impls!(") && !types.contains("__private::content_equal"), "{types}");
 }
 
 /// A `$dynamicRef` to an anchor that one resource declares always lands on it, as its type does: no schema is checked

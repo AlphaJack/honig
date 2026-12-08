@@ -40,9 +40,7 @@ fn security_consts(files: &[(String, String)]) -> Vec<String> {
         .split("__private::Op=")
         .skip(1)
         .map(|rest| {
-            rest.strip_prefix("__private::Op{security:")
-                .and_then(|r| r.split_once(','))
-                .map_or("&[]", |(s, _)| s)
+            rest.strip_prefix("__private::Op{security:").and_then(|r| r.split_once(',')).map_or("&[]", |(s, _)| s)
         })
         .map(|s| s.strip_prefix("ops::").map_or_else(|| s.to_owned(), value))
         .collect()
@@ -97,10 +95,7 @@ fn security_scheme_named_by_external_uri_is_bundled_and_enforced() {
     let d = doc(&secured_op(&json!([{"other.json#/components/securitySchemes/partner": []}])), &json!({}));
     let files = common::generate(&d, &[("other.json", &other)], &Options::default()).expect("generates").files;
     let consts = security_consts(&files);
-    assert_eq!(
-        consts,
-        [r#"&[&[(__private::Scheme::ApiKey("partner",__private::KeyIn::Header,"X-Key"),&[])]]"#]
-    );
+    assert_eq!(consts, [r#"&[&[(__private::Scheme::ApiKey("partner",__private::KeyIn::Header,"X-Key"),&[])]]"#]);
 }
 
 #[test]
