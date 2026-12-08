@@ -35,6 +35,11 @@ pub fn propagate_trace(req: &mut Request) {
     let _ = req;
 }
 
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
+const TRACEPARENT: http::HeaderName = http::HeaderName::from_static("traceparent");
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
+const TRACESTATE: http::HeaderName = http::HeaderName::from_static("tracestate");
+
 /// The span of the sender that a request identifies in its `traceparent`. It is kept while the request goes through the
 /// layers.
 #[cfg(feature = "server")]
@@ -53,8 +58,8 @@ impl Remote {
     pub(crate) fn of(headers: &http::HeaderMap) -> Self {
         #[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
         {
-            let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
-            Self(text("traceparent").and_then(|p| span_context(p, text("tracestate"))))
+            let text = |name: http::HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
+            Self(text(TRACEPARENT).and_then(|p| span_context(p, text(TRACESTATE))))
         }
         #[cfg(not(all(feature = "server", feature = "tracing-opentelemetry")))]
         {

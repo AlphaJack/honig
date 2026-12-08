@@ -128,3 +128,22 @@ fn a_download_of_a_stated_length_is_collected_without_growing() {
     // Two frames on top of the body at most. A buffer that grows by doubling reaches nearly twice the body.
     assert!(peak * 4 <= (LEN / 1024) as isize * 5, "{peak} KiB for {} KiB", LEN / 1024);
 }
+
+/// The futures of a request are boxed once each, so their size is heap: a `GET` without a body peaks at about 6000
+/// bytes. A future that grows (an argument stored twice, a large local held across an `.await`) shows here.
+#[test]
+fn the_futures_of_a_request_stay_small() {
+    const MAX_PEAK: isize = 6200;
+    let runtime = cost::runtime();
+    let (generated, _) = cost::at(256);
+    let path = cost::paths(256).into_iter().find(|p| p.name == "json_get").expect("the json_get path");
+    let peak = (0..3)
+        .map(|_| {
+            let mark = bench_support::counting::start();
+            runtime.block_on(cost::serve(&generated, &path));
+            mark.stop().1
+        })
+        .min()
+        .unwrap_or_default();
+    assert!(peak <= MAX_PEAK, "one request peaks at {peak} bytes");
+}
