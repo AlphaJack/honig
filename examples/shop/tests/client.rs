@@ -8,13 +8,11 @@ use shop::api::internal::{self as api, operations as ops, types};
 // ANCHOR_END: use
 
 // ANCHOR: client
-// ANCHOR: new-client
 
 /// Connects to the internal API at `base_url` with the bearer token of the staff.
 fn connect(base_url: &str) -> Result<api::Client, api::ClientError> {
     Ok(api::Client::new(base_url, honig::ReqwestTransport::new())?.with_bearer(shop::TOKEN))
 }
-// ANCHOR_END: new-client
 
 // ANCHOR: calls
 /// Adds `product` and reads it back by the ID that the server gave it. `None` when the server did not add it.

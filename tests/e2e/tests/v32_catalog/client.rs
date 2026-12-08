@@ -36,13 +36,11 @@ fn json(status: u16, body: &serde_json::Value) -> api::Response {
     body_response(status, "application/json", body.to_string().into_bytes())
 }
 
-// ANCHOR: media
 /// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
 async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Response, api::ClientError> {
     let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
     client.export_products(params).await
 }
-// ANCHOR_END: media
 
 #[tokio::test]
 async fn the_client_asks_for_the_media_type_it_picks() {
@@ -103,7 +101,6 @@ async fn a_token_source_picks_its_token_by_the_operation() {
     assert!(client.list_products(ops::list_products::Params::new()).await.is_ok());
 }
 
-// ANCHOR: not-modified
 /// The product `id`, or `NotModified` when the copy tagged `etag` is still current.
 async fn product_if_changed(
     client: &api::Client,
@@ -112,7 +109,6 @@ async fn product_if_changed(
 ) -> Result<ops::get_product::Response, api::ClientError> {
     client.get_product(ops::get_product::Params::new(id).if_none_match(etag)).await
 }
-// ANCHOR_END: not-modified
 
 /// A client of the shop itself, which runs in memory.
 fn shop() -> api::Client {
@@ -140,7 +136,6 @@ async fn a_304_says_the_held_copy_is_current() {
     assert_matches!(changed, ops::get_product::Response::Ok { .. }, "another version");
 }
 
-// ANCHOR: params
 /// At most `limit` products from `cursor` on. Each call borrows `params`, so the second attempt after a failed
 /// connection sends the same value.
 async fn page(
@@ -154,7 +149,6 @@ async fn page(
         other => other,
     }
 }
-// ANCHOR_END: params
 
 #[tokio::test]
 async fn the_builder_sets_each_parameter_by_its_name() {
@@ -166,12 +160,10 @@ async fn the_builder_sets_each_parameter_by_its_name() {
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
-// ANCHOR: links
 /// The `deleteProduct` call that the `DeleteProduct` link of a `getProduct` response fills: the ID of the request.
 fn delete_link(request: &ops::get_product::Params) -> ops::delete_product::Params {
     ops::get_product::links::delete_product(request)
 }
-// ANCHOR_END: links
 
 #[test]
 fn the_link_carries_the_id_of_the_request() {
@@ -252,12 +244,10 @@ async fn a_feed_that_falls_behind_ends() {
     assert!(drained.await.is_ok(), "the feed ends");
 }
 
-// ANCHOR: server-url
 /// The URL of the first server in the description, with each variable at its default.
 fn described_url() -> Option<String> {
     ops::SERVERS.first()?.resolve(&[]).ok()
 }
-// ANCHOR_END: server-url
 
 #[test]
 fn the_description_gives_the_url_of_its_server() {
@@ -384,12 +374,10 @@ async fn a_feed_that_lost_the_last_event_says_so() {
     assert_eq!(events, [created(0, "Acacia honey")]);
 }
 
-// ANCHOR: into-ok
 /// Deletes the product `id`. Any answer but the `204` is an `Err`.
 async fn delete(client: &api::Client, id: i64) -> Result<(), api::ClientError> {
     Ok(client.delete_product(ops::delete_product::Params::new(id)).await?.into_result()?)
 }
-// ANCHOR_END: into-ok
 
 /// `into_result` gives the success, or the other answer as the typed `Error` of the operation. `?` turns that into a
 /// `ClientError`.
@@ -405,7 +393,6 @@ async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), ap
     Ok(())
 }
 
-// ANCHOR: into-err
 /// Deletes the product `id`. Returns `false` when there was none.
 async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError> {
     match client.delete_product(ops::delete_product::Params::new(id)).await?.into_result() {
@@ -413,9 +400,7 @@ async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError>
         Err(ops::delete_product::Error::NotFound(_)) => Ok(false),
     }
 }
-// ANCHOR_END: into-err
 
-// ANCHOR: codec
 /// A synchronous transport sends what `encode_request` returns and hands the answer to `decode_response`. Nothing in
 /// between is async.
 #[test]
@@ -433,7 +418,6 @@ fn a_blocking_transport_encodes_and_decodes_without_the_client() {
     let decoded = ops::list_products::decode_response(answer).unwrap();
     assert_matches!(decoded, ops::list_products::Response::Ok { body, x_next: None } if body.is_empty());
 }
-// ANCHOR_END: codec
 
 /// A base URL without a scheme fails when the client is built, before any request goes out.
 #[test]
