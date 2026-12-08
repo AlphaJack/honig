@@ -65,7 +65,7 @@ pub mod put_file {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -85,7 +85,7 @@ pub mod put_file {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,

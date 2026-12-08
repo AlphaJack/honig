@@ -27,6 +27,7 @@ pub(crate) const LINTS: &[&str] = &[
     "clippy::too_long_first_doc_paragraph",
     "clippy::use_self",
     "clippy::wildcard_enum_match_arm",
+    "unused_qualifications",
 ];
 
 /// Returns every fixture description under `root` (`<version>/<name>.yaml`) as (module, spec) in path order.

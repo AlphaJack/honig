@@ -79,7 +79,8 @@ impl syn::visit_mut::VisitMut for FlatBlocks {
 
 /// `::honig::__private::x` becomes `__private::x`, in macro arguments too, and each module that refers to `__private`
 /// imports it once: a nested one here, a file in [`print()`]. A snake-case name never starts with `_`, so no item of a
-/// description shadows it.
+/// description shadows it. `self::X` becomes `X` (`unused_qualifications` of rustc): an operation's module refers to its
+/// own `Params` and `Response`, and the generics of generated code are single letters, so none shadows them.
 #[derive(Default)]
 struct ShortPrivate {
     /// Whether the module being visited refers to `__private`.
@@ -96,6 +97,8 @@ impl syn::visit_mut::VisitMut for ShortPrivate {
             p.leading_colon = None;
             p.segments = std::mem::take(&mut p.segments).into_iter().skip(1).collect();
             self.used = true;
+        } else if p.leading_colon.is_none() && p.segments.len() > 1 && p.segments[0].ident == "self" {
+            p.segments = std::mem::take(&mut p.segments).into_iter().skip(1).collect();
         }
         syn::visit_mut::visit_path_mut(self, p);
     }

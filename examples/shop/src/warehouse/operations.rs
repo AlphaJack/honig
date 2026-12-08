@@ -71,7 +71,7 @@ pub mod get_stock {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -93,15 +93,15 @@ pub mod get_stock {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                __private::json_decode(Some(status), &body).map(self::Response::Ok)
+                __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            404 => Ok(self::Response::NotFound),
+            404 => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }

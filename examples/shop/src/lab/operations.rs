@@ -97,7 +97,7 @@ pub mod get_certificate {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -124,17 +124,17 @@ pub mod get_certificate {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
-                Ok(self::Response::Ok(::honig::Blob::arrived(body, stream)))
+                Ok(Response::Ok(::honig::Blob::arrived(body, stream)))
             }
             206 => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
-                Ok(self::Response::PartialContent {
+                Ok(Response::PartialContent {
                     body: ::honig::Blob::arrived(body.clone(), stream),
                     content_range: __private::from_param(
                             __private::decode_header(
@@ -155,7 +155,7 @@ pub mod get_certificate {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(self::Response::NotFound),
+            404 => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }

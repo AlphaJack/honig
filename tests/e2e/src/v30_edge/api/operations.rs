@@ -202,7 +202,7 @@ pub mod list_orders {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -255,13 +255,13 @@ pub mod list_orders {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Ok {
+                Ok(Response::Ok {
                     body: __private::json_decode(Some(status), &body)?,
                     x_next_cursor: __private::from_param(
                             __private::decode_header(
@@ -283,11 +283,11 @@ pub mod list_orders {
                 })
             }
             s if (400..500).contains(&s) => {
-                let Ok(typed) = self::ClientErrorStatus::try_from(status) else {
+                let Ok(typed) = ClientErrorStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
-                Ok(self::Response::ClientError {
+                Ok(Response::ClientError {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
                 })
@@ -303,10 +303,10 @@ pub mod list_orders {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
             1usize => {
                 Some(
-                    self::Security::ApiKeyAndTenant(
+                    Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
                         values.next()?.tenant()?,
                     ),
@@ -315,7 +315,7 @@ pub mod list_orders {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -368,7 +368,7 @@ pub mod list_orders {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -566,7 +566,7 @@ pub mod create_order {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -594,14 +594,14 @@ pub mod create_order {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             201 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(
-                    self::Response::Created(
+                    Response::Created(
                         Box::new(__private::json_decode(Some(status), &body)?),
                     ),
                 )
@@ -609,14 +609,14 @@ pub mod create_order {
             422 => {
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 __private::json_decode(Some(status), &body)
-                    .map(self::Response::UnprocessableEntity)
+                    .map(Response::UnprocessableEntity)
             }
             _ => {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
-                Ok(self::Response::Default {
+                Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
                 })
@@ -631,10 +631,10 @@ pub mod create_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
             1usize => {
                 Some(
-                    self::Security::ApiKeyAndTenant(
+                    Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
                         values.next()?.tenant()?,
                     ),
@@ -643,7 +643,7 @@ pub mod create_order {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -657,7 +657,7 @@ pub mod create_order {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -875,7 +875,7 @@ pub mod get_order {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -901,13 +901,13 @@ pub mod get_order {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(self::Response::Ok {
+                Ok(Response::Ok {
                     body: Box::new(__private::json_decode(Some(status), &body)?),
                     x_request_id: __private::from_param(
                             __private::decode_header(
@@ -930,14 +930,14 @@ pub mod get_order {
             }
             404 => {
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
-                __private::json_decode(Some(status), &body).map(self::Response::NotFound)
+                __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
             _ => {
-                let Ok(typed) = self::DefaultStatus::try_from(status) else {
+                let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
-                Ok(self::Response::Default {
+                Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
                 })
@@ -952,10 +952,10 @@ pub mod get_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
             1usize => {
                 Some(
-                    self::Security::ApiKeyAndTenant(
+                    Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
                         values.next()?.tenant()?,
                     ),
@@ -964,7 +964,7 @@ pub mod get_order {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -979,7 +979,7 @@ pub mod get_order {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1090,7 +1090,7 @@ pub mod upload_document {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -1112,11 +1112,11 @@ pub mod upload_document {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -1129,10 +1129,10 @@ pub mod upload_document {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(self::Security::Bearer(values.next()?.bearer()?)),
+            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
             1usize => {
                 Some(
-                    self::Security::ApiKeyAndTenant(
+                    Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
                         values.next()?.tenant()?,
                     ),
@@ -1141,7 +1141,7 @@ pub mod upload_document {
             _ => None,
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1165,7 +1165,7 @@ pub mod upload_document {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1224,7 +1224,7 @@ pub mod cookie_form_fa {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -1252,16 +1252,16 @@ pub mod cookie_form_fa {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1281,7 +1281,7 @@ pub mod cookie_form_fa {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -1342,7 +1342,7 @@ pub mod cookie_form_fo {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
@@ -1370,16 +1370,16 @@ pub mod cookie_form_fo {
     /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
-    ) -> Result<self::Response, ::honig::ClientError> {
+    ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
-            Ok(self::Response::NoContent)
+            Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
-    impl __private::DecodeRequest for self::Params {
+    impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
         ) -> Result<Self, ::honig::Reason> {
@@ -1399,7 +1399,7 @@ pub mod cookie_form_fo {
             })
         }
     }
-    impl __private::EncodeResponse for self::Response {
+    impl __private::EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
