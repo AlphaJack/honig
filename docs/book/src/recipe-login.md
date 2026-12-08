@@ -1,8 +1,25 @@
 # Sign in with a session cookie
 
-Use this when a browser signs in once and sends a session cookie with each later request.
+A browser signs in once and sends a session cookie with each later request. In this example a shopper creates an account, signs in, checks out with the cookie and its CSRF token, and signs out. A browser would keep the cookie. Here the program does.
 
-A shopper with an [account](types.md#tell-request-and-response-types-apart) signs in, and the browser remembers them with a cookie.
+## Run it
+
+```console
+$ cargo run -p shop --example login
+account:  ann@example.com has the id 0
+cookie:   session, Max-Age=86400, Path=/, HttpOnly, Secure, SameSite=Lax
+order:    2 jars for 17.80 euros
+cleared:  true
+again:    refused
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/login.rs}}
+```
+
+## The flow
 
 ```mermaid
 sequenceDiagram
