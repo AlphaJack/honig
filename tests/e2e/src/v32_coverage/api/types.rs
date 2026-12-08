@@ -5265,14 +5265,14 @@ impl Scores {
         {
             let out = &mut violations;
             {
-                if let Err(e) = json.decode_ref::<ScoresAllOf0>() {
+                if let Err(e) = json.decode_ref::<ScoresAllOf1>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::__private::InstanceLocation::Root,
                         e.to_string(),
                     );
                 }
-                if let Err(e) = json.decode_ref::<ScoresAllOf1>() {
+                if let Err(e) = json.decode_ref::<ScoresAllOf0>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::__private::InstanceLocation::Root,
@@ -8847,8 +8847,8 @@ impl UntypedConditionalElseObject {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
-pub struct UntypedCodeAllOf1(pub(super) ::std::borrow::Cow<'static, str>);
-impl TryFrom<String> for UntypedCodeAllOf1 {
+pub struct UntypedCodeAllOf0(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for UntypedCodeAllOf0 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
         let mut violations: Vec<::honig::__private::Violation> = Vec::new();
@@ -8869,14 +8869,14 @@ impl TryFrom<String> for UntypedCodeAllOf1 {
             .map_err(::honig::BuildError::value)
     }
 }
-impl UntypedCodeAllOf1 {
+impl UntypedCodeAllOf0 {
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = ::honig::__private::char_count(value) as u64;
         if n <= 4u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
     }
 }
-::honig::checked_str_impls!(UntypedCodeAllOf1);
+::honig::checked_str_impls!(UntypedCodeAllOf0);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContactIf {
     Object(ContactIfObject),
@@ -8995,46 +8995,6 @@ impl BasketListThenIfContains {
 }
 ::honig::const_impls!(BasketListThenIfContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ScoresAllOf0 {
-    Object(ScoresAllOf0Object),
-    Other(serde_json::Value),
-}
-::honig::union_serialize!(ScoresAllOf0 { Object, Other });
-::honig::by_kind_deserialize!(
-    ScoresAllOf0 {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
-impl From<ScoresAllOf0Object> for ScoresAllOf0 {
-    fn from(branch: ScoresAllOf0Object) -> Self {
-        Self::Object(branch)
-    }
-}
-::honig::object! {
-    #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-    pub struct ScoresAllOf0Object {
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub sku: Option<String>,
-        #[serde(flatten)]
-        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
-    }
-}
-impl ScoresAllOf0Object {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            sku: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScoresAllOf1 {
     Object(ScoresAllOf1Object),
     Other(serde_json::Value),
@@ -9055,16 +9015,56 @@ impl From<ScoresAllOf1Object> for ScoresAllOf1 {
     #[unique_keys]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ScoresAllOf1Object {
-        #[serde(flatten, deserialize_with = "ScoresAllOf1Object::read_pattern_1")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sku: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl ScoresAllOf1Object {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            sku: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScoresAllOf0 {
+    Object(ScoresAllOf0Object),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(ScoresAllOf0 { Object, Other });
+::honig::by_kind_deserialize!(
+    ScoresAllOf0 {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<ScoresAllOf0Object> for ScoresAllOf0 {
+    fn from(branch: ScoresAllOf0Object) -> Self {
+        Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ScoresAllOf0Object {
+        #[serde(flatten, deserialize_with = "ScoresAllOf0Object::read_pattern_1")]
         pub pattern_1: std::collections::BTreeMap<String, i64>,
         #[serde(
             flatten,
-            deserialize_with = "ScoresAllOf1Object::read_additional_properties"
+            deserialize_with = "ScoresAllOf0Object::read_additional_properties"
         )]
         pub additional_properties: std::collections::BTreeMap<String, String>,
     }
 }
-impl ScoresAllOf1Object {
+impl ScoresAllOf0Object {
     #[doc(hidden)]
     pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
         d: D,
@@ -9078,7 +9078,7 @@ impl ScoresAllOf1Object {
         ::honig::__private::other_entries(d, &["^[a-z]+$"])
     }
 }
-impl ScoresAllOf1Object {
+impl ScoresAllOf0Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -11648,7 +11648,7 @@ impl UntypedCodeChecked {
                         e.to_string(),
                     );
                 }
-                if let Err(e) = json.decode_ref::<UntypedCodeAllOf1>() {
+                if let Err(e) = json.decode_ref::<UntypedCodeAllOf0>() {
                     ::honig::__private::violation(
                         out,
                         &::honig::__private::InstanceLocation::Root,
@@ -14312,7 +14312,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain ScoresAllOf0Object => super::ScoresAllOf0Object;
+        plain ScoresAllOf1Object => super::ScoresAllOf1Object;
         required {}
         optional {
             sku(sku): String = "sku" => some, None,
@@ -14322,7 +14322,7 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain ScoresAllOf1Object => super::ScoresAllOf1Object;
+        plain ScoresAllOf0Object => super::ScoresAllOf0Object;
         required {}
         optional {}
         fixed {

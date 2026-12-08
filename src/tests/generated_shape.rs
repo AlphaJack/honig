@@ -165,6 +165,27 @@ fn the_schemes_of_a_requirement_are_named_in_name_order() {
     }
 }
 
+/// A branch of a union that a check decodes the value as is numbered by the text of its schema with sorted keys, so a
+/// reorder of the branches or of their keys renames none of them.
+#[test]
+fn a_checked_branch_is_numbered_by_its_schema() {
+    let array = |keys_first: bool| {
+        if keys_first {
+            json!({"type": "array", "prefixItems": [{"type": "string"}]})
+        } else {
+            json!({"prefixItems": [{"type": "string"}], "type": "array"})
+        }
+    };
+    for (branches, keys_first) in [(0, true), (1, true), (1, false)] {
+        let mut any_of = vec![array(keys_first), json!({"type": "string"})];
+        any_of.rotate_left(branches);
+        let crate_ = json!({"anyOf": any_of, "unevaluatedItems": false});
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Crate": crate_}}));
+        let types = common::generated(&doc, "types.rs");
+        assert!(types.contains("pub struct CrateAnyOf0(pub(super) Vec<serde_json::Value>);"), "{types}");
+    }
+}
+
 /// A schema of `items` alone, with no `prefixItems`, checks every item from the first: no `.skip(0)`, which clippy
 /// denies.
 #[test]
