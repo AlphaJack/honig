@@ -46,7 +46,7 @@ export interface Scanned {
 }
 
 /**
- * Returns where the next line from a line `n` on may match a query that holds `probe`, its longest word: a line that
+ * Returns where the next line from a line `n` on may match a query that holds the word `probe`: a line that
  * holds it, or a line of an item whose name holds it. The other lines lack a word of the query, so the search skips
  * them. The end is the number of lines.
  */
@@ -69,5 +69,22 @@ export function skipper(f: Scanned, probe: string): (n: number) => number {
       else hi = mid - 1;
     }
     return Math.min(lo, item);
+  };
+}
+
+/**
+ * Returns where the next line from a line `n` on may match every word: the first line that each of `skips`, one per
+ * word, lets through. A line that one of them skips lacks that word.
+ */
+export function every(skips: ((n: number) => number)[]): (n: number) => number {
+  return (n) => {
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const skip of skips) {
+        const next = skip(n);
+        if (next > n) [n, moved] = [next, true];
+      }
+    }
+    return n;
   };
 }

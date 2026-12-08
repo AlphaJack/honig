@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { definitions, skipper } from "../web/search.ts";
+import { definitions, every, skipper } from "../web/search.ts";
 
 const operations = {
   name: "operations.rs",
@@ -57,4 +57,11 @@ test("the search skips the lines without the longest word, except those of an it
   const visited = [];
   for (let n = next(0); n < lines.length; n = next(n + 1)) visited.push(n);
   expect(visited).toEqual([2, 3, 5]);
+});
+
+test("the search goes to the lines that every word lets through", () => {
+  const lines = [1, 3, 4, 7];
+  const after = (allowed: number[]) => (n: number) => allowed.find((l) => l >= n) ?? 10;
+  const next = every([after(lines), after([3, 5, 7, 9])]);
+  expect([next(0), next(4), next(8)]).toEqual([3, 7, 10]);
 });
