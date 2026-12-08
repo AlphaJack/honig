@@ -1001,9 +1001,9 @@ async fn sign_out<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::sign_out::Security::SessionAndCsrf(
-                                    values.next()?.session()?,
+                                ops::sign_out::Security::CsrfAndSession(
                                     values.next()?.csrf()?,
+                                    values.next()?.session()?,
                                 ),
                             )
                         }
@@ -1165,9 +1165,9 @@ async fn checkout<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::checkout::Security::SessionAndCsrf(
-                                    values.next()?.session()?,
+                                ops::checkout::Security::CsrfAndSession(
                                     values.next()?.csrf()?,
+                                    values.next()?.session()?,
                                 ),
                             )
                         }
@@ -1407,9 +1407,9 @@ async fn cancel_order<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::cancel_order::Security::SessionAndCsrf(
-                                    values.next()?.session()?,
+                                ops::cancel_order::Security::CsrfAndSession(
                                     values.next()?.csrf()?,
+                                    values.next()?.session()?,
                                 ),
                             )
                         }
@@ -1502,9 +1502,9 @@ async fn set_gift_note<A: Api>(
                     match passed.alternative {
                         0usize => {
                             Some(
-                                ops::set_gift_note::Security::SessionAndCsrf(
-                                    values.next()?.session()?,
+                                ops::set_gift_note::Security::CsrfAndSession(
                                     values.next()?.csrf()?,
+                                    values.next()?.session()?,
                                 ),
                             )
                         }

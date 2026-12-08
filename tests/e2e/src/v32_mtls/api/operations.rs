@@ -11,6 +11,7 @@ pub const SECURITY_1: &[&[::honig::__private::Requirement]] = &[
 #[doc(hidden)]
 pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
     &[
+        (::honig::__private::Scheme::Basic("basic-auth"), &[]),
         (
             ::honig::__private::Scheme::ApiKey(
                 "query_key",
@@ -19,7 +20,6 @@ pub const SECURITY_2: &[&[::honig::__private::Requirement]] = &[
             ),
             &[],
         ),
-        (::honig::__private::Scheme::Basic("basic-auth"), &[]),
     ],
 ];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -234,13 +234,13 @@ pub mod keyed {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        QueryKeyAndBasicAuth(A::QueryKey, A::BasicAuth),
+        BasicAuthAndQueryKey(A::BasicAuth, A::QueryKey),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::QueryKeyAndBasicAuth(v0, v1) => {
-                    Self::QueryKeyAndBasicAuth(v0.clone(), v1.clone())
+                Self::BasicAuthAndQueryKey(v0, v1) => {
+                    Self::BasicAuthAndQueryKey(v0.clone(), v1.clone())
                 }
             }
         }

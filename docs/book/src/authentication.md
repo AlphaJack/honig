@@ -57,7 +57,7 @@ Its checkout needs the session cookie of the shopper and the CSRF token of that 
 {{#include ../../../examples/shop/public.yaml:checkout}}
 ```
 
-The handler gets both values as `Security::SessionAndCsrf(shopper, csrf)` and checks that the header is the token of the session:
+The handler gets both values as `Security::CsrfAndSession(csrf, shopper)` and checks that the header is the token of the session:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:checkout}}

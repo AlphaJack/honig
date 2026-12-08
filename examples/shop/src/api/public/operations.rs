@@ -7,17 +7,17 @@ pub const SECURITY_0: &[&[::honig::__private::Requirement]] = &[
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "session",
-                ::honig::__private::KeyIn::Cookie,
-                "session",
+                "csrf",
+                ::honig::__private::KeyIn::Header,
+                "X-CSRF-Token",
             ),
             &[],
         ),
         (
             ::honig::__private::Scheme::ApiKey(
-                "csrf",
-                ::honig::__private::KeyIn::Header,
-                "X-CSRF-Token",
+                "session",
+                ::honig::__private::KeyIn::Cookie,
+                "session",
             ),
             &[],
         ),
@@ -71,17 +71,17 @@ pub const SECURITY_4: &[&[::honig::__private::Requirement]] = &[
     &[
         (
             ::honig::__private::Scheme::ApiKey(
-                "session",
-                ::honig::__private::KeyIn::Cookie,
-                "session",
+                "csrf",
+                ::honig::__private::KeyIn::Header,
+                "X-CSRF-Token",
             ),
             &[],
         ),
         (
             ::honig::__private::Scheme::ApiKey(
-                "csrf",
-                ::honig::__private::KeyIn::Header,
-                "X-CSRF-Token",
+                "session",
+                ::honig::__private::KeyIn::Cookie,
+                "session",
             ),
             &[],
         ),
@@ -1718,13 +1718,13 @@ pub mod sign_out {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        SessionAndCsrf(A::Session, A::Csrf),
+        CsrfAndSession(A::Csrf, A::Session),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::SessionAndCsrf(v0, v1) => {
-                    Self::SessionAndCsrf(v0.clone(), v1.clone())
+                Self::CsrfAndSession(v0, v1) => {
+                    Self::CsrfAndSession(v0.clone(), v1.clone())
                 }
             }
         }
@@ -2102,13 +2102,13 @@ pub mod checkout {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        SessionAndCsrf(A::Session, A::Csrf),
+        CsrfAndSession(A::Csrf, A::Session),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::SessionAndCsrf(v0, v1) => {
-                    Self::SessionAndCsrf(v0.clone(), v1.clone())
+                Self::CsrfAndSession(v0, v1) => {
+                    Self::CsrfAndSession(v0.clone(), v1.clone())
                 }
             }
         }
@@ -2598,14 +2598,14 @@ pub mod cancel_order {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        SessionAndCsrf(A::Session, A::Csrf),
+        CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::SessionAndCsrf(v0, v1) => {
-                    Self::SessionAndCsrf(v0.clone(), v1.clone())
+                Self::CsrfAndSession(v0, v1) => {
+                    Self::CsrfAndSession(v0.clone(), v1.clone())
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
@@ -2772,14 +2772,14 @@ pub mod set_gift_note {
         }
     }
     pub enum Security<A: super::super::server::Api> {
-        SessionAndCsrf(A::Session, A::Csrf),
+        CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),
     }
     impl<A: super::super::server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::SessionAndCsrf(v0, v1) => {
-                    Self::SessionAndCsrf(v0.clone(), v1.clone())
+                Self::CsrfAndSession(v0, v1) => {
+                    Self::CsrfAndSession(v0.clone(), v1.clone())
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }

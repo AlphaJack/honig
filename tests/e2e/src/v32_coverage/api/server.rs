@@ -642,9 +642,9 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::new_product::Security::Oauth2AndApiKey(
-                                        values.next()?.oauth2()?,
+                                    ops::new_product::Security::ApiKeyAndOauth2(
                                         values.next()?.api_key()?,
+                                        values.next()?.oauth2()?,
                                     ),
                                 )
                             }
@@ -721,9 +721,9 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::on_sold::Security::Oauth2AndApiKey(
-                                        values.next()?.oauth2()?,
+                                    ops::on_sold::Security::ApiKeyAndOauth2(
                                         values.next()?.api_key()?,
+                                        values.next()?.oauth2()?,
                                     ),
                                 )
                             }
@@ -782,9 +782,9 @@ pub mod webhooks {
                             }
                             2usize => {
                                 Some(
-                                    ops::shared::Security::Oauth2AndApiKey(
-                                        values.next()?.oauth2()?,
+                                    ops::shared::Security::ApiKeyAndOauth2(
                                         values.next()?.api_key()?,
+                                        values.next()?.oauth2()?,
                                     ),
                                 )
                             }
@@ -1225,9 +1225,9 @@ async fn submit_form<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::submit_form::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::submit_form::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1332,9 +1332,9 @@ async fn put_blob<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::put_blob::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::put_blob::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1510,9 +1510,9 @@ async fn list_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::list_products::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::list_products::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1715,9 +1715,9 @@ async fn search_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::search_products::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::search_products::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1788,9 +1788,9 @@ async fn copy_products<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::copy_products::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::copy_products::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1869,9 +1869,9 @@ async fn get_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::get_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -1950,9 +1950,9 @@ async fn put_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::put_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::put_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2024,9 +2024,9 @@ async fn delete_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::delete_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::delete_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2098,9 +2098,9 @@ async fn options_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::options_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::options_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2172,9 +2172,9 @@ async fn head_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::head_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::head_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2246,9 +2246,9 @@ async fn patch_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::patch_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::patch_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2320,9 +2320,9 @@ async fn trace_product<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::trace_product::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::trace_product::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2400,9 +2400,9 @@ async fn search<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::search::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::search::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2491,9 +2491,9 @@ async fn search_jars<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::search_jars::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::search_jars::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2579,9 +2579,9 @@ async fn create_receipt<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::create_receipt::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::create_receipt::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2667,9 +2667,9 @@ async fn create_tasting<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::create_tasting::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::create_tasting::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2742,9 +2742,9 @@ async fn move_<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::move_::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::move_::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2821,9 +2821,9 @@ async fn match_<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::match_::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::match_::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -2911,9 +2911,9 @@ async fn get_stock<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_stock::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::get_stock::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3012,9 +3012,9 @@ async fn get_report<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_report::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::get_report::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3094,9 +3094,9 @@ async fn get_catalog<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_catalog::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::get_catalog::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3166,9 +3166,9 @@ async fn get_catalog_params<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::get_catalog_params::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::get_catalog_params::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3217,9 +3217,9 @@ async fn ping<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::ping::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::ping::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3294,9 +3294,9 @@ async fn archive<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::archive::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::archive::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3371,9 +3371,9 @@ async fn unarchive<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::unarchive::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::unarchive::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3469,9 +3469,9 @@ async fn add_note<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::add_note::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::add_note::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }
@@ -3576,9 +3576,9 @@ async fn find_box<A: Api>(
                         }
                         2usize => {
                             Some(
-                                ops::find_box::Security::Oauth2AndApiKey(
-                                    values.next()?.oauth2()?,
+                                ops::find_box::Security::ApiKeyAndOauth2(
                                     values.next()?.api_key()?,
+                                    values.next()?.oauth2()?,
                                 ),
                             )
                         }

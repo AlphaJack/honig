@@ -151,6 +151,20 @@ fn one_scheme_alone_is_the_security_value() {
     assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token)}"), "{ops}");
 }
 
+/// A requirement of several schemes is a variant of `Security` named after them in name order, whatever the order of
+/// its keys: they are all required.
+#[test]
+fn the_schemes_of_a_requirement_are_named_in_name_order() {
+    let schemes = json!({"securitySchemes": {
+        "key": {"type": "apiKey", "in": "header", "name": "X-Key"}, "token": {"type": "http", "scheme": "bearer"}}});
+    for requirement in [json!({"key": [], "token": []}), json!({"token": [], "key": []})] {
+        let op = json!({"get": {"security": [requirement, {}], "responses": {"204": {"description": "done"}}}});
+        let doc = common::spec("3.2.0", &json!({"/a": op}), &schemes);
+        let ops = common::squash(&common::generated(&doc, "operations.rs"));
+        assert!(ops.contains("KeyAndToken(A::Key,A::Token)"), "{ops}");
+    }
+}
+
 /// A schema of `items` alone, with no `prefixItems`, checks every item from the first: no `.skip(0)`, which clippy
 /// denies.
 #[test]

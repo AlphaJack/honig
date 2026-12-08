@@ -193,6 +193,7 @@ pub(crate) fn one_variant_per_scope(b: &mut Builder<'_>, schemes: &[SecuritySche
 /// would make the operation public. When every requirement is dropped the
 /// result is empty. That counts as public. So `generate` refuses to emit a
 /// server for such a document (`resolve::security::unresolved_security`).
+/// The schemes of a requirement are all required, so the order of its keys means nothing: they are sorted by name.
 pub(crate) fn requirements(security: Option<&Value>, schemes: &[SecurityScheme]) -> Vec<Vec<Requirement>> {
     let Some(Value::Array(reqs)) = security else { return vec![] };
     let alts: Vec<Vec<Requirement>> = reqs
@@ -200,12 +201,15 @@ pub(crate) fn requirements(security: Option<&Value>, schemes: &[SecurityScheme])
         .filter_map(Value::as_object)
         .filter(|r| r.keys().all(|k| schemes.iter().any(|s| &s.name == k)))
         .map(|r| {
-            r.iter()
+            let mut alt: Vec<Requirement> = r
+                .iter()
                 .map(|(k, v)| Requirement {
                     scheme: k.clone(),
                     scopes: v.as_array().map(|a| json::strings(a)).unwrap_or_default(),
                 })
-                .collect()
+                .collect();
+            alt.sort_unstable_by(|a, b| a.scheme.cmp(&b.scheme));
+            alt
         })
         .collect();
     // An empty requirement makes credentials optional. The others stay. So the server still receives the
