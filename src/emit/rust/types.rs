@@ -1143,7 +1143,7 @@ fn checked_type(
                 let p = lit(p);
                 quote!(impl #n { pub const PATTERN: &'static str = #p; })
             });
-            let checks = super::checks::string_checks(&c.constraints, &quote!(value.as_str()), &path);
+            let checks = super::checks::string_checks(&c.constraints, &quote!(value.as_str()), &path, Some(&n));
             (checks, quote!(Eq, Hash, PartialOrd, Ord,), pat)
         }
         Base::Float => {

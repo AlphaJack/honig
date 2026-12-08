@@ -1498,15 +1498,16 @@ fn a_range_check_names_its_bounds() {
     );
 }
 
-/// A pattern check prints its pattern once, in its `static`: Honig writes the message from it. A checked type
-/// also exposes it as `PATTERN`.
+/// A checked type prints its pattern once, as `PATTERN`: its check compiles that constant, and Honig writes the
+/// message from it.
 #[test]
 fn a_pattern_is_printed_once_per_check() {
     let doc =
         common::spec("3.2.0", &json!({}), &json!({"schemas": {"Code": {"type": "string", "pattern": "^[A-Z]+$"}}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert_eq!(types.matches("^[A-Z]+$").count(), 2, "{types}");
+    assert_eq!(types.matches("^[A-Z]+$").count(), 1, "{types}");
+    assert!(common::squash(&types).contains("Pattern::new(Code::PATTERN)"), "{types}");
 }
 
 /// A named type checks its own `not`: a field of it gets no checked type of its own.

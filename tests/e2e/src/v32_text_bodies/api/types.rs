@@ -48,7 +48,7 @@ impl TryFrom<String> for AddNoteOk {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[^a-z]*$",
+                        AddNoteOk::PATTERN,
                     );
                     &RE
                 },

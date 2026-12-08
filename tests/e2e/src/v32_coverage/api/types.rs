@@ -5832,7 +5832,7 @@ impl TryFrom<String> for CandleName {
                     &::honig::__private::InstanceLocation::Root,
                     {
                         static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^[A-Za-z ]+$",
+                            CandleName::PATTERN,
                         );
                         &RE
                     },
@@ -8517,7 +8517,7 @@ impl TryFrom<String> for DimensionIfObjectUnit {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^cm$",
+                        DimensionIfObjectUnit::PATTERN,
                     );
                     &RE
                 },
@@ -8677,7 +8677,7 @@ impl TryFrom<String> for CouponCodeNot {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^x",
+                        CouponCodeNot::PATTERN,
                     );
                     &RE
                 },

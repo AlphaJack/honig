@@ -227,7 +227,7 @@ impl TryFrom<String> for FormDataCode2 {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "1",
+                        FormDataCode2::PATTERN,
                     );
                     &RE
                 },
@@ -531,7 +531,7 @@ impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[A-Z][a-z]*$",
+                        MultipartFormWithEncodingObjectsBodyAliasString::PATTERN,
                     );
                     &RE
                 },
@@ -802,7 +802,7 @@ impl TryFrom<String> for FormDataCodeAllOf1 {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "2",
+                        FormDataCodeAllOf1::PATTERN,
                     );
                     &RE
                 },

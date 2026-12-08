@@ -410,7 +410,7 @@ impl TryFrom<String> for JarSku {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[A-Z]{3}-[0-9]{4}$",
+                        JarSku::PATTERN,
                     );
                     &RE
                 },

@@ -92,13 +92,26 @@ fn decode_check(value: &TokenStream, t: &TokenStream, at: &TokenStream) -> Token
 /// Returns `&RE`: the `static` pattern of one check site, compiled on first use.
 fn pattern_static(pattern: &str) -> TokenStream {
     let p = lit(pattern);
-    quote!({ static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(#p); &RE })
+    pattern_static_of(&quote!(#p))
 }
 
-/// Returns the length and pattern checks of a `String` value.
-pub(super) fn string_checks(c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
+/// Returns `&RE` compiled from `text`, an expression of type `&'static str`.
+fn pattern_static_of(text: &TokenStream) -> TokenStream {
+    quote!({ static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(#text); &RE })
+}
+
+/// Returns the length and pattern checks of a `String` value. `own`: the type whose `PATTERN` stores the pattern.
+pub(super) fn string_checks(
+    c: &Constraints,
+    value: &TokenStream,
+    path: &TokenStream,
+    own: Option<&proc_macro2::Ident>,
+) -> TokenStream {
     let pat = c.pattern.as_ref().map(|p| {
-        let re = pattern_static(p);
+        let re = match own {
+            Some(n) => pattern_static_of(&quote!(#n::PATTERN)),
+            None => pattern_static(p),
+        };
         quote!(::honig::__private::check_pattern(out, #path, #re, #value);)
     });
     if c.min_length.is_none() && c.max_length.is_none() {
@@ -548,15 +561,15 @@ pub(super) fn checks(
     match t {
         Ty::Option(x) => option_checks(space, x, c, value, path),
         Ty::Indirect(x) => checks(space, x, c, &quote!((#value).as_ref()), path, None),
-        Ty::Leaf(Leaf::String) => string_checks(c, value, path),
+        Ty::Leaf(Leaf::String) => string_checks(c, value, path, None),
         // A format without its library is a `::honig::Formatted` text: decoding parses the format, and its length and
         // pattern are checked here on its `str`.
         Ty::Leaf(Leaf::Format(f)) if super::syntax::untyped(space.libs, *f) => {
-            string_checks(c, &quote!(::core::convert::AsRef::<str>::as_ref(#value)), path)
+            string_checks(c, &quote!(::core::convert::AsRef::<str>::as_ref(#value)), path, None)
         }
         // A library type keeps no text: its length and pattern run on the text that it writes, its canonical spelling.
         Ty::Leaf(Leaf::Format(_)) => {
-            let checks = string_checks(c, &quote!(text.as_str()), path);
+            let checks = string_checks(c, &quote!(text.as_str()), path, None);
             if checks.is_empty() { checks } else { quote!(let text = ::honig::__private::format_text(#value); #checks) }
         }
         Ty::Leaf(Leaf::Int(_)) => integer_checks(t, c, value, path),
@@ -643,7 +656,7 @@ pub(super) fn json_checks(c: &Constraints, json: &TokenStream) -> TokenStream {
 
 /// Returns `propertyNames` on the name in `name`, at the path of that name.
 fn name_check(names: &Constraints, path: &TokenStream) -> TokenStream {
-    string_checks(names, &quote!(name), &quote!(&::honig::__private::InstanceLocation::Key(#path, name)))
+    string_checks(names, &quote!(name), &quote!(&::honig::__private::InstanceLocation::Key(#path, name)), None)
 }
 
 /// Returns the keywords of one kind beside an implied shape (`required` beside `properties`, `minimum` beside
@@ -1050,7 +1063,7 @@ fn any_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, content:
         let f = lit(f);
         quote!(::honig::__private::check_format(out, #path, text, #f);)
     });
-    let text = string_checks(c, &if content { quote!(text) } else { quote!(text.as_str()) }, path);
+    let text = string_checks(c, &if content { quote!(text) } else { quote!(text.as_str()) }, path, None);
     let text = quote!(#text #format);
     let number_checks = decimal_checks(c, &quote!(&text), path, c.decimal128);
     let count = |min: Option<u64>, max: Option<u64>, unit: &str| {
