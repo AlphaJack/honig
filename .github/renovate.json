@@ -25,6 +25,11 @@
       "allowedVersions": "<6"
     },
     {
+      "description": "serde-saphyr 3 reads a large description slower than 2 (87 vs 81 ms on stripe, 2026-12-07)",
+      "matchPackageNames": ["serde-saphyr"],
+      "allowedVersions": "<3"
+    },
+    {
       "description": "dist generates release.yml: update it with `dist init`",
       "matchFileNames": [".github/workflows/release.yml"],
       "enabled": false
