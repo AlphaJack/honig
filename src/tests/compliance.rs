@@ -1964,7 +1964,9 @@ fn the_checks_of_a_description_follow_a_long_chain_of_references() {
     );
     let warnings: Vec<String> =
         common::generate(&d, &[], &Options::default()).unwrap().diagnostics.iter().map(ToString::to_string).collect();
-    for found in ["joins items with commas", "#/components/schemas/Product0 and #/components/schemas/Copy0 are the same"] {
+    for found in
+        ["joins items with commas", "#/components/schemas/Product0 and #/components/schemas/Copy0 are the same"]
+    {
         assert!(warnings.iter().any(|w| w.contains(found)), "{found} in {warnings:?}");
     }
 }
