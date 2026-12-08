@@ -44,6 +44,10 @@ release = false
 name = "shop"
 release = false
 
+[[package]]
+name = "cost"
+release = false
+
 [changelog]
 commit_preprocessors = [
     # The scope `codegen` became `generator`: commits from before look the same as those after.

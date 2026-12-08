@@ -82,7 +82,7 @@ jobs:
           for out in playground main/playground; do
             name=main
             [ "$out" = playground ] && name=$root
-            cd "../$name/docs/playground"
+            cd "$GITHUB_WORKSPACE/../$name/docs/playground"
             out=$GITHUB_WORKSPACE/target/site/$out build=""
             version=$(cargo metadata --no-deps --format-version 1 --manifest-path ../../Cargo.toml |
               jq -r '.packages[] | select(.name == "honig") | .version')
