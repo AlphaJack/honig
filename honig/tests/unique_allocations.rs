@@ -44,7 +44,6 @@ fn unique_items_hash_each_item_as_it_is_written() {
     let unique = read(Limits { unique: true, ..Limits::default() });
     let added = unique - plain;
     println!("{LINES} lines: {plain} allocations, {unique} with `uniqueItems`");
-    // The JSON tree of each item (one more with `serde_json/preserve_order`, which the workspace turns on), the sorted
-    // members of its object and the set of what was seen.
-    assert!(added <= 7 * LINES, "`uniqueItems` added {added} allocations for {LINES} lines");
+    // Each item is hashed as it serializes. What is left is the set of what was seen, which grows a node at a time.
+    assert!(added <= LINES / 4, "`uniqueItems` added {added} allocations for {LINES} lines");
 }
