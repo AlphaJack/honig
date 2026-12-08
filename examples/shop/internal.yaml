@@ -139,7 +139,6 @@ paths:
               schema:
                 type: string
   # ANCHOR_END: media
-  # ANCHOR: stream
   /products/events:
     get:
       operationId: streamProductEvents
@@ -154,7 +153,6 @@ paths:
           description: The feed has ended
         '409':
           description: The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
-  # ANCHOR_END: stream
   /products/{productId}:
     get:
       operationId: getProduct
@@ -217,7 +215,6 @@ paths:
                 $ref: '#/components/schemas/Error'
     # ANCHOR_END: delete
   /products/{productId}/photo:
-    # ANCHOR: photo-get
     get:
       operationId: getProductPhoto
       parameters:
@@ -238,8 +235,6 @@ paths:
             image/*: {}
         '404':
           description: No photo
-    # ANCHOR_END: photo-get
-    # ANCHOR: photo-put
     put:
       operationId: putProductPhoto
       parameters:
@@ -264,8 +259,6 @@ paths:
           description: No such product
         '412':
           description: The photo changed since the client read it
-    # ANCHOR_END: photo-put
-  # ANCHOR: import
   /products/import:
     post:
       operationId: importProducts
@@ -287,8 +280,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Imported'
-  # ANCHOR_END: import
-  # ANCHOR: label
   /products/{sku}/label:
     put:
       operationId: putLabel
@@ -320,7 +311,6 @@ paths:
       responses:
         '204':
           description: Stored
-  # ANCHOR_END: label
   # ANCHOR: stock
   /stock:
     post:

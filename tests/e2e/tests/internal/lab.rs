@@ -23,7 +23,6 @@ async fn lab(req: honig::Request) -> Result<honig::Response, std::convert::Infal
     Ok(r)
 }
 
-// ANCHOR: resume
 /// A download that stopped after 9 bytes asks for the rest and gets it as `206` with its `Content-Range`.
 #[tokio::test]
 async fn a_certificate_download_resumes_with_a_range() {
@@ -34,4 +33,3 @@ async fn a_certificate_download_resumes_with_a_range() {
     assert_eq!(content_range, "bytes 9-31/32");
     assert_eq!(body.collect().await.unwrap(), b"certificate of batch 42");
 }
-// ANCHOR_END: resume

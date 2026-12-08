@@ -4,7 +4,7 @@ Retry a failed request or cache a response on the client.
 
 Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack.
 
-One case is built in: a stream of server-sent events reconnects by itself. See [Reconnect a stream of events](client-streams.md#reconnect-a-stream-of-events).
+One case is built in: a stream of server-sent events reconnects by itself. See [Server-sent events](streams.md#server-sent-events).
 
 This stack caches with `http-cache-reqwest` and retries with `reqwest-retry`:
 
