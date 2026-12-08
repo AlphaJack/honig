@@ -87,6 +87,9 @@ pub mod get_certificate {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        ///
+        /// Several answers are a success, so `Ok` is the response itself.
         pub fn into_result(self) -> Result<Self, Error> {
             match self {
                 success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),

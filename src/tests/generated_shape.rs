@@ -3095,3 +3095,17 @@ fn a_checked_default_is_built_by_its_declared_type() {
     assert!(types.contains("pubtypeProductLimit=BadgeLimit;"), "{types}");
     assert_eq!(types.matches("BadgeLimit(20i32)").count(), 2, "{types}");
 }
+
+/// `into_result` says what it returns, and why `Ok` is the response itself when several answers are a success.
+#[test]
+fn into_result_says_what_it_returns() {
+    let ok = |d: &str| json!({"description": d});
+    let get = json!({"get": {"operationId": "a", "responses": {"200": ok("a"), "201": ok("b"), "404": ok("c")}}});
+    let ops = common::generated(&common::spec("3.2.0", &json!({"/a": get}), &json!({})), "operations.rs");
+    for line in [
+        "/// Returns the success as `Ok` and any other declared answer as [`Error`].",
+        "/// Several answers are a success",
+    ] {
+        assert!(ops.contains(line), "{line} in {ops}");
+    }
+}

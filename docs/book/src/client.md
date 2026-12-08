@@ -38,15 +38,7 @@ It exists only when no two required values have the same Rust type, for the reas
 
 ## Handle the response
 
-`into_result` makes the success the `Ok` value and every other declared answer the `Err` value, the operation's `Error` enum. `?` turns that into `ClientError::ErrorResponse`. The `Ok` value is what the operation declares:
-
-| The operation declares | `Ok` value |
-|---|---|
-| One success with no body and no header | Nothing. |
-| One success with a body | The body. |
-| One success with one header | The header. |
-| One success with a body and headers | A `Success` struct with the field `body` and one field per header, such as `etag`. |
-| Several successes or a `2XX` range | The `Response` itself. |
+`into_result` makes the success the `Ok` value and every other declared answer the `Err` value, the operation's `Error` enum. `?` turns that into `ClientError::ErrorResponse`. Its signature and doc comment say what `Ok` holds.
 
 A call returns `Err(api::ClientError)` when no declared response arrived:
 

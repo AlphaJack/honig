@@ -62,6 +62,7 @@ pub mod get_export {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<::honig::Blob, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -181,6 +182,7 @@ pub mod get_thumbnail {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<::honig::Blob, Error> {
             match self {
@@ -288,6 +290,7 @@ pub mod count_sections {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -420,6 +423,7 @@ pub mod get_manifest {
             Self::NotFound => "status 404 (NotFound)",
         }
     );
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<String>,
@@ -427,6 +431,7 @@ pub mod get_manifest {
         pub last_modified: Option<String>,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, etag, last_modified } => {
@@ -629,6 +634,7 @@ pub mod replace_manifest {
         }
     );
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),

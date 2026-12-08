@@ -61,6 +61,7 @@ pub mod get_stock {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Stock, Error> {
             match self {
                 Self::Ok(body) => Ok(body),

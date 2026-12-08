@@ -53,6 +53,7 @@ pub mod hive_stream {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -138,6 +139,7 @@ pub mod hive_lines {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {
@@ -215,6 +217,7 @@ pub mod hive_updates {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(
             self,
@@ -295,6 +298,7 @@ pub mod support_stream {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(
             self,
@@ -383,6 +387,7 @@ pub mod hive_batch {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -458,6 +463,7 @@ pub mod hive_top {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
             match self {

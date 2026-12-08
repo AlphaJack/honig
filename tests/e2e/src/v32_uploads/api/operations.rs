@@ -55,6 +55,7 @@ pub mod put_file {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::PutFileOk, Error> {
             match self {

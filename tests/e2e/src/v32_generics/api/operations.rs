@@ -41,6 +41,7 @@ pub mod list_products {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::ProductPage, Error> {
             match self {
@@ -133,6 +134,7 @@ pub mod tag_tree {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::StringTree, Error> {
             match self {
@@ -225,6 +227,7 @@ pub mod order_page {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::OrderPageOk, Error> {
             match self {
@@ -317,6 +320,7 @@ pub mod any_page {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::Page, Error> {
             match self {

@@ -45,6 +45,7 @@ pub mod subscribe {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -173,6 +174,7 @@ pub mod new_product {
         Response { Self::Ok => "status 200 (Ok)", Self::Gone => "status 410 (Gone)", }
     );
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Ok => Ok(()),
@@ -248,6 +250,7 @@ pub mod on_event {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {

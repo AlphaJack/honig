@@ -44,6 +44,7 @@ pub mod get_mode {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::GetModeOk, Error> {
             match self {
@@ -200,6 +201,7 @@ pub mod create_customer {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Box<types::Customer>, Error> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -381,6 +383,7 @@ pub mod create_shipment {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::Created => Ok(()),
@@ -514,6 +517,7 @@ pub mod login {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::Login, Error> {
             match self {
@@ -633,6 +637,7 @@ pub mod add_customer {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -764,6 +769,7 @@ pub mod add_closed {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -917,6 +923,7 @@ pub mod add_badge {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
