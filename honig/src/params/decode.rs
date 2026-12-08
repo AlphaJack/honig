@@ -7,7 +7,7 @@ use serde::de::{DeserializeOwned, Deserializer, Visitor};
 use serde_json::{Map, Value};
 
 use super::cookie_pairs;
-use super::{Query, Shape, Style, parse_query, pct_decode};
+use super::{Query, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
 use crate::{ClientError, Reason, coerce::Coerce, coerce::CoerceError, json::to_value};
 
@@ -37,22 +37,30 @@ fn split_value(raw: &str, shape: Shape, explode: bool, sep: char) -> Option<Valu
     })
 }
 
-/// Percent-decodes every name and value in place. Text without `%` stays as it is. `None` when one is not UTF-8.
-fn decode_parts(mut v: Value) -> Option<Value> {
+/// Percent-decodes every name and value of a path, header or cookie value in place. `None` when one is not UTF-8.
+fn decode_parts(v: Value) -> Option<Value> {
+    decode_escapes(v, false)
+}
+
+/// Percent-decodes every name and value in place, and in a query (`form`) a `+` to a space first. Text without an
+/// escape stays as it is. `None` when one is not UTF-8.
+fn decode_escapes(mut v: Value, form: bool) -> Option<Value> {
+    let escaped = |s: &str| s.contains('%') || (form && s.contains('+'));
+    let decode = |s: &str| if form { form_text(s).ok().map(Cow::into_owned) } else { pct_decode(s) };
     match &mut v {
-        Value::String(s) if s.contains('%') => *s = pct_decode(s)?,
+        Value::String(s) if escaped(s) => *s = decode(s)?,
         Value::Array(a) => {
             for item in a.iter_mut() {
-                *item = decode_parts(item.take())?;
+                *item = decode_escapes(item.take(), form)?;
             }
         }
-        Value::Object(o) if o.keys().any(|k| k.contains('%')) => {
-            let decoded = std::mem::take(o).into_iter().map(|(k, v)| pct_decode(&k).zip(decode_parts(v)));
+        Value::Object(o) if o.keys().any(|k| escaped(k)) => {
+            let decoded = std::mem::take(o).into_iter().map(|(k, v)| decode(&k).zip(decode_escapes(v, form)));
             *o = decoded.collect::<Option<_>>()?;
         }
         Value::Object(o) => {
             for (_, item) in o.iter_mut() {
-                *item = decode_parts(item.take())?;
+                *item = decode_escapes(item.take(), form)?;
             }
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -159,7 +167,8 @@ pub fn decode_query(
     explode: bool,
 ) -> Result<Option<Value>, Reason> {
     // The values of the parameter are found again where needed. Nothing is collected.
-    let values = || pairs.iter().filter(|(k, _)| k == name).map(|(_, v)| v.as_ref());
+    let values = || pairs.iter().filter(|(k, _, _)| k == name).map(|(_, v, _)| v.as_ref());
+    let sent = || pairs.iter().filter(|(k, _, _)| k == name).map(|(_, _, s)| *s);
     let one_value = shape == Shape::Primitive
         || matches!(style, Style::SpaceDelimited | Style::PipeDelimited | Style::TabDelimited);
     if style != Style::DeepObject && one_value && values().nth(1).is_some() {
@@ -169,7 +178,7 @@ pub fn decode_query(
         (Style::DeepObject, _) => {
             let mut root = Map::new();
             let mut any = false;
-            for (k, v) in pairs {
+            for (k, v, _) in pairs {
                 let Some(rest) = k.strip_prefix(name).filter(|r| r.starts_with('[')) else { continue };
                 any = true;
                 let keys: Vec<&str> = rest.split(['[', ']']).filter(|s| !s.is_empty()).collect();
@@ -192,17 +201,17 @@ pub fn decode_query(
         (Style::PipeDelimited, Shape::Array | Shape::Object) => split_one(values().next(), shape, '|', at)?,
         (Style::TabDelimited, Shape::Array | Shape::Object) => split_one(values().next(), shape, '\t', at)?,
         (_, Shape::Array) => {
-            let Some(first) = values().next() else { return Ok(None) };
+            let Some(first) = sent().next() else { return Ok(None) };
             if explode {
                 Some(Value::Array(values().map(|v| Value::String(v.to_owned())).collect()))
             } else if values().nth(1).is_none() {
-                split_one(Some(first), shape, ',', at)?
+                split_sent(Some(first), shape, at)?
             } else {
                 // `explode: false` sent exploded anyway (`tags=a&tags=b`) as some
                 // clients do. Accept every value and not only the first.
                 let mut items = vec![];
-                for v in values() {
-                    if let Some(Value::Array(a)) = split_one(Some(v), shape, ',', at)? {
+                for s in sent() {
+                    if let Some(Value::Array(a)) = split_sent(Some(s), shape, at)? {
                         items.extend(a);
                     }
                 }
@@ -214,14 +223,21 @@ pub fn decode_query(
                 // Exploded objects spread their properties over the whole query.
                 let o: Map<String, Value> = pairs
                     .iter()
-                    .map(|(k, v)| (k.clone().into_owned(), Value::String(v.clone().into_owned())))
+                    .map(|(k, v, _)| (k.clone().into_owned(), Value::String(v.clone().into_owned())))
                     .collect();
                 (!o.is_empty()).then_some(Value::Object(o))
             } else {
-                split_one(values().next(), shape, ',', at)?
+                split_sent(sent().next(), shape, at)?
             }
         }
     })
+}
+
+/// Splits the value of a comma-delimited query parameter at `at` as sent, when it is sent, and then decodes each part:
+/// an escaped comma (`%2C`) stays inside its item.
+fn split_sent(sent: Option<&str>, shape: Shape, at: &str) -> Result<Option<Value>, Reason> {
+    let split = |s| split_value(s, shape, false, ',').and_then(|v| decode_escapes(v, true));
+    sent.map(|s| split(s).ok_or_else(|| malformed(at))).transpose()
 }
 
 /// Splits the one value of a delimited query parameter at `at`, when it is sent.
@@ -280,7 +296,7 @@ pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Optio
     }
     if form {
         let mut o = Map::new();
-        for (k, v) in parse_query(raw_query) {
+        for (k, v, _) in parse_query(raw_query) {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
         Ok(Some(Value::Object(o)))
@@ -384,7 +400,7 @@ pub fn path_text(raw: &str, style: Style) -> Option<Cow<'_, str>> {
 /// # Errors
 /// The parameter is sent more than once (`a=1&a=2`). Servers disagree on which value counts. So none is picked.
 pub fn query_text<'q>(pairs: &'q Query<'_>, name: &str, at: &str) -> Result<Option<Cow<'q, str>>, Reason> {
-    let mut values = pairs.iter().filter(|(k, _)| k == name).map(|(_, v)| v.as_ref());
+    let mut values = pairs.iter().filter(|(k, _, _)| k == name).map(|(_, v, _)| v.as_ref());
     let first = values.next();
     if values.next().is_some() {
         return Err(repeated(at));

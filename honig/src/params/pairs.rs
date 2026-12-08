@@ -15,9 +15,14 @@ pub fn split_target(target: &str) -> (&str, &str) {
     target.split_once('?').unwrap_or((target, ""))
 }
 
-/// Parses a query string into decoded (key, value) pairs.
-pub fn parse_query(q: &str) -> Vec<(Cow<'_, str>, Cow<'_, str>)> {
-    form_urlencoded::parse(q.as_bytes()).collect()
+/// Parses a query string into decoded (key, value) pairs, each with its value as sent.
+pub fn parse_query(q: &str) -> Vec<Pair<'_>> {
+    q.split('&')
+        .filter_map(|piece| {
+            let (name, value) = form_urlencoded::parse(piece.as_bytes()).next()?;
+            Some((name, value, piece.split_once('=').map_or("", |(_, sent)| sent)))
+        })
+        .collect()
 }
 
 /// Parses a query string into decoded (key, value) pairs, like [`parse_query`], but fails where it would replace text
@@ -31,13 +36,13 @@ pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Reason> {
         .map(|pair| {
             let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
             let name = form_text(name)?;
-            Ok((name, form_text(value)?))
+            Ok((name, form_text(value)?, value))
         })
         .collect()
 }
 
 /// Decodes one name or value of a query string: `+` is a space, then percent signs.
-fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
+pub(crate) fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
     let decoded = if s.contains('+') {
         percent_encoding::percent_decode_str(&s.replace('+', " ")).decode_utf8().map(|t| Cow::Owned(t.into_owned()))
     } else {
@@ -46,8 +51,9 @@ fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
     decoded.map_err(|_utf8| crate::Reason::invalid("/query", "is not UTF-8 once decoded"))
 }
 
-/// A decoded name and value of a query string. They are borrowed from the target unless decoding changed them.
-pub type Pair<'a> = (Cow<'a, str>, Cow<'a, str>);
+/// A decoded name and value of a query string, and the value as sent. They are borrowed from the target unless
+/// decoding changed them. A list in one value splits the sent text, so an escaped comma (`%2C`) stays in its item.
+pub type Pair<'a> = (Cow<'a, str>, Cow<'a, str>, &'a str);
 
 /// Decoded query pairs.
 pub type Query<'a> = [Pair<'a>];
@@ -107,7 +113,7 @@ mod tests {
         #[test]
         fn strict_query_matches_form_urlencoded(q in "(a|=|&|\\+|%|%20|%C3|%A9|%FF|é)*") {
             let lossy = parse_query(&q);
-            let replaced = lossy.iter().flat_map(|(k, v)| [k, v]).any(|t| t.contains(char::REPLACEMENT_CHARACTER));
+            let replaced = lossy.iter().flat_map(|(k, v, _)| [k, v]).any(|t| t.contains(char::REPLACEMENT_CHARACTER));
             match parse_query_strict(&q) {
                 Ok(pairs) => proptest::prop_assert_eq!(pairs, lossy),
                 Err(_) => proptest::prop_assert!(replaced),
