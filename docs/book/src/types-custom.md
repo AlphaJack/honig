@@ -12,7 +12,7 @@ The `derives` setting adds derives to every type (`"*"`) or to one type by its R
 
 Honig skips a derive that the generator already emits. String and integer enums have only unit variants, so derives such as `sqlx::Type` fit them.
 
-A module with only a client or only a server derives on a struct that only request bodies use just the serde trait of its side: `Serialize` in a client, `Deserialize` in a server. Each one that it leaves out is one impl less to compile. List the other trait in `derives` to add it back, also to the types that the struct refers to.
+A module with only a client or only a server derives on a struct that only request bodies use just its side's serde trait: `Serialize` in a client, `Deserialize` in a server. Each one that it leaves out is one impl less to compile. List the other trait in `derives` to add it back, also to the types that the struct refers to.
 
 ## Reuse a type of your crate
 
@@ -21,7 +21,7 @@ Put `x-rust-type: crate::domain::Money` on a schema `Money`, and Honig generates
 - It encodes as the schema describes.
 - It implements `Debug`, `Clone`, `PartialEq` and the serde traits.
 
-Honig still applies the constraints of the schema to each value that it decodes into your type. Values that your own code builds pass as they are.
+Honig still applies the schema's constraints to each value that it decodes into your type. Values that your own code builds pass as they are.
 
 ## Reuse a type of another crate
 
@@ -35,6 +35,6 @@ Honig uses the type only when your crate depends on that crate. Otherwise it war
 
 ## Replace the type of a format
 
-The `formats` setting maps every `uuid` or `date-time` of the module to one type of yours. See [String formats](types-formats.md#use-a-type-of-your-own).
+The `formats` setting maps every `uuid` or `date-time` of the module to one type of yours. See [String formats](types-formats.md#use-your-own-type).
 
 Next: [request handling](request-handling.md).

@@ -2,7 +2,7 @@
 
 The server is running. Now let's call it. Honig generated a `Client` from the same description, with one method per operation.
 
-The `shop` binary of the example uses that client in its commands. We'll look at two things: how the binary creates the client and how its `get` command calls `getProduct`.
+The example's `shop` binary uses that client in its commands. We'll look at two things: how the binary creates the client and how its `get` command calls `getProduct`.
 
 ## Create a client
 

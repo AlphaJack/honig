@@ -1,6 +1,6 @@
 # Authentication
 
-Honig finds the credential in the request and refuses a request without one. You say who the credential belongs to, in one `verify_` method per security scheme. In this example we send the public API of the shop requests with and without a session, its CSRF token and the tokens of apps. Then the warehouse reports the stock to the internal API with its client certificate.
+Honig finds the credential in the request and refuses a request without one. You say who the credential belongs to, in one `verify_` method per security scheme. In this example we send the shop's public API requests with and without a session, its CSRF token and app tokens. Then the warehouse reports the stock to the internal API with its client certificate.
 
 ## Run it
 
@@ -16,13 +16,13 @@ Honig finds the credential in the request and refuses a request without one. You
 
 ## Verify a credential
 
-A scheme called `account` gives your `Api` the method `verify_account` and the associated type `Account`. The type is whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one, which the server answers with `401`. The shop stores the owner and the scopes of each token by the SHA-256 of the token:
+A scheme called `account` gives your `Api` the method `verify_account` and the associated type `Account`. The type is whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one, which the server answers with `401`. The shop stores each token's owner and scopes by the token's SHA-256:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:scopes}}
 ```
 
-The argument of the method depends on the scheme:
+The method's argument depends on the scheme:
 
 | Scheme | Argument |
 |---|---|
@@ -30,15 +30,15 @@ The argument of the method depends on the scheme:
 | `http basic` | `api::Basic { user, password }`. |
 | `mutualTLS` | None. See [Verify a client certificate](#verify-a-client-certificate). |
 
-A `verify_` method also receives the request, so it can use what a tower layer outside the server attached, such as the claims of a JWT that it verified, or `honig::peer(req.extensions())`, the address of the client.
+A `verify_` method also receives the request, so it can use what a tower layer outside the server attached, such as the claims of a JWT that it verified, or `honig::peer(req.extensions())`, the client's address.
 
 ## Check scopes and roles
 
-A scheme with scopes or roles has an enum of its own, such as `ops::AccountScope`. Its `verify_` method returns `api::Granted::new(value, scopes)` with the scopes that the credential grants, or `value.into()` for a credential that grants none. When a scope is missing the server answers `403`, as it does for the token `none`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
+A scheme with scopes or roles has its own enum, such as `ops::AccountScope`. Its `verify_` method returns `api::Granted::new(value, scopes)` with the scopes that the credential grants, or `value.into()` for a credential that grants none. When a scope is missing the server answers `403`, as it does for the token `none`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
 
 ## Read the credential in a handler
 
-What your `verify_` methods returned arrives in the handler as `req.security`. The checkout asks for two credentials together, the session cookie and the CSRF token of that session in a header: a form of another site sends the cookie and never the header. The handler gets both as `Security::CsrfAndSession(csrf, shopper)` and checks that the header is the token of the session:
+What your `verify_` methods returned arrives in the handler as `req.security`. The checkout asks for two credentials together, the session cookie and that session's CSRF token in a header: a form on another site sends the cookie and never the header. The handler gets both as `Security::CsrfAndSession(csrf, shopper)` and checks that the header is the session's token:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:checkout}}
@@ -69,7 +69,7 @@ An [operation layer](layers.md) runs after the server checked the credentials. I
 
 ## Verify a signature over the body
 
-To verify a signature over the body, such as the one of a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than five minutes is refused as a replay:
+To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than five minutes is refused as a replay:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}

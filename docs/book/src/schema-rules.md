@@ -1,6 +1,6 @@
 # Schema rules
 
-What Honig does with the less common keywords of a schema. Come here when a generated type or a warning surprises you.
+What Honig does with a schema's less common keywords. Come here when a generated type or a warning surprises you.
 
 ## What Honig is tested against
 
@@ -9,7 +9,7 @@ What Honig does with the less common keywords of a schema. Come here when a gene
 
 ## Defaults
 
-A `default` of the description is already a checked value in the field that starts at it.
+A description's `default` is already a checked value in the field that starts at it.
 
 - A `default` that its own schema refuses gets a warning, and the field has no default. JSON Schema only recommends a valid one. In 2.0 and 3.0 a `default` MUST be of its `type`: one of another type fails generation.
 - A default that Honig can't decode, such as one inside a `format` or a union, gets a warning. The field then has no default.
@@ -35,7 +35,7 @@ Some rules are about a whole value and not about one property. These keywords de
 | A `oneOf` with a discriminator that does not pin its branches | Exactly one branch must match. |
 | Tuples and `$dynamicRef` | Each position or each binding has its own schema. |
 
-A deal of the shop uses `dependentRequired`: a sale price needs the time the sale ends.
+The shop's deal uses `dependentRequired`: a sale price needs the time the sale ends.
 
 ```yaml
 {{#include ../../../examples/shop/public.yaml:sale}}
@@ -49,7 +49,7 @@ No plain struct can express that rule. So `Deal` becomes a checked type around a
 | `{.., "salePrice": "6.00", "saleEnds": "2026-12-24T18:00:00Z"}` | Valid: both are present. |
 | `{.., "salePrice": "6.00"}` | Error: `` `saleEnds` is required when `salePrice` is present ``. |
 
-`deal.as_ref()` returns its `DealProperties`, so `deal.as_ref().name` is a field. The other keywords of the table work the same way.
+`deal.as_ref()` returns its `DealProperties`, so `deal.as_ref().name` is a field. The table's other keywords work the same way.
 
 A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 
@@ -114,9 +114,9 @@ A schema that refers back to itself through `properties` or `items` is a recursi
 
 JSON that the description leaves untyped is a `serde_json::Value`:
 
-- The undeclared properties of an object with `keep_unknown_properties = true`.
+- An object's undeclared properties with `keep_unknown_properties = true`.
 - A `{}` schema and an `additionalProperties` without a type.
-- The `Other` variant of an open union.
+- An open union's `Other` variant.
 
 > [!WARNING]
 > A number in such a value can lose precision. That happens when it is larger than a `u64` or has more than about 17 significant digits. To keep a number exact, declare it with [`format: decimal`](types-formats.md#carry-a-decimal-exactly).

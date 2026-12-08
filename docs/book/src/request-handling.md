@@ -14,7 +14,7 @@ Find out what the server or the client does on its own in a given case.
 
 ## The `WWW-Authenticate` header
 
-You don't write this header. Every `401` of an operation contains `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`). That includes a `401` that your handler returns.
+You don't write this header. Every `401` from an operation contains `WWW-Authenticate` with a challenge for its `http` schemes (`Bearer`, `Basic`). That includes a `401` that your handler returns.
 
 An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challenge. A `401` for such a scheme has no `WWW-Authenticate`.
 
@@ -24,7 +24,7 @@ An `apiKey` or `mutualTLS` scheme has no HTTP authentication scheme for a challe
 
 ## How a stream of events reconnects
 
-The stream behaves as the `EventSource` of a browser does. `ItemStream` is its type.
+The stream behaves as a browser's `EventSource` does. `ItemStream` is its type.
 
 {{#include generated/reconnect.md:5:}}
 

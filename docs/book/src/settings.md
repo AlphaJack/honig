@@ -10,6 +10,6 @@ Some settings deserve more than one line. These pages explain them:
 
 - `client` and `server` as a table: [Descriptions and modules](project.md#generate-only-the-client-or-only-the-server).
 - `derives`: [Your own types](types-custom.md).
-- `formats`: [String formats](types-formats.md#use-a-type-of-your-own).
+- `formats`: [String formats](types-formats.md#use-your-own-type).
 
 Next: [Cargo features](features.md).

@@ -1,6 +1,6 @@
 # Errors
 
-The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one function of your `Api`, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
+The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
 
 ## Run it
 
@@ -34,7 +34,7 @@ Each of these answers goes out before or without your handler:
 | `503` | A generic tower layer added with `operation_layer` failed, such as a timeout. |
 | Any | A handler or an operation layer of yours returned `Err(api::ApiError)` with that status. |
 
-Three answers have no body, so there is nothing to format: `204` to an `OPTIONS` of a path that declares none, `304 Not Modified` and `416 Range Not Satisfiable`.
+Three answers have no body, so there is nothing to format: `204` to an `OPTIONS` request on a path that declares none, `304 Not Modified` and `416 Range Not Satisfiable`.
 
 ## Decide whether to write `error_response`
 
@@ -52,25 +52,25 @@ The internal API declares its own `Error` with a `message`, so the tutorial [fil
 
 `rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
 
-`rejection.reason` is the `honig::Reason` of the refusal, such as `NotFound`. `rejection.schema` is the `honig::ProblemSchema` of the error body, when the server can fill that body by the names of its properties.
+`rejection.reason` is the refusal's `honig::Reason`, such as `NotFound`. `rejection.schema` is the error body's `honig::ProblemSchema`, when the server can fill that body by the names of its properties.
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request, as the cursor of the internal API does. `ApiError::new` accepts the status and the body: a type of an error schema of your description. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out in the media type that the description declares for the operation and status, and `application/json` when it declares none. The span of the request records it as `error.detail`.
+Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body: a type of one of your description's error schemas. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out in the media type that the description declares for the operation and status, and `application/json` when it declares none. The request span records it as `error.detail`.
 
 If the operation declares the response, return its variant, as the public API does with its `404`. Keep `ApiError` for the failures that the operation doesn't declare.
 
-`?` converts any error of your own code, such as one of a database or a file, into a `500`. The client gets a fixed message and the span of the request records the cause. A value that your handler built and its schema refuses is also a `500`. The error of a chunk or an item of a streamed body keeps its own status.
+`?` converts any error of your own code, such as a database or file error, into a `500`. The client gets a fixed message and the request span records the cause. A value that your handler built and its schema refuses is also a `500`. An error in a chunk or item of a streamed body keeps its own status.
 
 ## Change the default problem body
 
-`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`. The public API sends the body of a handler's `ApiError` as it is, and sets `instance` to the trace ID of the request:
+`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`. The public API sends a handler's `ApiError` body as it is, and sets `instance` to the request's trace ID:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}
 ```
 
-`error_response` runs inside the span of the request. [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header.
+`error_response` runs inside the request span. [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header.
 
 ## Make every layer answer in the same format
 
