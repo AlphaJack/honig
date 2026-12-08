@@ -22,6 +22,15 @@ paths:
           description: A preview in whatever image format the export has.
           content:
             image/*: {}
+  # A list in one query parameter, `names=a,b,c`: what a client sends to fetch some sections of an export.
+  /exports/{id}/sections:
+    get:
+      operationId: countSections
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: names, in: query, required: true, explode: false, schema: {type: array, items: {type: string}}}
+      responses:
+        "204": {description: Counted.}
   /exports/{id}/manifest:
     parameters:
       - {name: id, in: path, required: true, schema: {type: string}}

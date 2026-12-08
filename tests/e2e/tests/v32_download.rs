@@ -60,6 +60,18 @@ impl api::Api for Server {
         std::future::ready(Ok(r))
     }
 
+    fn count_sections(
+        &self,
+        req: ops::count_sections::Request,
+    ) -> impl Future<Output = Result<ops::count_sections::Response, api::ApiError>> + Send {
+        let listed = req.params.names == ["summary", "photos"];
+        std::future::ready(if listed {
+            Ok(ops::count_sections::Response::NoContent)
+        } else {
+            Err(api::ApiError::from(Problem::new(StatusCode::BAD_REQUEST, "other sections")))
+        })
+    }
+
     fn get_thumbnail(
         &self,
         req: ops::get_thumbnail::Request,
@@ -331,4 +343,12 @@ async fn a_range_goes_out_as_the_media_type_of_the_blob() {
     let got = client().get_thumbnail(ops::get_thumbnail::Params { id: "png".to_owned() }).await.unwrap();
     let ops::get_thumbnail::Response::Ok(blob) = got;
     assert_eq!(blob.media(), Some("image/png"));
+}
+
+/// A list in one query parameter goes as `names=a,b` and comes back as the same list.
+#[tokio::test]
+async fn a_list_in_one_query_parameter_arrives_as_sent() {
+    let names = vec!["summary".to_owned(), "photos".to_owned()];
+    let got = client().count_sections(ops::count_sections::Params { id: "x".to_owned(), names }).await;
+    assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
 }

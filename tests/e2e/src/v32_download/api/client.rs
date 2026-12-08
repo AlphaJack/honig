@@ -138,6 +138,24 @@ impl Client {
             ::honig::__private::unexpected_status(head.status, body)
         }
     }
+    pub async fn count_sections(
+        &self,
+        p: impl ::honig::__private::IntoArg<'_, ops::count_sections::Params>,
+    ) -> Result<ops::count_sections::Response, ::honig::ClientError> {
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::CountSections)
+            .await?;
+        let mut req = ops::count_sections::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
+        ::honig::__private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        ops::count_sections::decode_response(resp.map(|body| body.into_parts().0))
+    }
     pub async fn get_manifest(
         &self,
         p: impl ::honig::__private::IntoArg<'_, ops::get_manifest::Params>,

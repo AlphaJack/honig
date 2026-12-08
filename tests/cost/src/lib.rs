@@ -74,6 +74,9 @@ pub fn manifest() -> Vec<String> {
     (0..(size() / ENTRY).max(1)).map(|i| format!("photos/product-{i:08}.jpg")).collect()
 }
 
+/// Eight sections in one query parameter. The same at every size: it measures the parameter, not a body.
+const SECTIONS: &str = "/dl/exports/x/sections?names=summary,photos,prices,stock,orders,returns,reviews,shipping";
+
 fn unused<T>() -> std::future::Ready<Result<T, mp::api::ApiError>> {
     std::future::ready(Err(mp::api::ApiError::from(mp::api::Problem::new(
         StatusCode::INTERNAL_SERVER_ERROR,
@@ -155,6 +158,13 @@ impl dl::api::Api for Exports {
     ) -> impl Future<Output = Result<dl::api::operations::replace_manifest::Response, dl::api::ApiError>> + Send {
         std::hint::black_box(req.params.body.len());
         std::future::ready(Ok(dl::api::operations::replace_manifest::Response::NoContent))
+    }
+    fn count_sections(
+        &self,
+        req: dl::api::operations::count_sections::Request,
+    ) -> impl Future<Output = Result<dl::api::operations::count_sections::Response, dl::api::ApiError>> + Send {
+        std::hint::black_box(req.params.names.len());
+        std::future::ready(Ok(dl::api::operations::count_sections::Response::NoContent))
     }
     fn get_thumbnail(
         &self,
@@ -359,6 +369,25 @@ async fn baseline_manifest() -> Response {
     axum::Json(manifest()).into_response()
 }
 
+/// The `names` of the query, split at commas and each percent-decoded, as a careful hand-written server does.
+async fn baseline_sections(axum::extract::RawQuery(query): axum::extract::RawQuery) -> StatusCode {
+    let Some(list) = query.as_deref().and_then(|q| q.split('&').find_map(|pair| pair.strip_prefix("names="))) else {
+        return StatusCode::BAD_REQUEST;
+    };
+    let names: Vec<String> = list.split(',').map(decoded).collect();
+    std::hint::black_box(names);
+    StatusCode::NO_CONTENT
+}
+
+/// One percent-encoded item. Most have no escape and are copied as they are.
+fn decoded(item: &str) -> String {
+    if !item.contains(['%', '+']) {
+        return item.to_owned();
+    }
+    let pairs: Vec<(String, String)> = serde_urlencoded::from_str(&format!("v={item}")).unwrap_or_default();
+    pairs.into_iter().next().unwrap_or_default().1
+}
+
 async fn baseline_replace(axum::Json(names): axum::Json<Vec<String>>) -> StatusCode {
     std::hint::black_box(names.len());
     StatusCode::NO_CONTENT
@@ -476,7 +505,8 @@ pub fn baseline() -> Router {
             "/dl",
             Router::new()
                 .route("/exports/{id}", get(baseline_export))
-                .route("/exports/{id}/manifest", get(baseline_manifest).put(baseline_replace)),
+                .route("/exports/{id}/manifest", get(baseline_manifest).put(baseline_replace))
+                .route("/exports/{id}/sections", get(baseline_sections)),
         )
         .nest(
             "/sse",
@@ -696,6 +726,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 ([0.9, 0.9, 0.9, 1.0], [1.95, 1.95, 1.9, 1.3]),
             )
         },
+        path("query_array", "GET", SECTIONS, "*/*", ([0.95, 0.95, 0.95, 0.95], [1.9, 1.9, 1.9, 1.9])),
         path(
             "json_get",
             "GET",

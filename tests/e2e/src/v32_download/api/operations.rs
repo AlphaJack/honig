@@ -4,6 +4,7 @@ pub const SERVERS: &[::honig::ServerUrl] = &[];
 pub enum Operation {
     GetExport,
     GetThumbnail,
+    CountSections,
     GetManifest,
     ReplaceManifest,
 }
@@ -207,6 +208,102 @@ pub mod get_thumbnail {
         if status == 200 {
             ::honig::__private::check_media_of(&head, &body, &["image/*"])?;
             Ok(self::Response::Ok(::honig::Blob::arrived(body, stream).received_as(ct)))
+        } else {
+            ::honig::__private::unexpected_status(head.status, body)
+        }
+    }
+}
+pub mod count_sections {
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/exports/{id}/sections";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+        pub names: Vec<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<String>, names: Vec<String>) -> Self {
+            Self { id: id.into(), names }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                id(id): R0: String = "id",
+                names(names): R1: Vec<String> = "names",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Counted.
+        NoContent,
+    }
+    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
+    /// a `ClientError::ErrorResponse`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Error {}
+    ::honig::error_status!(Error {});
+    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), Error> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    /// Returns the request that the client sends to `base_url` and the path of this operation, with
+    /// `credentials`. A token source is asked only by the async method of the client.
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = ::honig::__private::IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/exports/");
+        path.push_str(
+            &::honig::__private::encode_path(
+                "id",
+                &p.id,
+                ::honig::__private::Enc::SIMPLE,
+            )?,
+        );
+        path.push_str("/sections");
+        let mut query: Vec<String> = Vec::new();
+        ::honig::__private::encode_query(
+            &mut query,
+            "names",
+            &p.names,
+            ::honig::__private::Enc {
+                style: ::honig::__private::Style::Form,
+                explode: false,
+                allow_reserved: false,
+            },
+        )?;
+        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let with = super::super::client::Credentials::WITH;
+        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        let (head, body) = req.into_parts();
+        Ok(::honig::http::Request::from_parts(head, body.into_parts().0))
+    }
+    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
+    /// error.
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<self::Response, ::honig::ClientError> {
+        let resp = resp.map(::honig::Body::new);
+        let (head, body) = resp.into_parts();
+        let (body, _) = body.into_parts();
+        let status = head.status.as_u16();
+        if status == 204 {
+            Ok(self::Response::NoContent)
         } else {
             ::honig::__private::unexpected_status(head.status, body)
         }
