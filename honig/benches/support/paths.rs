@@ -237,6 +237,48 @@ fn stream(body: &[u8], framing: runtime::Framing) -> usize {
     n
 }
 
+/// A struct of `n` fields, `f00000000` and on, each `1`, with its shape.
+struct Wide {
+    names: Vec<&'static str>,
+    node: &'static XmlNode,
+}
+
+impl Wide {
+    fn of(n: usize) -> Self {
+        let names: Vec<&'static str> = (0..n).map(|i| &*Box::leak(format!("f{i:08}").into_boxed_str())).collect();
+        let fields = names.iter().map(|name| field(name, Placement::Element, None)).collect::<Vec<_>>();
+        let node = Box::leak(Box::new(XmlNode { name: "wide", namespace: "", prefix: "", fields: fields.leak() }));
+        Self { names, node }
+    }
+
+    fn encode(&self) -> Result<Vec<u8>, honig::ClientError> {
+        WIDE.set(Some(self.node));
+        runtime::xml_encode(self)
+    }
+}
+
+thread_local! {
+    /// The shape of the [`Wide`] being encoded: its fields depend on the size.
+    static WIDE: std::cell::Cell<Option<&'static XmlNode>> = const { std::cell::Cell::new(None) };
+}
+
+impl XmlShape for Wide {
+    fn xml() -> &'static XmlNode {
+        WIDE.get().unwrap_or(&LINE)
+    }
+}
+
+impl Serialize for Wide {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct as _;
+        let mut fields = s.serialize_struct("wide", self.names.len())?;
+        for name in &self.names {
+            fields.serialize_field(name, &1_u8)?;
+        }
+        fields.end()
+    }
+}
+
 /// Runs `f` on `input` each time where the optimizer cannot see it.
 fn on<I: 'static, R>(input: I, f: impl Fn(&I) -> R + 'static) -> Work {
     Box::new(move || {
@@ -372,6 +414,15 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let order = order(size);
             (built(runtime::xml_encode(&order)).len(), on(order, runtime::xml_encode))
+        },
+    },
+    Path {
+        name: "xml_encode_wide",
+        prepare: |size| {
+            // One element of many fields, all in the order of its shape: an encoder that looks each one up from the
+            // start of the shape is quadratic.
+            let wide = Wide::of(size / UNKNOWN_BYTES);
+            (built(wide.encode()).len(), on(wide, Wide::encode))
         },
     },
     Path {

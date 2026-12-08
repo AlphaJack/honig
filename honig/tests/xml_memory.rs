@@ -137,3 +137,41 @@ fn cdata_text_is_written_without_a_copy() {
     println!("{REMARKS} CDATA remarks: {allocations} allocations");
     assert!(allocations <= REMARKS / 10, "{REMARKS} CDATA remarks took {allocations} allocations");
 }
+
+/// A label whose description declares its attribute after its element.
+#[derive(Serialize)]
+struct Label {
+    note: String,
+    sku: String,
+}
+
+static LABEL: XmlNode = XmlNode {
+    name: "label",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField::new("note"), XmlField { placement: Placement::Attribute, ..XmlField::new("sku") }],
+};
+
+static LABEL_LIST: XmlNode = XmlNode {
+    name: "labels",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField { placement: Placement::List, item: "label", child: Some(|| &LABEL), ..XmlField::new("value") }],
+};
+
+/// Labels in the encoded list.
+const LABELS: u64 = 1_000;
+
+/// An attribute that comes after an element moves into the start tag as it is written: the label is not written a
+/// second time in the order of its shape.
+#[test]
+fn an_attribute_after_an_element_is_written_once() {
+    let labels: Vec<Label> =
+        (0..LABELS).map(|i| Label { note: "fragile".to_owned(), sku: format!("SKU-{i}") }).collect();
+    let mark = counting::start();
+    let body = xml_encode_root(&labels, &LABEL_LIST).unwrap();
+    let (allocations, _) = mark.stop();
+    assert!(String::from_utf8(body).unwrap().contains(r#"<label sku="SKU-7"><note>fragile</note></label>"#));
+    println!("{LABELS} labels with a late attribute: {allocations} allocations");
+    assert!(allocations <= LABELS + LABELS / 10, "{LABELS} labels took {allocations} allocations");
+}
