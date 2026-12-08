@@ -59,8 +59,18 @@ jobs:
           done
           (IFS=,; echo "[${entries[*]}]") | jq . > "$site/versions.json"
           echo "LATEST=$latest" >> "$GITHUB_ENV"
+      - name: Install pnpm
+        # The version of "packageManager" in package.json.
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: docs/playground/package.json
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
       # The playground of the latest release beside its book, and the one of `main` with its commit. A release older than
-      # the playground gets the one of `main`, so the link of the README always opens one. One target folder: the second
+      # this page gets the one of `main`, so the link of the README always opens one. One target folder: the second
       # build reuses what the first compiled.
       - name: Build the playgrounds
         env:
@@ -68,23 +78,19 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           root=$LATEST
-          [ -d "../$LATEST/docs/playground" ] || root=main
+          [ -f "../$LATEST/docs/playground/package.json" ] || root=main
           for out in playground main/playground; do
             name=main
             [ "$out" = playground ] && name=$root
-            cd "../$name"
-            out=$GITHUB_WORKSPACE/target/site/$out label=""
-            version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "honig") | .version')
-            commit=$(git rev-parse --short HEAD)
-            [ "$name" = main ] && label=" ($commit)"
-            cargo build --release --target wasm32-unknown-unknown --manifest-path docs/playground/Cargo.toml
-            wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" \
-              "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/honig_playground.wasm"
-            mkdir -p "$out/examples"
-            sed -e "s/x\.y\.z/$version/g" -e "s/ (local)/$label/" -e "s/'local'/'$commit'/" docs/playground/index.html \
-              > "$out/index.html"
-            cp docs/playground/worker.js docs/book/src/assets/favicon.svg "$out/"
-            for api in public internal; do grep -v '# ANCHOR' "examples/shop/$api.yaml" > "$out/examples/$api.yaml"; done
+            cd "../$name/docs/playground"
+            out=$GITHUB_WORKSPACE/target/site/$out build=""
+            version=$(cargo metadata --no-deps --format-version 1 --manifest-path ../../Cargo.toml |
+              jq -r '.packages[] | select(.name == "honig") | .version')
+            [ "$name" = main ] && build=$(git rev-parse --short HEAD)
+            cargo build --release --target wasm32-unknown-unknown --locked
+            wasm-bindgen --target web --out-dir pkg "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/honig_playground.wasm"
+            pnpm install --frozen-lockfile
+            HONIG_VERSION=$version HONIG_BUILD=$build pnpm exec vp build --outDir "$out" --emptyOutDir
           done
       # Every page of a book loads the menu with its own version. The playgrounds have a header of their own.
       - name: Add the version menu
