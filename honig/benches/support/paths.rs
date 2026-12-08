@@ -455,6 +455,17 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path {
+        name: "xml_decode_wide_tree",
+        prepare: |size| {
+            // As `xml_decode_wide` with the first field again at the end: the stream gives up and the tree decodes it.
+            let wide = Wide::of(size / UNKNOWN_BYTES);
+            let mut body = built(wide.encode());
+            let end = body.len().saturating_sub(b"</wide>".len());
+            body.splice(end..end, b"<f00000000>1</f00000000>".iter().copied());
+            (body.len(), on((wide, body), |(wide, body)| wide.decode(body).map(|read| read.0)))
+        },
+    },
+    Path {
         name: "xml_encode",
         prepare: |size| {
             let order = order(size);

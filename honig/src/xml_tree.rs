@@ -202,6 +202,7 @@ struct Open {
     children: Vec<(String, Xml)>,
     /// The names of its children: whether a field already has its element, without a scan of them.
     held: BTreeSet<String>,
+    elements: Elements,
     text: String,
     /// The CDATA sections alone for a `nodeType: cdata` field. The text around them is not kept. That text is the
     /// formatting whitespace of a pretty-printed document.
@@ -225,15 +226,26 @@ impl Elements {
     pub(crate) const NEW: Self = Self::Scan(0);
 
     pub(crate) fn find(&mut self, node: &'static XmlNode, name: &str) -> Option<usize> {
+        self.count(node);
+        match self {
+            Self::Index(index, _) => index.get(name).copied(),
+            Self::Scan(_) | Self::Shared => node.fields.iter().position(|f| f.is_element() && element_name(f) == name),
+        }
+    }
+
+    /// Returns the index when it alone says which field a child is, after one more lookup.
+    fn indexed(&mut self, node: &'static XmlNode) -> Option<&BTreeMap<&'static str, usize>> {
+        self.count(node);
+        if let Self::Index(index, false) = self { Some(index) } else { None }
+    }
+
+    /// Counts one more lookup. Past [`SCAN`] of them a wide shape builds its index.
+    fn count(&mut self, node: &'static XmlNode) {
         if let Self::Scan(looked) = self {
             *looked += 1;
             if *looked > SCAN && node.fields.len() > SCAN {
                 *self = Self::index(node);
             }
-        }
-        match self {
-            Self::Index(index, _) => index.get(name).copied(),
-            Self::Scan(_) | Self::Shared => node.fields.iter().position(|f| f.is_element() && element_name(f) == name),
         }
     }
 
@@ -262,8 +274,6 @@ const fn element_name(f: &XmlField<XmlNode>) -> &'static str {
 /// contains. A field gets the first element of its name because fields go in document order. A second one is an element
 /// that no schema describes.
 fn role_in(node: &'static XmlNode, name: &str, held: &BTreeSet<String>) -> Role {
-    let shaped = |f: &XmlField<XmlNode>| f.child.map_or(Role::Unshaped, |c| Role::Shaped(c()));
-    let taken = || held.contains(name);
     for f in node.fields {
         if f.attribute() || f.text() {
             continue;
@@ -277,24 +287,35 @@ fn role_in(node: &'static XmlNode, name: &str, held: &BTreeSet<String>) -> Role 
             }
             continue;
         }
-        if f.list() && !f.wrapped() {
-            if f.item == name {
-                return shaped(f);
-            }
-        } else if f.name == name {
-            if taken() {
-                return Role::Unshaped;
-            }
-            return if f.list() { Role::Wrapper(f) } else { shaped(f) };
+        if element_name(f) == name {
+            return field_role(f, name, held);
         }
     }
     Role::Unshaped
 }
 
+/// Returns the role of a child named `name` that is the element of the field `f`. A field that is no unwrapped list
+/// gets the first element of its name.
+fn field_role(f: &'static XmlField<XmlNode>, name: &str, held: &BTreeSet<String>) -> Role {
+    let shaped = f.child.map_or(Role::Unshaped, |c| Role::Shaped(c()));
+    match (f.list(), f.wrapped()) {
+        (true, false) => shaped,
+        _ if held.contains(name) => Role::Unshaped,
+        (true, true) => Role::Wrapper(f),
+        (false, _) => shaped,
+    }
+}
+
 /// Returns the role of a child named `name` of an open element.
-fn child_role(parent: &Open, name: &str) -> Role {
+fn child_role(parent: &mut Open, name: &str) -> Role {
     match parent.role {
-        Role::Shaped(node) => role_in(node, name, &parent.held),
+        Role::Shaped(node) => match parent.elements.indexed(node) {
+            Some(index) => {
+                let f = index.get(name).and_then(|i| node.fields.get(*i));
+                f.map_or(Role::Unshaped, |f| field_role(f, name, &parent.held))
+            }
+            None => role_in(node, name, &parent.held),
+        },
         Role::Unshaped => Role::Unshaped,
         Role::Wrapper(f) => f.child.map_or(Role::Unshaped, |c| Role::Shaped(c())),
     }
@@ -302,12 +323,18 @@ fn child_role(parent: &Open, name: &str) -> Role {
 
 /// Returns the value of an element that just closed.
 fn close(e: Open) -> Xml {
-    let Open { role, attrs, children, text, cdata, nil, .. } = e;
+    let Open { role, attrs, children, text, cdata, nil, elements, .. } = e;
     if nil {
         return Xml::Null;
     }
     match role {
-        Role::Shaped(node) => shaped(node, attrs, children.into_iter().map(Some).collect(), text, cdata.as_deref()),
+        Role::Shaped(node) => {
+            let claims = match &elements {
+                Elements::Index(index, false) => Some(Claims::of(node, index, &children)),
+                Elements::Scan(_) | Elements::Index(_, true) | Elements::Shared => None,
+            };
+            shaped(node, attrs, children.into_iter().map(Some).collect(), text, cdata.as_deref(), claims)
+        }
         Role::Unshaped => unshaped(attrs, children, text),
         Role::Wrapper(f) => Xml::List(children.into_iter().filter(|(n, _)| n == f.item).map(|(_, v)| v).collect()),
     }
@@ -339,6 +366,50 @@ fn element_value(v: Xml, f: &XmlField<XmlNode>) -> Xml {
     if f.object && matches!(&v, Xml::Text(s) if s.trim().is_empty()) { Xml::Obj(Vec::new()) } else { v }
 }
 
+/// The children that each field of an indexed shape claims, found in one walk over them: pairs of a field and a child
+/// in the order of the fields, then of the children. A field that is no unwrapped list claims the first child of its
+/// name.
+struct Claims {
+    pairs: Vec<(usize, usize)>,
+    at: usize,
+}
+
+impl Claims {
+    fn of(node: &XmlNode, index: &BTreeMap<&'static str, usize>, children: &[(String, Xml)]) -> Self {
+        let mut claimed = vec![false; node.fields.len()];
+        let mut pairs = vec![];
+        for (j, (name, _)) in children.iter().enumerate() {
+            let Some(&i) = index.get(name.as_str()) else { continue };
+            let list = node.fields.get(i).is_some_and(|f| f.list() && !f.wrapped());
+            if let Some(taken) = claimed.get_mut(i)
+                && (list || !*taken)
+            {
+                *taken = true;
+                pairs.push((i, j));
+            }
+        }
+        pairs.sort_by_key(|(i, _)| *i);
+        Self { pairs, at: 0 }
+    }
+
+    /// Takes the children that the field `i` claims. The fields ask in their order.
+    fn take<'c>(
+        &'c mut self,
+        i: usize,
+        children: &'c mut [Option<(String, Xml)>],
+    ) -> impl Iterator<Item = (String, Xml)> + 'c {
+        while self.pairs.get(self.at).is_some_and(|(f, _)| *f < i) {
+            self.at += 1;
+        }
+        let start = self.at;
+        while self.pairs.get(self.at).is_some_and(|(f, _)| *f == i) {
+            self.at += 1;
+        }
+        let claimed = self.pairs.get(start..self.at).unwrap_or_default();
+        claimed.iter().filter_map(|(_, j)| children.get_mut(*j)?.take())
+    }
+}
+
 /// Returns the JSON model of an element that its schema describes. It comes from its converted children. A child leaves
 /// the list when a field claims it. The ones left over are kept by name.
 fn shaped(
@@ -347,11 +418,12 @@ fn shaped(
     mut children: Vec<Option<(String, Xml)>>,
     text: String,
     cdata: Option<&str>,
+    mut claims: Option<Claims>,
 ) -> Xml {
     let mut text = Some(text);
     let mut o: Vec<(Cow<'static, str>, Xml)> = Vec::with_capacity(node.fields.len());
     let named = |c: &Option<(String, Xml)>, own: &str| c.as_ref().is_some_and(|(n, _)| n == own);
-    for f in node.fields {
+    for (i, f) in node.fields.iter().enumerate() {
         if f.attribute() {
             if let Some(v) = attribute_value(&mut attrs, f) {
                 o.push((Cow::Borrowed(f.wire), v));
@@ -378,7 +450,7 @@ fn shaped(
                 children.iter_mut().filter(|c| belongs(c)).map(Option::take).collect();
             // An inline object exists only through its fields.
             if !taken.is_empty() {
-                let all = shaped(inner, attrs.clone(), taken, text.clone().unwrap_or_default(), cdata);
+                let all = shaped(inner, attrs.clone(), taken, text.clone().unwrap_or_default(), cdata, None);
                 let own = match all {
                     Xml::Obj(all) => all.into_iter().filter(|(k, _)| lists(inner.fields, k)).collect(),
                     Xml::Null | Xml::Text(_) | Xml::List(_) => Vec::new(),
@@ -388,14 +460,22 @@ fn shaped(
             continue;
         }
         if f.list() && !f.wrapped() {
-            let items: Vec<Xml> =
-                children.iter_mut().filter(|c| named(c, f.item)).filter_map(Option::take).map(|(_, v)| v).collect();
+            let items: Vec<Xml> = match &mut claims {
+                Some(claims) => claims.take(i, &mut children).map(|(_, v)| v).collect(),
+                None => {
+                    let named = children.iter_mut().filter(|c| named(c, f.item));
+                    named.filter_map(Option::take).map(|(_, v)| v).collect()
+                }
+            };
             // An unwrapped empty list writes nothing. Absent means empty
             // when the property is required. Otherwise it means not given.
             if !items.is_empty() || f.required {
                 o.push((Cow::Borrowed(f.wire), Xml::List(items)));
             }
-        } else if let Some((_, v)) = children.iter_mut().find(|c| named(c, f.name)).and_then(Option::take) {
+        } else if let Some((_, v)) = match &mut claims {
+            Some(claims) => claims.take(i, &mut children).next(),
+            None => children.iter_mut().find(|c| named(c, f.name)).and_then(Option::take),
+        } {
             // A wrapped list's wrapper already closed into its items.
             o.push((Cow::Borrowed(f.wire), if f.list() { v } else { element_value(v, f) }));
         }
@@ -414,6 +494,7 @@ fn open(start: &BytesStart<'_>, role: Role) -> Result<Open, String> {
     let mut e = Open {
         name,
         role,
+        elements: Elements::NEW,
         attrs: vec![],
         children: vec![],
         held: BTreeSet::new(),
@@ -458,7 +539,7 @@ pub(crate) fn parse(text: &str, root: Role) -> Result<Xml, String> {
             None => Some(v),
         }
     };
-    let role_of = |stack: &[Open], s: &BytesStart<'_>| match stack.last() {
+    let role_of = |stack: &mut [Open], s: &BytesStart<'_>| match stack.last_mut() {
         Some(parent) => child_role(parent, s.local_name().as_ref()),
         None => root,
     };
@@ -474,11 +555,11 @@ pub(crate) fn parse(text: &str, root: Role) -> Result<Xml, String> {
                 if stack.len() >= MAX_DEPTH {
                     return Err(format!("elements nest deeper than {MAX_DEPTH}"));
                 }
-                let e = open(&s, role_of(&stack, &s))?;
+                let e = open(&s, role_of(&mut stack, &s))?;
                 stack.push(e);
             }
             Event::Empty(s) => {
-                let e = open(&s, role_of(&stack, &s))?;
+                let e = open(&s, role_of(&mut stack, &s))?;
                 if let Some(root) = deliver(&mut stack, e) {
                     return Ok(root);
                 }
