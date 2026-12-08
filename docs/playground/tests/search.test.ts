@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { definitions } from "../web/search.ts";
+import { definitions, skipper } from "../web/search.ts";
 
 const operations = {
   name: "operations.rs",
@@ -39,4 +39,22 @@ test("a trait is a segment of the path, not the api module", () => {
 
 test("a word without a path defines nothing", () => {
   expect(definitions([operations, client], "Request")).toEqual([]);
+});
+
+test("the search skips the lines without the longest word, except those of an item whose name holds it", () => {
+  const code = "struct Order\nid\nstruct CustomerEmail\nid\nstruct Price\ncustomer email\n";
+  const lines = code.split("\n");
+  const offsets = lines.map((_, i) => lines.slice(0, i).join("\n").length + (i && 1));
+  const next = skipper(
+    {
+      text: code.toLowerCase(),
+      offsets,
+      starts: [0, 2, 4],
+      names: ["order", "customer email", "price"],
+    },
+    "customer",
+  );
+  const visited = [];
+  for (let n = next(0); n < lines.length; n = next(n + 1)) visited.push(n);
+  expect(visited).toEqual([2, 3, 5]);
 });

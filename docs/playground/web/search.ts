@@ -35,3 +35,39 @@ export function definitions(files: Searched[], query: string): Definition[] {
   }
   return found;
 }
+
+/** A generated file as the search scans it: its text in lower case, where each line starts, and its items. */
+export interface Scanned {
+  text: string;
+  offsets: number[];
+  // The first line, from 0, of each item, and its name in lower case words.
+  starts: number[];
+  names: string[];
+}
+
+/**
+ * Returns where the next line from a line `n` on may match a query that holds `probe`, its longest word: a line that
+ * holds it, or a line of an item whose name holds it. The other lines lack a word of the query, so the search skips
+ * them. The end is the number of lines.
+ */
+export function skipper(f: Scanned, probe: string): (n: number) => number {
+  const end = f.offsets.length;
+  const named = f.names.flatMap((name, i) => (name.includes(probe) ? [i] : []));
+  const last = (i: number) => f.starts[i + 1] ?? end;
+  let j = 0;
+  return (n) => {
+    while (j < named.length && last(named[j]!) <= n) j++;
+    const item = j < named.length ? f.starts[named[j]!]! : end;
+    if (item <= n) return n;
+    const at = f.text.indexOf(probe, f.offsets[n]);
+    if (at < 0) return item;
+    // The line of `at`: the last one that starts at or before it.
+    let [lo, hi] = [n, end - 1];
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (f.offsets[mid]! <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return Math.min(lo, item);
+  };
+}
