@@ -59,6 +59,8 @@ cargo binstall cargo-honig
 
    You now have the module in `src/api`. If the code needs a `honig` feature that is off, `generate` stops and prints the `cargo add` line that turns it on.
 
+   Porting a large service? Add `server = { allow_unimplemented = true }` to `[package.metadata.honig.api]`, and each `Api` method that you haven't written yet answers `501 Not Implemented`.
+
 4. Declare the module in your `src/lib.rs` or `src/main.rs`:
 
    ```rust
