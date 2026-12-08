@@ -6,7 +6,7 @@
 pub(crate) fn raw_strings(code: &str) -> String {
     let mut out = String::with_capacity(code.len());
     let mut rest = code;
-    while let Some(at) = rest.find(['/', '\'', '"', 'b', 'r', 'c']) {
+    while let Some(at) = rest.bytes().position(|b| matches!(b, b'/' | b'\'' | b'"' | b'b' | b'r' | b'c')) {
         let (before, from) = rest.split_at(at);
         out.push_str(before);
         let len = match from.as_bytes() {
