@@ -8,6 +8,7 @@ pub enum Operation {
     Deploy,
 }
 pub mod upload {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/photos";
@@ -74,28 +75,28 @@ pub mod upload {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/photos");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
-        if let Some(h) = ::honig::__private::encode_header(
+        if let Some(h) = __private::encode_header(
             &p.image_x_checksum,
-            ::honig::__private::Enc::SIMPLE,
+            __private::Enc::SIMPLE,
         )? {
             parts.push(("image", "X-Checksum", h));
         }
-        if let Some(h) = ::honig::__private::encode_header(
+        if let Some(h) = __private::encode_header(
             &p.meta_x_revision,
-            ::honig::__private::Enc::SIMPLE,
+            __private::Enc::SIMPLE,
         )? {
             parts.push(("meta", "X-Revision", h));
         }
-        let (ct, bytes) = ::honig::__private::multipart_encode_with(
+        let (ct, bytes) = __private::multipart_encode_with(
             &p.body,
             &[
                 ("image", "image/png"),
@@ -109,9 +110,9 @@ pub mod upload {
             ],
             &parts,
         )?;
-        ::honig::__private::Message::set_body(&mut req, ct, bytes);
+        __private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -119,16 +120,17 @@ pub mod upload {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod put_icon {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/icons";
@@ -190,21 +192,21 @@ pub mod put_icon {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/icons");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        let (ct, bytes) = ::honig::__private::multipart_encode(
+        let mut req = __private::new_request("PUT", path, query)?;
+        let (ct, bytes) = __private::multipart_encode(
             &p.body,
             &p.part_types.choose(&[("icon", "image/png, image/jpeg")])?,
         )?;
-        ::honig::__private::Message::set_body(&mut req, ct, bytes);
+        __private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -212,16 +214,17 @@ pub mod put_icon {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod upload_scan {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/scans";
@@ -271,22 +274,22 @@ pub mod upload_scan {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/scans");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
-        let (ct, bytes) = ::honig::__private::multipart_encode_with(
+        let mut req = __private::new_request("POST", path, query)?;
+        let (ct, bytes) = __private::multipart_encode_with(
             &p.body,
             &[],
             &[("scan", "Content-Transfer-Encoding", "base64".to_owned())],
         )?;
-        ::honig::__private::Message::set_body(&mut req, ct, bytes);
+        __private::Message::set_body(&mut req, ct, bytes);
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -294,16 +297,17 @@ pub mod upload_scan {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod deploy {
+    use ::honig::__private;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/deploy";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -361,20 +365,20 @@ pub mod deploy {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/deploy");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            let (ct, bytes) = ::honig::__private::multipart_encode(body, &[])?;
-            ::honig::__private::Message::set_body(&mut req, ct, bytes);
+            let (ct, bytes) = __private::multipart_encode(body, &[])?;
+            __private::Message::set_body(&mut req, ct, bytes);
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -382,12 +386,12 @@ pub mod deploy {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 204 {
             Ok(self::Response::NoContent)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

@@ -3,13 +3,14 @@
     unused_imports,
     reason = "which of them the examples need depends on the description"
 )]
+use ::honig::__private;
 use super::types;
-type XmlRoot = fn(&str, &str, &str, &'static ::honig::__private::XmlNode) -> Vec<String>;
+type XmlRoot = fn(&str, &str, &str, &'static __private::XmlNode) -> Vec<String>;
 fn xml_root<T>(
     at: &str,
     data: &str,
     text: &str,
-    root: &'static ::honig::__private::XmlNode,
+    root: &'static __private::XmlNode,
 ) -> Vec<String>
 where
     T: serde::de::DeserializeOwned + serde::Serialize + PartialEq + std::fmt::Debug,
@@ -20,8 +21,8 @@ where
         at,
         data,
         text,
-        |b| ::honig::__private::xml_decode_root(None, b, root),
-        |v| ::honig::__private::xml_encode_root(v, root),
+        |b| __private::xml_decode_root(None, b, root),
+        |v| __private::xml_encode_root(v, root),
     )
 }
 fn xml_codec<T>(
@@ -52,7 +53,7 @@ where
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    let examples: &[(&str, &str, &str, XmlRoot, &'static ::honig::__private::XmlNode)] = &[
+    let examples: &[(&str, &str, &str, XmlRoot, &'static __private::XmlNode)] = &[
         (
             "/paths/~1parcels/get/responses/200/content/application~1xml/examples/book/serializedValue",
             r#"[{"name":"book","grams":300}]"#,
@@ -60,20 +61,18 @@ fn documented_examples_decode() {
             xml_root::<Vec<types::Parcel>>,
             {
                 use super::types;
-                static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                static ROOT: __private::XmlNode = __private::XmlNode {
                     name: "parcels",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        ::honig::__private::XmlField {
-                            placement: ::honig::__private::Placement::List,
+                        __private::XmlField {
+                            placement: __private::Placement::List,
                             name: "parcel",
                             item: "parcel",
-                            child: Some(
-                                <types::Parcel as ::honig::__private::XmlShape>::xml,
-                            ),
+                            child: Some(<types::Parcel as __private::XmlShape>::xml),
                             required: true,
-                            ..::honig::__private::XmlField::new("value")
+                            ..__private::XmlField::new("value")
                         },
                     ],
                 };
@@ -86,17 +85,17 @@ fn documented_examples_decode() {
             "<labels><label>gift</label><label>fragile</label></labels>",
             xml_root::<Vec<String>>,
             {
-                static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                static ROOT: __private::XmlNode = __private::XmlNode {
                     name: "labels",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        ::honig::__private::XmlField {
-                            placement: ::honig::__private::Placement::List,
+                        __private::XmlField {
+                            placement: __private::Placement::List,
                             name: "label",
                             item: "label",
                             required: true,
-                            ..::honig::__private::XmlField::new("value")
+                            ..__private::XmlField::new("value")
                         },
                     ],
                 };
@@ -109,15 +108,15 @@ fn documented_examples_decode() {
             "<labelled>2</labelled>",
             xml_root::<i64>,
             {
-                static ROOT: ::honig::__private::XmlNode = ::honig::__private::XmlNode {
+                static ROOT: __private::XmlNode = __private::XmlNode {
                     name: "labelled",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        ::honig::__private::XmlField {
-                            placement: ::honig::__private::Placement::Text,
+                        __private::XmlField {
+                            placement: __private::Placement::Text,
                             required: true,
-                            ..::honig::__private::XmlField::new("value")
+                            ..__private::XmlField::new("value")
                         },
                     ],
                 };

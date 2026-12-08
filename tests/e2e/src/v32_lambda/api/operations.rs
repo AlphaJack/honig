@@ -6,6 +6,7 @@ pub enum Operation {
     PutBlob,
 }
 pub mod get_item {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/items/{id}";
@@ -71,7 +72,7 @@ pub mod get_item {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -93,48 +94,34 @@ pub mod get_item {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "id",
-                &p.id,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
+        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
         let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "tag",
-            &p.tag,
-            ::honig::__private::Enc::FORM,
-        )?;
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        __private::encode_query(&mut query, "tag", &p.tag, __private::Enc::FORM)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_trace,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::__private::Message::set_header(&mut req, "X-Trace", h)?;
+        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+            __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
-        ::honig::__private::encode_cookie(
+        __private::encode_cookie(
             &mut cookies,
             "session",
             &p.session,
-            ::honig::__private::Enc::FORM,
+            __private::Enc::FORM,
         )?;
-        ::honig::__private::set_cookies(&mut req, cookies)?;
+        __private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -142,13 +129,13 @@ pub mod get_item {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

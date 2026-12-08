@@ -5,6 +5,7 @@ pub enum Operation {
     PutFile,
 }
 pub mod put_file {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/files/{name}";
@@ -46,7 +47,7 @@ pub mod put_file {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {

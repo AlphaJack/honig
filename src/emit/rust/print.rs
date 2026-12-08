@@ -11,6 +11,8 @@ use quote::ToTokens;
 /// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows.
 pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
     let mut out = String::new();
+    // Where `use ::honig::__private;` goes when an item refers to it: after the inner attributes of the file.
+    let (mut used, mut import_at) = (false, 0);
     let mut item = TokenStream::new();
     let mut tokens = tokens.into_iter().peekable();
     while let Some(token) = tokens.next() {
@@ -24,20 +26,35 @@ pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<Str
         };
         item.extend([token]);
         if ends || tokens.peek().is_none() {
-            let parsed = syn::parse2(std::mem::take(&mut item))
+            let mut parsed: syn::File = syn::parse2(std::mem::take(&mut item))
                 .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
-            out.push_str(&rewritten(parsed, binary));
+            if !parsed.attrs.is_empty() {
+                let attrs = std::mem::take(&mut parsed.attrs);
+                let head = syn::parse2(quote::quote!(#(#attrs)*))
+                    .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+                out.push_str(&rewritten(head, binary, &mut used));
+                import_at = out.len();
+            }
+            out.push_str(&rewritten(parsed, binary, &mut used));
         }
+    }
+    if used {
+        let import = syn::parse2(import_private().into_token_stream())
+            .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+        out.insert_str(import_at, &super::macro_text::unparse(import));
     }
     Ok(out)
 }
 
-/// Returns `file` printed, with the rewrites that clippy asks for.
-fn rewritten(mut file: syn::File, binary: bool) -> String {
+/// Returns `file` printed, with the rewrites that clippy asks for. Sets `used` when it refers to `__private`.
+fn rewritten(mut file: syn::File, binary: bool, used: &mut bool) -> String {
     use syn::visit_mut::VisitMut;
     GroupDigits.visit_file_mut(&mut file);
     FlatBlocks.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
+    let mut short = ShortPrivate::default();
+    short.visit_file_mut(&mut file);
+    *used |= short.used;
     if binary {
         CrateOnly.visit_file_mut(&mut file);
     }
@@ -58,6 +75,109 @@ impl syn::visit_mut::VisitMut for FlatBlocks {
         }
         syn::visit_mut::visit_block_mut(self, b);
     }
+}
+
+/// `::honig::__private::x` becomes `__private::x`, in macro arguments too, and each module that refers to `__private`
+/// imports it once: a nested one here, a file in [`print()`]. A snake-case name never starts with `_`, so no item of a
+/// description shadows it.
+#[derive(Default)]
+struct ShortPrivate {
+    /// Whether the module being visited refers to `__private`.
+    used: bool,
+}
+
+impl syn::visit_mut::VisitMut for ShortPrivate {
+    fn visit_path_mut(&mut self, p: &mut syn::Path) {
+        let private = p.leading_colon.is_some()
+            && p.segments.len() > 2
+            && p.segments[0].ident == "honig"
+            && p.segments[1].ident == "__private";
+        if private {
+            p.leading_colon = None;
+            p.segments = std::mem::take(&mut p.segments).into_iter().skip(1).collect();
+            self.used = true;
+        }
+        syn::visit_mut::visit_path_mut(self, p);
+    }
+
+    fn visit_type_path_mut(&mut self, t: &mut syn::TypePath) {
+        let n = t.path.segments.len();
+        syn::visit_mut::visit_type_path_mut(self, t);
+        shift_qself(t.qself.as_mut(), n - t.path.segments.len());
+    }
+
+    fn visit_expr_path_mut(&mut self, e: &mut syn::ExprPath) {
+        let n = e.path.segments.len();
+        syn::visit_mut::visit_expr_path_mut(self, e);
+        shift_qself(e.qself.as_mut(), n - e.path.segments.len());
+    }
+
+    fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
+        syn::visit_mut::visit_macro_mut(self, m);
+        m.tokens = short_private(std::mem::take(&mut m.tokens), &mut self.used);
+    }
+
+    fn visit_item_mod_mut(&mut self, m: &mut syn::ItemMod) {
+        let outer = std::mem::take(&mut self.used);
+        syn::visit_mut::visit_item_mod_mut(self, m);
+        if let (true, Some((_, items))) = (self.used, &mut m.content) {
+            items.insert(0, import_private());
+        }
+        self.used = outer;
+    }
+}
+
+/// Moves the trait of `<T as Trait>::x` back by the `dropped` segments that [`ShortPrivate`] took from its path.
+fn shift_qself(qself: Option<&mut syn::QSelf>, dropped: usize) {
+    if let Some(q) = qself {
+        q.position -= dropped;
+    }
+}
+
+/// `use ::honig::__private;`
+fn import_private() -> syn::Item {
+    let ident = |name: &str| Ident::new(name, Span::call_site());
+    syn::Item::Use(syn::ItemUse {
+        attrs: vec![],
+        vis: syn::Visibility::Inherited,
+        use_token: syn::token::Use::default(),
+        leading_colon: Some(syn::token::PathSep::default()),
+        tree: syn::UseTree::Path(syn::UsePath {
+            ident: ident("honig"),
+            colon2_token: syn::token::PathSep::default(),
+            tree: Box::new(syn::UseTree::Name(syn::UseName { ident: ident("__private") })),
+        }),
+        semi_token: syn::token::Semi::default(),
+    })
+}
+
+/// The tokens of `::honig::__private` in macro arguments.
+const PRIVATE_PATH: &[&str] = &[":", ":", "honig", ":", ":", "__private"];
+
+/// Returns `tokens` with each `::honig::__private` as `__private`, as [`ShortPrivate`] does in a syntax tree. Sets `used`
+/// when it shortens one.
+fn short_private(tokens: TokenStream, used: &mut bool) -> TokenStream {
+    use proc_macro2::{Group, TokenTree};
+    let mut out: Vec<TokenTree> = vec![];
+    for tt in tokens {
+        let tt = match tt {
+            TokenTree::Group(g) => {
+                let mut ng = Group::new(g.delimiter(), short_private(g.stream(), used));
+                ng.set_span(g.span());
+                TokenTree::Group(ng)
+            }
+            other @ (TokenTree::Ident(_) | TokenTree::Punct(_) | TokenTree::Literal(_)) => other,
+        };
+        out.push(tt);
+        let Some(start) = out.len().checked_sub(PRIVATE_PATH.len()) else { continue };
+        // A path that follows a name, as in `a::honig::__private`, does not start at the crate root.
+        let after_name = start.checked_sub(1).is_some_and(|i| matches!(out[i], TokenTree::Ident(_)));
+        if !after_name && out[start..].iter().zip(PRIVATE_PATH).all(|(t, p)| t.to_string() == *p) {
+            out.drain(start..out.len() - 1);
+            *used = true;
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// Every `pub` becomes `pub(crate)`.

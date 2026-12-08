@@ -11,6 +11,7 @@ pub enum Operation {
     AddBadge,
 }
 pub mod get_mode {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/mode";
@@ -35,7 +36,7 @@ pub mod get_mode {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -62,14 +63,14 @@ pub mod get_mode {
         let mut path = String::from(base_url);
         path.push_str("/mode");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -77,17 +78,18 @@ pub mod get_mode {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 200 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body).map(self::Response::Ok)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Ok)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod create_customer {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/customers";
@@ -149,7 +151,7 @@ pub mod create_customer {
     }
     ::honig::response_error!(
         Error {
-            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), __private::JsonText(body)),
         }
     );
     ::honig::error_status!(
@@ -190,8 +192,8 @@ pub mod create_customer {
     );
     ::honig::response_error!(
         Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
-            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), ::honig::__private::JsonText(body)),
+            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
+            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), __private::JsonText(body)),
         }
     );
     impl Response {
@@ -222,20 +224,15 @@ pub mod create_customer {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/customers");
         let mut query: Vec<String> = Vec::new();
-        ::honig::__private::encode_query(
-            &mut query,
-            "limit",
-            &p.limit,
-            ::honig::__private::Enc::FORM,
-        )?;
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        __private::encode_query(&mut query, "limit", &p.limit, __private::Enc::FORM)?;
+        let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
@@ -243,19 +240,16 @@ pub mod create_customer {
                     "application/json, application/problem+json",
                 ),
             );
-        if let Some(h) = ::honig::__private::encode_header(
-            &p.x_team,
-            ::honig::__private::Enc::SIMPLE,
-        )? {
-            ::honig::__private::Message::set_header(&mut req, "X-Team", h)?;
+        if let Some(h) = __private::encode_header(&p.x_team, __private::Enc::SIMPLE)? {
+            __private::Message::set_header(&mut req, "X-Team", h)?;
         }
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode(&p.body)?,
+            __private::json_encode(&p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -263,36 +257,33 @@ pub mod create_customer {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             201 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(
                     self::Response::Created(
-                        Box::new(::honig::__private::json_decode(Some(status), &body)?),
+                        Box::new(__private::json_decode(Some(status), &body)?),
                     ),
                 )
             }
             s if (400..500).contains(&s) => {
                 let Ok(typed) = self::ClientErrorStatus::try_from(status) else {
-                    return ::honig::__private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head.status, body);
                 };
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/problem+json"],
-                )?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(self::Response::ClientError {
                     status: typed,
-                    body: ::honig::__private::json_decode(Some(status), &body)?,
+                    body: __private::json_decode(Some(status), &body)?,
                 })
             }
-            _ => ::honig::__private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head.status, body),
         }
     }
 }
 pub mod create_shipment {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/shipments";
@@ -333,14 +324,14 @@ pub mod create_shipment {
     }
     ::honig::response_error!(
         Error {
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
+            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
         }
     );
     ::honig::error_status!(Error { Self::BadRequest(..) => 400u16, });
     ::honig::response_error!(
         Response {
             Self::Created => "status 201 (Created)",
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", ::honig::__private::JsonText(body)),
+            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -362,26 +353,26 @@ pub mod create_shipment {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/problem+json"),
             );
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode(&p.body)?,
+            __private::json_encode(&p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -389,24 +380,21 @@ pub mod create_shipment {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             201 => Ok(self::Response::Created),
             400 => {
-                ::honig::__private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/problem+json"],
-                )?;
-                ::honig::__private::json_decode(Some(status), &body)
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
+                __private::json_decode(Some(status), &body)
                     .map(self::Response::BadRequest)
             }
-            _ => ::honig::__private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head.status, body),
         }
     }
 }
 pub mod login {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/logins";
@@ -443,7 +431,7 @@ pub mod login {
     ::honig::error_status!(Error {});
     ::honig::response_error!(
         Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", ::honig::__private::JsonText(body)),
+            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
         }
     );
     impl Response {
@@ -465,26 +453,26 @@ pub mod login {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/logins");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        ::honig::__private::Message::set_body(
+        __private::Message::set_body(
             &mut req,
             "application/json",
-            ::honig::__private::json_encode_unchecked(&p.body)?,
+            __private::json_encode_unchecked(&p.body)?,
         );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -492,18 +480,18 @@ pub mod login {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
-            ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-            ::honig::__private::json_decode(Some(status), &body)
-                .map(self::Response::Created)
+            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::json_decode(Some(status), &body).map(self::Response::Created)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod add_customer {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/customers/import";
@@ -556,32 +544,32 @@ pub mod add_customer {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/customers/import");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         match &p.body {
             self::Body::Json(b) => {
-                ::honig::__private::Message::set_body(
+                __private::Message::set_body(
                     &mut req,
                     "application/json",
-                    ::honig::__private::json_encode(b)?,
+                    __private::json_encode(b)?,
                 );
             }
             self::Body::XWwwFormUrlencoded(b) => {
-                ::honig::__private::Message::set_body(
+                __private::Message::set_body(
                     &mut req,
                     "application/x-www-form-urlencoded",
-                    ::honig::__private::form_encode(b)?,
+                    __private::form_encode(b)?,
                 );
             }
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -589,16 +577,17 @@ pub mod add_customer {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod add_closed {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/closed";
@@ -652,39 +641,39 @@ pub mod add_closed {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/closed");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         match &p.body {
             self::Body::Json(b) => {
-                ::honig::__private::Message::set_body(
+                __private::Message::set_body(
                     &mut req,
                     "application/json",
-                    ::honig::__private::json_encode_unchecked(b)?,
+                    __private::json_encode_unchecked(b)?,
                 );
             }
             self::Body::XWwwFormUrlencoded(b) => {
-                ::honig::__private::Message::set_body(
+                __private::Message::set_body(
                     &mut req,
                     "application/x-www-form-urlencoded",
-                    ::honig::__private::form_encode(b)?,
+                    __private::form_encode(b)?,
                 );
             }
             self::Body::Xml(b) => {
-                ::honig::__private::Message::set_body(
+                __private::Message::set_body(
                     &mut req,
                     "application/xml",
-                    ::honig::__private::xml_encode(b)?,
+                    __private::xml_encode(b)?,
                 );
             }
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -692,16 +681,17 @@ pub mod add_closed {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }
 pub mod add_badge {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/badges";
@@ -761,34 +751,34 @@ pub mod add_badge {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/badges");
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("POST", path, query)?;
+        let mut req = __private::new_request("POST", path, query)?;
         if let Some(body) = &p.body {
             match body {
                 self::Body::Json(b) => {
-                    ::honig::__private::Message::set_body(
+                    __private::Message::set_body(
                         &mut req,
                         "application/json",
-                        ::honig::__private::json_encode_unchecked(b)?,
+                        __private::json_encode_unchecked(b)?,
                     );
                 }
                 self::Body::XWwwFormUrlencoded(b) => {
-                    ::honig::__private::Message::set_body(
+                    __private::Message::set_body(
                         &mut req,
                         "application/x-www-form-urlencoded",
-                        ::honig::__private::form_encode(b)?,
+                        __private::form_encode(b)?,
                     );
                 }
             }
         }
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -796,12 +786,12 @@ pub mod add_badge {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         if status == 201 {
             Ok(self::Response::Created)
         } else {
-            ::honig::__private::unexpected_status(head.status, body)
+            __private::unexpected_status(head.status, body)
         }
     }
 }

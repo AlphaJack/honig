@@ -7,6 +7,7 @@ pub enum Operation {
     GetStock,
 }
 pub mod get_stock {
+    use ::honig::__private;
     use super::super::types;
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/stock/{sku}";
@@ -48,7 +49,7 @@ pub mod get_stock {
     ::honig::error_status!(Error { Self::NotFound => 404u16, });
     ::honig::response_error!(
         Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", ::honig::__private::JsonText(body)),
+            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
             Self::NotFound => "status 404 (NotFound)",
         }
     );
@@ -70,28 +71,22 @@ pub mod get_stock {
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl ::honig::__private::IntoArg<'p, self::Params>,
+        p: impl __private::IntoArg<'p, self::Params>,
         credentials: &super::super::client::Credentials,
     ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = ::honig::__private::IntoArg::into_arg(p);
+        let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/stock/");
-        path.push_str(
-            &::honig::__private::encode_path(
-                "sku",
-                &p.sku,
-                ::honig::__private::Enc::SIMPLE,
-            )?,
-        );
+        path.push_str(&__private::encode_path("sku", &p.sku, __private::Enc::SIMPLE)?);
         let query = Vec::new();
-        let mut req = ::honig::__private::new_request("GET", path, query)?;
+        let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         let with = super::super::client::Credentials::WITH;
-        ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     /// Returns the response that a whole `resp` is. A status that the description does not declare is an
@@ -99,16 +94,15 @@ pub mod get_stock {
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<self::Response, ::honig::ClientError> {
-        let (head, body, _) = ::honig::__private::response_parts(resp);
+        let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match status {
             200 => {
-                ::honig::__private::check_media_of(&head, &body, &["application/json"])?;
-                ::honig::__private::json_decode(Some(status), &body)
-                    .map(self::Response::Ok)
+                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::json_decode(Some(status), &body).map(self::Response::Ok)
             }
             404 => Ok(self::Response::NotFound),
-            _ => ::honig::__private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head.status, body),
         }
     }
 }
