@@ -29,16 +29,14 @@ pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), 
         let fix = if manifest.inherits(&dep.name) {
             format!("Set `{RUNTIME} = \"{version}\"` in [workspace.dependencies]")
         } else {
-            format!("Run:\n\ncargo add {RUNTIME}@{version}")
+            format!("Run:\n\n{}", cargo_add(RUNTIME, Some(&version), &[]))
         };
         return Err(Error::Runtime(format!("requires `{}`, generated code needs `{version}`. {fix}", dep.req)));
     }
     let missing: Vec<&str> = needed.iter().copied().filter(|f| !dep.features.iter().any(|d| d == f)).collect();
     if !missing.is_empty() {
-        return Err(Error::Runtime(format!(
-            "lacks the features that generated code needs. Run:\n\ncargo add {RUNTIME} --features {}",
-            missing.join(",")
-        )));
+        let line = cargo_add(RUNTIME, None, &missing);
+        return Err(Error::Runtime(format!("lacks the features that generated code needs. Run:\n\n{line}")));
     }
     Ok(())
 }
@@ -59,9 +57,14 @@ fn in_order<'f>(needed: &[&'f str]) -> Vec<&'f str> {
 
 /// Returns the `cargo add` line of Honig at the version of the generator with the features in `needed`.
 pub(crate) fn add_line(needed: &[&str]) -> String {
-    let needed = in_order(needed);
-    let features = if needed.is_empty() { String::new() } else { format!(" --features {}", needed.join(",")) };
-    format!("cargo add {RUNTIME}@={RUNTIME_VERSION}{features}")
+    cargo_add(RUNTIME, Some(&format!("={RUNTIME_VERSION}")), &in_order(needed))
+}
+
+/// Returns the `cargo add` line of `krate`, at the requirement `version` when there is one, with `features`.
+pub(crate) fn cargo_add(krate: &str, version: Option<&str>, features: &[&str]) -> String {
+    let version = version.map(|v| format!("@{v}")).unwrap_or_default();
+    let features = if features.is_empty() { String::new() } else { format!(" --features {}", features.join(",")) };
+    format!("cargo add {krate}{version}{features}")
 }
 
 #[cfg(test)]
@@ -106,5 +109,12 @@ mod tests {
         let renamed =
             format!("rt = {{ package = \"honig\", version = \"={RUNTIME_VERSION}\", features = [\"client\"] }}");
         assert_eq!(check(&renamed, &["client"]), None, "a renamed dependency counts");
+    }
+
+    #[test]
+    fn a_cargo_add_line_has_the_version_and_the_features_when_there_are_any() {
+        assert_eq!(cargo_add("serde_json", None, &[]), "cargo add serde_json");
+        let pinned = cargo_add("honig", Some("=1.2.3"), &["client", "xml"]);
+        assert_eq!(pinned, "cargo add honig@=1.2.3 --features client,xml");
     }
 }

@@ -1,0 +1,6 @@
+$ cargo honig generate --check
+stale generated code in src/api:
+  operations.rs (changed)
+  client.rs (changed)
+  server.rs (changed)
+run `cargo honig generate`

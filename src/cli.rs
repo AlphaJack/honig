@@ -351,7 +351,7 @@ fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
         }
     }
     let runtime = deps.runtime().is_none().then(|| crate::manifest::add_line(runtime));
-    let lines: Vec<String> = runtime.into_iter().chain(serde_lines(&deps).into_iter().map(String::from)).collect();
+    let lines: Vec<String> = runtime.into_iter().chain(serde_lines(&deps)).collect();
     if !lines.is_empty() {
         eprintln!("hint: generated code needs these dependencies. Run:\n\n{}", lines.join("\n"));
     }
@@ -478,11 +478,11 @@ fn module_path(cfg: &settings::Settings) -> String {
 }
 
 /// Returns the `cargo add` lines of the serde crates that generated code needs and the crate lacks.
-fn serde_lines(manifest: &settings::Manifest) -> Vec<&'static str> {
-    [("serde", "cargo add serde --features derive"), ("serde_json", "cargo add serde_json")]
+fn serde_lines(manifest: &settings::Manifest) -> Vec<String> {
+    [("serde", &["derive"][..]), ("serde_json", &[])]
         .into_iter()
         .filter(|(dep, _)| !manifest.has_dependency(dep))
-        .map(|(_, line)| line)
+        .map(|(dep, features)| crate::manifest::cargo_add(dep, None, features))
         .collect()
 }
 

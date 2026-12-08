@@ -37,18 +37,13 @@ cargo binstall cargo-honig
 ## Add Honig to your crate
 
 <!-- ANCHOR: getting-started -->
-1. Tell Honig where your description is. `init` adds a small table to your `Cargo.toml`:
-
-   ```sh
-   cargo honig init path/to/openapi.yaml
-   ```
-
-   `init` also prints the commands that your crate still needs. For a description with a `pattern` you'll see:
+1. Tell Honig where your description is. `init` adds a small table to your `Cargo.toml` and prints the commands that your crate still needs:
 
    ```console
+   $ cargo honig init openapi.yaml
    added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-   cargo add honig@=x.y.z --features client,server,regress
+   cargo add honig@=x.y.z --features client,server,base64,idn,pkce,regress
    cargo add serde --features derive
    cargo add serde_json
    cargo honig generate
