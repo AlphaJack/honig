@@ -128,9 +128,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -139,7 +140,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::PutStamp => Box::pin(put_stamp(api, routed, call)).await,
     }
@@ -148,18 +149,12 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static PUT_STAMP_OP: __private::Op = __private::Op::new(
-    "put_stamp",
-    "POST",
-    "/stamps",
-    "POST /stamps",
-    error_schema,
-);
+static PUT_STAMP_OP: __private::Op = ::honig::op!(ops::put_stamp, error_schema);
 async fn put_stamp<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

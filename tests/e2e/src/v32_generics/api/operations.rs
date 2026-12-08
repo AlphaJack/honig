@@ -10,6 +10,7 @@ pub enum Operation {
 pub mod list_products {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +105,7 @@ pub mod list_products {
 pub mod tag_tree {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "tag_tree";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/tags";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -198,6 +200,7 @@ pub mod tag_tree {
 pub mod order_page {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "order_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -292,6 +295,7 @@ pub mod order_page {
 pub mod any_page {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "any_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/any";
     #[derive(Debug, Clone, PartialEq, Eq)]

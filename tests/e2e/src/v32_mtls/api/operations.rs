@@ -24,6 +24,7 @@ pub enum Operation {
 }
 pub mod private {
     use ::honig::__private;
+    pub const NAME: &str = "private";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/private";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +109,7 @@ pub mod private {
 }
 pub mod token {
     use ::honig::__private;
+    pub const NAME: &str = "token";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/token";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -192,6 +194,7 @@ pub mod token {
 }
 pub mod keyed {
     use ::honig::__private;
+    pub const NAME: &str = "keyed";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keyed";
     #[derive(Debug, Clone, PartialEq, Eq)]

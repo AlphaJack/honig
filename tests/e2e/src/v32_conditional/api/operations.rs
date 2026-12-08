@@ -9,6 +9,7 @@ pub enum Operation {
 pub mod a {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "a";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/a";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +115,7 @@ pub mod a {
 pub mod b {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "b";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/b";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -219,6 +221,7 @@ pub mod b {
 pub mod c {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "c";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/c";
     #[derive(Debug, Clone, PartialEq, Eq)]

@@ -8,6 +8,7 @@ pub enum Operation {
 pub mod get_order {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_order";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,6 +127,7 @@ pub mod get_order {
 pub mod put_order {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "put_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]

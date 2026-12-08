@@ -7,6 +7,7 @@ pub enum Operation {
 pub mod put_file {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "put_file";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/files/{name}";
     #[derive(Debug, Clone, PartialEq, Eq)]

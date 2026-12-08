@@ -52,6 +52,7 @@ fn every_runtime_codec_is_a_bench_path() {
 
 /// Functions whose input never comes from a request, by why.
 const BOUNDED: &[(&str, &[&str])] = &[
+    ("the method and path of an operation, joined when the crate builds", &["span_bytes"]),
     (
         "the caller's own credentials and OAuth configuration",
         &[

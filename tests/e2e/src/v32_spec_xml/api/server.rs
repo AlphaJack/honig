@@ -276,9 +276,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -287,7 +288,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::NoXmlObject => Box::pin(no_xml_object(api, routed, call)).await,
         Operation::NoXmlObjectArray => {
@@ -332,19 +333,13 @@ type OpCall<A> = __private::Call<
 >;
 static NO_XML_OBJECT_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "no_xml_object",
-        "GET",
-        "/no-xml-object",
-        "GET /no-xml-object",
-        error_schema,
-    )
+    ..::honig::op!(ops::no_xml_object, error_schema)
 };
 async fn no_xml_object<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -353,37 +348,27 @@ async fn no_xml_object<A: Api>(
 }
 static NO_XML_OBJECT_ARRAY_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "no_xml_object_array",
-        "GET",
-        "/no-xml-object/array",
-        "GET /no-xml-object/array",
-        error_schema,
-    )
+    ..::honig::op!(ops::no_xml_object_array, error_schema)
 };
 async fn no_xml_object_array<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::no_xml_object_array).await?;
     done.encode()
 }
-static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::Op = __private::Op::new(
-    "xml_attribute_prefix_and_namespace",
-    "POST",
-    "/people",
-    "POST /people",
-    error_schema,
+static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::Op = ::honig::op!(
+    ops::xml_attribute_prefix_and_namespace, error_schema
 );
 async fn xml_attribute_prefix_and_namespace<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -392,19 +377,13 @@ async fn xml_attribute_prefix_and_namespace<A: Api>(
 }
 static XML_ARRAY_ITEM_NAMES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_array_item_names",
-        "GET",
-        "/arrays/item-names",
-        "GET /arrays/item-names",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_array_item_names, error_schema)
 };
 async fn xml_array_item_names<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -413,19 +392,13 @@ async fn xml_array_item_names<A: Api>(
 }
 static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_array_name_without_wrapper",
-        "GET",
-        "/arrays/unwrapped-name",
-        "GET /arrays/unwrapped-name",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_array_name_without_wrapper, error_schema)
 };
 async fn xml_array_name_without_wrapper<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -434,19 +407,13 @@ async fn xml_array_name_without_wrapper<A: Api>(
 }
 static XML_ARRAY_WRAPPED_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_array_wrapped",
-        "GET",
-        "/arrays/wrapped",
-        "GET /arrays/wrapped",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_array_wrapped, error_schema)
 };
 async fn xml_array_wrapped<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -455,19 +422,13 @@ async fn xml_array_wrapped<A: Api>(
 }
 static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_array_wrapped_item_names",
-        "GET",
-        "/arrays/wrapped-item-names",
-        "GET /arrays/wrapped-item-names",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_array_wrapped_item_names, error_schema)
 };
 async fn xml_array_wrapped_item_names<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -476,19 +437,13 @@ async fn xml_array_wrapped_item_names<A: Api>(
 }
 static XML_ARRAY_WRAPPED_RENAMED_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_array_wrapped_renamed",
-        "GET",
-        "/arrays/wrapped-renamed",
-        "GET /arrays/wrapped-renamed",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_array_wrapped_renamed, error_schema)
 };
 async fn xml_array_wrapped_renamed<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -497,19 +452,13 @@ async fn xml_array_wrapped_renamed<A: Api>(
 }
 static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "elements_with_attributes_and_text",
-        "GET",
-        "/products",
-        "GET /products",
-        error_schema,
-    )
+    ..::honig::op!(ops::elements_with_attributes_and_text, error_schema)
 };
 async fn elements_with_attributes_and_text<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -518,19 +467,13 @@ async fn elements_with_attributes_and_text<A: Api>(
 }
 static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "referenced_element_with_cdata",
-        "GET",
-        "/docs",
-        "GET /docs",
-        error_schema,
-    )
+    ..::honig::op!(ops::referenced_element_with_cdata, error_schema)
 };
 async fn referenced_element_with_cdata<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -539,19 +482,13 @@ async fn referenced_element_with_cdata<A: Api>(
 }
 static ORDERED_ELEMENTS_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "ordered_elements",
-        "GET",
-        "/one-two-three",
-        "GET /one-two-three",
-        error_schema,
-    )
+    ..::honig::op!(ops::ordered_elements, error_schema)
 };
 async fn ordered_elements<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -560,19 +497,13 @@ async fn ordered_elements<A: Api>(
 }
 static ORDERED_ELEMENTS_AND_TEXT_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "ordered_elements_and_text",
-        "GET",
-        "/report",
-        "GET /report",
-        error_schema,
-    )
+    ..::honig::op!(ops::ordered_elements_and_text, error_schema)
 };
 async fn ordered_elements_and_text<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -581,19 +512,13 @@ async fn ordered_elements_and_text<A: Api>(
 }
 static XML_WITH_NULL_VALUES_OP: __private::Op = __private::Op {
     produces: &["application/xml"],
-    ..__private::Op::new(
-        "xml_with_null_values",
-        "GET",
-        "/product",
-        "GET /product",
-        error_schema,
-    )
+    ..::honig::op!(ops::xml_with_null_values, error_schema)
 };
 async fn xml_with_null_values<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

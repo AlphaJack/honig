@@ -9,6 +9,7 @@ pub enum Operation {
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
     use ::honig::__private;
+    pub const NAME: &str = "get_certificate";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/certificates/{batch}";
     #[derive(Debug, Clone, PartialEq, Eq)]

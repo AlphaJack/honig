@@ -172,12 +172,13 @@ pub mod webhooks {
                     caps: &[],
                     raw_query,
                 };
+                let error_renderer = call.error_renderer();
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
                     (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
                     _ => Ok(__private::new_response(404)),
                 };
-                served.unwrap_or_else(|refused| refused)
+                served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
         }
     }
@@ -200,7 +201,7 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
+    ) -> Result<::honig::Response, Box<Rejection>> {
         let req = __private::Arrived::new(routed, call).anonymous();
         let req = req.read_body().await?;
         let req = req.decode()?;
@@ -218,7 +219,7 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> Result<::honig::Response, ::honig::Response> {
+    ) -> Result<::honig::Response, Box<Rejection>> {
         let req = __private::Arrived::new(routed, call).anonymous();
         let req = req.read_body().await?;
         let req = req.decode()?;
@@ -308,9 +309,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -319,7 +321,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::Subscribe => Box::pin(subscribe(api, routed, call)).await,
     }
@@ -328,18 +330,12 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SUBSCRIBE_OP: __private::Op = __private::Op::new(
-    "subscribe",
-    "POST",
-    "/subscriptions",
-    "POST /subscriptions",
-    error_schema,
-);
+static SUBSCRIBE_OP: __private::Op = ::honig::op!(ops::subscribe, error_schema);
 async fn subscribe<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

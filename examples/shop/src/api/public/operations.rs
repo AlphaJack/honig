@@ -84,6 +84,7 @@ pub enum Operation {
 pub mod list_products {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -211,6 +212,7 @@ pub mod list_products {
 pub mod get_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "get_product";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/{productId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -405,6 +407,7 @@ pub mod get_product {
 pub mod authorize {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "authorize";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/oauth/authorize";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -639,6 +642,7 @@ pub mod authorize {
 pub mod token {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "token";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/oauth/token";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -833,6 +837,7 @@ pub mod token {
 pub mod authorize_device {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "authorize_device";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/oauth/device";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -993,6 +998,7 @@ pub mod authorize_device {
 pub mod create_account {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "create_account";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/accounts";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1174,6 +1180,7 @@ pub mod create_account {
 pub mod sign_in {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "sign_in";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/session";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1394,6 +1401,7 @@ pub mod sign_in {
 pub mod sign_out {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "sign_out";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/session";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1564,6 +1572,7 @@ pub mod sign_out {
 pub mod list_deals {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_deals";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/deals";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1715,6 +1724,7 @@ pub mod list_deals {
 pub mod checkout {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "checkout";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/checkout";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1941,6 +1951,7 @@ pub mod checkout {
 pub mod list_orders {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2093,6 +2104,7 @@ pub mod list_orders {
 pub mod order_events {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "order_events";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/events";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2231,6 +2243,7 @@ pub mod order_events {
 pub mod cancel_order {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "cancel_order";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/orders/{orderId}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2431,6 +2444,7 @@ pub mod cancel_order {
 pub mod set_gift_note {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "set_gift_note";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/orders/{orderId}/gift-note";
     #[derive(Debug, Clone, PartialEq, Eq)]

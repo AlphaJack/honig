@@ -7,6 +7,7 @@ pub enum Operation {
 pub mod put_stamp {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "put_stamp";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/stamps";
     #[derive(Debug, Clone, PartialEq, Eq)]

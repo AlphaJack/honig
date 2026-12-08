@@ -51,10 +51,7 @@ impl<Id: Operation> Config<Id> {
         reason: Reason,
         accept: Option<http::HeaderValue>,
     ) -> Response {
-        let status = reason.status().as_u16();
-        let schema = errors(operation.map(Operation::name), status);
-        let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
-        (self.errors)(Rejection { reason, operation, schema, media, accept })
+        (self.errors)(rejection(errors, operation, reason, accept))
     }
 
     /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
@@ -73,6 +70,19 @@ impl<Id: Operation> Config<Id> {
         let resp = event.span().in_scope(|| self.reject(errors, None, reason, accept_of(&head.headers)));
         event.finish(for_method(&head.method, resp))
     }
+}
+
+/// Returns the rejection of `reason` with the error schema and media types of `operation` for its status.
+fn rejection<Id: Operation>(
+    errors: ProblemSchemas,
+    operation: Option<Id>,
+    reason: Reason,
+    accept: Option<http::HeaderValue>,
+) -> Rejection<Id> {
+    let status = reason.status().as_u16();
+    let schema = errors(operation.map(Operation::name), status);
+    let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
+    Rejection { reason, operation, schema, media, accept }
 }
 
 /// A routed request.
@@ -143,6 +153,14 @@ impl<C, Id> Call<C, Id> {
     }
 }
 
+impl<C, Id> Call<C, Id> {
+    /// Returns the error renderer of the server: what answers the rejection of a step of [`Arrived`].
+    #[must_use]
+    pub fn error_renderer(&self) -> fn(Rejection<Id>) -> Response {
+        self.config.errors
+    }
+}
+
 impl<C, Id: Copy> Call<C, Id> {
     /// Returns the operation that the server routed the request to.
     pub const fn operation(&self) -> Id {
@@ -185,7 +203,7 @@ pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
     Response::from_parts(head, Body::default())
 }
 
-/// Where a step that fails goes: the error renderer of the server, with the `Accept` of the request.
+/// What a step that fails reports: the rejection for the error renderer, with the `Accept` of the request.
 #[derive(Debug)]
 struct Exit<Id> {
     config: Arc<Config<Id>>,
@@ -195,16 +213,17 @@ struct Exit<Id> {
 }
 
 impl<Id: Operation> Exit<Id> {
-    /// Returns the response to `reason` through the error renderer and records it in the event of the request.
-    fn fail(&self, reason: Reason) -> Response {
+    /// Returns the rejection of `reason` and records it in the event of the request.
+    fn fail(&self, reason: Reason) -> Box<Rejection<Id>> {
         self.event.fail(&reason);
-        self.config.reject(self.operation.op().errors, Some(self.operation), reason, self.accept.clone())
+        Box::new(rejection(self.operation.op().errors, Some(self.operation), reason, self.accept.clone()))
     }
 }
 
 /// A request routed to its operation: the first state of serving it. `C` is what the server verified of who sent it.
 ///
-/// Each state has one step to the next. A step that fails returns the response of the error renderer instead:
+/// Each state has one step to the next. A step that fails returns the [`Rejection`] instead, which
+/// [`Call::error_renderer`] answers:
 ///
 /// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`Arrived::anonymous`]
 ///    for one without.
@@ -241,8 +260,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     /// `Accept`, `413` past the body limit.
     ///
     /// # Errors
-    /// The response of the error renderer.
-    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Response> {
+    /// The rejection, which the error renderer of the server answers.
+    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Box<Rejection<Id>>> {
         let Self { routed: Routed { request, caps, raw_query }, security, exit, matched } = self;
         let op = exit.operation.op();
         let query = crate::params::parse_query_strict(raw_query).map_err(|reason| exit.fail(reason))?;
@@ -283,8 +302,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     /// no one.
     ///
     /// # Errors
-    /// The response of the error renderer.
-    pub fn signed_in<S>(self, security: impl FnOnce(C) -> Option<S>) -> Result<Arrived<'r, S, Id>, Response> {
+    /// The rejection, which the error renderer of the server answers.
+    pub fn signed_in<S>(self, security: impl FnOnce(C) -> Option<S>) -> Result<Arrived<'r, S, Id>, Box<Rejection<Id>>> {
         let Self { routed, security: verified, exit, matched } = self;
         match security(verified) {
             Some(security) => Ok(Arrived { routed, security, exit, matched }),
@@ -342,8 +361,8 @@ impl<C, Id: Operation> Received<'_, C, Id> {
     /// Returns the request with its parameters and body decoded: the handler gets only valid parameters.
     ///
     /// # Errors
-    /// The response of the error renderer.
-    pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Response> {
+    /// The rejection, which the error renderer of the server answers.
+    pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<Rejection<Id>>> {
         let Self { caps, raw_query, query, taken, media, security, ctx, exit } = self;
         let request = &ctx.request;
         let (body, stream) = match taken {
@@ -372,12 +391,12 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     /// Returns the response of `handle`, the method of your server `api` for the operation.
     ///
     /// # Errors
-    /// The response of the error renderer to the error of the handler.
+    /// The rejection of the error of the handler.
     pub async fn call<'a, A, R, F>(
         self,
         api: &'a A,
         handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id>) -> F,
-    ) -> Result<Handled<R, Id>, Response>
+    ) -> Result<Handled<R, Id>, Box<Rejection<Id>>>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
@@ -401,8 +420,8 @@ impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
     /// Returns the HTTP response in the media type that `Accept` chose.
     ///
     /// # Errors
-    /// The response of the error renderer when the response does not encode.
-    pub fn encode(self) -> Result<Response, Response> {
+    /// The rejection when the response does not encode.
+    pub fn encode(self) -> Result<Response, Box<Rejection<Id>>> {
         let Self { response, media, exit } = self;
         response.encode_response(media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
     }

@@ -143,9 +143,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -154,7 +155,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::GetFile => Box::pin(get_file(api, routed, call)).await,
         Operation::Admin => Box::pin(admin(api, routed, call)).await,
@@ -166,37 +167,25 @@ type OpCall<A> = __private::Call<
 >;
 static GET_FILE_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "get_file",
-        "GET",
-        "/files/{path}",
-        "GET /files/{path}",
-        error_schema,
-    )
+    ..::honig::op!(ops::get_file, error_schema)
 };
 async fn get_file<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_file).await?;
     done.encode()
 }
-static ADMIN_OP: __private::Op = __private::Op::new(
-    "admin",
-    "GET",
-    "/admin",
-    "GET /admin",
-    error_schema,
-);
+static ADMIN_OP: __private::Op = ::honig::op!(ops::admin, error_schema);
 async fn admin<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

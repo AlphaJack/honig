@@ -363,9 +363,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -374,7 +375,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::FormWithXml => Box::pin(form_with_xml(api, routed, call)).await,
         Operation::ParameterExamples => {
@@ -428,180 +429,138 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static FORM_WITH_XML_OP: __private::Op = __private::Op::new(
-    "form_with_xml",
-    "POST",
-    "/form-with-xml",
-    "POST /form-with-xml",
-    error_schema,
-);
+static FORM_WITH_XML_OP: __private::Op = ::honig::op!(ops::form_with_xml, error_schema);
 async fn form_with_xml<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::form_with_xml).await?;
     done.encode()
 }
-static PARAMETER_EXAMPLES_OP: __private::Op = __private::Op::new(
-    "parameter_examples",
-    "GET",
-    "/users/{username}",
-    "GET /users/{username}",
-    error_schema,
+static PARAMETER_EXAMPLES_OP: __private::Op = ::honig::op!(
+    ops::parameter_examples, error_schema
 );
 async fn parameter_examples<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::parameter_examples).await?;
     done.encode()
 }
-static QUERYSTRING_FORM_OP: __private::Op = __private::Op::new(
-    "querystring_form",
-    "GET",
-    "/querystring/form",
-    "GET /querystring/form",
-    error_schema,
+static QUERYSTRING_FORM_OP: __private::Op = ::honig::op!(
+    ops::querystring_form, error_schema
 );
 async fn querystring_form<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::querystring_form).await?;
     done.encode()
 }
-static QUERYSTRING_JSON_OP: __private::Op = __private::Op::new(
-    "querystring_json",
-    "GET",
-    "/querystring/json",
-    "GET /querystring/json",
-    error_schema,
+static QUERYSTRING_JSON_OP: __private::Op = ::honig::op!(
+    ops::querystring_json, error_schema
 );
 async fn querystring_json<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::querystring_json).await?;
     done.encode()
 }
-static BASIC_MULTIPART_FORM_OP: __private::Op = __private::Op::new(
-    "basic_multipart_form",
-    "POST",
-    "/multipart/basic",
-    "POST /multipart/basic",
-    error_schema,
+static BASIC_MULTIPART_FORM_OP: __private::Op = ::honig::op!(
+    ops::basic_multipart_form, error_schema
 );
 async fn basic_multipart_form<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::basic_multipart_form).await?;
     done.encode()
 }
-static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::Op = __private::Op::new(
-    "multipart_form_with_encoding_objects",
-    "POST",
-    "/multipart/encoding",
-    "POST /multipart/encoding",
-    error_schema,
+static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::Op = ::honig::op!(
+    ops::multipart_form_with_encoding_objects, error_schema
 );
 async fn multipart_form_with_encoding_objects<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::multipart_form_with_encoding_objects).await?;
     done.encode()
 }
-static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::Op = __private::Op::new(
-    "multipart_form_with_multiple_files",
-    "POST",
-    "/multipart/files",
-    "POST /multipart/files",
-    error_schema,
+static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::Op = ::honig::op!(
+    ops::multipart_form_with_multiple_files, error_schema
 );
 async fn multipart_form_with_multiple_files<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::multipart_form_with_multiple_files).await?;
     done.encode()
 }
-static ORDERED_UNNAMED_MULTIPART_OP: __private::Op = __private::Op::new(
-    "ordered_unnamed_multipart",
-    "POST",
-    "/multipart/ordered",
-    "POST /multipart/ordered",
-    error_schema,
+static ORDERED_UNNAMED_MULTIPART_OP: __private::Op = ::honig::op!(
+    ops::ordered_unnamed_multipart, error_schema
 );
 async fn ordered_unnamed_multipart<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::ordered_unnamed_multipart).await?;
     done.encode()
 }
-static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::Op = __private::Op::new(
-    "ordered_multipart_with_required_header",
-    "POST",
-    "/multipart/related",
-    "POST /multipart/related",
-    error_schema,
+static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::Op = ::honig::op!(
+    ops::ordered_multipart_with_required_header, error_schema
 );
 async fn ordered_multipart_with_required_header<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::ordered_multipart_with_required_header).await?;
     done.encode()
 }
-static NESTED_MULTIPART_MIXED_OP: __private::Op = __private::Op::new(
-    "nested_multipart_mixed",
-    "POST",
-    "/multipart/nested",
-    "POST /multipart/nested",
-    error_schema,
+static NESTED_MULTIPART_MIXED_OP: __private::Op = ::honig::op!(
+    ops::nested_multipart_mixed, error_schema
 );
 async fn nested_multipart_mixed<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -610,19 +569,13 @@ async fn nested_multipart_mixed<A: Api>(
 }
 static STREAMING_MULTIPART_OP: __private::Op = __private::Op {
     produces: &["multipart/mixed"],
-    ..__private::Op::new(
-        "streaming_multipart",
-        "GET",
-        "/multipart/streaming",
-        "GET /multipart/streaming",
-        error_schema,
-    )
+    ..::honig::op!(ops::streaming_multipart, error_schema)
 };
 async fn streaming_multipart<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -631,37 +584,27 @@ async fn streaming_multipart<A: Api>(
 }
 static STREAMING_BYTE_RANGES_OP: __private::Op = __private::Op {
     produces: &["multipart/byteranges"],
-    ..__private::Op::new(
-        "streaming_byte_ranges",
-        "GET",
-        "/multipart/byteranges",
-        "GET /multipart/byteranges",
-        error_schema,
-    )
+    ..::honig::op!(ops::streaming_byte_ranges, error_schema)
 };
 async fn streaming_byte_ranges<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::streaming_byte_ranges).await?;
     done.encode()
 }
-static QUERYSTRING_JSONPATH_OP: __private::Op = __private::Op::new(
-    "querystring_jsonpath",
-    "GET",
-    "/querystring/jsonpath",
-    "GET /querystring/jsonpath",
-    error_schema,
+static QUERYSTRING_JSONPATH_OP: __private::Op = ::honig::op!(
+    ops::querystring_jsonpath, error_schema
 );
 async fn querystring_jsonpath<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -670,19 +613,13 @@ async fn querystring_jsonpath<A: Api>(
 }
 static COLLECTION_WITH_LINKS_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "collection_with_links",
-        "GET",
-        "/collection",
-        "GET /collection",
-        error_schema,
-    )
+    ..::honig::op!(ops::collection_with_links, error_schema)
 };
 async fn collection_with_links<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -691,19 +628,13 @@ async fn collection_with_links<A: Api>(
 }
 static STANDALONE_JSON_LINKSET_OP: __private::Op = __private::Op {
     produces: &["application/linkset+json"],
-    ..__private::Op::new(
-        "standalone_json_linkset",
-        "GET",
-        "/collection/linkset-json",
-        "GET /collection/linkset-json",
-        error_schema,
-    )
+    ..::honig::op!(ops::standalone_json_linkset, error_schema)
 };
 async fn standalone_json_linkset<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -712,19 +643,13 @@ async fn standalone_json_linkset<A: Api>(
 }
 static LINKSET_BODY_OP: __private::Op = __private::Op {
     produces: &["application/linkset"],
-    ..__private::Op::new(
-        "linkset_body",
-        "GET",
-        "/collection/linkset",
-        "GET /collection/linkset",
-        error_schema,
-    )
+    ..::honig::op!(ops::linkset_body, error_schema)
 };
 async fn linkset_body<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -733,19 +658,13 @@ async fn linkset_body<A: Api>(
 }
 static MEDIA_TYPE_JSON_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "media_type_json",
-        "GET",
-        "/products",
-        "GET /products",
-        error_schema,
-    )
+    ..::honig::op!(ops::media_type_json, error_schema)
 };
 async fn media_type_json<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -754,19 +673,13 @@ async fn media_type_json<A: Api>(
 }
 static LOG_STREAM_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..__private::Op::new(
-        "log_stream",
-        "GET",
-        "/logs/stream",
-        "GET /logs/stream",
-        error_schema,
-    )
+    ..::honig::op!(ops::log_stream, error_schema)
 };
 async fn log_stream<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -775,19 +688,13 @@ async fn log_stream<A: Api>(
 }
 static LOG_EXCERPT_OP: __private::Op = __private::Op {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..__private::Op::new(
-        "log_excerpt",
-        "GET",
-        "/logs/excerpt",
-        "GET /logs/excerpt",
-        error_schema,
-    )
+    ..::honig::op!(ops::log_excerpt, error_schema)
 };
 async fn log_excerpt<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -796,19 +703,13 @@ async fn log_excerpt<A: Api>(
 }
 static SERVER_SENT_EVENT_STREAMS_OP: __private::Op = __private::Op {
     takes_body: true,
-    ..__private::Op::new(
-        "server_sent_event_streams",
-        "POST",
-        "/events",
-        "POST /events",
-        error_schema,
-    )
+    ..::honig::op!(ops::server_sent_event_streams, error_schema)
 };
 async fn server_sent_event_streams<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

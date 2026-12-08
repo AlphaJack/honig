@@ -184,9 +184,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -195,7 +196,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::HiveStream => Box::pin(hive_stream(api, routed, call)).await,
         Operation::HiveLines => Box::pin(hive_lines(api, routed, call)).await,
@@ -211,19 +212,13 @@ type OpCall<A> = __private::Call<
 >;
 static HIVE_STREAM_OP: __private::Op = __private::Op {
     produces: &["text/event-stream"],
-    ..__private::Op::new(
-        "hive_stream",
-        "GET",
-        "/hives/stream",
-        "GET /hives/stream",
-        error_schema,
-    )
+    ..::honig::op!(ops::hive_stream, error_schema)
 };
 async fn hive_stream<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -232,19 +227,13 @@ async fn hive_stream<A: Api>(
 }
 static HIVE_LINES_OP: __private::Op = __private::Op {
     produces: &["application/jsonl"],
-    ..__private::Op::new(
-        "hive_lines",
-        "GET",
-        "/hives/lines",
-        "GET /hives/lines",
-        error_schema,
-    )
+    ..::honig::op!(ops::hive_lines, error_schema)
 };
 async fn hive_lines<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -253,19 +242,13 @@ async fn hive_lines<A: Api>(
 }
 static HIVE_UPDATES_OP: __private::Op = __private::Op {
     produces: &["text/event-stream"],
-    ..__private::Op::new(
-        "hive_updates",
-        "GET",
-        "/hives/updates",
-        "GET /hives/updates",
-        error_schema,
-    )
+    ..::honig::op!(ops::hive_updates, error_schema)
 };
 async fn hive_updates<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -274,19 +257,13 @@ async fn hive_updates<A: Api>(
 }
 static SUPPORT_STREAM_OP: __private::Op = __private::Op {
     produces: &["text/event-stream"],
-    ..__private::Op::new(
-        "support_stream",
-        "POST",
-        "/support/stream",
-        "POST /support/stream",
-        error_schema,
-    )
+    ..::honig::op!(ops::support_stream, error_schema)
 };
 async fn support_stream<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -295,19 +272,13 @@ async fn support_stream<A: Api>(
 }
 static HIVE_BATCH_OP: __private::Op = __private::Op {
     takes_body: true,
-    ..__private::Op::new(
-        "hive_batch",
-        "POST",
-        "/hives/batch",
-        "POST /hives/batch",
-        error_schema,
-    )
+    ..::honig::op!(ops::hive_batch, error_schema)
 };
 async fn hive_batch<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -316,13 +287,13 @@ async fn hive_batch<A: Api>(
 }
 static HIVE_TOP_OP: __private::Op = __private::Op {
     produces: &["application/jsonl"],
-    ..__private::Op::new("hive_top", "GET", "/hives/top", "GET /hives/top", error_schema)
+    ..::honig::op!(ops::hive_top, error_schema)
 };
 async fn hive_top<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

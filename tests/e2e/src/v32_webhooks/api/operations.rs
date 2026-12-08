@@ -12,6 +12,7 @@ pub enum WebhookOperation {
 pub mod subscribe {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "subscribe";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/subscriptions";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,6 +132,7 @@ pub mod subscribe {
 pub mod new_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "new_product";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -214,6 +216,7 @@ pub mod new_product {
 pub mod on_event {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "on_event";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "";
     #[derive(Debug, Clone, PartialEq, Eq)]

@@ -137,9 +137,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -148,7 +149,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::GetOrder => Box::pin(get_order(api, routed, call)).await,
         Operation::PutOrder => Box::pin(put_order(api, routed, call)).await,
@@ -160,37 +161,25 @@ type OpCall<A> = __private::Call<
 >;
 static GET_ORDER_OP: __private::Op = __private::Op {
     produces: &["application/json"],
-    ..__private::Op::new(
-        "get_order",
-        "GET",
-        "/orders/{id}",
-        "GET /orders/{id}",
-        error_schema,
-    )
+    ..::honig::op!(ops::get_order, error_schema)
 };
 async fn get_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_order).await?;
     done.encode()
 }
-static PUT_ORDER_OP: __private::Op = __private::Op::new(
-    "put_order",
-    "POST",
-    "/orders",
-    "POST /orders",
-    error_schema,
-);
+static PUT_ORDER_OP: __private::Op = ::honig::op!(ops::put_order, error_schema);
 async fn put_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

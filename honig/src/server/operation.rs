@@ -65,6 +65,56 @@ pub struct Op {
     pub ranges: bool,
 }
 
+/// Returns the [`Op`] of the path operation of module `$m` from its `NAME`, `METHOD` and `PATH`, with the span
+/// `METHOD PATH` joined when the crate builds: `Op { security: .., ..op!(ops::create_export, error_schema) }`.
+#[macro_export]
+#[doc(hidden)]
+macro_rules! op {
+    ($($m:ident)::+, $errors:expr) => {{
+        const LEN: usize = $($m)::+::METHOD.len() + 1 + $($m)::+::PATH.len();
+        static SPAN: [u8; LEN] = $crate::__private::span_bytes($($m)::+::METHOD, $($m)::+::PATH);
+        $crate::__private::Op::new(
+            $($m)::+::NAME,
+            $($m)::+::METHOD,
+            $($m)::+::PATH,
+            $crate::__private::span_text(&SPAN),
+            $errors,
+        )
+    }};
+}
+
+/// Returns `method` and `path` joined by a space, for a span name that [`op!`](crate::op) builds when the crate builds.
+#[must_use]
+pub const fn span_bytes<const N: usize>(method: &str, path: &str) -> [u8; N] {
+    let (method, path) = (method.as_bytes(), path.as_bytes());
+    let mut out = [b' '; N];
+    let mut i = 0;
+    while i < method.len() {
+        out[i] = method[i];
+        i += 1;
+    }
+    let mut j = 0;
+    while j < path.len() {
+        out[method.len() + 1 + j] = path[j];
+        j += 1;
+    }
+    out
+}
+
+/// Returns `bytes` as text when the crate builds: [`span_bytes`] of two `&str` is always UTF-8.
+///
+/// # Panics
+///
+/// When `bytes` is not UTF-8. [`op!`](crate::op) calls it in a `static`, so that fails the build.
+#[must_use]
+#[expect(clippy::panic, reason = "a panic in a static is a compile error")]
+pub const fn span_text(bytes: &'static [u8]) -> &'static str {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_) => panic!("a span joins two texts"),
+    }
+}
+
 impl Op {
     /// Returns the operation with no security, a body buffered whole, no success body and no ranges: the start of
     /// `Op { takes_body: true, ..Op::new(..) }`.
@@ -88,5 +138,24 @@ impl Op {
             produces: &[],
             ranges: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    mod get_order {
+        pub(super) const NAME: &str = "get_order";
+        pub(super) const METHOD: &str = "GET";
+        pub(super) const PATH: &str = "/orders/{id}";
+    }
+
+    const fn no_schemas(_: Option<&str>, _: u16) -> Option<&'static super::ProblemSchema> {
+        None
+    }
+
+    #[test]
+    fn op_joins_the_span_from_the_module() {
+        let op = crate::op!(get_order, no_schemas);
+        assert_eq!((op.name, op.method, op.route, op.span), ("get_order", "GET", "/orders/{id}", "GET /orders/{id}"));
     }
 }

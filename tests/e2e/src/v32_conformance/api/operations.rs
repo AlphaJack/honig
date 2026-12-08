@@ -24,6 +24,7 @@ pub enum Operation {
 }
 pub mod open {
     use ::honig::__private;
+    pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,6 +96,7 @@ pub mod open {
 }
 pub mod inherits {
     use ::honig::__private;
+    pub const NAME: &str = "inherits";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/inherits";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +181,7 @@ pub mod inherits {
 }
 pub mod ping {
     use ::honig::__private;
+    pub const NAME: &str = "ping";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/ping";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -266,6 +269,7 @@ pub mod ping {
 }
 pub mod get_item {
     use ::honig::__private;
+    pub const NAME: &str = "get_item";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/items/{id}";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -474,6 +478,7 @@ pub mod get_item {
 pub mod post_closed {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "post_closed";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/closed";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -591,6 +596,7 @@ pub mod post_closed {
 }
 pub mod optional_body {
     use ::honig::__private;
+    pub const NAME: &str = "optional_body";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/optional-body";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -726,6 +732,7 @@ pub mod optional_body {
 pub mod post_product {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "post_product";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/products";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -844,6 +851,7 @@ pub mod post_product {
 pub mod upload {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "upload";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/upload";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -965,6 +973,7 @@ pub mod upload {
 }
 pub mod cookies {
     use ::honig::__private;
+    pub const NAME: &str = "cookies";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookies";
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1066,6 +1075,7 @@ pub mod cookies {
 pub mod filter {
     use ::honig::__private;
     use super::super::types;
+    pub const NAME: &str = "filter";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/filter";
     #[derive(Debug, Clone, PartialEq, Eq)]

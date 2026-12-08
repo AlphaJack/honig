@@ -405,9 +405,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                 caps: &caps,
                 raw_query,
             };
+            let error_renderer = call.error_renderer();
             dispatch(&*self.0, call.operation(), routed, call)
                 .await
-                .unwrap_or_else(|refused| refused)
+                .unwrap_or_else(|rejection| error_renderer(*rejection))
         })
     }
 }
@@ -416,7 +417,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match op {
         Operation::MatrixFs => dispatch_0(api, 0, routed, call).await,
         Operation::MatrixFa => dispatch_0(api, 1, routed, call).await,
@@ -454,7 +455,7 @@ async fn dispatch_0<A: Api>(
     at: usize,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match at {
         0 => Box::pin(matrix_fs(api, routed, call)).await,
         1 => Box::pin(matrix_fa(api, routed, call)).await,
@@ -488,7 +489,7 @@ async fn dispatch_1<A: Api>(
     at: usize,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     match at {
         0 => Box::pin(header_ta(api, routed, call)).await,
         1 => Box::pin(header_to(api, routed, call)).await,
@@ -500,522 +501,348 @@ type OpCall<A> = __private::Call<
     Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static MATRIX_FS_OP: __private::Op = __private::Op::new(
-    "matrix_fs",
-    "GET",
-    "/matrix-f-s/{color}",
-    "GET /matrix-f-s/{color}",
-    error_schema,
-);
+static MATRIX_FS_OP: __private::Op = ::honig::op!(ops::matrix_fs, error_schema);
 async fn matrix_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::matrix_fs).await?;
     done.encode()
 }
-static MATRIX_FA_OP: __private::Op = __private::Op::new(
-    "matrix_fa",
-    "GET",
-    "/matrix-f-a/{color}",
-    "GET /matrix-f-a/{color}",
-    error_schema,
-);
+static MATRIX_FA_OP: __private::Op = ::honig::op!(ops::matrix_fa, error_schema);
 async fn matrix_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::matrix_fa).await?;
     done.encode()
 }
-static MATRIX_FO_OP: __private::Op = __private::Op::new(
-    "matrix_fo",
-    "GET",
-    "/matrix-f-o/{color}",
-    "GET /matrix-f-o/{color}",
-    error_schema,
-);
+static MATRIX_FO_OP: __private::Op = ::honig::op!(ops::matrix_fo, error_schema);
 async fn matrix_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::matrix_fo).await?;
     done.encode()
 }
-static MATRIX_TA_OP: __private::Op = __private::Op::new(
-    "matrix_ta",
-    "GET",
-    "/matrix-t-a/{color}",
-    "GET /matrix-t-a/{color}",
-    error_schema,
-);
+static MATRIX_TA_OP: __private::Op = ::honig::op!(ops::matrix_ta, error_schema);
 async fn matrix_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::matrix_ta).await?;
     done.encode()
 }
-static MATRIX_TO_OP: __private::Op = __private::Op::new(
-    "matrix_to",
-    "GET",
-    "/matrix-t-o/{color}",
-    "GET /matrix-t-o/{color}",
-    error_schema,
-);
+static MATRIX_TO_OP: __private::Op = ::honig::op!(ops::matrix_to, error_schema);
 async fn matrix_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::matrix_to).await?;
     done.encode()
 }
-static LABEL_FS_OP: __private::Op = __private::Op::new(
-    "label_fs",
-    "GET",
-    "/label-f-s/{color}",
-    "GET /label-f-s/{color}",
-    error_schema,
-);
+static LABEL_FS_OP: __private::Op = ::honig::op!(ops::label_fs, error_schema);
 async fn label_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::label_fs).await?;
     done.encode()
 }
-static LABEL_FA_OP: __private::Op = __private::Op::new(
-    "label_fa",
-    "GET",
-    "/label-f-a/{color}",
-    "GET /label-f-a/{color}",
-    error_schema,
-);
+static LABEL_FA_OP: __private::Op = ::honig::op!(ops::label_fa, error_schema);
 async fn label_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::label_fa).await?;
     done.encode()
 }
-static LABEL_FO_OP: __private::Op = __private::Op::new(
-    "label_fo",
-    "GET",
-    "/label-f-o/{color}",
-    "GET /label-f-o/{color}",
-    error_schema,
-);
+static LABEL_FO_OP: __private::Op = ::honig::op!(ops::label_fo, error_schema);
 async fn label_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::label_fo).await?;
     done.encode()
 }
-static LABEL_TA_OP: __private::Op = __private::Op::new(
-    "label_ta",
-    "GET",
-    "/label-t-a/{color}",
-    "GET /label-t-a/{color}",
-    error_schema,
-);
+static LABEL_TA_OP: __private::Op = ::honig::op!(ops::label_ta, error_schema);
 async fn label_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::label_ta).await?;
     done.encode()
 }
-static LABEL_TO_OP: __private::Op = __private::Op::new(
-    "label_to",
-    "GET",
-    "/label-t-o/{color}",
-    "GET /label-t-o/{color}",
-    error_schema,
-);
+static LABEL_TO_OP: __private::Op = ::honig::op!(ops::label_to, error_schema);
 async fn label_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::label_to).await?;
     done.encode()
 }
-static SIMPLE_FA_OP: __private::Op = __private::Op::new(
-    "simple_fa",
-    "GET",
-    "/simple-f-a/{color}",
-    "GET /simple-f-a/{color}",
-    error_schema,
-);
+static SIMPLE_FA_OP: __private::Op = ::honig::op!(ops::simple_fa, error_schema);
 async fn simple_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::simple_fa).await?;
     done.encode()
 }
-static SIMPLE_FO_OP: __private::Op = __private::Op::new(
-    "simple_fo",
-    "GET",
-    "/simple-f-o/{color}",
-    "GET /simple-f-o/{color}",
-    error_schema,
-);
+static SIMPLE_FO_OP: __private::Op = ::honig::op!(ops::simple_fo, error_schema);
 async fn simple_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::simple_fo).await?;
     done.encode()
 }
-static SIMPLE_TA_OP: __private::Op = __private::Op::new(
-    "simple_ta",
-    "GET",
-    "/simple-t-a/{color}",
-    "GET /simple-t-a/{color}",
-    error_schema,
-);
+static SIMPLE_TA_OP: __private::Op = ::honig::op!(ops::simple_ta, error_schema);
 async fn simple_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::simple_ta).await?;
     done.encode()
 }
-static SIMPLE_TO_OP: __private::Op = __private::Op::new(
-    "simple_to",
-    "GET",
-    "/simple-t-o/{color}",
-    "GET /simple-t-o/{color}",
-    error_schema,
-);
+static SIMPLE_TO_OP: __private::Op = ::honig::op!(ops::simple_to, error_schema);
 async fn simple_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::simple_to).await?;
     done.encode()
 }
-static FORM_FA_OP: __private::Op = __private::Op::new(
-    "form_fa",
-    "GET",
-    "/form-f-a",
-    "GET /form-f-a",
-    error_schema,
-);
+static FORM_FA_OP: __private::Op = ::honig::op!(ops::form_fa, error_schema);
 async fn form_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::form_fa).await?;
     done.encode()
 }
-static FORM_FO_OP: __private::Op = __private::Op::new(
-    "form_fo",
-    "GET",
-    "/form-f-o",
-    "GET /form-f-o",
-    error_schema,
-);
+static FORM_FO_OP: __private::Op = ::honig::op!(ops::form_fo, error_schema);
 async fn form_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::form_fo).await?;
     done.encode()
 }
-static FORM_TA_OP: __private::Op = __private::Op::new(
-    "form_ta",
-    "GET",
-    "/form-t-a",
-    "GET /form-t-a",
-    error_schema,
-);
+static FORM_TA_OP: __private::Op = ::honig::op!(ops::form_ta, error_schema);
 async fn form_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::form_ta).await?;
     done.encode()
 }
-static FORM_TO_OP: __private::Op = __private::Op::new(
-    "form_to",
-    "GET",
-    "/form-t-o",
-    "GET /form-t-o",
-    error_schema,
-);
+static FORM_TO_OP: __private::Op = ::honig::op!(ops::form_to, error_schema);
 async fn form_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::form_to).await?;
     done.encode()
 }
-static SPACE_FA_OP: __private::Op = __private::Op::new(
-    "space_fa",
-    "GET",
-    "/space-f-a",
-    "GET /space-f-a",
-    error_schema,
-);
+static SPACE_FA_OP: __private::Op = ::honig::op!(ops::space_fa, error_schema);
 async fn space_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::space_fa).await?;
     done.encode()
 }
-static SPACE_FO_OP: __private::Op = __private::Op::new(
-    "space_fo",
-    "GET",
-    "/space-f-o",
-    "GET /space-f-o",
-    error_schema,
-);
+static SPACE_FO_OP: __private::Op = ::honig::op!(ops::space_fo, error_schema);
 async fn space_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::space_fo).await?;
     done.encode()
 }
-static PIPE_FA_OP: __private::Op = __private::Op::new(
-    "pipe_fa",
-    "GET",
-    "/pipe-f-a",
-    "GET /pipe-f-a",
-    error_schema,
-);
+static PIPE_FA_OP: __private::Op = ::honig::op!(ops::pipe_fa, error_schema);
 async fn pipe_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::pipe_fa).await?;
     done.encode()
 }
-static PIPE_FO_OP: __private::Op = __private::Op::new(
-    "pipe_fo",
-    "GET",
-    "/pipe-f-o",
-    "GET /pipe-f-o",
-    error_schema,
-);
+static PIPE_FO_OP: __private::Op = ::honig::op!(ops::pipe_fo, error_schema);
 async fn pipe_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::pipe_fo).await?;
     done.encode()
 }
-static DEEP_O_OP: __private::Op = __private::Op::new(
-    "deep_o",
-    "GET",
-    "/deep-o",
-    "GET /deep-o",
-    error_schema,
-);
+static DEEP_O_OP: __private::Op = ::honig::op!(ops::deep_o, error_schema);
 async fn deep_o<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::deep_o).await?;
     done.encode()
 }
-static HEADER_FA_OP: __private::Op = __private::Op::new(
-    "header_fa",
-    "GET",
-    "/header-f-a",
-    "GET /header-f-a",
-    error_schema,
-);
+static HEADER_FA_OP: __private::Op = ::honig::op!(ops::header_fa, error_schema);
 async fn header_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::header_fa).await?;
     done.encode()
 }
-static HEADER_FO_OP: __private::Op = __private::Op::new(
-    "header_fo",
-    "GET",
-    "/header-f-o",
-    "GET /header-f-o",
-    error_schema,
-);
+static HEADER_FO_OP: __private::Op = ::honig::op!(ops::header_fo, error_schema);
 async fn header_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::header_fo).await?;
     done.encode()
 }
-static HEADER_TA_OP: __private::Op = __private::Op::new(
-    "header_ta",
-    "GET",
-    "/header-t-a",
-    "GET /header-t-a",
-    error_schema,
-);
+static HEADER_TA_OP: __private::Op = ::honig::op!(ops::header_ta, error_schema);
 async fn header_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::header_ta).await?;
     done.encode()
 }
-static HEADER_TO_OP: __private::Op = __private::Op::new(
-    "header_to",
-    "GET",
-    "/header-t-o",
-    "GET /header-t-o",
-    error_schema,
-);
+static HEADER_TO_OP: __private::Op = ::honig::op!(ops::header_to, error_schema);
 async fn header_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::header_to).await?;
     done.encode()
 }
-static COOKIE_TA_OP: __private::Op = __private::Op::new(
-    "cookie_ta",
-    "GET",
-    "/cookie-t-a",
-    "GET /cookie-t-a",
-    error_schema,
-);
+static COOKIE_TA_OP: __private::Op = ::honig::op!(ops::cookie_ta, error_schema);
 async fn cookie_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::cookie_ta).await?;
     done.encode()
 }
-static COOKIE_TO_OP: __private::Op = __private::Op::new(
-    "cookie_to",
-    "GET",
-    "/cookie-t-o",
-    "GET /cookie-t-o",
-    error_schema,
-);
+static COOKIE_TO_OP: __private::Op = ::honig::op!(ops::cookie_to, error_schema);
 async fn cookie_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, ::honig::Response> {
+) -> Result<::honig::Response, Box<Rejection>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
