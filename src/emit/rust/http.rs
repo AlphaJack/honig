@@ -1,4 +1,4 @@
-//! `operations.rs`, `client.rs`, `server.rs` and `documented_examples.rs` built
+//! `operations.rs`, `client.rs`, `server.rs` and `tests.rs` built
 //! as syntax trees.
 //!
 //! Generated code must stay clean under strict clippy and rustdoc lint sets. Its only `allow`s are the ones of

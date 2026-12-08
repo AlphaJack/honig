@@ -41,10 +41,8 @@ const PRELUDE: &[&str] = &[
 
 /// What generated Rust keeps for itself. A plain alias with a prelude name is the type it aliases. No module of an
 /// operation gets the name of one of the own modules of the generated module.
-pub(crate) const RESERVED: Reserved<'static> = Reserved {
-    types: PRELUDE,
-    operations: &["types", "operations", "client", "server", "documented_examples", "responses", "tags"],
-};
+pub(crate) const RESERVED: Reserved<'static> =
+    Reserved { types: PRELUDE, operations: &["types", "operations", "client", "server", "tests", "responses", "tags"] };
 
 fn escape(s: String) -> String {
     if KEYWORDS.contains(&s.as_str()) { s + "_" } else { s }

@@ -135,7 +135,7 @@ const FILE_HINTS: Record<string, string> = {
     "The Client with one method per operation, and the WebhookClient when the description has webhooks.",
   "server.rs":
     "The Api trait with one method per operation, the router and the Server of this API.",
-  "documented_examples.rs":
+  "tests.rs":
     "With tests = true: a test that decodes each example of the description into its type.",
 };
 // What you write around the module: built from it, and checked to compile for the examples of this page.

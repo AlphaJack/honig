@@ -37,7 +37,7 @@ pub use client::{Client, Credentials};
 pub mod server;
 pub use server::{Api, Context, OperationRequest, Rejection, Server};
 #[cfg(test)]
-mod documented_examples;
+mod tests;
 pub use ::honig::{
     ApiError, Body, Bytes, ClientError, DecimalStr, ErrorBody, HandlerRequest, Nullable,
     Operation, PassedSecurity, ProblemSchema, Reason, Request, Response, ServerUrl,

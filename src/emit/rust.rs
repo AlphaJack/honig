@@ -101,10 +101,7 @@ pub(crate) const FILES: [(&str, &str); 6] = [
         "The `Client` with one method per operation, and the `WebhookClient` when the description has webhooks.",
     ),
     ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
-    (
-        "documented_examples.rs",
-        "With `tests = true`: a test that decodes each example of the description into its type.",
-    ),
+    ("tests.rs", "With `tests = true`: a test that decodes each example of the description into its type."),
 ];
 
 /// The files of a generated module, each printed, or the error of a file whose tokens form no Rust file.
@@ -264,7 +261,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         files.push(("server.rs", Box::new(|| http::server(api, space, aliases, opts))));
     }
     let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
-    printed.extend(examples.map(|tokens| print_file("documented_examples.rs", tokens, binary)));
+    printed.extend(examples.map(|tokens| print_file("tests.rs", tokens, binary)));
     let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
     for (_, _, names) in &printed {
         used.extend(names.iter().cloned());
@@ -371,7 +368,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         let names = if names.len() == 1 { quote!(Api) } else { quote!({ #(#names),* }) };
         quote! { pub mod server; pub use server::#names; }
     });
-    let test_mod = tests.then(|| quote! { #[cfg(test)] mod documented_examples; });
+    let test_mod = tests.then(|| quote! { #[cfg(test)] mod tests; });
     // The root re-exports the items of Honig that the generated signatures refer to (`trees`), so your code refers to
     // `api::ApiError` as it refers to `api::types`. A binary may refer to none of them there: rustc reports that as an
     // unused import.

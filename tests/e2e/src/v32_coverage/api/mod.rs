@@ -47,7 +47,7 @@ pub use client::{Client, Credentials, WebhookClient, oauth};
 pub mod server;
 pub use server::{Api, Context, OperationRequest, Rejection, Server, webhooks};
 #[cfg(test)]
-mod documented_examples;
+mod tests;
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, Bytes, ClientError,
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,

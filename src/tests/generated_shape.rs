@@ -844,7 +844,7 @@ fn a_binary_with_a_client_gets_the_constructors() {
 
 /// A binary that serves the API: an operation with a choice of media types, more required parameters than clippy
 /// allows, one security requirement, and a type with more required properties than clippy allows and an example that
-/// `documented_examples.rs` decodes.
+/// `tests.rs` decodes.
 fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
     // Each value an enum of its own: no two can swap, so `new` accepts them all.
     let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -880,7 +880,7 @@ fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
         ..crate::emit::Options::default()
     };
     let files = common::generate(&doc, &[], &opts).unwrap().files;
-    common::file(&files, "documented_examples.rs");
+    common::file(&files, "tests.rs");
     files
 }
 
@@ -2023,7 +2023,7 @@ fn every_example_is_decoded_from_its_text() {
         common::spec("3.2.0", &json!({}), &json!({"schemas": {"Many": {"type": "object", "properties": properties}}}));
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&doc, &[], &opts).unwrap().files;
-    let examples = common::file(&files, "documented_examples.rs");
+    let examples = common::file(&files, "tests.rs");
     assert_eq!(examples.matches("/example\"").count(), 250, "{examples}");
     assert!(examples.contains("serde_json::from_str") && !examples.contains("serde_json::Value"), "{examples}");
 }
@@ -2038,7 +2038,7 @@ fn a_request_copy_takes_no_examples() {
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&doc, &[], &opts).unwrap().files;
     assert!(common::file(&files, "types.rs").contains("pub struct SRequest"));
-    let examples = common::file(&files, "documented_examples.rs");
+    let examples = common::file(&files, "tests.rs");
     assert_eq!(examples.matches("/components/schemas/S/example\"").count(), 1, "{examples}");
 }
 
@@ -2186,7 +2186,7 @@ fn examples_are_judged_by_the_generated_types_only() {
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let generated = common::generate(&doc, &[], &opts).unwrap_or_else(|d| panic!("{d:?}"));
     assert!(generated.diagnostics.0.is_empty(), "{:?}", generated.diagnostics);
-    let examples = common::file(&generated.files, "documented_examples.rs");
+    let examples = common::file(&generated.files, "tests.rs");
     assert!(examples.contains("/properties/n/example"), "{examples}");
 }
 

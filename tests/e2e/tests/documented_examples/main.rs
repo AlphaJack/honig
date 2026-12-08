@@ -1,9 +1,9 @@
-//! The `documented_examples` module that each fixture generates, compiled here and not in a test build of the
+//! The `tests` module that each fixture generates, compiled here and not in a test build of the
 //! library: the library of `e2e` has no tests of its own, so it compiles once.
 
 use std::path::Path;
 
-/// One module per fixture with examples: its `api` and its `documented_examples`, as the library would compile them.
+/// One module per fixture with examples: its `api` and its `tests`, as the library would compile them.
 macro_rules! fixtures {
     ($($fixture:ident => $api:literal,)*) => {
         $(
@@ -14,7 +14,7 @@ macro_rules! fixtures {
             )]
             mod $fixture {
                 pub(crate) use e2e::$fixture::api::*;
-                mod documented_examples;
+                mod tests;
             }
         )*
         const FIXTURES: &[&str] = &[$(stringify!($fixture)),*];
@@ -30,7 +30,7 @@ fixtures! {
     v32_xml => "../../src/v32_xml/api",
 }
 
-/// Every fixture that generates `documented_examples` is listed above.
+/// Every fixture that generates `tests` is listed above.
 #[test]
 #[expect(clippy::disallowed_methods, reason = "lists the fixtures on disk")]
 fn every_fixture_with_examples_is_compiled_here() {
@@ -38,7 +38,7 @@ fn every_fixture_with_examples_is_compiled_here() {
     let mut found: Vec<String> = std::fs::read_dir(&src)
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|dir| dir.join("api").join("documented_examples.rs").exists())
+        .filter(|dir| dir.join("api").join("tests.rs").exists())
         .map(|dir| dir.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     found.sort();

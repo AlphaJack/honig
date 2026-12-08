@@ -89,7 +89,7 @@ fn serialized_parameter_examples_are_checked_by_the_generated_test() {
     let examples = json!({"two": {"dataValue": ["a", "b"], "serializedValue": "tags=a,b"}});
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&param_spec(&examples), &[], &opts).unwrap().files;
-    let tests = common::file(&files, "documented_examples.rs");
+    let tests = common::file(&files, "tests.rs");
     assert!(tests.contains("fn wire("), "no wire check emitted");
     assert!(tests.contains("\"tags=a,b\""), "documented form not checked");
 }
@@ -100,7 +100,7 @@ fn body_examples_are_a_table_of_raw_strings() {
     let examples = json!({"mug": {"value": {"name": "mug"}}, "cup": {"value": {"name": "cup"}}});
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&body_spec(&examples), &[], &opts).unwrap().files;
-    let tests = common::file(&files, "documented_examples.rs");
+    let tests = common::file(&files, "tests.rs");
     assert!(tests.contains(r##"r#"{"name":"mug"}"#,"##), "{tests}");
     assert_eq!(tests.matches("value::<types::AddBody>,").count(), 2, "{tests}");
     assert!(!tests.contains(r#"\""#), "{tests}");
@@ -121,7 +121,7 @@ fn the_example_of_an_email_property_is_checked() {
     });
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&spec, &[], &opts).unwrap().files;
-    let tests = common::file(&files, "documented_examples.rs");
+    let tests = common::file(&files, "tests.rs");
     assert!(tests.contains("not-an-email"), "{tests}");
     assert!(!tests.contains("photo.png"), "{tests}");
 }
