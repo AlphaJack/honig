@@ -96,11 +96,11 @@ const fn trip(kind: Kind, (max_allocs, max_time): (f64, [f64; crate::BENCH_SIZES
 
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
-    trip(Kind::Upload, (1.2, [1.75, 1.75, 1.75, 1.75])),
+    trip(Kind::Upload, (1.05, [1.75, 1.75, 1.75, 1.75])),
     trip(Kind::MultipartB64, (1.9, [1.9, 1.35, 1.05, 0.9])),
-    trip(Kind::Download, (1.35, [1.85, 1.8, 1.55, 1.05])),
-    trip(Kind::JsonGet, (1.2, [1.65, 1.25, 1.1, 1.1])),
-    trip(Kind::JsonPut, (1.2, [1.45, 1.2, 1.05, 1.05])),
+    trip(Kind::Download, (1.15, [1.85, 1.8, 1.55, 1.05])),
+    trip(Kind::JsonGet, (1.05, [1.65, 1.25, 1.1, 1.1])),
+    trip(Kind::JsonPut, (1.05, [1.45, 1.2, 1.05, 1.05])),
     trip(Kind::Sse, (1.35, [1.75, 1.7, 1.75, 1.75])),
     trip(Kind::Jsonl, (1.05, [1.7, 1.75, 1.8, 1.8])),
     trip(Kind::Xml, (0.7, [1.15, 1.1, 1.05, 1.05])),
