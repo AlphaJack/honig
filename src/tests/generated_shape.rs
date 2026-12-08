@@ -2935,3 +2935,23 @@ fn a_union_reads_only_what_every_branch_has() {
     let code = types(json!({"Sku": {"type": "string"}, "Title": {"type": "string"}, "Code": same}));
     assert!(!code.contains("impl From<"), "two branches of one type: {code}");
 }
+
+/// A client sends a header value known when the code is generated as it is, without checking it again per request. A
+/// value that `HeaderValue::from_static` would refuse still goes through `set_header`, which refuses it.
+#[test]
+fn an_accept_header_known_when_generating_is_static() {
+    let accept = |media: &str| {
+        let doc = common::spec(
+            "3.1.0",
+            &json!({"/a": {"get": {"operationId": "a", "responses": {"200": {
+                "description": "ok", "content": {media: {"schema": {"type": "string"}}},
+            }}}}}),
+            &json!({}),
+        );
+        let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+        let code: String = files.iter().map(|(_, text)| text.as_str()).collect();
+        (code.contains("ACCEPT"), code.contains(r#"set_header(&mut req, "Accept""#))
+    };
+    assert_eq!(accept("text/plain"), (true, false));
+    assert_eq!(accept("text/pl\u{e4}in"), (false, true), "not ASCII");
+}

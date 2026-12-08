@@ -111,14 +111,22 @@ pub mod create_shipment {
         path.push_str("/shipments");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::Xml => "application/xml, application/json;q=0.9",
-                self::Media::Json => "application/json, application/xml;q=0.9",
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::Xml => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/xml, application/json;q=0.9",
+                        )
+                    }
+                    self::Media::Json => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json, application/xml;q=0.9",
+                        )
+                    }
+                },
+            );
         ::honig::__private::Message::set_body(
             &mut req,
             "application/xml",
@@ -231,7 +239,11 @@ pub mod list_parcels {
         path.push_str("/parcels");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/xml"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -358,7 +370,11 @@ pub mod label_parcels {
         path.push_str("/parcels");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/xml")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/xml"),
+            );
         ::honig::__private::Message::set_body(
             &mut req,
             "application/xml",
@@ -573,21 +589,27 @@ pub mod get_shipment {
         );
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::Json => {
-                    "application/json, application/xml;q=0.9, text/plain;q=0.9"
-                }
-                self::Media::Xml => {
-                    "application/xml, application/json;q=0.9, text/plain;q=0.9"
-                }
-                self::Media::Plain => {
-                    "text/plain, application/json;q=0.9, application/xml;q=0.9"
-                }
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::Json => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json, application/xml;q=0.9, text/plain;q=0.9",
+                        )
+                    }
+                    self::Media::Xml => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/xml, application/json;q=0.9, text/plain;q=0.9",
+                        )
+                    }
+                    self::Media::Plain => {
+                        ::honig::http::HeaderValue::from_static(
+                            "text/plain, application/json;q=0.9, application/xml;q=0.9",
+                        )
+                    }
+                },
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();

@@ -91,7 +91,11 @@ pub mod add_note {
         path.push_str("/notes");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("POST", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "text/plain")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("text/plain"),
+            );
         ::honig::__private::Message::set_body(
             &mut req,
             "text/plain",

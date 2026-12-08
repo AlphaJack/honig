@@ -1292,7 +1292,11 @@ pub mod streaming_multipart {
         path.push_str("/multipart/streaming");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "multipart/mixed")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("multipart/mixed"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1359,11 +1363,11 @@ pub mod streaming_byte_ranges {
         path.push_str("/multipart/byteranges");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "multipart/byteranges",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("multipart/byteranges"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1542,7 +1546,11 @@ pub mod collection_with_links {
         path.push_str("/collection");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1648,11 +1656,11 @@ pub mod standalone_json_linkset {
         path.push_str("/collection/linkset-json");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/linkset+json",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/linkset+json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1744,11 +1752,11 @@ pub mod linkset_body {
         path.push_str("/collection/linkset");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/linkset",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/linkset"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1847,7 +1855,11 @@ pub mod media_type_json {
         path.push_str("/products");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -1970,21 +1982,27 @@ pub mod log_stream {
         path.push_str("/logs/stream");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::JsonSeq => {
-                    "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9"
-                }
-                self::Media::Jsonl => {
-                    "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9"
-                }
-                self::Media::XNdjson => {
-                    "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9"
-                }
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::JsonSeq => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9",
+                        )
+                    }
+                    self::Media::Jsonl => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9",
+                        )
+                    }
+                    self::Media::XNdjson => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9",
+                        )
+                    }
+                },
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();
@@ -2085,21 +2103,27 @@ pub mod log_excerpt {
         path.push_str("/logs/excerpt");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            match p.media {
-                self::Media::JsonSeq => {
-                    "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9"
-                }
-                self::Media::Jsonl => {
-                    "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9"
-                }
-                self::Media::XNdjson => {
-                    "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9"
-                }
-            },
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                match p.media {
+                    self::Media::JsonSeq => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9",
+                        )
+                    }
+                    self::Media::Jsonl => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9",
+                        )
+                    }
+                    self::Media::XNdjson => {
+                        ::honig::http::HeaderValue::from_static(
+                            "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9",
+                        )
+                    }
+                },
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(&mut req, &credentials.values, &[], with)?;
         let (head, body) = req.into_parts();

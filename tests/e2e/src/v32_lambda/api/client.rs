@@ -62,11 +62,11 @@ impl Client {
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/octet-stream",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/octet-stream"),
+            );
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self.credentials.resolve(&[], ops::Operation::PutBlob).await?;
         ::honig::__private::apply_auth(
@@ -114,11 +114,11 @@ impl Client {
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = ::honig::__private::new_request("PUT", path, query)?;
-        ::honig::__private::Message::set_header(
-            &mut req,
-            "Accept",
-            "application/octet-stream",
-        )?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/octet-stream"),
+            );
         ::honig::__private::set_blob(&mut req, "application/octet-stream", p.body);
         let credentials = self.credentials.resolve(&[], ops::Operation::PutBlob).await?;
         ::honig::__private::apply_auth(

@@ -481,7 +481,11 @@ pub mod get_item {
             ::honig::__private::Enc::FORM,
         )?;
         let mut req = ::honig::__private::new_request("GET", path, query)?;
-        ::honig::__private::Message::set_header(&mut req, "Accept", "application/json")?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         let with = super::super::client::Credentials::WITH;
         ::honig::__private::apply_auth(
             &mut req,
