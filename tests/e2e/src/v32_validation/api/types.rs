@@ -2164,7 +2164,7 @@ impl TryFrom<String> for CodeWordCode {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[a-z]+$",
+                        CodeWordCode::PATTERN,
                     );
                     &RE
                 },
@@ -3127,7 +3127,7 @@ impl TryFrom<String> for CustomerName {
                     &::honig::__private::InstanceLocation::Root,
                     {
                         static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            r"^\p{Lu}",
+                            CustomerName::PATTERN,
                         );
                         &RE
                     },
@@ -3168,7 +3168,7 @@ impl TryFrom<String> for CustomerHandle {
                     &::honig::__private::InstanceLocation::Root,
                     {
                         static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                            "^(a+)+$",
+                            CustomerHandle::PATTERN,
                         );
                         &RE
                     },

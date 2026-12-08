@@ -25,7 +25,7 @@ impl TryFrom<String> for Note {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        r"^[^\000-\037]+$",
+                        Note::PATTERN,
                     );
                     &RE
                 },
@@ -251,7 +251,7 @@ impl TryFrom<String> for MoneyCurrency {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[A-Z]{3}$",
+                        MoneyCurrency::PATTERN,
                     );
                     &RE
                 },
@@ -490,7 +490,7 @@ impl TryFrom<String> for ListOrdersCursor {
                 &::honig::__private::InstanceLocation::Root,
                 {
                     static RE: ::honig::__private::Pattern = ::honig::__private::Pattern::new(
-                        "^[A-Za-z0-9_-]+$",
+                        ListOrdersCursor::PATTERN,
                     );
                     &RE
                 },
