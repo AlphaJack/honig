@@ -119,6 +119,11 @@ pub mod list_orders {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod create_order {
     use ::honig::__private;
@@ -180,6 +185,11 @@ pub mod create_order {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod list_refunds {
@@ -243,6 +253,11 @@ pub mod list_refunds {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod create_refund {
     use ::honig::__private;
@@ -305,6 +320,11 @@ pub mod create_refund {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod open {
     use ::honig::__private;
@@ -365,5 +385,10 @@ pub mod open {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

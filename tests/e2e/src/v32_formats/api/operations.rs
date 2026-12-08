@@ -130,4 +130,39 @@ pub mod get_event {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, query, .. } = *incoming;
+        Ok(self::Params {
+            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+            on: __private::from_text(
+                __private::query_text(query, "on", "/query/on")?,
+                "/query/on",
+            )?,
+            above: __private::from_text(
+                __private::query_text(query, "above", "/query/above")?,
+                "/query/above",
+            )?,
+            below: __private::from_text(
+                __private::query_text(query, "below", "/query/below")?,
+                "/query/below",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode_unchecked(body)?,
+            ),
+        )
+    }
 }

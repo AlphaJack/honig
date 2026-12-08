@@ -83,6 +83,11 @@ pub mod private {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod token {
     use ::honig::__private;
@@ -144,6 +149,11 @@ pub mod token {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod keyed {
@@ -217,5 +227,10 @@ pub mod keyed {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

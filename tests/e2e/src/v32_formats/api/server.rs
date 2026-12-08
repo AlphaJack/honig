@@ -157,43 +157,11 @@ async fn get_event<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_event::Params, ::honig::Reason> {
-        let __private::Incoming { caps, query, .. } = *incoming;
-        Ok(ops::get_event::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-            on: __private::from_text(
-                __private::query_text(query, "on", "/query/on")?,
-                "/query/on",
-            )?,
-            above: __private::from_text(
-                __private::query_text(query, "above", "/query/above")?,
-                "/query/above",
-            )?,
-            below: __private::from_text(
-                __private::query_text(query, "below", "/query/below")?,
-                "/query/below",
-            )?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_event::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_event::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_event::decode_request(&i),
         call: |a, r| Box::pin(a.get_event(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_event::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

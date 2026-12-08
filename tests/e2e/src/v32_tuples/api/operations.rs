@@ -100,4 +100,31 @@ pub mod plan {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: __private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, body, .. } = incoming;
+        __private::check_media(
+            __private::Message::content_type(req),
+            &["application/json"],
+        )?;
+        Ok(self::Params {
+            body: __private::json_decode(None, &body)?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(
+        resp: &self::Response,
+    ) -> Result<::honig::Response, ::honig::ClientError> {
+        let self::Response::Ok(body) = resp;
+        Ok(
+            __private::body_response(
+                200,
+                "application/json",
+                __private::json_encode(body)?,
+            ),
+        )
+    }
 }

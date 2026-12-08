@@ -223,23 +223,11 @@ async fn get_mode<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::get_mode::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_mode::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.get_mode(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_mode::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -262,54 +250,11 @@ async fn create_customer<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::create_customer::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, query, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::create_customer::Params {
-            limit: __private::from_text(
-                __private::query_text(query, "limit", "/query/limit")?,
-                "/query/limit",
-            )?,
-            x_team: __private::from_text(
-                __private::joined_header(req.headers(), "X-Team")
-                    .map(__private::trimmed_header),
-                "/header/X-Team",
-            )?,
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(
-        resp: &ops::create_customer::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                ops::create_customer::Response::Created(body) => {
-                    __private::body_response(
-                        201,
-                        "application/json",
-                        __private::json_encode(body)?,
-                    )
-                }
-                ops::create_customer::Response::ClientError { status, body } => {
-                    __private::body_response(
-                        status.as_u16(),
-                        "application/problem+json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::create_customer::decode_request,
         call: |a, r| Box::pin(a.create_customer(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::create_customer::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -331,39 +276,11 @@ async fn create_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::create_shipment::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::create_shipment::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(
-        resp: &ops::create_shipment::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                ops::create_shipment::Response::Created => __private::new_response(201),
-                ops::create_shipment::Response::BadRequest(body) => {
-                    __private::body_response(
-                        400,
-                        "application/problem+json",
-                        __private::json_encode_unchecked(body)?,
-                    )
-                }
-            },
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::create_shipment::decode_request,
         call: |a, r| Box::pin(a.create_shipment(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::create_shipment::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -376,35 +293,11 @@ async fn login<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::login::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::login::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(
-        resp: &ops::login::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::login::Response::Created(body) = resp;
-        Ok(
-            __private::body_response(
-                201,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::login::decode_request,
         call: |a, r| Box::pin(a.login(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::login::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -420,41 +313,11 @@ async fn add_customer<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::add_customer::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json", "application/x-www-form-urlencoded"],
-        )?;
-        Ok(ops::add_customer::Params {
-            body: if __private::media_matches(
-                __private::Message::content_type(req),
-                "application/json",
-            ) {
-                ops::add_customer::Body::Json(__private::json_decode(None, &body)?)
-            } else if __private::media_matches(
-                __private::Message::content_type(req),
-                "application/x-www-form-urlencoded",
-            ) {
-                ops::add_customer::Body::XWwwFormUrlencoded(
-                    __private::form_decode(None, &body)?,
-                )
-            } else {
-                ops::add_customer::Body::Json(__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn to_response(resp: &ops::add_customer::Response) -> ::honig::Response {
-        let ops::add_customer::Response::Created = resp;
-        __private::new_response(201)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::add_customer::decode_request,
         call: |a, r| Box::pin(a.add_customer(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::add_customer::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -470,46 +333,11 @@ async fn add_closed<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::add_closed::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json", "application/x-www-form-urlencoded", "application/xml"],
-        )?;
-        Ok(ops::add_closed::Params {
-            body: if __private::media_matches(
-                __private::Message::content_type(req),
-                "application/json",
-            ) {
-                ops::add_closed::Body::Json(__private::json_decode(None, &body)?)
-            } else if __private::media_matches(
-                __private::Message::content_type(req),
-                "application/x-www-form-urlencoded",
-            ) {
-                ops::add_closed::Body::XWwwFormUrlencoded(
-                    __private::form_decode(None, &body)?,
-                )
-            } else if __private::media_matches(
-                __private::Message::content_type(req),
-                "application/xml",
-            ) {
-                ops::add_closed::Body::Xml(__private::xml_decode(None, &body)?)
-            } else {
-                ops::add_closed::Body::Json(__private::json_decode(None, &body)?)
-            },
-        })
-    }
-    fn to_response(resp: &ops::add_closed::Response) -> ::honig::Response {
-        let ops::add_closed::Response::Created = resp;
-        __private::new_response(201)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::add_closed::decode_request,
         call: |a, r| Box::pin(a.add_closed(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::add_closed::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -525,49 +353,11 @@ async fn add_badge<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::add_badge::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json", "application/x-www-form-urlencoded"],
-        )?;
-        Ok(ops::add_badge::Params {
-            body: if body.is_empty()
-                && __private::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(
-                    if __private::media_matches(
-                        __private::Message::content_type(req),
-                        "application/json",
-                    ) {
-                        ops::add_badge::Body::Json(__private::json_decode(None, &body)?)
-                    } else if __private::media_matches(
-                        __private::Message::content_type(req),
-                        "application/x-www-form-urlencoded",
-                    ) {
-                        ops::add_badge::Body::XWwwFormUrlencoded(
-                            __private::form_decode(None, &body)?,
-                        )
-                    } else {
-                        ops::add_badge::Body::Json(__private::json_decode(None, &body)?)
-                    },
-                )
-            },
-        })
-    }
-    fn to_response(resp: &ops::add_badge::Response) -> ::honig::Response {
-        let ops::add_badge::Response::Created = resp;
-        __private::new_response(201)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::add_badge::decode_request,
         call: |a, r| Box::pin(a.add_badge(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::add_badge::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

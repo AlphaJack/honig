@@ -150,35 +150,11 @@ async fn plan<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::plan::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::plan::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(
-        resp: &ops::plan::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::plan::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::plan::decode_request,
         call: |a, r| Box::pin(a.plan(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::plan::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

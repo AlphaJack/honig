@@ -184,63 +184,11 @@ async fn upload<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::upload::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::upload::Params {
-            image_x_checksum: __private::from_param(
-                __private::decode_header(
-                    __private::part_header(
-                            __private::Message::content_type(req),
-                            &body,
-                            "image",
-                            "X-Checksum",
-                        )
-                        .as_deref(),
-                    "/body/image/X-Checksum",
-                    __private::Style::Simple,
-                    __private::Shape::Primitive,
-                    false,
-                )?,
-                "/body/image/X-Checksum",
-            )?,
-            meta_x_revision: __private::from_param(
-                __private::decode_header(
-                    __private::part_header(
-                            __private::Message::content_type(req),
-                            &body,
-                            "meta",
-                            "X-Revision",
-                        )
-                        .as_deref(),
-                    "/body/meta/X-Revision",
-                    __private::Style::Simple,
-                    __private::Shape::Primitive,
-                    false,
-                )?,
-                "/body/meta/X-Revision",
-            )?,
-            body: __private::multipart_decode(
-                None,
-                __private::Message::content_type(req),
-                body.clone(),
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::upload::Response) -> ::honig::Response {
-        let ops::upload::Response::Created = resp;
-        __private::new_response(201)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::upload::decode_request,
         call: |a, r| Box::pin(a.upload(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::upload::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -256,32 +204,11 @@ async fn put_icon<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::put_icon::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::put_icon::Params {
-            body: __private::multipart_decode(
-                None,
-                __private::Message::content_type(req),
-                body.clone(),
-            )?,
-            part_types: ::honig::PartTypes::new(),
-        })
-    }
-    fn to_response(resp: &ops::put_icon::Response) -> ::honig::Response {
-        let ops::put_icon::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::put_icon::decode_request,
         call: |a, r| Box::pin(a.put_icon(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::put_icon::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -297,31 +224,11 @@ async fn upload_scan<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::upload_scan::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::upload_scan::Params {
-            body: __private::multipart_decode(
-                None,
-                __private::Message::content_type(req),
-                body.clone(),
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::upload_scan::Response) -> ::honig::Response {
-        let ops::upload_scan::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::upload_scan::decode_request,
         call: |a, r| Box::pin(a.upload_scan(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::upload_scan::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -337,39 +244,11 @@ async fn deploy<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::deploy::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::deploy::Params {
-            body: if body.is_empty()
-                && __private::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(
-                    __private::multipart_decode(
-                        None,
-                        __private::Message::content_type(req),
-                        body.clone(),
-                    )?,
-                )
-            },
-        })
-    }
-    fn to_response(resp: &ops::deploy::Response) -> ::honig::Response {
-        let ops::deploy::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::deploy::decode_request,
         call: |a, r| Box::pin(a.deploy(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::deploy::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

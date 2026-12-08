@@ -118,6 +118,26 @@ pub mod matrix_fs {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::path_param(
+                caps,
+                0,
+                __private::Style::Matrix,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod matrix_fa {
     use ::honig::__private;
@@ -204,6 +224,33 @@ pub mod matrix_fa {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Matrix,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod matrix_fo {
@@ -292,6 +339,33 @@ pub mod matrix_fo {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Matrix,
+                        __private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod matrix_ta {
     use ::honig::__private;
@@ -378,6 +452,33 @@ pub mod matrix_ta {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Matrix,
+                        __private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod matrix_to {
@@ -466,6 +567,33 @@ pub mod matrix_to {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Matrix,
+                        __private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod label_fs {
     use ::honig::__private;
@@ -552,6 +680,26 @@ pub mod label_fs {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::path_param(
+                caps,
+                0,
+                __private::Style::Label,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod label_fa {
@@ -640,6 +788,33 @@ pub mod label_fa {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Label,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod label_fo {
     use ::honig::__private;
@@ -726,6 +901,33 @@ pub mod label_fo {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Label,
+                        __private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod label_ta {
@@ -814,6 +1016,33 @@ pub mod label_ta {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Label,
+                        __private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod label_to {
     use ::honig::__private;
@@ -901,6 +1130,33 @@ pub mod label_to {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Label,
+                        __private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod simple_fa {
     use ::honig::__private;
@@ -980,6 +1236,33 @@ pub mod simple_fa {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Simple,
+                        __private::Shape::Array,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod simple_fo {
     use ::honig::__private;
@@ -1058,6 +1341,33 @@ pub mod simple_fo {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Simple,
+                        __private::Shape::Object,
+                        false,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod simple_ta {
@@ -1146,6 +1456,33 @@ pub mod simple_ta {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Simple,
+                        __private::Shape::Array,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod simple_to {
     use ::honig::__private;
@@ -1233,6 +1570,33 @@ pub mod simple_to {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { caps, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                caps
+                    .first()
+                    .map(|c| __private::decode_path(
+                        c,
+                        "/path/color",
+                        __private::Style::Simple,
+                        __private::Shape::Object,
+                        true,
+                    ))
+                    .transpose()?,
+                "/path/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod form_fa {
     use ::honig::__private;
@@ -1318,6 +1682,30 @@ pub mod form_fa {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_list(
+                __private::query_list(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::Form,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod form_fo {
@@ -1405,6 +1793,31 @@ pub mod form_fo {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::Form,
+                    __private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod form_ta {
     use ::honig::__private;
@@ -1482,6 +1895,30 @@ pub mod form_ta {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_list(
+                __private::query_list(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::Form,
+                    true,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod form_to {
     use ::honig::__private;
@@ -1558,6 +1995,34 @@ pub mod form_to {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::without_keys(
+                    __private::decode_query(
+                        query,
+                        "color",
+                        "/query/color",
+                        __private::Style::Form,
+                        __private::Shape::Object,
+                        true,
+                    )?,
+                    &[],
+                ),
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod space_fa {
@@ -1645,6 +2110,30 @@ pub mod space_fa {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_list(
+                __private::query_list(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::SpaceDelimited,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod space_fo {
     use ::honig::__private;
@@ -1730,6 +2219,31 @@ pub mod space_fo {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::SpaceDelimited,
+                    __private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod pipe_fa {
@@ -1817,6 +2331,30 @@ pub mod pipe_fa {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_list(
+                __private::query_list(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::PipeDelimited,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod pipe_fo {
     use ::honig::__private;
@@ -1902,6 +2440,31 @@ pub mod pipe_fo {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::PipeDelimited,
+                    __private::Shape::Object,
+                    false,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod deep_o {
@@ -1989,6 +2552,31 @@ pub mod deep_o {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { query, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_query(
+                    query,
+                    "color",
+                    "/query/color",
+                    __private::Style::DeepObject,
+                    __private::Shape::Object,
+                    true,
+                )?,
+                "/query/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod header_fa {
     use ::honig::__private;
@@ -2068,6 +2656,30 @@ pub mod header_fa {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    __private::Style::Simple,
+                    __private::Shape::Array,
+                    false,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod header_fo {
     use ::honig::__private;
@@ -2146,6 +2758,30 @@ pub mod header_fo {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    __private::Style::Simple,
+                    __private::Shape::Object,
+                    false,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod header_ta {
@@ -2233,6 +2869,30 @@ pub mod header_ta {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    __private::Style::Simple,
+                    __private::Shape::Array,
+                    true,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod header_to {
     use ::honig::__private;
@@ -2318,6 +2978,30 @@ pub mod header_to {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_header(
+                    __private::joined_header(req.headers(), "color").as_deref(),
+                    "/header/color",
+                    __private::Style::Simple,
+                    __private::Shape::Object,
+                    true,
+                )?,
+                "/header/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }
 pub mod cookie_ta {
@@ -2407,6 +3091,31 @@ pub mod cookie_ta {
             __private::unexpected_status(head.status, body)
         }
     }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_cookie(
+                    __private::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    __private::Style::Cookie,
+                    __private::Shape::Array,
+                    true,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
+    }
 }
 pub mod cookie_to {
     use ::honig::__private;
@@ -2494,5 +3203,30 @@ pub mod cookie_to {
         } else {
             __private::unexpected_status(head.status, body)
         }
+    }
+    /// Returns the parameters of a request that the server received. A value that breaks the description is
+    /// refused.
+    pub fn decode_request(
+        incoming: &__private::Incoming<'_>,
+    ) -> Result<self::Params, ::honig::Reason> {
+        let __private::Incoming { request: req, .. } = *incoming;
+        Ok(self::Params {
+            color: __private::from_param(
+                __private::decode_cookie(
+                    __private::Message::header(req, "cookie").as_deref(),
+                    "color",
+                    "/cookie/color",
+                    __private::Style::Cookie,
+                    __private::Shape::Object,
+                    true,
+                )?,
+                "/cookie/color",
+            )?,
+        })
+    }
+    /// Returns the HTTP response that the server sends for `resp`.
+    pub fn encode_response(resp: &self::Response) -> ::honig::Response {
+        let self::Response::NoContent = resp;
+        __private::new_response(204)
     }
 }

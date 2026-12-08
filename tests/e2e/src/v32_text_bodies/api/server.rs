@@ -165,39 +165,11 @@ async fn add_note<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::add_note::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(__private::Message::content_type(req), &["text/plain"])?;
-        Ok(ops::add_note::Params {
-            body: __private::text_decode_as(None, &body)?,
-        })
-    }
-    fn to_response(
-        resp: &ops::add_note::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::add_note::Response::Ok { body, x_count } = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            if let Some(h) = __private::encode_json_header(
-                &__private::to_value(&x_count)?,
-            ) {
-                __private::Message::set_header(&mut r, "X-Count", h)?;
-            }
-            __private::Message::set_body(
-                &mut r,
-                "text/plain",
-                __private::text_encode_as(body)?,
-            );
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::add_note::decode_request,
         call: |a, r| Box::pin(a.add_note(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::add_note::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -213,24 +185,11 @@ async fn set_grade<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::set_grade::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(__private::Message::content_type(req), &["text/plain"])?;
-        Ok(ops::set_grade::Params {
-            body: __private::text_decode_as(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::set_grade::Response) -> ::honig::Response {
-        let ops::set_grade::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::set_grade::decode_request,
         call: |a, r| Box::pin(a.set_grade(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::set_grade::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

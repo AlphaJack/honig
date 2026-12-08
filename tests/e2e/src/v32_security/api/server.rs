@@ -570,15 +570,11 @@ async fn public<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::public::Response) -> ::honig::Response {
-        let ops::public::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.public(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::public::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -591,15 +587,11 @@ async fn me<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::me::Response) -> ::honig::Response {
-        let ops::me::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.me(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::me::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -625,15 +617,11 @@ async fn list_deals<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::list_deals::Response) -> ::honig::Response {
-        let ops::list_deals::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_deals(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::list_deals::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -665,15 +653,11 @@ async fn read<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::read::Response) -> ::honig::Response {
-        let ops::read::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.read(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::read::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -704,15 +688,11 @@ async fn write<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::write::Response) -> ::honig::Response {
-        let ops::write::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.write(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::write::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -738,15 +718,11 @@ async fn checkout<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::checkout::Response) -> ::honig::Response {
-        let ops::checkout::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.checkout(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::checkout::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -779,15 +755,11 @@ async fn login<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::login::Response) -> ::honig::Response {
-        let ops::login::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.login(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::login::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -820,15 +792,11 @@ async fn cert<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::cert::Response) -> ::honig::Response {
-        let ops::cert::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.cert(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::cert::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,
@@ -854,15 +822,11 @@ async fn oidc<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::oidc::Response) -> ::honig::Response {
-        let ops::oidc::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.oidc(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::oidc::encode_response(&r)),
     };
     __private::serve_signed_in(
             routed,

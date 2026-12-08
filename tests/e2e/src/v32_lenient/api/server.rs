@@ -166,31 +166,11 @@ async fn get_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_order::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::get_order::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_order::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_order::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_order::decode_request(&i),
         call: |a, r| Box::pin(a.get_order(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_order::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -206,27 +186,11 @@ async fn put_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::put_order::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::put_order::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::put_order::Response) -> ::honig::Response {
-        let ops::put_order::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::put_order::decode_request,
         call: |a, r| Box::pin(a.put_order(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::put_order::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

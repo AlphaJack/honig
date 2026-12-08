@@ -168,50 +168,11 @@ async fn create_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::create_shipment::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, media, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/xml"],
-        )?;
-        Ok(ops::create_shipment::Params {
-            body: __private::xml_decode(None, &body)?,
-            media: ops::create_shipment::Media::from_index(media),
-        })
-    }
-    fn to_response(
-        resp: ops::create_shipment::Response,
-        media: usize,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::create_shipment::Response::Created(body) = resp;
-        Ok({
-            let mut r = __private::new_response(201);
-            match media {
-                1 => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/json",
-                        __private::json_encode_unchecked(&body)?,
-                    );
-                }
-                _ => {
-                    __private::Message::set_body(
-                        &mut r,
-                        "application/xml",
-                        __private::xml_encode(&body)?,
-                    );
-                }
-            }
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::create_shipment::decode_request,
         call: |a, r| Box::pin(a.create_shipment(r)),
-        encode: to_response,
+        encode: ops::create_shipment::encode_response,
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -224,44 +185,11 @@ async fn list_parcels<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::list_parcels::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_parcels::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode_root(
-                    body,
-                    {
-                        use super::types;
-                        static ROOT: __private::XmlNode = __private::XmlNode {
-                            name: "parcels",
-                            namespace: "",
-                            prefix: "",
-                            fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::List,
-                                    name: "parcel",
-                                    item: "parcel",
-                                    child: Some(<types::Parcel as __private::XmlShape>::xml),
-                                    required: true,
-                                    ..__private::XmlField::new("value")
-                                },
-                            ],
-                        };
-                        &ROOT
-                    },
-                )?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_parcels(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::list_parcels::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -280,72 +208,11 @@ async fn label_parcels<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::label_parcels::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/xml"],
-        )?;
-        Ok(ops::label_parcels::Params {
-            body: __private::xml_decode_root(
-                None,
-                &body,
-                {
-                    static ROOT: __private::XmlNode = __private::XmlNode {
-                        name: "labels",
-                        namespace: "",
-                        prefix: "",
-                        fields: &[
-                            __private::XmlField {
-                                placement: __private::Placement::List,
-                                name: "label",
-                                item: "label",
-                                required: true,
-                                ..__private::XmlField::new("value")
-                            },
-                        ],
-                    };
-                    &ROOT
-                },
-            )?,
-        })
-    }
-    fn to_response(
-        resp: &ops::label_parcels::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::label_parcels::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/xml",
-                __private::xml_encode_root(
-                    body,
-                    {
-                        static ROOT: __private::XmlNode = __private::XmlNode {
-                            name: "labelled",
-                            namespace: "",
-                            prefix: "",
-                            fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::Text,
-                                    required: true,
-                                    ..__private::XmlField::new("value")
-                                },
-                            ],
-                        };
-                        &ROOT
-                    },
-                )?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::label_parcels::decode_request,
         call: |a, r| Box::pin(a.label_parcels(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::label_parcels::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -368,76 +235,11 @@ async fn get_shipment<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_shipment::Params, ::honig::Reason> {
-        let __private::Incoming { caps, media, .. } = *incoming;
-        Ok(ops::get_shipment::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-            media: ops::get_shipment::Media::from_index(media),
-        })
-    }
-    fn to_response(
-        resp: ops::get_shipment::Response,
-        media: usize,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                ops::get_shipment::Response::Ok(body) => {
-                    let mut r = __private::new_response(200);
-                    match *body {
-                        ops::get_shipment::OkBody::Json(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/json",
-                                __private::json_encode_unchecked(&b)?,
-                            );
-                        }
-                        ops::get_shipment::OkBody::Xml(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/xml",
-                                __private::xml_encode(&b)?,
-                            );
-                        }
-                        ops::get_shipment::OkBody::Plain(b) => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "text/plain",
-                                String::into_bytes(b),
-                            );
-                        }
-                    }
-                    r
-                }
-                ops::get_shipment::Response::NotFound(body) => {
-                    let mut r = __private::new_response(404);
-                    match media {
-                        1 => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/xml",
-                                __private::xml_encode(&body)?,
-                            );
-                        }
-                        _ => {
-                            __private::Message::set_body(
-                                &mut r,
-                                "application/json",
-                                __private::json_encode_unchecked(&body)?,
-                            );
-                        }
-                    }
-                    r
-                }
-            },
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_shipment::decode_request(&i),
         call: |a, r| Box::pin(a.get_shipment(r)),
-        encode: to_response,
+        encode: ops::get_shipment::encode_response,
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

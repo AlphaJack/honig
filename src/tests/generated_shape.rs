@@ -250,7 +250,7 @@ fn a_cheap_parameter_default_is_built_at_once() {
     )
     .unwrap()
     .files;
-    let server = common::squash(common::file(&files, "server.rs"));
+    let server = common::squash(common::file(&files, "operations.rs"));
     assert!(server.contains(".or(Some(serde_json::Value::Bool(false)))"), "{server}");
     assert!(server.contains(".or_else(||Some(serde_json::Value::String(\"honey\".to_owned())))"), "{server}");
 }
@@ -934,10 +934,9 @@ fn a_request_decodes_without_a_status() {
         &json!({}),
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let server = common::file(&files, "server.rs");
-    assert!(server.contains("__private::json_decode(None, &body)"), "{server}");
-    let client = common::file(&files, "operations.rs");
-    assert!(client.contains("__private::json_decode(Some(status), &body)"), "{client}");
+    let ops = common::file(&files, "operations.rs");
+    assert!(ops.contains("__private::json_decode(None, &body)"), "{ops}");
+    assert!(ops.contains("__private::json_decode(Some(status), &body)"), "{ops}");
 }
 
 /// Only a body that holds a float is checked for a float JSON cannot write. Any other skips that walk.
@@ -954,7 +953,7 @@ fn only_a_body_with_a_float_checks_it_is_finite() {
     let files = common::generate(&common::spec("3.1.0", &paths, &json!({})), &[], &crate::emit::Options::default())
         .unwrap()
         .files;
-    let server = common::file(&files, "server.rs");
+    let server = common::file(&files, "operations.rs");
     assert_eq!(server.matches("__private::json_encode(").count(), 1, "{server}");
     assert_eq!(server.matches("__private::json_encode_unchecked(").count(), 1, "{server}");
 }

@@ -172,45 +172,11 @@ async fn get_file<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::get_file::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, query, .. } = *incoming;
-        Ok(ops::get_file::Params {
-            path: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/path",
-            )?,
-            filter: __private::from_text(
-                __private::query_text(query, "filter", "/query/filter")?,
-                "/query/filter",
-            )?,
-            x_trace: __private::from_text(
-                __private::joined_header(req.headers(), "X-Trace")
-                    .map(__private::trimmed_header),
-                "/header/X-Trace",
-            )?,
-        })
-    }
-    fn to_response(
-        resp: &ops::get_file::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::get_file::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::get_file::decode_request(&i),
         call: |a, r| Box::pin(a.get_file(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::get_file::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -226,15 +192,11 @@ async fn admin<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::admin::Response) -> ::honig::Response {
-        let ops::admin::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.admin(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::admin::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

@@ -158,41 +158,11 @@ async fn put_file<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::put_file::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/octet-stream"],
-        )?;
-        Ok(ops::put_file::Params {
-            name: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/name",
-            )?,
-            body: ::honig::Blob::received(body, &stream),
-        })
-    }
-    fn to_response(
-        resp: &ops::put_file::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::put_file::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::put_file::decode_request,
         call: |a, r| Box::pin(a.put_file(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::put_file::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

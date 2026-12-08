@@ -157,27 +157,11 @@ pub mod webhooks {
         routed: __private::Routed<'_>,
         call: OpCall<A>,
     ) -> ::honig::Response {
-        fn params(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<ops::order_shipped::Params, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
-            Ok(ops::order_shipped::Params {
-                body: __private::json_decode(None, &body)?,
-            })
-        }
-        fn to_response(resp: &ops::order_shipped::Response) -> ::honig::Response {
-            let ops::order_shipped::Response::NoContent = resp;
-            __private::new_response(204)
-        }
         let steps = __private::Steps {
             api,
-            decode: params,
+            decode: ops::order_shipped::decode_request,
             call: |a, r| Box::pin(a.order_shipped(r)),
-            encode: |r, _| Ok(to_response(&r)),
+            encode: |r, _| Ok(ops::order_shipped::encode_response(&r)),
         };
         __private::serve(routed, call.map(|_| ()), &steps).await
     }

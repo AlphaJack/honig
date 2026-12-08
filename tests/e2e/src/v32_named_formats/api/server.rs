@@ -153,27 +153,11 @@ async fn put_stamp<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::put_stamp::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/json"],
-        )?;
-        Ok(ops::put_stamp::Params {
-            body: __private::json_decode(None, &body)?,
-        })
-    }
-    fn to_response(resp: &ops::put_stamp::Response) -> ::honig::Response {
-        let ops::put_stamp::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::put_stamp::decode_request,
         call: |a, r| Box::pin(a.put_stamp(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::put_stamp::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

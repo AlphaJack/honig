@@ -308,15 +308,11 @@ async fn search_orders<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::search_orders::Response) -> ::honig::Response {
-        let ops::search_orders::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.search_orders(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::search_orders::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -332,23 +328,11 @@ async fn update_order<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::update_order::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::update_order::Params {
-            id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
-        })
-    }
-    fn to_response(resp: &ops::update_order::Response) -> ::honig::Response {
-        let ops::update_order::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::update_order::decode_request(&i),
         call: |a, r| Box::pin(a.update_order(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::update_order::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -364,15 +348,11 @@ async fn status_at<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::status_at::Response) -> ::honig::Response {
-        let ops::status_at::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.status_at(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::status_at::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -391,31 +371,11 @@ async fn status_by_key<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::status_by_key::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::status_by_key::Params {
-            key: __private::path_param(caps, 0, __private::Style::Simple, "/path/key")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::status_by_key::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::status_by_key::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::status_by_key::decode_request(&i),
         call: |a, r| Box::pin(a.status_by_key(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::status_by_key::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -431,15 +391,11 @@ async fn latest_meta<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(resp: &ops::latest_meta::Response) -> ::honig::Response {
-        let ops::latest_meta::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.latest_meta(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::latest_meta::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -458,31 +414,11 @@ async fn file_raw<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::file_raw::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::file_raw::Params {
-            dir: __private::path_param(caps, 0, __private::Style::Simple, "/path/dir")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::file_raw::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::file_raw::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::file_raw::decode_request(&i),
         call: |a, r| Box::pin(a.file_raw(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::file_raw::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -501,37 +437,11 @@ async fn file_ext<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::file_ext::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::file_ext::Params {
-            name: __private::path_param(
-                caps,
-                0,
-                __private::Style::Simple,
-                "/path/name",
-            )?,
-            ext: __private::path_param(caps, 1, __private::Style::Simple, "/path/ext")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::file_ext::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::file_ext::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::file_ext::decode_request(&i),
         call: |a, r| Box::pin(a.file_ext(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::file_ext::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -547,23 +457,11 @@ async fn mix_literal_tail<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::mix_literal_tail::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::mix_literal_tail::Params {
-            a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
-        })
-    }
-    fn to_response(resp: &ops::mix_literal_tail::Response) -> ::honig::Response {
-        let ops::mix_literal_tail::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::mix_literal_tail::decode_request(&i),
         call: |a, r| Box::pin(a.mix_literal_tail(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::mix_literal_tail::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -582,33 +480,11 @@ async fn mix_mixed_tail<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::mix_mixed_tail::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::mix_mixed_tail::Params {
-            a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
-            b: __private::path_param(caps, 1, __private::Style::Simple, "/path/b")?,
-            c: __private::path_param(caps, 2, __private::Style::Simple, "/path/c")?,
-        })
-    }
-    fn to_response(
-        resp: &ops::mix_mixed_tail::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::mix_mixed_tail::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::mix_mixed_tail::decode_request(&i),
         call: |a, r| Box::pin(a.mix_mixed_tail(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::mix_mixed_tail::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -624,24 +500,11 @@ async fn mix_var_tail<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::mix_var_tail::Params, ::honig::Reason> {
-        let __private::Incoming { caps, .. } = *incoming;
-        Ok(ops::mix_var_tail::Params {
-            a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
-            c: __private::path_param(caps, 1, __private::Style::Simple, "/path/c")?,
-        })
-    }
-    fn to_response(resp: &ops::mix_var_tail::Response) -> ::honig::Response {
-        let ops::mix_var_tail::Response::Accepted = resp;
-        __private::new_response(202)
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::mix_var_tail::decode_request(&i),
         call: |a, r| Box::pin(a.mix_var_tail(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::mix_var_tail::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

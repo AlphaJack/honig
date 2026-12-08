@@ -205,133 +205,11 @@ async fn list_items<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::list_items::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, query, .. } = *incoming;
-        Ok(ops::list_items::Params {
-            ids: __private::from_param(
-                caps
-                    .first()
-                    .map(|c| __private::decode_path(
-                        c,
-                        "/path/ids",
-                        __private::Style::Simple,
-                        __private::Shape::Array,
-                        false,
-                    ))
-                    .transpose()?,
-                "/path/ids",
-            )?,
-            csv: __private::from_list(
-                __private::query_list(
-                    query,
-                    "csv",
-                    "/query/csv",
-                    __private::Style::Form,
-                    false,
-                )?,
-                "/query/csv",
-            )?,
-            ssv: __private::from_list(
-                __private::query_list(
-                    query,
-                    "ssv",
-                    "/query/ssv",
-                    __private::Style::SpaceDelimited,
-                    false,
-                )?,
-                "/query/ssv",
-            )?,
-            tsv: __private::from_list(
-                __private::query_list(
-                    query,
-                    "tsv",
-                    "/query/tsv",
-                    __private::Style::TabDelimited,
-                    false,
-                )?,
-                "/query/tsv",
-            )?,
-            pipes: __private::from_list(
-                __private::query_list(
-                    query,
-                    "pipes",
-                    "/query/pipes",
-                    __private::Style::PipeDelimited,
-                    false,
-                )?,
-                "/query/pipes",
-            )?,
-            multi: __private::from_list(
-                __private::query_list(
-                    query,
-                    "multi",
-                    "/query/multi",
-                    __private::Style::Form,
-                    true,
-                )?,
-                "/query/multi",
-            )?,
-            x_tags: __private::from_param(
-                __private::decode_header(
-                    __private::joined_header(req.headers(), "X-Tags").as_deref(),
-                    "/header/X-Tags",
-                    __private::Style::Simple,
-                    __private::Shape::Array,
-                    false,
-                )?,
-                "/header/X-Tags",
-            )?,
-            flag: __private::from_param(
-                __private::empty_value(
-                    __private::decode_query(
-                        query,
-                        "flag",
-                        "/query/flag",
-                        __private::Style::Form,
-                        __private::Shape::Primitive,
-                        true,
-                    )?,
-                    true,
-                    false,
-                ),
-                "/query/flag",
-            )?,
-            page: __private::from_param(
-                __private::empty_value(
-                    __private::decode_query(
-                        query,
-                        "page",
-                        "/query/page",
-                        __private::Style::Form,
-                        __private::Shape::Primitive,
-                        true,
-                    )?,
-                    false,
-                    false,
-                ),
-                "/query/page",
-            )?,
-        })
-    }
-    fn to_response(
-        resp: &ops::list_items::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_items::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::list_items::decode_request(&i),
         call: |a, r| Box::pin(a.list_items(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::list_items::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -347,31 +225,11 @@ async fn upload<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::upload::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["multipart/form-data"],
-        )?;
-        Ok(ops::upload::Params {
-            body: __private::multipart_decode(
-                None,
-                __private::Message::content_type(req),
-                body.clone(),
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::upload::Response) -> ::honig::Response {
-        let ops::upload::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::upload::decode_request,
         call: |a, r| Box::pin(a.upload(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::upload::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -387,52 +245,11 @@ async fn tag<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::tag::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/x-www-form-urlencoded"],
-        )?;
-        Ok(ops::tag::Params {
-            body: if body.is_empty()
-                && __private::Message::header(req, "content-type").is_none()
-            {
-                None
-            } else {
-                Some(
-                    __private::form_decode_styled(
-                        None,
-                        &body,
-                        &[
-                            (
-                                "ids",
-                                __private::Style::Form,
-                                __private::Shape::Array,
-                                false,
-                            ),
-                            (
-                                "pipes",
-                                __private::Style::PipeDelimited,
-                                __private::Shape::Array,
-                                false,
-                            ),
-                        ],
-                    )?,
-                )
-            },
-        })
-    }
-    fn to_response(resp: &ops::tag::Response) -> ::honig::Response {
-        let ops::tag::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::tag::decode_request,
         call: |a, r| Box::pin(a.tag(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::tag::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -448,91 +265,11 @@ async fn rows<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: &__private::Incoming<'_>,
-    ) -> Result<ops::rows::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, caps, .. } = *incoming;
-        Ok(ops::rows::Params {
-            ssv: __private::from_param(
-                caps
-                    .first()
-                    .map(|c| __private::decode_path(
-                        c,
-                        "/path/ssv",
-                        __private::Style::SpaceDelimited,
-                        __private::Shape::Array,
-                        false,
-                    ))
-                    .transpose()?,
-                "/path/ssv",
-            )?,
-            pipes: __private::from_param(
-                caps
-                    .get(1)
-                    .map(|c| __private::decode_path(
-                        c,
-                        "/path/pipes",
-                        __private::Style::PipeDelimited,
-                        __private::Shape::Array,
-                        false,
-                    ))
-                    .transpose()?,
-                "/path/pipes",
-            )?,
-            tsv: __private::from_param(
-                caps
-                    .get(2)
-                    .map(|c| __private::decode_path(
-                        c,
-                        "/path/tsv",
-                        __private::Style::TabDelimited,
-                        __private::Shape::Array,
-                        false,
-                    ))
-                    .transpose()?,
-                "/path/tsv",
-            )?,
-            x_ssv: __private::from_param(
-                __private::decode_header(
-                    __private::joined_header(req.headers(), "X-Ssv").as_deref(),
-                    "/header/X-Ssv",
-                    __private::Style::SpaceDelimited,
-                    __private::Shape::Array,
-                    false,
-                )?,
-                "/header/X-Ssv",
-            )?,
-            x_pipes: __private::from_param(
-                __private::decode_header(
-                    __private::joined_header(req.headers(), "X-Pipes").as_deref(),
-                    "/header/X-Pipes",
-                    __private::Style::PipeDelimited,
-                    __private::Shape::Array,
-                    false,
-                )?,
-                "/header/X-Pipes",
-            )?,
-            x_tsv: __private::from_param(
-                __private::decode_header(
-                    __private::joined_header(req.headers(), "X-Tsv").as_deref(),
-                    "/header/X-Tsv",
-                    __private::Style::TabDelimited,
-                    __private::Shape::Array,
-                    false,
-                )?,
-                "/header/X-Tsv",
-            )?,
-        })
-    }
-    fn to_response(resp: &ops::rows::Response) -> ::honig::Response {
-        let ops::rows::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: |i| params(&i),
+        decode: |i| ops::rows::decode_request(&i),
         call: |a, r| Box::pin(a.rows(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::rows::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -545,23 +282,11 @@ async fn list_keys<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: &ops::list_keys::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::list_keys::Response::Ok(body) = resp;
-        Ok(
-            __private::body_response(
-                200,
-                "application/json",
-                __private::json_encode_unchecked(body)?,
-            ),
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.list_keys(r)),
-        encode: |r, _| to_response(&r),
+        encode: |r, _| ops::list_keys::encode_response(&r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }

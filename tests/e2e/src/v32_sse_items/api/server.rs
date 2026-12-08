@@ -217,30 +217,11 @@ async fn hive_stream<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: ops::hive_stream::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        Ok(
-            match resp {
-                ops::hive_stream::Response::Ok(body) => {
-                    let mut r = __private::new_response(200);
-                    __private::set_items(
-                        &mut r,
-                        "text/event-stream",
-                        body,
-                        ::honig::Framing::Sse,
-                    )?;
-                    r
-                }
-                ops::hive_stream::Response::Conflict => __private::new_response(409),
-            },
-        )
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.hive_stream(r)),
-        encode: |r, _| to_response(r),
+        encode: |r, _| ops::hive_stream::encode_response(r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -259,26 +240,11 @@ async fn hive_lines<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: ops::hive_lines::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::hive_lines::Response::Ok(body) = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            __private::set_items(
-                &mut r,
-                "application/jsonl",
-                body,
-                ::honig::Framing::JsonLines,
-            )?;
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.hive_lines(r)),
-        encode: |r, _| to_response(r),
+        encode: |r, _| ops::hive_lines::encode_response(r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -297,26 +263,11 @@ async fn hive_updates<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: ops::hive_updates::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::hive_updates::Response::Ok(body) = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            __private::set_items(
-                &mut r,
-                "text/event-stream",
-                body,
-                ::honig::Framing::Sse,
-            )?;
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.hive_updates(r)),
-        encode: |r, _| to_response(r),
+        encode: |r, _| ops::hive_updates::encode_response(r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -335,26 +286,11 @@ async fn support_stream<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: ops::support_stream::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::support_stream::Response::Ok(body) = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            __private::set_items(
-                &mut r,
-                "text/event-stream",
-                body,
-                ::honig::Framing::Sse,
-            )?;
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.support_stream(r)),
-        encode: |r, _| to_response(r),
+        encode: |r, _| ops::support_stream::encode_response(r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -373,35 +309,11 @@ async fn hive_batch<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn params(
-        incoming: __private::Incoming<'_>,
-    ) -> Result<ops::hive_batch::Params, ::honig::Reason> {
-        let __private::Incoming { request: req, body, stream, .. } = incoming;
-        __private::check_media(
-            __private::Message::content_type(req),
-            &["application/jsonl"],
-        )?;
-        Ok(ops::hive_batch::Params {
-            body: ::honig::Items::received(&body, &stream, ::honig::Framing::JsonLines)
-                .and_then(|items| {
-                    items
-                        .limited(__private::Limits {
-                            min: Some(2),
-                            max: Some(3),
-                            unique: true,
-                        })
-                })?,
-        })
-    }
-    fn to_response(resp: &ops::hive_batch::Response) -> ::honig::Response {
-        let ops::hive_batch::Response::NoContent = resp;
-        __private::new_response(204)
-    }
     let steps = __private::Steps {
         api,
-        decode: params,
+        decode: ops::hive_batch::decode_request,
         call: |a, r| Box::pin(a.hive_batch(r)),
-        encode: |r, _| Ok(to_response(&r)),
+        encode: |r, _| Ok(ops::hive_batch::encode_response(&r)),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
@@ -414,26 +326,11 @@ async fn hive_top<A: Api>(
     routed: __private::Routed<'_>,
     call: OpCall<A>,
 ) -> ::honig::Response {
-    fn to_response(
-        resp: ops::hive_top::Response,
-    ) -> Result<::honig::Response, ::honig::ClientError> {
-        let ops::hive_top::Response::Ok(body) = resp;
-        Ok({
-            let mut r = __private::new_response(200);
-            __private::set_items(
-                &mut r,
-                "application/jsonl",
-                body,
-                ::honig::Framing::JsonLines,
-            )?;
-            r
-        })
-    }
     let steps = __private::Steps {
         api,
         decode: |_| Ok(()),
         call: |a, r| Box::pin(a.hive_top(r)),
-        encode: |r, _| to_response(r),
+        encode: |r, _| ops::hive_top::encode_response(r),
     };
     __private::serve(routed, call.map(|_| ()), &steps).await
 }
