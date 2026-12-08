@@ -1,166 +1,67 @@
 # Types
 
-Build values of the generated types, and see what each type protects you from.
+Honig writes one Rust type per schema of your description. In this example we build a product of the shop's catalog, watch a type refuse a value and read values back. [Schema to type](schema-types.md) lists which type each schema becomes.
 
-Honig writes one Rust type per schema of your description. [Schema to type](schema-types.md) lists which type each schema becomes.
+## Run it
+
+```console
+$ cargo run -p shop --example types
+built:     {"kind":"jar","name":"Acacia honey","raw":true,"sku":"ACA-0042"}
+new:       {"kind":"jar","name":"Clover honey"}
+refused:   /sku: does not match `^[A-Z]{3}-[0-9]{4}$`
+sku:       ACA-0042 (starts with ACA: true)
+product:   Acacia honey has the id 7
+kind:      a jar, raw: Some(true)
+seats:     not stated
+seats:     no limit
+seats:     3 left
+event:     created (renamed is refused: true)
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/types.rs}}
+```
 
 ## Build a struct
 
-Use the builder. Three other ways exist for the cases below.
+The builder is the way to start. It has one setter per property, and a setter accepts anything that parses into its field, such as a `&str` for a `String`. You can't forget a required property: only a builder with all of them set has a `build` method. A required property that is not set yet has the type `honig::Unset` in the builder, so a compiler error about a missing `build` shows `Unset` in its place. So when the description adds a required property, your code stops compiling until you set it.
 
-### Typestate builder
-
-Every struct has a builder:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:builder}}
-```
-
-The builder has one setter per property. A setter accepts anything that parses into the type of its field, such as a `&str` for a `String`. A property named `build`, `builder`, `iter` or `new` gets a setter with `_`, such as `new_`: the builder has methods of those names.
-
-You can't forget a required property: only a builder with all of them set has a `build` method. A required property not set yet has the type `honig::Unset` in the builder, so a compiler error about a missing `build` shows `Unset` in its place. So when the description adds a required property, your code stops compiling until you set it.
-
-When a field has a checked type, a format or a decimal, `build` returns a `Result`. It parses every field and returns the first failure, such as a SKU that breaks its `pattern`. [Checked types](types-checked.md#build-a-struct-with-checked-fields) explains the parsing. Without such a field nothing can fail: each setter accepts anything that converts with `Into`, and `build` returns the struct. Adding a `pattern` to a field later turns `build` into a `Result`, so your code stops compiling where it needs to handle the error.
+`build` returns a `Result` only when a field can fail to parse: a checked type, a format or a decimal. Adding a `pattern` to a field later turns `build` into a `Result`, and your code stops compiling where it has to handle the error.
 
 ### `new`
 
-Some structs also have `new`. It accepts the required properties. An argument accepts anything that converts into its type without loss: a `&str` for a `String`, an `i32` for an `i64`, a `Vec<u8>` for bytes. A property with a `default` starts at that default, and every other optional property starts empty:
+`new` accepts the required properties in order. A struct has it only when no required property is a checked type, so `new` can't fail, and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:new}}
-```
-
-A struct has `new` only when both of these are true:
-
-- No required property is a [checked type](types-checked.md). So `new` can't fail.
-- No two required properties have the same Rust type. An alias counts as the type behind it: `Sku` and `Title` that are both aliases of `String` count as one type.
-
-The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
-
-### Struct literal
-
-Every field is public:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:literal}}
-```
-
-A literal is the most verbose way:
-
-- A literal must set every field, also the marker `kind` and each `Option`.
-- A new optional property in the description breaks every literal. The builder and `new` keep compiling in that case.
-- A checked field still needs its own parsing, such as `try_into`.
-
-### Decode from JSON
-
-Every struct implements `Deserialize`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:decode}}
-```
-
-Decoding parses the value as the server parses a request. It is handy for fixtures, but you give up the compiler:
-
-- A missing required property is an error only when the code runs.
-- A misspelt optional property is ignored without an error, as every [undeclared property](#accept-values-that-the-description-does-not-list) is.
-- A change to the description doesn't stop the build. The text fails later, at run time.
+A struct literal and `serde_json::from_str` also build a value. A literal breaks when the description adds an optional property. Decoding turns every mistake into a run-time error. Keep both for tests.
 
 ## Tell request and response types apart
 
-Some properties travel in one direction only:
+A property marked `readOnly`, such as the `id` of a product, is set by the server. One marked `writeOnly`, such as a password, is sent by a client and never returned. Honig turns such a schema into two types: `Jar` for responses and `JarRequest` for request bodies. A client can't send an `id`, and a response can't leak a password.
 
-| Keyword | Meaning | In this account |
-|---|---|---|
-| `readOnly` | The server sets it. A client must not send it. | `id` |
-| `writeOnly` | A client sends it. The server never returns it. | `password` |
-
-```yaml
-{{#include ../../../examples/shop/public.yaml:account}}
-```
-
-Honig turns such a schema into two types:
-
-| Type | Used for | Fields |
-|---|---|---|
-| `Account` | Responses | `id` and `email`. No `password`. |
-| `AccountRequest` | Request bodies and parameters | `email` and `password`. No `id`. |
-
-The compiler then stops three mistakes:
-
-- A response can't leak the `password`. `Account` has no such field.
-- A client can't invent an `id`. `AccountRequest` has no such field.
-- A request without a `password` and a response without an `id` don't compile.
-
-A type that contains such a type splits too. `Order` with a `Product` inside becomes `Order` and `OrderRequest`.
-
-A server usually answers with what the client sent, plus what the server chose. `Account::from_request(request, id)` moves every field of the request into the response and drops `password`. Its other arguments are the properties that only a response has, so a new property of both types needs no change to the handler. A union of such types has it too, when every branch takes the same arguments.
-
-`from_request` exists only when the fields of the two types match, each argument is required, and no two arguments have the same Rust type.
+`Product::from_request(request, id)` moves every field of the request into the response. Its other arguments are the properties that only a response has.
 
 ## Leave out or null a property
 
-| The property is | Rust type |
-|---|---|
-| Required and not nullable | `T` |
-| Optional or nullable | `Option<T>` |
-| Optional and nullable | `api::Nullable<T>` |
-
-`api::Nullable<T>` has three variants: `Absent`, `Null` and `Value(T)`. You need all three in a `PATCH` body, where `Absent` means "leave it alone" and `Null` means "clear it".
-
-What each shape decodes, for a property of type `T`:
-
-| The property is | Missing | `null` | A value |
+| The property is | Rust type | Missing | `null` |
 |---|---|---|---|
-| Required and not nullable | Error | Error | `v` |
-| Optional | `None` | Error | `Some(v)` |
-| Required and nullable | Error | `None` | `Some(v)` |
-| Optional and nullable | `Nullable::Absent` | `Nullable::Null` | `Nullable::Value(v)` |
+| Required and not nullable | `T` | Error | Error |
+| Optional | `Option<T>` | `None` | Error |
+| Required and nullable | `Option<T>` | Error | `None` |
+| Optional and nullable | `api::Nullable<T>` | `Absent` | `Null` |
 
-An array follows the same rows. A missing optional array is `None`, not an empty `Vec`, so "not sent" and "sent empty" stay apart.
-
-The `seats` of a course in the tutorial catalog is optional and nullable. A course can state its free seats, state that it has no limit or state nothing:
-
-```yaml
-{{#include ../../../examples/shop/internal.yaml:seats}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:nullable}}
-```
-
-## Match an enum
-
-String and integer enums are closed: each listed value is a variant and nothing else gets in. The `event` of a product event lists two values:
-
-```yaml
-{{#include ../../../examples/shop/internal.yaml:event}}
-```
-
-This inline schema is the `event` of `ProductEvent`, so its type is `ProductEventEvent`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/schemas.rs:enum}}
-```
-
-Any other value fails `try_from` and fails decoding:
-
-- A server answers `400` to a request with an unlisted value.
-- A client returns a decode error for a response with an unlisted value.
-
-When the server adds a value, update the description and generate again. The next section shows how a client accepts new values before that.
+A missing optional array is `None`, not an empty `Vec`, so "not sent" and "sent empty" stay apart.
 
 ## Accept values that the description does not list
 
-Two settings decide what your code does with a property or a value that the description doesn't list:
+String and integer enums are closed, as `renamed` shows above. Two settings decide what your code does with a value that the description doesn't list:
 
-| Setting | Applies to | Effect |
-|---|---|---|
-| `keep_unknown_properties = true` | Objects without `additionalProperties`, in requests and responses | The undeclared properties go into a map, so a value keeps them when you send it back. The default `false` ignores them. |
-| `client = { allow_unknown_values = true }` | The responses of a client | A response accepts what a server added. An unlisted enum value or union branch decodes as `Other`. An undeclared property of a closed object is ignored. |
+| Setting | Effect |
+|---|---|
+| `keep_unknown_properties = true` | The undeclared properties of an object without `additionalProperties` go into a map, so a value keeps them when you send it back. |
+| `client = { allow_unknown_values = true }` | A client's responses accept what a server added: an unlisted enum value or union branch decodes as `Other`. Requests stay strict. |
 
-- An object without `additionalProperties` never refuses an undeclared property. `keep_unknown_properties` only decides whether the property is kept.
-- A closed object has `additionalProperties: false`. It refuses an undeclared property unless `allow_unknown_values = true` applies to the response.
-
-With `allow_unknown_values` your requests stay strict. Each affected type gets a closed copy for requests, `<Name>Request`.
+A closed object, one with `additionalProperties: false`, refuses an undeclared property unless `allow_unknown_values` applies to the response.
 
 Next: [checked types](types-checked.md).
