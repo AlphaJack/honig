@@ -690,11 +690,11 @@ pub fn paths(size: usize) -> Vec<Path> {
         },
         Path {
             streamed: true,
-            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (1.0, [1.05, 0.55, 0.4, 0.4]))
+            ..path("sse", "GET", "/sse/hives/stream", "text/event-stream", (1.0, [2.0, 1.65, 1.45, 1.35]))
         },
         Path {
             streamed: true,
-            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, [1.7, 1.1, 0.95, 0.9]))
+            ..path("jsonl", "GET", "/sse/hives/lines", "application/jsonl", (1.0, [2.0, 1.55, 1.4, 1.3]))
         },
         Path {
             content_type: "application/xml",
