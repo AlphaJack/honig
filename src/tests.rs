@@ -7,6 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
+/// The allocator of `cargo honig`, so the tests generate as fast as it does.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod common;
 mod compliance;
 mod coverage;
