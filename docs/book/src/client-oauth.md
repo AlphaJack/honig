@@ -1,6 +1,25 @@
 # OAuth2
 
-Get an OAuth2 token for the client from an authorization server.
+In this example a member of the staff signs in to a command line tool of the shop with the device flow, then a token source picks a token per operation. The shop runs in memory: its public API is the authorization server.
+
+## Run it
+
+```console
+$ cargo run -p shop --example oauth
+open:     https://shop.example.com/device and enter the code
+typed:    ann agreed
+imported: 1 line as ann
+source:   a token for list_products
+source:   a token for export_products
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/oauth.rs}}
+```
+
+## The functions of a scheme
 
 Each security scheme with OAuth2 flows gets a module of functions: `api::oauth::<s>`, where `<s>` is the name of the scheme in snake case. They need the `client` and `base64` features of Honig.
 
@@ -10,17 +29,7 @@ Each function accepts the registration of your program as `api::OAuthClient`: `O
 
 For a client credentials flow, `client_credentials(&client, &app, scopes)` fetches the token. The app needs its secret.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and `device_wait` polls until they did. The staff of the honey shop sign in to their command line tool this way. The scheme `staff` of the internal API declares the flow:
-
-```yaml
-{{#include ../../../examples/shop/internal.yaml:device-flow}}
-```
-
-```rust
-{{#include ../../../tests/e2e/tests/internal/main.rs:device-flow}}
-```
-
-`device_wait` waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error. The token goes to a client with `with_staff`.
+In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and `device_wait` polls until they did, as above. It waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error.
 
 ## Use the other flows
 
@@ -42,11 +51,7 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `refreshing` returns one source, a `honig::Refreshing`: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. A function or closure that takes `ops::Operation` and returns a future of the token is a [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html), such as one token per operation. A type of your own implements `token` and returns its future boxed as a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html). Pass it as `honig::Credential::source(source)`. The source matches on the operation, so a misspelt or renamed operation does not compile:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/client.rs:token-source}}
-```
+The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `refreshing` returns one source, a `honig::Refreshing`: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. A function or closure that takes `ops::Operation` and returns a future of the token is a [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html), such as one token per operation. A type of your own implements `token` and returns its future boxed as a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html). Pass it as `honig::Credential::source(source)`. A source that matches on the operation stops compiling when an operation is renamed.
 
 The webhook client asks its sources with `ops::WebhookOperation`.
 

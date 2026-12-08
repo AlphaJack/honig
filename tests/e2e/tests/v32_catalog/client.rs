@@ -68,7 +68,6 @@ async fn one_struct_owns_clients_of_different_transports() {
     assert_matches!(export_as_csv(&over_http.client).await, Err(api::ClientError::Transport(_)));
 }
 
-// ANCHOR: token-source
 /// A token per operation: an export sends the token of the export service, every other call the token of the shop.
 async fn per_operation(operation: ops::Operation) -> Result<String, api::ClientError> {
     let token = match operation {
@@ -77,7 +76,6 @@ async fn per_operation(operation: ops::Operation) -> Result<String, api::ClientE
     };
     Ok(token.to_owned())
 }
-// ANCHOR_END: token-source
 
 /// The source gets the operation of each call as `ops::Operation` and picks its token by it.
 #[tokio::test]

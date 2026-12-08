@@ -1,5 +1,4 @@
-//! The staff tools and services of the honey shop against its internal API, with the snippets that the book quotes
-//! from them.
+//! The staff tools and services of the honey shop against its internal API.
 
 use honig::__private::new_request;
 use honig::Body;
@@ -20,7 +19,6 @@ mod lab;
 #[path = "../support/wide_events.rs"]
 mod wide_events;
 
-// ANCHOR: device-flow
 /// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile `device_wait`
 /// polls until they did. Returns a client that sends their token.
 async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
@@ -30,7 +28,6 @@ async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> 
     let token = api::oauth::staff::device_wait(client, &app, &code).await?;
     Ok(client.clone().with_staff(token.access_token))
 }
-// ANCHOR_END: device-flow
 
 /// Imports the stock of two honeys as one JSON Lines body.
 async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
