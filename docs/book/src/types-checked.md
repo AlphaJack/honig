@@ -5,13 +5,7 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 ## Run it
 
 ```console
-$ cargo run --package shop --example checked
-sku:      ACA-0042 (equals ACA-0042: true)
-refused:  does not match `^[A-Z]{3}-[0-9]{4}$`
-parsed:   CHE-0250
-limit:    20 (under 50: true)
-refused:  is greater than the maximum 100
-note:     Enjoy your honey!
+{{#include generated/run/checked.console}}
 ```
 
 ## The program

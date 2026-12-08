@@ -1,0 +1,6 @@
+$ cargo run --package shop --example callbacks
+shop:     export 0 started
+shop:     refused: a callback URL is https
+shop:     refused: 10.0.0.7 is not a public address
+partner:  export 0 is ready at https://shop.example.com/exports/0.csv
+unsigned: 401 Unauthorized

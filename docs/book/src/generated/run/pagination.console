@@ -1,0 +1,5 @@
+$ cargo run --package shop --example pagination
+page:   Acacia honey, Buckwheat honey (next: 2)
+page:   Chestnut honey, Clover honey (next: 4)
+page:   Heather honey (next: none)
+forged: 400 unknown cursor

@@ -1,0 +1,6 @@
+$ cargo run --package shop --example streams
+uploaded:   the photo of product 0
+downloaded: 26 bytes of image/png
+labelled:   ACA-0042
+imported:   2 lines
+feed:       created Acacia honey

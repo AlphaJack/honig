@@ -5,15 +5,7 @@ The generated `Client` has one method per operation. Each method returns exactly
 ## Run it
 
 ```console
-$ cargo run --package shop --example client
-described: https://shop.example.com/api/internal/v1
-page:      Acacia honey (next: 1)
-product:   Acacia honey (ETag "0")
-again:     304 Not Modified
-csv:       id,kind,name | 0,jar,"Acacia honey" | 1,jar,"Clover honey"
-deleted:   product 0
-again:     404 no such product
-encoded:   GET https://shop.example/v1/products
+{{#include generated/run/client.console}}
 ```
 
 ## The program

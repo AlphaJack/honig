@@ -31,14 +31,7 @@ A path outside the base path of the API reaches your router and not the server, 
 This program serves the shop and calls it from the client of another service, inside a span named `checkout`. It prints the record of each request, the spans that OpenTelemetry exports and the count of requests by operation and status:
 
 ```console
-$ cargo run --package shop --example observability
-record:   {"http.request.body.size":36,"http.request.method":"POST","http.response.body.size":43,"http.response.status_code":201,"http.route":"/products","operation":"create_product","otel.kind":"server","otel.name":"POST /products","schemes":"bearer","scopes":"staff","tenant":"acme"}
-span:     POST /products in trace 1
-record:   {"http.request.body.size":0,"http.request.method":"GET","http.response.body.size":29,"http.response.status_code":404,"http.route":"/products/{productId}","operation":"get_product","otel.kind":"server","otel.name":"GET /products/{productId}","schemes":"bearer","tenant":"acme"}
-span:     GET /products/{productId} in trace 1
-span:     checkout in trace 1
-metric:   http_server_request_duration_seconds_count{operation="create_product",http_response_status_code="201"} 1
-metric:   http_server_request_duration_seconds_count{operation="get_product",http_response_status_code="404"} 1
+{{#include generated/run/observability.console}}
 ```
 
 ## Write one record per request

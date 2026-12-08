@@ -5,17 +5,7 @@ Honig writes one Rust type per schema of your description. In this example we bu
 ## Run it
 
 ```console
-$ cargo run --package shop --example types
-built:     {"kind":"jar","name":"Acacia honey","raw":true,"sku":"ACA-0042"}
-new:       {"kind":"jar","name":"Clover honey"}
-refused:   /sku: does not match `^[A-Z]{3}-[0-9]{4}$`
-sku:       ACA-0042 (starts with ACA: true)
-product:   Acacia honey has the id 7
-kind:      a jar, raw: Some(true)
-seats:     not stated
-seats:     no limit
-seats:     3 left
-event:     created (renamed is refused: true)
+{{#include generated/run/types.console}}
 ```
 
 ## The program
