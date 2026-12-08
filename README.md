@@ -8,16 +8,14 @@
 <!-- ANCHOR: lead -->
 Honig generates a typed Rust client and server from an OpenAPI description.
 
+A hand-written client or server drifts from its description: a renamed field or a new status still compiles, then fails at run time. With Honig the description is the source. When it changes, the compiler points at every line of yours that has to follow. You write the description and your business logic, and Honig writes the API layer between them: routing, decoding, parsing and error responses.
+
 You install two crates:
 
 | Crate | Kind | What it does |
 |---|---|---|
 | `cargo-honig` | Binary | The command `cargo honig`. It generates a Rust module from your OpenAPI description. |
 | `honig` | Library | A dependency of your crate. The generated module calls it for HTTP, routing, authentication and codecs. |
-
-You write the description and your business logic. Honig writes the API layer between them: routing, decoding, parsing and error responses.
-
-When the description changes, the compiler points at every line of yours that has to follow.
 
 Is your description Swagger 2.0, OpenAPI 3.0 or OpenAPI 3.1? That works too. Honig upgrades it to 3.2 first.
 
