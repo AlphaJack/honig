@@ -16,21 +16,19 @@ Honig writes one Rust type per schema of your description. In this example we bu
 
 ## Build a struct
 
-The builder is the way to start. It has one setter per property, and a setter accepts anything that parses into its field, such as a `&str` for a `String`. You can't forget a required property: only a builder with all of them set has a `build` method. A required property that is not set yet has the type `honig::Unset` in the builder, so a compiler error about a missing `build` shows `Unset` in its place. So when the description adds a required property, your code stops compiling until you set it.
-
-`build` returns a `Result` only when a field can fail to parse: a checked type, a format or a decimal. Adding a `pattern` to a field later turns `build` into a `Result`, and your code stops compiling where it has to handle the error.
+The builder is the way to start: one setter per property, and a setter accepts anything that parses into its field. `build` exists only once every required property is set: a property not set yet shows as `honig::Unset` in the error. So when the description adds a required property, your code stops compiling until you set it. Its doc comment, which your editor shows, says the rest.
 
 ### `new`
 
-`new` accepts the required properties in order. A struct has it only when no required property is a checked type, so `new` can't fail, and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
+`new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
 
-A struct literal and `serde_json::from_str` also build a value; a client decodes only the types that a response uses ([Add derives](types-custom.md#add-derives)). A literal breaks when the description adds an optional property. Decoding turns every mistake into a run-time error. Keep both for tests.
+A struct literal breaks when the description adds an optional property, and decoding with `serde_json` turns every mistake into a run-time error. Keep both for tests.
 
 ## Tell request and response types apart
 
 A property marked `readOnly`, such as the `id` of a product, is set by the server. One marked `writeOnly`, such as a password, is sent by a client and never returned. Honig turns such a schema into two types: `Jar` for responses and `JarRequest` for request bodies. A client can't send an `id`, and a response can't leak a password.
 
-`Product::from_request(request, id)` moves every field of the request into the response. Its other arguments are the properties that only a response has.
+`Product::from_request(request, id)` turns a request into its response.
 
 ## Leave out or null a property
 

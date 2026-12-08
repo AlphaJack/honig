@@ -22,6 +22,8 @@ use ::honig::__private;
     }
 }
 impl Order {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>, status: Status) -> Self {
         Self {
@@ -184,6 +186,8 @@ impl TryFrom<i64> for OrderPriority {
     }
 }
 impl OrderRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>, status: StatusRequest) -> Self {
         Self {

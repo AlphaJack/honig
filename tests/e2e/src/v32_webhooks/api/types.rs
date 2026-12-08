@@ -8,6 +8,8 @@
     }
 }
 impl Product {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
@@ -30,6 +32,8 @@ impl Product {
     }
 }
 impl Event {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(kind: EventKind) -> Self {
         Self { kind, at: None }
@@ -53,6 +57,8 @@ pub enum EventKind {
     }
 }
 impl SubscribeBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(callback_url: ::honig::url::Url) -> Self {
         Self { callback_url }

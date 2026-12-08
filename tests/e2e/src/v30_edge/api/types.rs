@@ -71,6 +71,8 @@ impl TryFrom<String> for Note {
     }
 }
 impl Sepa {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(iban: impl Into<String>) -> Self {
         Self { iban: iban.into() }
@@ -85,6 +87,8 @@ impl Sepa {
     }
 }
 impl Car {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(kind: impl Into<String>, seats: impl Into<i64>) -> Self {
         Self {
@@ -103,6 +107,8 @@ impl Car {
     }
 }
 impl Van {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(kind: impl Into<String>, cargo_litres: impl Into<i64>) -> Self {
         Self {
@@ -198,6 +204,8 @@ impl Vehicle {
     }
 }
 impl OrderPage {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(items: Vec<Order>) -> Self {
         Self { items, total: None }
@@ -217,6 +225,8 @@ impl OrderPage {
     }
 }
 impl Problem {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(title: impl Into<String>, status: impl Into<i64>) -> Self {
         Self {
@@ -281,6 +291,8 @@ impl TryFrom<String> for CustomerName {
     }
 }
 impl CustomerName {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -309,6 +321,8 @@ impl TryFrom<String> for CardLast4 {
     }
 }
 impl CardLast4 {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -482,6 +496,8 @@ impl TryFrom<String> for ListOrdersCursor {
     }
 }
 impl UploadDocumentBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(file: impl Into<::honig::Binary>, kind: UploadDocumentBodyKind) -> Self {
         Self { file: file.into(), kind }
@@ -560,6 +576,8 @@ pub enum UploadDocumentBodyKind {
     }
 }
 impl OrderPageRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(items: Vec<OrderRequest>) -> Self {
         Self { items, total: None }

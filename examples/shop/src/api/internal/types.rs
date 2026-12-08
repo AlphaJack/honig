@@ -60,6 +60,8 @@ impl Product {
     }
 }
 impl Product {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: ProductRequest, id: i64) -> Self {
         match request {
@@ -96,6 +98,8 @@ impl Product {
     }
 }
 impl Jar {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
@@ -108,6 +112,8 @@ impl Jar {
     }
 }
 impl Jar {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: JarRequest, id: i64) -> Self {
         Self {
@@ -134,6 +140,8 @@ impl Jar {
     }
 }
 impl Course {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
@@ -145,6 +153,8 @@ impl Course {
     }
 }
 impl Course {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: CourseRequest, id: i64) -> Self {
         Self {
@@ -165,6 +175,8 @@ impl Course {
     }
 }
 impl ProductEvent {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(event: ProductEventEvent, product: Product) -> Self {
         Self { event, product }
@@ -178,6 +190,8 @@ impl ProductEvent {
     }
 }
 impl Error {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self { message: message.into() }
@@ -199,6 +213,8 @@ impl Error {
     }
 }
 impl ExportStarted {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>) -> Self {
         Self { id: id.into() }
@@ -220,6 +236,8 @@ impl ExportStarted {
     }
 }
 impl Imported {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(lines: impl Into<i32>) -> Self {
         Self { lines: lines.into() }
@@ -343,6 +361,8 @@ pub type PutLabelSku = JarSku;
     }
 }
 impl PutLabelBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(image: impl Into<::honig::Binary>) -> Self {
         Self {
@@ -429,6 +449,8 @@ impl ProductRequest {
     }
 }
 impl JarRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
@@ -452,6 +474,8 @@ impl JarRequest {
     }
 }
 impl CourseRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
@@ -471,6 +495,8 @@ impl CourseRequest {
     }
 }
 impl ProductEventRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(event: ProductEventEvent, product: ProductRequest) -> Self {
         Self { event, product }

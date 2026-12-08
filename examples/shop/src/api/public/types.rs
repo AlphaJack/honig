@@ -60,6 +60,8 @@ impl Product {
     }
 }
 impl Product {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: ProductRequest, id: i64) -> Self {
         match request {
@@ -96,6 +98,8 @@ impl Product {
     }
 }
 impl Jar {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
@@ -108,6 +112,8 @@ impl Jar {
     }
 }
 impl Jar {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: JarRequest, id: i64) -> Self {
         Self {
@@ -134,6 +140,8 @@ impl Jar {
     }
 }
 impl Course {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<i64>, name: impl Into<String>) -> Self {
         Self {
@@ -145,6 +153,8 @@ impl Course {
     }
 }
 impl Course {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: CourseRequest, id: i64) -> Self {
         Self {
@@ -163,6 +173,8 @@ impl Course {
     }
 }
 impl Error {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self { message: message.into() }
@@ -212,6 +224,8 @@ impl Error {
     }
 }
 impl TokenRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(grant_type: impl Into<String>) -> Self {
         Self {
@@ -254,6 +268,8 @@ impl TokenRequest {
     }
 }
 impl TokenError {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(error: impl Into<String>) -> Self {
         Self { error: error.into() }
@@ -285,6 +301,8 @@ impl TokenError {
     }
 }
 impl Account {
+    /// Returns the response that carries every value of the request, with the properties that only a
+    /// response has.
     #[must_use]
     pub fn from_request(request: AccountRequest, id: i64) -> Self {
         Self { id, email: request.email }
@@ -381,6 +399,8 @@ pub enum OrderStatus {
     }
 }
 impl OrderStatusChange {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(
         order_id: impl Into<i64>,
@@ -454,6 +474,8 @@ impl TryFrom<String> for AccountPassword {
     }
 }
 impl AccountPassword {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -486,6 +508,8 @@ impl TryFrom<String> for CredentialsPassword {
     }
 }
 impl CredentialsPassword {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -563,6 +587,8 @@ impl CartItemQuantity {
     }
 }
 impl AuthorizeDeviceBody {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(client_id: impl Into<String>) -> Self {
         Self {
@@ -579,6 +605,8 @@ impl AuthorizeDeviceBody {
     }
 }
 impl OrderEventsOkItem {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub const fn new(data: OrderEventsOkItemData) -> Self {
         Self { data }
@@ -608,6 +636,8 @@ impl TryFrom<String> for SetGiftNoteBody {
     }
 }
 impl SetGiftNoteBody {
+    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
+    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -693,6 +723,8 @@ impl ProductRequest {
     }
 }
 impl JarRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
@@ -716,6 +748,8 @@ impl JarRequest {
     }
 }
 impl CourseRequest {
+    /// Returns the value of the required properties, in the order of the description. Each other property
+    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
