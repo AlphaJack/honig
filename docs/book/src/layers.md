@@ -1,8 +1,35 @@
 # Layers
 
-Add timeouts, limits, authentication or logging around your handlers.
+Honig uses tower layers as they are. The one new idea is where a layer goes: inside the server or outside it. In this example we build the router of the shop's internal API with a timeout and a rate limit inside, and CORS, a limit on every request and the address of the client behind a proxy outside. Then we send it requests and print what each layer does.
 
-Honig uses tower layers as they are. The one new idea is where a layer goes: inside the server or outside it.
+## Run it
+
+```console
+$ cargo run -p shop --example layers
+cors:      200 for https://shop.example.com
+full:      503 {"message":"service overloaded"}
+write:     201 {"id":0,"kind":"jar","name":"Acacia honey"}
+secret:    200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
+secret:    429 (Retry-After: 60) {"message":"rate limit exceeded"}
+service:   200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
+203.0.113.7 204
+203.0.113.7 429 (Retry-After: 60) {"message":"rate limit exceeded"}
+203.0.113.8 204
+```
+
+## The program
+
+The router and its layers are the module `layers` of the shop:
+
+```rust
+{{#include ../../../examples/shop/src/layers.rs}}
+```
+
+The program sends it requests:
+
+```rust
+{{#include ../../../examples/shop/examples/layers.rs}}
+```
 
 ## Choose where a layer goes
 
@@ -31,7 +58,7 @@ An operation layer runs after routing and the credentials. Its request is an `ap
 
 | You want | Call | See |
 |---|---|---|
-| The operation | `req.operation()` | [Limit the request rate](#limit-the-request-rate) |
+| The operation | `req.operation()` | `rate_limit` in the program |
 | The credentials that the request presented | `api::server::credentials(&req)` | [Credentials in a layer](authentication.md#read-credentials-in-a-layer) |
 | What your `verify_` methods returned | `req.verified()` | [Optional credentials](authentication.md#make-a-credential-optional) |
 | A field in the wide event | `tracing::info!(tenant)` | [Observability](observability.md#add-your-own-fields) |
@@ -40,59 +67,17 @@ An operation layer runs after routing and the credentials. Its request is an `ap
 
 A layer outside the server finds none of these: it runs before routing.
 
-## Build the router
+## How the layers answer
 
-One function builds the whole router of the catalog. Each layer is a named function next to the line that adds it:
+| Layer | Where | Its failure |
+|---|---|---|
+| `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` in the error schema of the description. |
+| A layer that returns `Err(api::ApiError)`, such as `rate_limit` | `operation_layer` | Its status and body, in the error schema. It runs before the body is consumed. |
+| A layer outside that fails with an error and writes no answer, such as the full queue | `Router::layer` | `HandleErrorLayer` of axum catches the error, and `outer_error` builds the answer with `errors()`. A client decodes it as its typed error. |
 
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:router}}
-```
+`rate_limit` matches on `req.operation()`, the generated `ops::Operation` enum, so a write can cost more than a query. The `match` lists every operation, so a new operation stops this code compiling until you decide its cost.
 
-The sections below go through its layers.
-
-## Add a timeout or a limit
-
-A layer inside the server answers in the error schema of your description. A timeout, load shedding and a concurrency limit answer `503`:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:inside}}
-```
-
-## Limit the request rate
-
-OpenAPI can't express a rate limit. Add one with a `FilterLayer` of tower. It runs before the body is consumed, and an `ApiError` that it returns goes out in the error schema. Inside the server a layer knows its operation: `req.operation()` returns the generated `ops::Operation` enum, so a write can cost more than a query:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:rate-limit}}
-```
-
-The `match` lists every operation, so a new operation stops this code compiling until you decide its cost.
-
-## Write a layer for any API
-
-A layer for several Honig servers can't mention the `ops::Operation` of one API. Make it generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
-
-The service of such a layer accepts `honig::OperationRequest<O, V>`: `O` is the `Operation` of the API and `V` what its `verify_` methods return. The generated `api::OperationRequest<Shop>` is that type for one API. Here `MapRequestLayer` of tower is the layer:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:any-api}}
-```
-
-## Add layers outside the server
-
-A layer outside the server sees every request, also those of the routes beside the API. CORS goes there, and a limit that covers every route:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:outside}}
-```
-
-## Map the errors of outer layers
-
-A layer outside the server that fails with an error writes no answer, such as a full queue. The `HandleErrorLayer` of axum catches the error, and `errors()` builds the answer in the error schema of your description. A client then decodes it as its typed error:
-
-```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/layers.rs:outer-error}}
-```
+`count_by_operation` serves any Honig server: it is generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
 
 ## Find the client behind a proxy
 

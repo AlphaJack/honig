@@ -28,6 +28,9 @@ rust_decimal = "1"
 # Each credential is stored as its SHA-256.
 sha2 = "0.11"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
+# The layers of `layers.rs`.
+tower = { version = "0.5", default-features = false, features = ["util", "limit", "load-shed", "timeout", "filter"] }
+tower-http = { version = "0.7", default-features = false, features = ["cors"] }
 # The wide event of each request, from its span.
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }

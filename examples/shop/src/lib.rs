@@ -9,6 +9,7 @@ mod public;
 pub use public::Shopper;
 /// A client for the lab that certifies the honey: its certificates resume with range requests.
 pub mod lab;
+pub mod layers;
 /// A client for the shipping provider: a third module from `shipping.yaml`.
 pub mod shipping;
 pub mod telemetry;

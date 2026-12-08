@@ -91,11 +91,11 @@ A layer inside the server needs nothing: its errors already go through `error_re
 | A layer that needs the operation or the sender: a rate limit, a permission check, a signature | `operation_layer` | Return `Err(api::ApiError)` with the status. Nothing else to do. |
 | A generic tower layer for the operations: `Timeout`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | Nothing to do. Its error becomes a `503`. |
 | A layer that fails nothing: CORS, compression, a request ID, tracing | `Router::layer`, outside | Nothing to do. It wraps every answer of the server, also a `401` or a `404`. |
-| A layer outside that writes its own answer: a fallback, a body limit, an IP guard | `Router::layer`, outside | Build the answer with `errors().response(status, detail)`. See [Layers](layers.md#add-layers-outside-the-server). |
-| A layer outside that fails with an error and writes no answer: a timeout or a full queue around the whole server | `Router::layer`, outside | Catch the error with the `HandleErrorLayer` of axum and build the answer with `errors()`. See [Layers](layers.md#map-the-errors-of-outer-layers). |
+| A layer outside that writes its own answer: a fallback, a body limit, an IP guard | `Router::layer`, outside | Build the answer with `errors().response(status, detail)`. See [Layers](layers.md#the-program). |
+| A layer outside that fails with an error and writes no answer: a timeout or a full queue around the whole server | `Router::layer`, outside | Catch the error with the `HandleErrorLayer` of axum and build the answer with `errors()`. See [Layers](layers.md#how-the-layers-answer). |
 
 Put CORS outside. An operation layer runs after routing and the credentials, so a `404` or a `401` would go out without the CORS headers, and a browser would hide the error from your web app.
 
-[Layers](layers.md#build-the-router) shows layers inside and outside in one server.
+[Layers](layers.md#the-program) shows layers inside and outside in one server.
 
 Next: [layers](layers.md).
