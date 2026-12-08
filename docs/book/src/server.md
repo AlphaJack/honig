@@ -41,14 +41,7 @@ flowchart TD
 
 Your code runs in steps 3 and 7, and in the layers that you add. Everything else is Honig. [Request handling](request-handling.md#the-steps-of-a-request) describes each step.
 
-The program shows each refusal:
-
-| Answer | Why |
-|---|---|
-| `400` | A value doesn't parse into its [checked type](types-checked.md). The first invalid value stops the decoding, and the message points at it. |
-| `415` | The operation doesn't declare the `Content-Type` of the body. |
-| `406` | `Accept` matches no media type that the response declares. |
-| `404`, `401` | The path is not in the description, or the request has no credentials that a `verify_` method accepts. |
+The program shows five refusals: `400`, `415`, `406`, `404` and `401`. [Errors](server-errors.md#the-errors-that-the-server-answers) lists every status that the server answers on its own.
 
 The shop declares its own error schema, so its refusals are `{"message": ..}`. Without one, the body is RFC 9457 `problem+json`: each entry of its `errors` has a `detail` and a JSON `pointer`. [Errors on the server](server-errors.md) shows how to write your own.
 
