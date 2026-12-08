@@ -15,12 +15,12 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
 ///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null,
-///   "version": "x.y.z" }
+///   "settings": null }
 /// ```
 ///
-/// `files` is empty when a file or a setting has an error. `runtime` is why the `honig` dependency does not fit the
-/// module: the page fills in the version and the features of a fresh crate, and shows it as an error otherwise.
-/// `version` is the one of Honig that generated code needs.
+/// `files` is empty when a file or a setting has an error. A crate fresh from an example gets `settings`: its
+/// `Cargo.toml` with the version and the features of the `honig` dependency that the module needs. In any other crate
+/// `runtime` is why that dependency does not fit the module.
 #[wasm_bindgen]
 #[must_use]
 pub fn generate(files: &str) -> String {
@@ -29,14 +29,19 @@ pub fn generate(files: &str) -> String {
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
     let blocking = honig_features(&files).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
-    let (files, diagnostics, operations, types, yours, output, needed, runtime) = match generate_files(&files) {
+    let settings = files.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
+    let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&files) {
         Ok((g, output, runtime)) => {
             let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
             let yours = your_code(&g.files, &handlers, blocking);
             let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
-            (g.files, g.diagnostics, g.operations, g.types, yours, output, g.runtime_features, runtime)
+            let mut features = vec!["axum", "reqwest"];
+            features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+            let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
+            let runtime = if settings.is_some() { None } else { runtime };
+            (g.files, g.diagnostics, g.operations, g.types, yours, output, settings, runtime)
         }
-        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), vec![], None),
+        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), None, None),
     };
     let files: Vec<Value> =
         files.into_iter().map(|(name, code)| file_json(name, code)).collect();
@@ -47,7 +52,7 @@ pub fn generate(files: &str) -> String {
             |d| json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message }),
         )
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "needed": needed, "runtime": runtime, "version": RUNTIME_VERSION })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "runtime": runtime, "settings": settings })
         .to_string()
 }
 
@@ -68,10 +73,8 @@ pub fn with_description(settings: &str, name: &str, merge: bool) -> Result<Strin
 }
 
 /// Returns `settings` with the `honig` dependency at `version` with `features`, when it has neither yet: a crate
-/// fresh from an example. Else `None`: the page then shows why the dependency does not fit.
-#[wasm_bindgen]
-#[must_use]
-pub fn with_runtime(settings: &str, version: &str, features: Vec<String>) -> Option<String> {
+/// fresh from an example. Else `None`.
+fn with_runtime(settings: &str, version: &str, features: &[&str]) -> Option<String> {
     let mut doc: toml_edit::DocumentMut = settings.parse().ok()?;
     let honig = doc["dependencies"]["honig"].as_inline_table_mut()?;
     let fresh = !honig.contains_key("version") && honig.get("features")?.as_array()?.is_empty();
@@ -80,7 +83,7 @@ pub fn with_runtime(settings: &str, version: &str, features: Vec<String>) -> Opt
     }
     let mut filled = toml_edit::InlineTable::new();
     filled.insert("version", format!("={version}").into());
-    filled.insert("features", features.iter().collect::<toml_edit::Array>().into());
+    filled.insert("features", features.iter().copied().collect::<toml_edit::Array>().into());
     *honig = filled;
     Some(doc.to_string())
 }
@@ -794,9 +797,9 @@ client = true
 
     #[test]
     fn a_fresh_crate_gets_the_version_and_the_features() {
-        let filled = with_runtime(SETTINGS, "1.2.3", vec!["axum".to_owned(), "reqwest".to_owned()]).unwrap();
+        let filled = with_runtime(SETTINGS, "1.2.3", &["axum", "reqwest"]).unwrap();
         assert!(filled.contains("honig = { version = \"=1.2.3\", features = [\"axum\", \"reqwest\"] }\n"), "{filled}");
-        assert_eq!(with_runtime(&filled, "1.2.4", vec![]), None);
+        assert_eq!(with_runtime(&filled, "1.2.4", &[]), None);
     }
 
     #[test]
@@ -853,24 +856,30 @@ impl Api for MyApi {
         assert_eq!(space_items(code), spaced);
     }
 
+    /// The shop's internal API, generated from a crate fresh from an example.
+    fn shop() -> serde_json::Value {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let description = std::fs::read_to_string(root.join("../../examples/shop/internal.yaml")).unwrap();
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = true\nserver = true\n\n\
+                        [dependencies]\nhonig = { features = [] }\n";
+        let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
+        serde_json::from_str(&super::generate(&files)).unwrap()
+    }
+
     /// A fresh crate of the page asks for the Honig of the workspace, the version that generated code pins.
     #[test]
     fn the_page_gets_the_version_of_the_workspace() {
         let workspace = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml")).unwrap();
         let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
-        let out: serde_json::Value = serde_json::from_str(&super::generate("{}")).unwrap();
-        assert_eq!(out["version"], version);
+        let settings = shop()["settings"].as_str().unwrap().to_owned();
+        assert!(settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"axum\", \"reqwest\", ")), "{settings}");
     }
 
     /// The crate that the page builds for the shop's internal API compiles: the module and the code around it.
     #[test]
     fn the_scaffold_of_the_shop_compiles() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let description = std::fs::read_to_string(root.join("../../examples/shop/internal.yaml")).unwrap();
-        let settings =
-            "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = true\nserver = true\n";
-        let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
-        let out: serde_json::Value = serde_json::from_str(&super::generate(&files)).unwrap();
+        let out = shop();
         let dir = root.join("target").join("scaffold");
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
@@ -881,16 +890,17 @@ impl Api for MyApi {
         for (name, code) in out["yours"].as_object().unwrap() {
             std::fs::write(dir.join("src").join(name), code.as_str().unwrap()).unwrap();
         }
-        let needed: Vec<String> = out["needed"].as_array().unwrap().iter().map(|f| f.to_string()).collect();
+        let settings = ("Cargo.toml".to_owned(), out["settings"].as_str().unwrap().to_owned());
+        let features: Vec<String> = honig_features(&[settings]).unwrap().iter().map(|f| format!("{f:?}")).collect();
         let honig = root.join("../../honig").canonicalize().unwrap();
         let manifest = format!(
             "[package]\nname = \"scaffold\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n\
-             honig = {{ path = {:?}, features = [\"axum\", \"reqwest\", {}] }}\n\
+             honig = {{ path = {:?}, features = [{}] }}\n\
              axum = {{ version = \"0.8\", default-features = false, features = [\"http1\", \"tokio\"] }}\n\
              serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n\
              tokio = {{ version = \"1\", features = [\"macros\", \"net\", \"rt-multi-thread\", \"signal\"] }}\n",
             honig.display().to_string(),
-            needed.join(", ")
+            features.join(", ")
         );
         std::fs::write(dir.join("Cargo.toml"), manifest).unwrap();
         let check = std::process::Command::new(env!("CARGO"))
