@@ -208,7 +208,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                     found.get_or_insert(Self::Address(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -219,7 +219,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                     found.get_or_insert(Self::Pickup(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -291,7 +291,7 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
                     found.get_or_insert(Self::Address(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -302,7 +302,7 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
                     found.get_or_insert(Self::Pickup(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }

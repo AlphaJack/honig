@@ -359,7 +359,7 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
                     found.get_or_insert(Self::Card(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -370,7 +370,7 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
                     found.get_or_insert(Self::Sepa(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -415,10 +415,11 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
         > as serde::Deserialize>::deserialize(d)?;
         match v.kind() {
             ::honig::__private::Kind::Object => {
-                match v.decode_ref::<Money>() {
-                    Ok(x) => Ok(Self::Money(x)),
-                    Err(_) => Ok(Self::Other(v.into_value())),
-                }
+                Ok(
+                    v
+                        .decode_ref::<Money>()
+                        .map_or_else(|_| Self::Other(v.into_value()), Self::Money),
+                )
             }
             ::honig::__private::Kind::Null
             | ::honig::__private::Kind::Bool

@@ -1,8 +1,8 @@
 //! String literals as raw strings. `proc_macro2` writes every string literal with escapes, so a JSON example reads as
 //! `"{\"id\":7}"`. A raw string, `r#"{"id":7}"#`, reads as the text itself.
 
-/// Returns `code` with each string literal whose text has a `"` or `\` and no control character written as a raw
-/// string, with as few `#` as its text needs. Comments, characters, byte strings and raw strings stay as they are.
+/// Returns `code` with each string or byte string literal whose text has a `"` or `\` and no control character written
+/// as a raw one, with as few `#` as its text needs. Comments, characters, C strings and raw strings stay as they are.
 pub(crate) fn raw_strings(code: &str) -> String {
     let mut out = String::with_capacity(code.len());
     let mut rest = code;
@@ -22,8 +22,13 @@ pub(crate) fn raw_strings(code: &str) -> String {
             _ => 1,
         };
         let (literal, after) = from.split_at(len);
-        match raw(literal).filter(|_| from.starts_with('"')) {
-            Some(raw) => out.push_str(&raw),
+        let (prefix, text) =
+            literal.strip_prefix('b').filter(|t| t.starts_with('"')).map_or(("", literal), |t| ("b", t));
+        match raw(text).filter(|_| text.starts_with('"')) {
+            Some(raw) => {
+                out.push_str(prefix);
+                out.push_str(&raw);
+            }
             None => out.push_str(literal),
         }
         rest = after;
@@ -94,6 +99,12 @@ mod tests {
     use super::raw_strings;
 
     #[test]
+    fn json_bytes_become_a_raw_byte_string() {
+        assert_eq!(raw_strings(r#"f(b"{\"id\":7}")"#), r##"f(br#"{"id":7}"#)"##);
+        assert_eq!(raw_strings(r#"f(b"\xff\"")"#), r#"f(b"\xff\"")"#);
+    }
+
+    #[test]
     fn json_text_becomes_a_raw_string() {
         assert_eq!(raw_strings(r#"f("{\"id\":7}")"#), r##"f(r#"{"id":7}"#)"##);
         assert_eq!(raw_strings(r#"f("C:\\shop")"#), r#"f(r"C:\shop")"#);
@@ -106,7 +117,7 @@ mod tests {
             r#"f("plain")"#,
             r#"f("line\n\"quoted\"")"#,
             r#"// a "comment\" ends here"#,
-            r##"f('"', b"\"", br#"\"#, r"\")"##,
+            r##"f('"', c"\"", br#"\"#, r"\")"##,
             r"fn f<'a>(x: &'a str) -> char { '\'' }",
             "for",
         ];

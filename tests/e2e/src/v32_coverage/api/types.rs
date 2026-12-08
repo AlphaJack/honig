@@ -35,10 +35,11 @@ impl<'de> serde::Deserialize<'de> for Remark {
         > as serde::Deserialize>::deserialize(d)?;
         match v.kind() {
             ::honig::__private::Kind::Integer => {
-                match v.decode_ref::<i64>() {
-                    Ok(x) => Ok(Self::Integer(x)),
-                    Err(_) => Ok(Self::Other(v.into_value())),
-                }
+                Ok(
+                    v
+                        .decode_ref::<i64>()
+                        .map_or_else(|_| Self::Other(v.into_value()), Self::Integer),
+                )
             }
             ::honig::__private::Kind::Null
             | ::honig::__private::Kind::Bool
@@ -825,7 +826,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Bank(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -836,7 +837,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Card(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -847,7 +848,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Cash(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -858,7 +859,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Cheque(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -869,7 +870,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Crypto(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -880,7 +881,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Gift(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -891,7 +892,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Invoice(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -902,7 +903,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Loan(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -913,7 +914,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Points(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -924,7 +925,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Voucher(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -935,7 +936,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Wallet(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -3870,16 +3871,13 @@ impl ImageNote {
     #[doc(hidden)]
     #[must_use]
     pub fn default_frame() -> ImageNoteFrame {
-        ::honig::__private::json_decode(
-                None,
-                r#"{"color":"white","width":2}"#.as_bytes(),
-            )
+        ::honig::__private::json_decode(None, br#"{"color":"white","width":2}"#)
             .expect("generation checked the default")
     }
     #[doc(hidden)]
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
-        ::honig::__private::json_decode(None, "[320,640]".as_bytes())
+        ::honig::__private::json_decode(None, b"[320,640]")
             .expect("generation checked the default")
     }
     #[doc(hidden)]
@@ -3992,7 +3990,7 @@ impl<'de> serde::Deserialize<'de> for Overlap {
                     match v.decode_ref::<OverlapNamed>() {
                         Ok(x) => return Ok(Self::Named(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -4000,7 +3998,7 @@ impl<'de> serde::Deserialize<'de> for Overlap {
                     match v.decode_ref::<OverlapPriced>() {
                         Ok(x) => return Ok(Self::Priced(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -4073,7 +4071,7 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                     match v.decode_ref::<PricedOverlapAmount>() {
                         Ok(x) => return Ok(Self::Amount(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -4081,7 +4079,7 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                     match v.decode_ref::<PricedOverlapNamedAmount>() {
                         Ok(x) => return Ok(Self::NamedAmount(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -4163,7 +4161,7 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                     found.get_or_insert(Self::NamedOnly(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -4174,7 +4172,7 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                     found.get_or_insert(Self::PricedOnly(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -5424,7 +5422,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<LookupA>() {
                         Ok(x) => return Ok(Self::LookupA(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5432,7 +5430,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<LookupB>() {
                         Ok(x) => return Ok(Self::LookupB(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5440,7 +5438,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<String>() {
                         Ok(x) => return Ok(Self::String(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5448,7 +5446,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<::honig::UuidStr>() {
                         Ok(x) => return Ok(Self::Uuid(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5521,7 +5519,7 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<LookupA>() {
                         Ok(x) => return Ok(Self::LookupA(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5529,7 +5527,7 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<LookupB>() {
                         Ok(x) => return Ok(Self::LookupB(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5537,7 +5535,7 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<String>() {
                         Ok(x) => return Ok(Self::String(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5545,7 +5543,7 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<::honig::UuidStr>() {
                         Ok(x) => return Ok(Self::Uuid(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -5640,7 +5638,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
                     found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -5651,7 +5649,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
                     found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -6073,16 +6071,13 @@ impl NoteImageNote {
     #[doc(hidden)]
     #[must_use]
     pub fn default_frame() -> NoteImageNoteFrame {
-        ::honig::__private::json_decode(
-                None,
-                r#"{"color":"white","width":2}"#.as_bytes(),
-            )
+        ::honig::__private::json_decode(None, br#"{"color":"white","width":2}"#)
             .expect("generation checked the default")
     }
     #[doc(hidden)]
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
-        ::honig::__private::json_decode(None, "[320,640]".as_bytes())
+        ::honig::__private::json_decode(None, b"[320,640]")
             .expect("generation checked the default")
     }
     #[doc(hidden)]
@@ -9525,7 +9520,7 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
                     found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -9536,7 +9531,7 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
                     found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -9761,7 +9756,7 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
                     found.get_or_insert(Self::Offset(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -9772,7 +9767,7 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
                     found.get_or_insert(Self::String(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -10046,7 +10041,7 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                     match v.decode_ref::<BuildObject1>() {
                         Ok(x) => return Ok(Self::Object1(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -10054,7 +10049,7 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                     match v.decode_ref::<BuildObject2>() {
                         Ok(x) => return Ok(Self::Object2(x)),
                         Err(e) => {
-                            first.get_or_insert(e.to_string());
+                            first.get_or_insert_with(|| e.to_string());
                         }
                     }
                 }
@@ -10243,7 +10238,7 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
                     found.get_or_insert(Self::B(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -10254,7 +10249,7 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
                     found.get_or_insert(Self::C(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -10795,7 +10790,7 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
                     found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -10806,7 +10801,7 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
                     found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }

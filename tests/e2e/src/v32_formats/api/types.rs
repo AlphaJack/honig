@@ -499,7 +499,7 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
                     found.get_or_insert(Self::Fee(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
@@ -510,7 +510,7 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
                     found.get_or_insert(Self::Refund(x));
                 }
                 Err(e) => {
-                    first.get_or_insert(e.to_string());
+                    first.get_or_insert_with(|| e.to_string());
                 }
             }
         }
