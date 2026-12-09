@@ -21,32 +21,20 @@ A checked type is a type that only a valid value can have. Honig writes one for 
 | String | `pattern`, `minLength`, `maxLength` |
 | Number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
 
-The jar of the internal API has a SKU with a `pattern`:
+The jar's SKU has a `pattern`, so it becomes the checked type `JarSku`, named after its place in `Jar`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:jar}}
 ```
 
-An inline schema gets its name from its place: `JarSku` is the `sku` of `Jar`. [Names](names.md) lists every such rule.
-
-A server answers `400` to a request with an invalid value. A client returns a decode error for a response with one.
-
-`pattern` needs the `regress` feature of Honig. A `pattern` that is not an ECMA-262 regular expression fails generation. A `pattern` is read in Unicode mode, as JSON Schema asks. One that compiles only without Unicode mode is checked that way when all that Unicode mode refuses is a needless escape of punctuation, such as `\_`. Any other such `pattern` reads another way without Unicode mode. In a description for OAS 3.1 or later it fails generation with the part that differs: `\p{Print}`, `{1-20}` or `\A`. OAS 2.0 and 3.0 ask for ECMA-262 5.1, which has no Unicode mode, so there it is checked without and a warning says what differs.
+A server answers `400` to a request with an invalid SKU, and a client returns a decode error for a response with one. [Schema rules](schema-rules.md#how-keywords-apply) says how each keyword applies.
 
 ## Use a checked value
 
-`as_str` returns the text of a checked string and `get` the number of a checked number.
-
-`try_from` and `parse` build a checked value, and `into_inner` returns the value and consumes the checked one. They fail with `api::BuildError`, as `build` does. In a handler `?` turns a `BuildError` into a `500`: the inputs of a handler are already valid, so an invalid value there came from your own data.
-
-A setter of a builder accepts a number for a checked number and a `&str` for a checked string, and parses it. Its error points to the field with a JSON pointer, just as a refused request does, such as ``/sku: does not match `^[A-Z]{3}-[0-9]{4}$` ``.
+The program uses the whole API of a checked value. `try_from` and `parse` check a value, `as_str` and `get` read it, and `into_inner` gives back the plain value. A check fails with `api::BuildError`, as `build` does. In a handler `?` turns that error into a `500`: a handler's inputs are already valid, so an invalid value there came from your own data.
 
 ## Build a constant
 
-`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength` of 40: try a longer `GIFT_NOTE` and the compiler reports the `expect` with its message `a gift note`. Only a string whose constraints are `minLength` and `maxLength` has `from_static`: a `pattern` or a `format` can't be matched in a constant.
-
-## Find more rules of checked types
-
-[Schema rules](schema-rules.md) covers defaults, how each keyword applies and rules about a whole value such as `dependentRequired`.
+`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength` of 40: try a longer `GIFT_NOTE`, and the compiler reports the `expect` with its message `a gift note`. Only a string checked by `minLength` and `maxLength` alone has `from_static`, since a `pattern` or a `format` can't run in a constant.
 
 Next: [string formats](types-formats.md).
