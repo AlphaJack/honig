@@ -10,16 +10,16 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! object {
-    (#[impls($($side:ident),*)] #[unique_keys] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@impl [$($side)*] [$(#[$m])*] $name [UniqueKeys] $($body)*);
+    (#[impls($($side:ident),*)] #[unique_keys] $(#[$m:meta])* $vis:vis struct $name:ident { $($body:tt)* }) => {
+        $crate::object!(@impl [$($side)*] [$(#[$m])*] [$vis] $name [UniqueKeys] $($body)*);
     };
-    (#[impls($($side:ident),*)] $(#[$m:meta])* pub struct $name:ident { $($body:tt)* }) => {
-        $crate::object!(@impl [$($side)*] [$(#[$m])*] $name [] $($body)*);
+    (#[impls($($side:ident),*)] $(#[$m:meta])* $vis:vis struct $name:ident { $($body:tt)* }) => {
+        $crate::object!(@impl [$($side)*] [$(#[$m])*] [$vis] $name [] $($body)*);
     };
-    (@impl [$($side:ident)*] [$(#[$m:meta])*] $name:ident $enc:tt $($body:tt)*) => {
+    (@impl [$($side:ident)*] [$(#[$m:meta])*] [$vis:vis] $name:ident $enc:tt $($body:tt)*) => {
         $(#[$m])*
         #[serde(remote = "Self")]
-        pub struct $name { $($body)* }
+        $vis struct $name { $($body)* }
         $($crate::object!(@$side $name $enc);)*
     };
     (@Deserialize $name:ident $enc:tt) => {
