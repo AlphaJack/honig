@@ -22,35 +22,41 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The deals accept anyone, and a session gets a better one. A session that `verify_session` refuses is no
     // visitor: `401`.
-    for (label, cookie) in [("visitor:", None), ("ann:", Some("session=s-ann")), ("forged:", Some("session=forged"))] {
+    let deals = [
+        ("deals, anonymous:", None),
+        ("deals, ann's session:", Some("session=s-ann")),
+        ("deals, forged session:", Some("session=forged")),
+    ];
+    for (label, cookie) in deals {
         let headers: Vec<_> = cookie.map(|cookie| ("cookie", cookie)).into_iter().collect();
-        println!("{label:<10} {}", shown(public.handle(request(Method::GET, "/deals", &headers, "")?)).await);
+        println!("{label:<29} {}", shown(public.handle(request(Method::GET, "/deals", &headers, "")?)).await);
     }
 
     // The checkout needs the session and the CSRF token of that session, together.
     let checkouts = [
-        ("cookie:", vec![("cookie", "session=s-ann")]),
-        ("other:", vec![("cookie", "session=s-ann"), ("x-csrf-token", "c-bob")]),
-        ("both:", vec![("cookie", "session=s-ann"), ("x-csrf-token", "c-ann")]),
+        ("checkout, no CSRF token:", vec![("cookie", "session=s-ann")]),
+        ("checkout, bob's CSRF token:", vec![("cookie", "session=s-ann"), ("x-csrf-token", "c-bob")]),
+        ("checkout, ann's CSRF token:", vec![("cookie", "session=s-ann"), ("x-csrf-token", "c-ann")]),
     ];
     for (label, mut headers) in checkouts {
         headers.push(("content-type", "application/json"));
-        println!("{label:<10} {}", shown(public.handle(request(Method::POST, "/checkout", &headers, CART)?)).await);
+        println!("{label:<29} {}", shown(public.handle(request(Method::POST, "/checkout", &headers, CART)?)).await);
     }
 
     // The orders accept the session, or a token of an app with `orders:read`. A token without it gets `403`.
-    for token in ["Bearer read", "Bearer none"] {
+    let apps = [("orders, app with orders:read:", "Bearer read"), ("orders, app without it:", "Bearer none")];
+    for (label, token) in apps {
         let orders = request(Method::GET, "/orders", &[("authorization", token)], "")?;
-        println!("{:<10} {}", format!("{}:", &token[7..]), shown(public.handle(orders)).await);
+        println!("{label:<29} {}", shown(public.handle(orders)).await);
     }
 
     // The warehouse reports the stock with a client certificate. The TLS terminator verified it and says so in headers.
     let internal = internal::Server::new(Shop::default()).into_service();
-    for verified in ["SUCCESS", "FAILED"] {
+    for (label, verified) in [("stock, verified certificate:", "SUCCESS"), ("stock, failed certificate:", "FAILED")] {
         let headers =
             [("x-client-verify", verified), ("x-client-subject", "CN=warehouse"), ("content-type", "application/json")];
         let stock = request(Method::POST, "/stock", &headers, r#"{"sku": "ACA-0500", "jars": 7}"#)?;
-        println!("{:<10} {}", format!("{}:", verified.to_lowercase()), shown(internal.handle(stock)).await);
+        println!("{label:<29} {}", shown(internal.handle(stock)).await);
     }
     Ok(())
 }
