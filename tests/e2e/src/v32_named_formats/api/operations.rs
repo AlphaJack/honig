@@ -31,14 +31,16 @@ pub mod put_stamp {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Stored.
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Stored.
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]

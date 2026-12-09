@@ -22,24 +22,17 @@ pub mod list_products {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A page of products.
-        Ok(types::ProductPage),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A page of products.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::ProductPage),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::ProductPage) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -47,6 +40,12 @@ pub mod list_products {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::ProductPage) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -115,24 +114,17 @@ pub mod tag_tree {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A tree of tags.
-        Ok(types::StringTree),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A tree of tags.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::StringTree),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::StringTree) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -140,6 +132,12 @@ pub mod tag_tree {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::StringTree) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -208,24 +206,17 @@ pub mod order_page {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A page of orders.
-        Ok(types::OrderPageOk),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A page of orders.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::OrderPageOk),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::OrderPageOk) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -233,6 +224,12 @@ pub mod order_page {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::OrderPageOk) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -301,24 +298,17 @@ pub mod any_page {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Unbound, the generic's default.
-        Ok(types::Page),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Unbound, the generic's default.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::Page),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Page) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -326,6 +316,12 @@ pub mod any_page {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::Page) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;

@@ -45,33 +45,36 @@ pub mod get_certificate {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The whole certificate
-        Ok(::honig::Blob),
-        /// The bytes of the requested range
-        PartialContent { body: ::honig::Blob, content_range: String },
-        /// No certificate for this batch
-        NotFound,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No certificate for this batch
-        NotFound,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::PartialContent { .. } => "status 206 (PartialContent)",
-            Self::NotFound => "status 404 (NotFound)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The whole certificate
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Blob),
+            /// The bytes of the requested range
+            #[status(::honig::http::StatusCode::PARTIAL_CONTENT)]
+            PartialContent { body: ::honig::Blob, content_range: String },
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No certificate for this batch
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            ///
+            /// Several answers are a success, so `Ok` is the response itself.
+            pub fn into_result(self) -> Result<Self, ErrorResponse> {
+                match self {
+                    success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
@@ -85,17 +88,6 @@ pub mod get_certificate {
             Self::PartialContent {
                 body,
                 content_range,
-            }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        ///
-        /// Several answers are a success, so `Ok` is the response itself.
-        pub fn into_result(self) -> Result<Self, ErrorResponse> {
-            match self {
-                success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
-                Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
     }

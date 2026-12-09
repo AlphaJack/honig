@@ -33,43 +33,35 @@ pub mod get_export {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The export as a zip archive.
-        Ok(::honig::Blob),
-        /// No such export.
-        NotFound,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No such export.
-        NotFound,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::NotFound => "status 404 (NotFound)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The export as a zip archive.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Blob),
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No such export.
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::NotFound => Err(ErrorResponse::NotFound),
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -177,20 +169,16 @@ pub mod get_thumbnail {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A preview in whatever image format the export has.
-        Ok(::honig::Blob),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A preview in whatever image format the export has.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Blob),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -198,6 +186,12 @@ pub mod get_thumbnail {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Blob) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -303,14 +297,16 @@ pub mod count_sections {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Counted.
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Counted.
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -425,30 +421,6 @@ pub mod get_manifest {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The files the export contains.
-        Ok { body: Vec<String>, etag: Option<String>, last_modified: Option<String> },
-        /// No such export.
-        NotFound,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No such export.
-        NotFound,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::NotFound => "status 404 (NotFound)",
-        }
-    );
     /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
@@ -456,18 +428,35 @@ pub mod get_manifest {
         pub etag: Option<String>,
         pub last_modified: Option<String>,
     }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Success, ErrorResponse> {
-            match self {
-                Self::Ok { body, etag, last_modified } => {
-                    Ok(Success {
-                        body,
-                        etag,
-                        last_modified,
-                    })
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The files the export contains.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok { body: Vec<String>, etag: Option<String>, last_modified: Option<String> },
+        }
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No such export.
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::Ok { body, etag, last_modified } => {
+                        Ok(Success {
+                            body,
+                            etag,
+                            last_modified,
+                        })
+                    }
                 }
-                Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
     }
@@ -643,36 +632,28 @@ pub mod replace_manifest {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Replaced.
-        NoContent,
-        /// The manifest changed since the client read it.
-        PreconditionFailed,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The manifest changed since the client read it.
-        PreconditionFailed,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::PreconditionFailed => "status 412 (PreconditionFailed)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::PreconditionFailed => 412u16, });
-    ::honig::response_error!(
-        Response {
-            Self::NoContent => "status 204 (NoContent)",
-            Self::PreconditionFailed => "status 412 (PreconditionFailed)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Replaced.
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::NoContent => Ok(()),
-                Self::PreconditionFailed => Err(ErrorResponse::PreconditionFailed),
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The manifest changed since the client read it.
+            #[status(::honig::http::StatusCode::PRECONDITION_FAILED)]
+            PreconditionFailed,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::NoContent => Ok(()),
+                }
             }
         }
     }

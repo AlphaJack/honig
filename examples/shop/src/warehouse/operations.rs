@@ -32,43 +32,36 @@ pub mod get_stock {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The jars of one SKU on the shelves
-        Ok(types::Stock),
-        /// The warehouse does not store this SKU
-        NotFound,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The warehouse does not store this SKU
-        NotFound,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::NotFound => "status 404 (NotFound)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The jars of one SKU on the shelves
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::Stock),
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The warehouse does not store this SKU
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Stock, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Stock) -> Self {
             Self::Ok(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Stock, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::NotFound => Err(ErrorResponse::NotFound),
-            }
         }
     }
     ::honig::value_arg!(String;);
