@@ -7,7 +7,7 @@ pub enum Price {
 }
 ::honig::union_serialize!(Price { Integer, String });
 ::honig::by_kind_deserialize!(
-    Price {
+    Price AnyOf {
         Integer => Integer,
         String => String,
     };
@@ -79,7 +79,12 @@ impl<'de> serde::Deserialize<'de> for CardOptions {
             client_settings: v.decode_ref::<CardClientSettings>().ok(),
         };
         if out.settings.is_none() && out.client_settings.is_none() {
-            return Err(serde::de::Error::custom("matches no branch of `anyOf`"));
+            return Err(
+                __private::fail(
+                    __private::Keyword::AnyOf,
+                    "matches no branch of `anyOf`",
+                ),
+            );
         }
         Ok(out)
     }
@@ -162,10 +167,11 @@ impl Product {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
             })
@@ -188,10 +194,11 @@ impl Candle {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
             })
@@ -214,25 +221,28 @@ impl Jar {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
                 if json.matches::<JarIf>() {
                     if let Err(e) = json.decode_ref::<JarThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<JarElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -255,6 +265,7 @@ impl Owner {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Not,
                         "matches `not`",
                     );
                 }
@@ -283,6 +294,7 @@ impl Shape {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -290,6 +302,7 @@ impl Shape {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::AnyOf,
                         "matches none of `anyOf`",
                     );
                 }
@@ -373,7 +386,7 @@ impl<'de> __private::TaggedUnion<'de> for Note {
                 <NoteImageNote as serde::Deserialize>::deserialize(d)
                     .map(Self::ImageNote)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -409,17 +422,19 @@ impl TextNote {
         __private::checked(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<TextNoteElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -522,7 +537,7 @@ impl TryFrom<String> for NoNote {
                     n,
                     None,
                     Some(0),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -656,16 +671,18 @@ impl Seal {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::AdditionalProperties,
                                 "no value is allowed here",
                             );
                         }
                     }
                 }
                 if let Err(e) = json.decode_ref::<SealAllOf0>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -876,7 +893,8 @@ impl<'de> serde::Deserialize<'de> for Payment {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -884,7 +902,8 @@ impl<'de> serde::Deserialize<'de> for Payment {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -988,6 +1007,7 @@ impl Page {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -1019,7 +1039,14 @@ impl TryFrom<i64> for PackSize {
         match v {
             6 => Ok(Self::N6),
             12 => Ok(Self::N12),
-            _ => Err(::honig::BuildError::value("is not one of `6`, `12`".to_owned())),
+            _ => {
+                Err(
+                    ::honig::BuildError::value(
+                        ::honig::Keyword::Enum,
+                        "is not one of `6`, `12`".to_owned(),
+                    ),
+                )
+            }
         }
     }
 }
@@ -1233,6 +1260,7 @@ impl ShelfSide {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Enum,
                         "is not one of the allowed values",
                     );
                 }
@@ -1269,6 +1297,7 @@ impl TopShelf {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Const,
                         r#"must be {"level":1}"#,
                     );
                 }
@@ -1299,6 +1328,7 @@ impl ShortKeys {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::PropertyNames,
                                 "is not an allowed property name",
                             );
                         }
@@ -1321,10 +1351,11 @@ impl Bin {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<BinCommon>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -1355,22 +1386,24 @@ impl BinTags {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
                 }
                 if let Err(e) = json.decode_ref::<BinTagsCommonChecked>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -1399,6 +1432,7 @@ impl Crate {
                                     &__private::InstanceLocation::Root,
                                     i,
                                 ),
+                                __private::Keyword::UnevaluatedItems,
                                 "is not allowed (unevaluatedItems)",
                             );
                         }
@@ -1421,10 +1455,11 @@ impl Pallet {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<PalletCommon>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -3704,7 +3739,7 @@ pub enum Tender {
 }
 ::honig::union_serialize!(Tender { Object1, String });
 ::honig::by_kind_deserialize!(
-    Tender {
+    Tender OneOf {
         String => String,
         Object => Object1,
     };
@@ -3817,6 +3852,7 @@ impl Crop {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -3884,7 +3920,8 @@ impl<'de> serde::Deserialize<'de> for Overlap {
             }
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::AnyOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -3947,7 +3984,8 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
             }
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::AnyOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -4022,7 +4060,8 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -4030,7 +4069,8 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -4071,7 +4111,12 @@ impl<'de> serde::Deserialize<'de> for Tie {
             object2: v.decode_ref::<TieObject2>().ok(),
         };
         if out.object1.is_none() && out.object2.is_none() {
-            return Err(serde::de::Error::custom("matches no branch of `anyOf`"));
+            return Err(
+                __private::fail(
+                    __private::Keyword::AnyOf,
+                    "matches no branch of `anyOf`",
+                ),
+            );
         }
         Ok(out)
     }
@@ -4090,7 +4135,7 @@ impl TryFrom<String> for Sku {
                     n,
                     None,
                     Some(10),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -4159,6 +4204,7 @@ impl Pack {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -4222,6 +4268,7 @@ impl Checkout {
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("cvc"),
+                        __private::Keyword::DependentRequired,
                         "`cvc` is required when `card` is present",
                     );
                 }
@@ -4243,6 +4290,7 @@ impl TryFrom<RefundProperties> for Refund {
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || value.cvc.is_some(),
+                    __private::Keyword::DependentRequired,
                     "`cvc` is required when `card` is present",
                 );
             })
@@ -4283,10 +4331,11 @@ impl Gift {
                 if json.get("wrap").is_some()
                     && let Err(e) = json.decode_ref::<GiftDependentSchemasWrap>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`wrap` is present: "),
+                        "`wrap` is present: ",
+                        e,
                     );
                 }
             })
@@ -4328,10 +4377,11 @@ impl Bundle {
                 if json.matches::<BundleIf>()
                     && let Err(e) = json.decode_ref::<BundleThen>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`then`: "),
+                        "`then`: ",
+                        e,
                     );
                 }
                 if let Some(object) = json.as_object() {
@@ -4346,6 +4396,7 @@ impl Bundle {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -4390,10 +4441,11 @@ impl Engraving {
                 if json.get("text").is_some()
                     && let Err(e) = json.decode_ref::<EngravingDependentSchemasText>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`text` is present: "),
+                        "`text` is present: ",
+                        e,
                     );
                 }
                 if let Some(object) = json.as_object() {
@@ -4409,6 +4461,7 @@ impl Engraving {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -4432,17 +4485,19 @@ impl Dimension {
         __private::checked(|out| {
                 if json.matches::<DimensionIf>() {
                     if let Err(e) = json.decode_ref::<DimensionThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<DimensionElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -4527,6 +4582,7 @@ impl Build {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::AnyOf,
                         "matches none of `anyOf`",
                     );
                 }
@@ -4742,10 +4798,11 @@ impl Contact {
                 if json.matches::<ContactIf>()
                     && let Err(e) = json.decode_ref::<ContactThen>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`then`: "),
+                        "`then`: ",
+                        e,
                     );
                 }
             })
@@ -4813,10 +4870,11 @@ impl Offer {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<OfferCommon>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -4858,10 +4916,11 @@ impl Lockbox {
                 if json.get("b").is_some()
                     && let Err(e) = json.decode_ref::<LockboxDependentSchemasB>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`b` is present: "),
+                        "`b` is present: ",
+                        e,
                     );
                 }
             })
@@ -4950,16 +5009,18 @@ impl Wallet {
                 if json.get("cvc").is_some()
                     && let Err(e) = json.decode_ref::<WalletDependentSchemasCvc>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`cvc` is present: "),
+                        "`cvc` is present: ",
+                        e,
                     );
                 }
                 __private::check(
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || value.cvc.is_some(),
+                    __private::Keyword::DependentRequired,
                     "`cvc` is required when `card` is present",
                 );
             })
@@ -4990,13 +5051,14 @@ impl Ordered {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -5026,6 +5088,7 @@ impl Sealed {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -5048,17 +5111,19 @@ impl Scores {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<ScoresAllOf1>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
                 if let Err(e) = json.decode_ref::<ScoresAllOf0>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -5144,10 +5209,11 @@ impl Wrapped {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<WrappedAllOf0Common>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -5249,7 +5315,8 @@ impl<'de> serde::Deserialize<'de> for Lookup {
             }
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::AnyOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -5338,7 +5405,8 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
             }
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::AnyOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -5448,7 +5516,8 @@ impl<'de> serde::Deserialize<'de> for Candles {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -5456,7 +5525,8 @@ impl<'de> serde::Deserialize<'de> for Candles {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -5502,6 +5572,7 @@ impl ProductAttrs {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -5545,7 +5616,7 @@ impl ProductAttrs {
                     value.additional_properties.len() + value.pattern_1.len(),
                     Some(0),
                     Some(20),
-                    "properties",
+                    __private::Counted::Properties,
                 );
             })
             .map(|()| Self(value))
@@ -5603,7 +5674,7 @@ impl TryFrom<String> for CandleName {
                     n,
                     Some(1),
                     Some(64),
-                    "characters",
+                    __private::Counted::Characters,
                 );
                 if n <= 64 {
                     __private::check_pattern(
@@ -5656,6 +5727,7 @@ impl CandleAttrs {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::UnevaluatedProperties,
                                 "is not allowed (unevaluatedProperties)",
                             );
                         }
@@ -5699,7 +5771,7 @@ impl CandleAttrs {
                     value.additional_properties.len() + value.pattern_1.len(),
                     Some(0),
                     Some(20),
-                    "properties",
+                    __private::Counted::Properties,
                 );
             })
             .map(|()| Self(value))
@@ -5747,17 +5819,19 @@ impl NoteTextNote {
         __private::checked(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<TextNoteElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -5884,13 +5958,14 @@ impl ShelvesItem {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<ShelvesItemItems>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
@@ -6430,7 +6505,7 @@ pub enum CropOffset {
 }
 ::honig::union_serialize!(CropOffset { Integer, Point });
 ::honig::by_kind_deserialize!(
-    CropOffset {
+    CropOffset OneOf {
         Integer => Integer,
         Object => Point,
     };
@@ -6759,6 +6834,7 @@ impl ParcelPlain {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Not,
                         "matches `not`",
                     );
                 }
@@ -6790,13 +6866,14 @@ impl UntypedPatterns {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -6865,6 +6942,7 @@ impl UntypedShapeContains {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MinContains,
                             format!(
                                 "must contain at least {} matching item(s), found {hits}", 1
                             ),
@@ -6919,13 +6997,14 @@ impl UntypedShapeDepends {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -6935,6 +7014,7 @@ impl UntypedShapeDepends {
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
+                        __private::Keyword::DependentRequired,
                         "`b` is required when `a` is present",
                     );
                 }
@@ -7011,13 +7091,14 @@ impl UntypedShapeMinItems {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
@@ -7029,7 +7110,7 @@ impl UntypedShapeMinItems {
                             n.len(),
                             Some(2),
                             None,
-                            "items",
+                            __private::Counted::Items,
                         );
                     }
                 }
@@ -7052,13 +7133,14 @@ impl UntypedList {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItems>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
@@ -7086,7 +7168,7 @@ impl UntypedPair {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))
@@ -7107,13 +7189,14 @@ impl UntypedMap {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<i64>() {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -7136,7 +7219,7 @@ impl UntypedNamed {
         __private::checked(|out| {
                 if let __private::Content::Map(object) = json {
                     for name in object.iter().map(|(k, _)| &**k) {
-                        __private::check_pattern(
+                        __private::check_closed_name(
                             out,
                             &__private::InstanceLocation::Key(
                                 &__private::InstanceLocation::Root,
@@ -7173,7 +7256,7 @@ impl TryFrom<String> for UntypedCode2 {
                     n,
                     None,
                     Some(8),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -7203,7 +7286,7 @@ impl TryFrom<String> for ContactName {
                     n,
                     None,
                     Some(5),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -7250,7 +7333,7 @@ impl MixedList2 {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))
@@ -7266,7 +7349,7 @@ pub enum MixedBag2 {
 }
 ::honig::union_serialize!(MixedBag2 { Object, Other });
 ::honig::by_kind_deserialize!(
-    MixedBag2 {
+    MixedBag2 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -7369,7 +7452,14 @@ impl TryFrom<i64> for AllowedNumbers {
         match v {
             1 => Ok(Self::N1),
             2 => Ok(Self::N2),
-            _ => Err(::honig::BuildError::value("is not one of `1`, `2`".to_owned())),
+            _ => {
+                Err(
+                    ::honig::BuildError::value(
+                        ::honig::Keyword::Enum,
+                        "is not one of `1`, `2`".to_owned(),
+                    ),
+                )
+            }
         }
     }
 }
@@ -7509,7 +7599,12 @@ impl TryFrom<i64> for SubmitFormBodyPriority {
             2 => Ok(Self::N2),
             3 => Ok(Self::N3),
             _ => {
-                Err(::honig::BuildError::value("is not one of `1`, `2`, `3`".to_owned()))
+                Err(
+                    ::honig::BuildError::value(
+                        ::honig::Keyword::Enum,
+                        "is not one of `1`, `2`, `3`".to_owned(),
+                    ),
+                )
             }
         }
     }
@@ -7844,7 +7939,7 @@ pub enum JarIf {
 }
 ::honig::union_serialize!(JarIf { Object, Other });
 ::honig::by_kind_deserialize!(
-    JarIf {
+    JarIf AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -7893,7 +7988,7 @@ pub enum TextNoteThen {
 }
 ::honig::union_serialize!(TextNoteThen { Object, Other });
 ::honig::by_kind_deserialize!(
-    TextNoteThen {
+    TextNoteThen AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -7936,7 +8031,7 @@ pub enum TextNoteElse {
 }
 ::honig::union_serialize!(TextNoteElse { Object, Other });
 ::honig::by_kind_deserialize!(
-    TextNoteElse {
+    TextNoteElse AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8026,7 +8121,7 @@ pub enum BinCommon {
 }
 ::honig::union_serialize!(BinCommon { B, Object1 });
 ::honig::by_kind_deserialize!(
-    BinCommon {
+    BinCommon AnyOf {
         String => B,
         Object => Object1,
     };
@@ -8086,13 +8181,14 @@ impl BinTagsCommon {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -8300,7 +8396,7 @@ pub enum DimensionIf {
 }
 ::honig::union_serialize!(DimensionIf { Object, Other });
 ::honig::by_kind_deserialize!(
-    DimensionIf {
+    DimensionIf AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8369,7 +8465,7 @@ pub enum DimensionThen {
 }
 ::honig::union_serialize!(DimensionThen { Object, Other });
 ::honig::by_kind_deserialize!(
-    DimensionThen {
+    DimensionThen AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8433,7 +8529,7 @@ pub enum DimensionElse {
 }
 ::honig::union_serialize!(DimensionElse { Object, Other });
 ::honig::by_kind_deserialize!(
-    DimensionElse {
+    DimensionElse AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8574,7 +8670,7 @@ pub enum UntypedConditionalThen {
 }
 ::honig::union_serialize!(UntypedConditionalThen { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedConditionalThen {
+    UntypedConditionalThen AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8617,7 +8713,7 @@ pub enum UntypedConditionalElse {
 }
 ::honig::union_serialize!(UntypedConditionalElse { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedConditionalElse {
+    UntypedConditionalElse AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8667,7 +8763,7 @@ impl TryFrom<String> for UntypedCodeAllOf0 {
                     n,
                     None,
                     Some(4),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -8690,7 +8786,7 @@ pub enum ContactIf {
 }
 ::honig::union_serialize!(ContactIf { Object, Other });
 ::honig::by_kind_deserialize!(
-    ContactIf {
+    ContactIf AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8749,7 +8845,7 @@ impl ContactThen {
                         n.len(),
                         None,
                         Some(2),
-                        "properties",
+                        __private::Counted::Properties,
                     );
                 }
             })
@@ -8775,7 +8871,7 @@ impl TryFrom<ContactThenObjectProperties> for ContactThenObject {
                         + value.additional_properties.len(),
                     None,
                     Some(2),
-                    "properties",
+                    __private::Counted::Properties,
                 );
             })
             .map(|()| Self(value))
@@ -8801,7 +8897,7 @@ pub enum ScoresAllOf1 {
 }
 ::honig::union_serialize!(ScoresAllOf1 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ScoresAllOf1 {
+    ScoresAllOf1 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8844,7 +8940,7 @@ pub enum ScoresAllOf0 {
 }
 ::honig::union_serialize!(ScoresAllOf0 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ScoresAllOf0 {
+    ScoresAllOf0 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -8947,10 +9043,11 @@ impl ProductRequest {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
             })
@@ -8973,10 +9070,11 @@ impl CandleRequest {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
             })
@@ -8999,25 +9097,28 @@ impl JarRequest {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`secret` is present: "),
+                        "`secret` is present: ",
+                        e,
                     );
                 }
                 if json.matches::<JarIf>() {
                     if let Err(e) = json.decode_ref::<JarThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<JarElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -9045,6 +9146,7 @@ impl ShapeRequest {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -9052,6 +9154,7 @@ impl ShapeRequest {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::AnyOf,
                         "matches none of `anyOf`",
                     );
                 }
@@ -9369,7 +9472,8 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -9377,7 +9481,8 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -9513,7 +9618,7 @@ pub enum BinVariants {
 }
 ::honig::union_serialize!(BinVariants { Id, String });
 ::honig::by_kind_deserialize!(
-    BinVariants {
+    BinVariants AnyOf {
         String => String,
         Object => Id,
     };
@@ -9537,7 +9642,7 @@ pub enum CrateVariants {
 }
 ::honig::union_serialize!(CrateVariants { Array, String });
 ::honig::by_kind_deserialize!(
-    CrateVariants {
+    CrateVariants AnyOf {
         String => String,
         Array => Array,
     };
@@ -9560,7 +9665,7 @@ pub enum PalletVariants {
 }
 ::honig::union_serialize!(PalletVariants { Array, String });
 ::honig::by_kind_deserialize!(
-    PalletVariants {
+    PalletVariants AnyOf {
         String => String,
         Array => Array,
     };
@@ -9615,7 +9720,8 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -9623,7 +9729,8 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -9655,7 +9762,7 @@ impl<'de> __private::TaggedUnion<'de> for PackVariants {
         match tag {
             "Bottle" => <Bottle as serde::Deserialize>::deserialize(d).map(Self::Bottle),
             "Tin" => <Tin as serde::Deserialize>::deserialize(d).map(Self::Tin),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -9667,7 +9774,7 @@ impl<'de> __private::TaggedUnion<'de> for PackVariants {
         match which {
             0 => v.decode_into(Self::Bottle),
             1 => v.decode_into(Self::Tin),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -9901,7 +10008,8 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
             }
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::AnyOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -9959,7 +10067,7 @@ impl<'de> __private::TaggedUnion<'de> for OfferVariants {
         match tag {
             "a" => <OfferA as serde::Deserialize>::deserialize(d).map(Self::A),
             "b" => <OfferB as serde::Deserialize>::deserialize(d).map(Self::B),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -9971,7 +10079,7 @@ impl<'de> __private::TaggedUnion<'de> for OfferVariants {
         match which {
             0 => v.decode_into(Self::A),
             1 => v.decode_into(Self::B),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -10110,7 +10218,8 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -10118,7 +10227,8 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -10224,7 +10334,7 @@ pub enum ShelvesItemVariants {
 }
 ::honig::union_serialize!(ShelvesItemVariants { Array, Other });
 ::honig::by_kind_deserialize!(
-    ShelvesItemVariants {
+    ShelvesItemVariants AnyOf {
         Array => Array,
     };
     Null | Bool | Integer | Number | String | Object => Other
@@ -10261,7 +10371,7 @@ pub enum UntypedPatternsVariants {
 }
 ::honig::union_serialize!(UntypedPatternsVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedPatternsVariants {
+    UntypedPatternsVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10278,7 +10388,7 @@ pub enum UntypedShapeContainsVariants {
 }
 ::honig::union_serialize!(UntypedShapeContainsVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedShapeContainsVariants {
+    UntypedShapeContainsVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10295,7 +10405,7 @@ pub enum UntypedShapeDependsVariants {
 }
 ::honig::union_serialize!(UntypedShapeDependsVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedShapeDependsVariants {
+    UntypedShapeDependsVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10354,7 +10464,7 @@ pub enum UntypedShapeRequiredVariants {
 }
 ::honig::union_serialize!(UntypedShapeRequiredVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedShapeRequiredVariants {
+    UntypedShapeRequiredVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10371,7 +10481,7 @@ pub enum UntypedShapeMinItemsVariants {
 }
 ::honig::union_serialize!(UntypedShapeMinItemsVariants { Array, Other });
 ::honig::by_kind_deserialize!(
-    UntypedShapeMinItemsVariants {
+    UntypedShapeMinItemsVariants AnyOf {
         Array => Array,
     };
     Null | Bool | Integer | Number | String | Object => Other
@@ -10390,7 +10500,7 @@ pub enum UntypedMapVariants {
 }
 ::honig::union_serialize!(UntypedMapVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedMapVariants {
+    UntypedMapVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10407,7 +10517,7 @@ pub enum UntypedNamedVariants {
 }
 ::honig::union_serialize!(UntypedNamedVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedNamedVariants {
+    UntypedNamedVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10425,7 +10535,7 @@ pub enum MixedList2Variants {
 }
 ::honig::union_serialize!(MixedList2Variants { Array, Other });
 ::honig::by_kind_deserialize!(
-    MixedList2Variants {
+    MixedList2Variants AnyOf {
         Array => Array,
     };
     Null | Bool | Integer | Number | String | Object => Other
@@ -10442,7 +10552,7 @@ pub enum BinTagsCommonVariants {
 }
 ::honig::union_serialize!(BinTagsCommonVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    BinTagsCommonVariants {
+    BinTagsCommonVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10459,7 +10569,7 @@ pub enum EngravingDependentSchemasTextVariants {
 }
 ::honig::union_serialize!(EngravingDependentSchemasTextVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    EngravingDependentSchemasTextVariants {
+    EngravingDependentSchemasTextVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10477,7 +10587,7 @@ pub enum UntypedConditionalIfVariants {
 }
 ::honig::union_serialize!(UntypedConditionalIfVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    UntypedConditionalIfVariants {
+    UntypedConditionalIfVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10494,7 +10604,7 @@ pub enum ContactThenVariants {
 }
 ::honig::union_serialize!(ContactThenVariants { Object, Other });
 ::honig::by_kind_deserialize!(
-    ContactThenVariants {
+    ContactThenVariants AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -10677,7 +10787,8 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -10685,7 +10796,8 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -10716,7 +10828,7 @@ impl TryFrom<LineSku> for LineSkuChecked {
                     n,
                     Some(3),
                     Some(10),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -10769,6 +10881,7 @@ impl SwatchColors {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::PropertyNames,
                                 "is not an allowed property name",
                             );
                         }
@@ -10799,6 +10912,7 @@ impl ShelfSlots {
                                     &__private::InstanceLocation::Root,
                                     i,
                                 ),
+                                __private::Keyword::UnevaluatedItems,
                                 "is not allowed (unevaluatedItems)",
                             );
                         }
@@ -10811,6 +10925,7 @@ impl ShelfSlots {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MinContains,
                             format!(
                                 "must contain at least {} matching item(s), found {hits}", 1
                             ),
@@ -10836,6 +10951,7 @@ impl CouponCode {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Not,
                         "matches `not`",
                     );
                 }
@@ -10863,7 +10979,7 @@ impl PairingPair {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
                 if let Some(item) = items.get(1usize)
                     && let Err(e) = item.decode_ref::<i64>()
@@ -10872,7 +10988,7 @@ impl PairingPair {
                         &__private::InstanceLocation::Root,
                         1,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
                 if items.len() > 2 {
                     __private::violation(
@@ -10881,6 +10997,7 @@ impl PairingPair {
                             &__private::InstanceLocation::Root,
                             2,
                         ),
+                        __private::Keyword::Items,
                         "no value is allowed here",
                     );
                 }
@@ -10932,7 +11049,7 @@ impl TryFrom<serde_json::Value> for UntypedKinds {
                             n,
                             None,
                             Some(3),
-                            "characters",
+                            __private::Counted::Characters,
                         );
                     }
                     serde_json::Value::Number(n) => {
@@ -10954,7 +11071,7 @@ impl TryFrom<serde_json::Value> for UntypedKinds {
                             n.len(),
                             None,
                             Some(2),
-                            "items",
+                            __private::Counted::Items,
                         );
                     }
                     serde_json::Value::Null
@@ -11040,6 +11157,7 @@ impl UntypedContains {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MinContains,
                             format!(
                                 "must contain at least {} matching item(s), found {hits}", 1
                             ),
@@ -11074,13 +11192,14 @@ impl UntypedPatternsChecked {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -11112,6 +11231,7 @@ impl UntypedNames {
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
+                                __private::Keyword::PropertyNames,
                                 "is not an allowed property name",
                             );
                         }
@@ -11138,6 +11258,7 @@ impl UntypedDepends {
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
+                        __private::Keyword::DependentRequired,
                         "`b` is required when `a` is present",
                     );
                 }
@@ -11159,17 +11280,19 @@ impl UntypedConditional {
         __private::checked(|out| {
                 if json.matches::<UntypedConditionalIf>() {
                     if let Err(e) = json.decode_ref::<UntypedConditionalThen>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Root,
-                            format!("{}{e}", "`then`: "),
+                            "`then`: ",
+                            e,
                         );
                     }
                 } else if let Err(e) = json.decode_ref::<UntypedConditionalElse>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`else`: "),
+                        "`else`: ",
+                        e,
                     );
                 }
             })
@@ -11199,6 +11322,7 @@ impl UntypedShapeContainsChecked {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MinContains,
                             format!(
                                 "must contain at least {} matching item(s), found {hits}", 1
                             ),
@@ -11233,13 +11357,14 @@ impl UntypedShapeDependsChecked {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -11249,6 +11374,7 @@ impl UntypedShapeDependsChecked {
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
+                        __private::Keyword::DependentRequired,
                         "`b` is required when `a` is present",
                     );
                 }
@@ -11271,13 +11397,14 @@ impl UntypedShapeMinItemsChecked {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
@@ -11296,7 +11423,7 @@ impl UntypedShapeMinItemsChecked {
                             n.len(),
                             Some(2),
                             None,
-                            "items",
+                            __private::Counted::Items,
                         );
                     }
                 }
@@ -11319,13 +11446,14 @@ impl UntypedListChecked {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItemsChecked>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
@@ -11353,7 +11481,7 @@ impl UntypedPairChecked {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))
@@ -11378,17 +11506,19 @@ impl UntypedCodeChecked {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<UntypedCode2>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
                 if let Err(e) = json.decode_ref::<UntypedCodeAllOf0>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -11416,6 +11546,7 @@ impl BadgedTags {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::MinContains,
                         format!(
                             "must contain at least {} matching item(s), found {hits}", 1
                         ),
@@ -11425,6 +11556,7 @@ impl BadgedTags {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::MaxContains,
                         format!("contains {hits} matching items, more than allowed"),
                     );
                 }
@@ -11447,10 +11579,11 @@ impl BasketList {
                 if json.matches::<BasketListIf>()
                     && let Err(e) = json.decode_ref::<Vec<serde_json::Value>>()
                 {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        format!("{}{e}", "`then`: "),
+                        "`then`: ",
+                        e,
                     );
                 }
                 if let Some(items) = json.as_array() {
@@ -11468,6 +11601,7 @@ impl BasketList {
                                     &__private::InstanceLocation::Root,
                                     i,
                                 ),
+                                __private::Keyword::UnevaluatedItems,
                                 "is not allowed (unevaluatedItems)",
                             );
                         }
@@ -11492,21 +11626,23 @@ impl MixedListChecked {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<MixedListItems>() {
-                        __private::violation(
+                        __private::violation_of(
                             out,
                             &__private::InstanceLocation::Index(
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
-                            e.to_string(),
+                            "",
+                            e,
                         );
                     }
                 }
                 if let Err(e) = json.decode_ref::<MixedList2Empty>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -11528,22 +11664,24 @@ impl MixedBagChecked {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<bool>() {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
                 }
                 if let Err(e) = json.decode_ref::<MixedBag2>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -11582,6 +11720,7 @@ impl AllowedObjects {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Enum,
                         "is not one of the allowed values",
                     );
                 }
@@ -11591,7 +11730,7 @@ impl AllowedObjects {
                     value.len(),
                     None,
                     Some(3),
-                    "properties",
+                    __private::Counted::Properties,
                 );
             })
             .map(|()| Self(value))
@@ -11627,6 +11766,7 @@ impl AllowedMixedChecked {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Enum,
                         "is not one of the allowed values",
                     );
                 }
@@ -11638,7 +11778,7 @@ impl AllowedMixedChecked {
                         n,
                         None,
                         Some(3),
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -11666,6 +11806,7 @@ impl AllowedNulls {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Enum,
                         "is not one of the allowed values",
                     );
                 }
@@ -11677,7 +11818,7 @@ impl AllowedNulls {
                         n,
                         None,
                         Some(3),
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -11727,7 +11868,7 @@ impl TryFrom<serde_json::Value> for TextNoteElseObjectText {
                         n,
                         None,
                         Some(5),
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -11753,7 +11894,7 @@ impl CandleTags {
                     value.len(),
                     Some(0),
                     Some(10),
-                    "items",
+                    __private::Counted::Items,
                 );
                 __private::check_unique(out, &__private::InstanceLocation::Root, &value);
                 {
@@ -11766,6 +11907,7 @@ impl CandleTags {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MaxContains,
                             format!("contains {hits} matching items, more than allowed"),
                         );
                     }
@@ -11794,7 +11936,7 @@ impl CandlePoint {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
                 if let Some(item) = items.get(1usize)
                     && let Err(e) = item.decode_ref::<f64>()
@@ -11803,7 +11945,7 @@ impl CandlePoint {
                         &__private::InstanceLocation::Root,
                         1,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
                 if let Some(items) = json.as_array() {
                     for (i, _) in items.iter().enumerate().skip(2) {
@@ -11813,6 +11955,7 @@ impl CandlePoint {
                                 &__private::InstanceLocation::Root,
                                 i,
                             ),
+                            __private::Keyword::UnevaluatedItems,
                             "is not allowed (unevaluatedItems)",
                         );
                     }
@@ -11855,7 +11998,7 @@ impl CrateArray {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))
@@ -11880,7 +12023,7 @@ impl TryFrom<serde_json::Value> for ContactThenObjectName {
                         n,
                         Some(1),
                         None,
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -11966,6 +12109,7 @@ impl TryFrom<serde_json::Value> for JarElse {
                 __private::violation(
                     out,
                     &__private::InstanceLocation::Root,
+                    __private::Keyword::False,
                     "no value is allowed here",
                 );
             })
@@ -12008,6 +12152,7 @@ impl ShortKeysPropertyNames {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::Not,
                         "matches `not`",
                     );
                 }
@@ -12019,7 +12164,7 @@ impl ShortKeysPropertyNames {
                         n,
                         None,
                         Some(4),
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -12050,13 +12195,14 @@ impl BinTagsCommonChecked {
                             name,
                         ) && let Err(e) = item.decode_ref::<i64>()
                         {
-                            __private::violation(
+                            __private::violation_of(
                                 out,
                                 &__private::InstanceLocation::Key(
                                     &__private::InstanceLocation::Root,
                                     name,
                                 ),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -12092,6 +12238,7 @@ impl PalletCommon {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::MinContains,
                             format!(
                                 "must contain at least {} matching item(s), found {hits}", 1
                             ),
@@ -12215,7 +12362,7 @@ impl TryFrom<serde_json::Value> for UntypedNamesPropertyNames {
                         n,
                         None,
                         Some(3),
-                        "characters",
+                        __private::Counted::Characters,
                     );
                 }
             })
@@ -12299,7 +12446,7 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for OfferCom
                     value.len(),
                     None,
                     Some(3),
-                    "properties",
+                    __private::Counted::Properties,
                 );
             })
             .map(|()| Self(value))
@@ -12327,6 +12474,7 @@ impl BasketListIf {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::MinContains,
                         format!(
                             "must contain at least {} matching item(s), found {hits}", 1
                         ),
@@ -12357,6 +12505,7 @@ impl BasketListThenIf {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::MinContains,
                         format!(
                             "must contain at least {} matching item(s), found {hits}", 1
                         ),
@@ -12446,7 +12595,7 @@ impl MixedList2Empty {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))

@@ -261,6 +261,9 @@ pub(crate) struct Constraints {
     /// `propertyNames` that a map or a struct carries: the string checks (`pattern`, `minLength`, `maxLength`) of each
     /// name that the object has.
     pub property_names: Option<Box<Self>>,
+    /// The `pattern` of these names is the one key of `patternProperties` under `additionalProperties: false`: a name
+    /// that it refuses breaks `additionalProperties`.
+    pub closes: bool,
     /// `dependentRequired` that the struct carries: each property, by its name on the wire, with the properties that
     /// must be present when it is. Every name is a field whose absence shows: required, or optional without a default.
     pub dependent_required: Vec<(String, Vec<String>)>,

@@ -112,6 +112,7 @@ impl Constraints {
                 && s.as_object().is_some_and(|o| type_set(o).0.iter().any(|t| t == "number")),
             items: None,
             property_names: None,
+            closes: false,
             dependent_required: vec![],
             // A struct stores the names that it declares. A map has none: its names are checked.
             required: if json::object(s, "properties").is_none_or(serde_json::Map::is_empty) {
@@ -188,8 +189,9 @@ pub(super) fn typed_object_keywords(s: &Value, c: &mut Constraints) -> (bool, bo
         Some((d, _)) => c.dependent_required = d,
         None => {}
     }
-    c.property_names =
-        names.or_else(|| pattern.map(|p| Box::new(Constraints { pattern: Some(p), ..Constraints::default() })));
+    c.property_names = names.or_else(|| {
+        pattern.map(|p| Box::new(Constraints { pattern: Some(p), closes: true, ..Constraints::default() }))
+    });
     typed
 }
 

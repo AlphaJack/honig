@@ -17,7 +17,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match tag {
             "jar" => <Jar as serde::Deserialize>::deserialize(d).map(Self::Jar),
             "course" => <Course as serde::Deserialize>::deserialize(d).map(Self::Course),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -29,7 +29,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -328,6 +328,7 @@ impl TryFrom<DealProperties> for Deal {
                     out,
                     &__private::InstanceLocation::Root,
                     value.sale_price.is_none() || value.sale_ends.is_some(),
+                    __private::Keyword::DependentRequired,
                     "`saleEnds` is required when `salePrice` is present",
                 );
             })
@@ -467,7 +468,7 @@ impl TryFrom<String> for AccountPassword {
                     n,
                     Some(12),
                     Some(128),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -501,7 +502,7 @@ impl TryFrom<String> for CredentialsPassword {
                     n,
                     None,
                     Some(128),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -629,7 +630,7 @@ impl TryFrom<String> for SetGiftNoteBody {
                     n,
                     None,
                     Some(40),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -664,7 +665,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
             "course" => {
                 <CourseRequest as serde::Deserialize>::deserialize(d).map(Self::Course)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -676,7 +677,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -808,7 +809,7 @@ impl TryFrom<Vec<CartItem>> for CartItems {
                     value.len(),
                     Some(1),
                     None,
-                    "items",
+                    __private::Counted::Items,
                 );
             })
             .map(|()| Self(value))

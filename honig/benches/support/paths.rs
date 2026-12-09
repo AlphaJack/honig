@@ -1175,7 +1175,14 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_len(&mut out, &InstanceLocation::Root, v.len(), Some(1), Some(10), "characters");
+                runtime::check_len(
+                    &mut out,
+                    &InstanceLocation::Root,
+                    v.len(),
+                    Some(1),
+                    Some(10),
+                    runtime::Counted::Characters,
+                );
                 out
             };
             (size, on(mixed(size), check))
@@ -1230,6 +1237,29 @@ pub(crate) const PATHS: &[Path] = &[
                 out
             };
             (size, on("a".repeat(size), check))
+        },
+    },
+    #[cfg(feature = "regress")]
+    Path {
+        name: "check_closed_name",
+        prepare: |size| {
+            let check = |s: &String| {
+                let mut out = violations();
+                runtime::check_closed_name(&mut out, &InstanceLocation::Root, &LETTERS, s);
+                out
+            };
+            (size, on("a".repeat(size), check))
+        },
+    },
+    Path {
+        name: "violation_of",
+        prepare: |size| {
+            let record = |e: &String| {
+                let mut out = violations();
+                runtime::violation_of(&mut out, &InstanceLocation::Root, "", e);
+                out
+            };
+            (size, on("x".repeat(size), record))
         },
     },
     #[cfg(feature = "regress")]

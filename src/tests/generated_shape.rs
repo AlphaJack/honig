@@ -2037,7 +2037,7 @@ fn a_struct_counts_its_properties() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     let flat = common::squash(&types);
-    assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("\"properties\""), "{types}");
+    assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("Counted::Properties"), "{types}");
 }
 
 /// A list component with keywords that `Vec` does not carry is a checked type of it, and a field of it needs no

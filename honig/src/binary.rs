@@ -180,11 +180,11 @@ impl<'de> Deserialize<'de> for Binary {
                 f.write_str("base64 binary data")
             }
             fn visit_str<E: de::Error>(self, s: &str) -> Result<Binary, E> {
-                Binary::from_wire(s).map_err(E::custom)
+                Binary::from_wire(s).map_err(|e| crate::violation::fail(crate::Keyword::Format, e))
             }
             fn visit_newtype_struct<D2: Deserializer<'de>>(self, d: D2) -> Result<Binary, D2::Error> {
                 let s = <String as Deserialize>::deserialize(d)?;
-                Binary::from_wire(&s).map_err(de::Error::custom)
+                Binary::from_wire(&s).map_err(|e| crate::violation::fail(crate::Keyword::Format, e))
             }
         }
         d.deserialize_newtype_struct(BINARY, V)

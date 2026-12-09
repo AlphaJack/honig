@@ -136,6 +136,7 @@ pub use transport::{MaybeSend, Pending, block_on};
 pub use url;
 #[cfg(feature = "uuid")]
 pub use uuid;
+pub use violation::Keyword;
 
 /// What generated code calls: codecs, parameter styles, routing, the checks of a value and `serve`. It is not for your
 /// code. It changes with the generator. The version of Honig is pinned to the version of the generator. The crate root

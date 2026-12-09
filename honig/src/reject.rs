@@ -98,7 +98,8 @@ impl Rejection {
     /// Returns [`Rejection::Invalid`] with one violation: `location` is a JSON pointer into the request (`/query/limit`).
     #[must_use]
     pub fn invalid(location: impl Into<String>, message: impl Into<String>) -> Self {
-        Self::Invalid(Violation { instance_location: location.into(), message: message.into() })
+        let message = message.into();
+        Self::Invalid(Violation::new(location, crate::violation::keyword_of(&message), message))
     }
 
     /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
@@ -344,13 +345,14 @@ impl Rejection {
 /// `is not allowed`, as validation reports them.
 fn decode_violation(pointer: &str, why: &str) -> Violation {
     let at = |field: &str| format!("/body{pointer}/{}", field.replace('~', "~0").replace('/', "~1"));
+    let keyword = crate::violation::keyword_of(why);
     if let Some(field) = why.strip_prefix("missing field `").and_then(|rest| rest.strip_suffix('`')) {
-        return Violation { instance_location: at(field), message: "is required".to_owned() };
+        return Violation::new(at(field), keyword, "is required");
     }
     if let Some((field, _)) = why.strip_prefix("unknown field `").and_then(|rest| rest.split_once('`')) {
-        return Violation { instance_location: at(field), message: "is not allowed (additionalProperties)".to_owned() };
+        return Violation::new(at(field), keyword, "is not allowed (additionalProperties)");
     }
-    Violation { instance_location: format!("/body{pointer}"), message: why.to_owned() }
+    Violation::new(format!("/body{pointer}"), keyword, why)
 }
 
 /// Returns the `errors` extension member of a problem.
@@ -842,7 +844,7 @@ mod tests {
     #[test]
     fn an_invalid_request_holds_its_one_violation() {
         let rejection = Rejection::invalid("/query/limit", "must be at most 100");
-        let Rejection::Invalid(Violation { instance_location, message }) = &rejection else { panic!("invalid") };
+        let Rejection::Invalid(Violation { instance_location, message, .. }) = &rejection else { panic!("invalid") };
         assert_eq!((instance_location.as_str(), message.as_str()), ("/query/limit", "must be at most 100"));
         assert_eq!(rejection.to_string(), "/query/limit: must be at most 100");
     }

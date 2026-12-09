@@ -977,7 +977,11 @@ fn int_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, valu
     let (unknown, unknown_value, other) = if def.lenient {
         (quote!(Other(i64),), quote!(Self::Other(v) => v,), quote!(other => Ok(Self::Other(other)),))
     } else {
-        (TokenStream::new(), TokenStream::new(), quote!(_ => Err(::honig::BuildError::value(#allowed.to_owned())),))
+        (
+            TokenStream::new(),
+            TokenStream::new(),
+            quote!(_ => Err(::honig::BuildError::value(::honig::Keyword::Enum, #allowed.to_owned())),),
+        )
     };
     let plain = enums::plain();
     items.push(quote! {

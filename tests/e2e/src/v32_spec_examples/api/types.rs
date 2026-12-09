@@ -163,7 +163,7 @@ impl TryFrom<Vec<LogEntry>> for Log {
                     value.len(),
                     None,
                     Some(100),
-                    "items",
+                    __private::Counted::Items,
                 );
             })
             .map(|()| Self(value))
@@ -527,7 +527,7 @@ pub enum MultipartFormWithEncodingObjectsBodyAlias {
 }
 ::honig::union_serialize!(MultipartFormWithEncodingObjectsBodyAlias { Array, String });
 ::honig::by_kind_deserialize!(
-    MultipartFormWithEncodingObjectsBodyAlias {
+    MultipartFormWithEncodingObjectsBodyAlias AnyOf {
         String => String,
         Array => Array,
     };
@@ -647,6 +647,7 @@ impl ServerSentEventStreamsBodyItem {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -851,7 +852,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf2 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf2 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf2 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf2 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -896,7 +897,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf1 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf1 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf1 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf1 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -948,7 +949,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf0 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf0 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf0 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf0 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -1125,7 +1126,8 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -1133,7 +1135,8 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -1168,17 +1171,19 @@ impl FormDataCodeChecked {
     ) -> Result<Self, ::honig::BuildError> {
         __private::checked(|out| {
                 if let Err(e) = json.decode_ref::<FormDataCode2>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
                 if let Err(e) = json.decode_ref::<FormDataCodeAllOf1>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })

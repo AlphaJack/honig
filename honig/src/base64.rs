@@ -2,7 +2,7 @@
 
 use encodify::base64::{self as engine, Base64, Padding};
 #[cfg(feature = "base64")]
-use serde::de::{self, Deserializer};
+use serde::de::Deserializer;
 #[cfg(feature = "base64")]
 use serde::{Deserialize, Serialize, Serializer};
 
@@ -76,7 +76,9 @@ impl Serialize for Base64Url {
 impl<'de> Deserialize<'de> for Base64Url {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = <String as Deserialize>::deserialize(d)?;
-        unbase64url(s.trim()).map(Self).ok_or_else(|| de::Error::custom("value is not base64url"))
+        unbase64url(s.trim())
+            .map(Self)
+            .ok_or_else(|| crate::violation::fail(crate::Keyword::Format, "value is not base64url"))
     }
 }
 

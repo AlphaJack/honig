@@ -47,7 +47,12 @@ impl std::str::FromStr for FullTime {
     type Err = crate::BuildError;
 
     fn from_str(text: &str) -> Result<Self, crate::BuildError> {
-        let wrong = || crate::BuildError::value("is not a time with an offset (RFC 3339 `full-time`)".to_owned());
+        let wrong = || {
+            crate::BuildError::value(
+                crate::Keyword::Format,
+                "is not a time with an offset (RFC 3339 `full-time`)".to_owned(),
+            )
+        };
         if !is_full_time(text) {
             return Err(wrong());
         }

@@ -527,7 +527,8 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -535,7 +536,8 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -598,7 +600,7 @@ impl<'de> serde::Deserialize<'de> for EventPayment {
         match which {
             0 => v.decode_into(Self::Card),
             1 => v.decode_into(Self::Transfer),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -698,7 +700,7 @@ impl LimitedFormatsUuid {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -718,7 +720,7 @@ impl LimitedFormatsDateTime {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -740,7 +742,7 @@ impl LimitedFormatsDate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -763,7 +765,7 @@ impl TryFrom<std::net::Ipv4Addr> for LimitedFormatsIpv4 {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -786,7 +788,7 @@ impl TryFrom<std::net::Ipv6Addr> for LimitedFormatsIpv6 {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -809,7 +811,7 @@ impl TryFrom<::honig::FullTime> for LimitedFormatsTime {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -832,7 +834,7 @@ impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -852,7 +854,7 @@ impl LimitedFormatsDecimal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -874,7 +876,7 @@ impl LimitedFormatsDecimal128 {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -899,7 +901,7 @@ impl TryFrom<char> for LimitedFormatsChar {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -919,7 +921,7 @@ impl LimitedFormatsDateTimeLocal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -941,7 +943,7 @@ impl LimitedFormatsTimeLocal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -968,7 +970,7 @@ impl TryFrom<::honig::url::Url> for LimitedFormatsUri {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -993,7 +995,7 @@ impl TryFrom<::honig::ipnet::Ipv4Net> for LimitedFormatsIpv4Cidr {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -1018,7 +1020,7 @@ impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -1038,7 +1040,7 @@ impl LimitedFormatsEmail {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1058,7 +1060,7 @@ impl LimitedFormatsIdnEmail {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1080,7 +1082,7 @@ impl LimitedFormatsHostname {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1102,7 +1104,7 @@ impl LimitedFormatsIdnHostname {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1124,7 +1126,7 @@ impl LimitedFormatsHttpDate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1146,7 +1148,7 @@ impl LimitedFormatsDuration {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1168,7 +1170,7 @@ impl LimitedFormatsUriReference {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1190,7 +1192,7 @@ impl LimitedFormatsIri {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1210,7 +1212,7 @@ impl LimitedFormatsIriReference {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1232,7 +1234,7 @@ impl LimitedFormatsJsonPointer {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1254,7 +1256,7 @@ impl LimitedFormatsRelativeJsonPointer {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1278,7 +1280,7 @@ impl LimitedFormatsRegex {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1298,7 +1300,7 @@ impl LimitedFormatsUriTemplate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
