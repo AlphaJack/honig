@@ -59,13 +59,13 @@ A layer outside the server finds none of these: it runs before routing.
 | A layer outside that writes its own answer, such as a fallback, a body limit or an IP guard | `Router::layer` | Build the answer with `errors().response(status, detail)`, as `outer_error` does. |
 | A layer outside that fails with an error and writes no answer, such as the full queue | `Router::layer` | `HandleErrorLayer` of axum catches the error, and `outer_error` builds the answer with `errors()`. A client decodes it as its typed error. |
 
-`rate_limit` matches on `req.operation()`, the generated `ops::Operation` enum, so a write can cost more than a query. The `match` lists every operation, so a new operation stops this code compiling until you decide its cost.
+`rate_limit` matches on `req.operation()`, the generated `ops::Operation` enum, so a write can cost more than a query, and a new operation doesn't compile until you decide its cost.
 
 `count_by_operation` serves any Honig server: it is generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
 
 ## Find the client behind a proxy
 
-Behind a reverse proxy every connection comes from the proxy, so `honig::peer` returns the address of the proxy. The proxy writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address that it found as a `honig::ClientAddr` extension. From then on `peer` returns that address.
+Behind a reverse proxy every connection comes from the proxy, which writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address as a `honig::ClientAddr` extension, which `honig::peer` returns from then on.
 
 The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
 
