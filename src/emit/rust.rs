@@ -65,7 +65,7 @@ pub(crate) struct Handler {
 pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>, Error> {
     let served = api.http.operations.iter().filter(|op| opts.operations.as_ref().is_none_or(|l| http::listed(l, op)));
     served
-        .filter(|_| opts.server)
+        .filter(|_| opts.server.is_some())
         .map(|op| {
             let method = http::api_handler(op);
             let server_trait = http::server_trait(op);
@@ -80,7 +80,7 @@ pub(crate) fn handlers(api: &Api, opts: &super::Options) -> Result<Vec<Handler>,
 
 /// Returns what only the emitter sees in a description it can generate: the required headers of error responses.
 pub(crate) fn warnings(api: &Api, opts: &super::Options) -> Vec<crate::diag::Diagnostic> {
-    if !opts.server {
+    if opts.server.is_none() {
         return vec![];
     }
     http::unset_error_headers(api)
@@ -254,10 +254,10 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("types.rs", Box::new(|| types::emit(api, space, aliases, opts))),
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
-    if opts.client {
+    if opts.client.is_some() {
         files.push(("client.rs", Box::new(|| http::client(api, space, opts))));
     }
-    if opts.server {
+    if opts.server.is_some() {
         files.push(("server.rs", Box::new(|| http::server(api, space, aliases, opts))));
     }
     let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
@@ -342,7 +342,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         .filter(|d| !d.is_empty())
         .map(|d| syntax::inner_docs(&rustdoc::rustdoc(d)));
     let hooks = http::has_hooks(api);
-    let client = opts.client.then(|| {
+    let client = opts.client.is_some().then(|| {
         let mut names = vec![quote!(Client)];
         names.extend(http::keeps_credentials(api).then(|| quote!(Credentials)));
         names.extend(hooks.then(|| quote!(WebhookClient)));
@@ -352,7 +352,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         // import.
         quote! { pub mod client; pub use client::#names; }
     });
-    let server = opts.server.then(|| {
+    let server = opts.server.is_some().then(|| {
         let mut names = vec![quote!(Api)];
         // Honig's types typed by the generated `ops::Operation`. They shadow Honig's own names that the root
         // re-exports, so `api::Context` is this API's.

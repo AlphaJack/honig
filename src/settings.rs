@@ -63,21 +63,16 @@ pub(crate) struct Settings {
     pub output: PathBuf,
     /// The root of the module is `<output>/mod.rs`, else `<output>.rs`.
     pub mod_rs: bool,
-    /// Generate the client.
-    pub client: bool,
-    /// Generate the server trait and router.
-    pub server: bool,
+    /// The client and its settings: `None` with `client = false`.
+    pub client: Option<ClientSettings>,
+    /// The server trait and router and their settings: `None` with `server = false`.
+    pub server: Option<ServerSettings>,
     /// Generate a test that the description's examples decode into the generated types.
     pub tests: bool,
-    /// `server = { allow_unimplemented = true }`: each `Api` method defaults to `501 Not Implemented`.
-    pub allow_unimplemented: bool,
     /// Extra derives as (Rust type name or `*`, derive paths).
     pub derives: Vec<(String, Vec<String>)>,
     /// `keep_unknown_properties = true`.
     pub keep_unknown: bool,
-    /// `false` with `client = { allow_unknown_values = true }`: response types accept an enum value or a property that
-    /// the description does not list. Requests are always strict.
-    pub strict_client: bool,
     /// The crate has no library target (no `[lib]` and no `src/lib.rs`). The module is visible to the crate only.
     pub binary: bool,
     /// `operations = [...]`: the only operations that the client calls and the server serves, by `operationId`. `None`
@@ -468,7 +463,7 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
         None => true,
         Some(item) => item.as_bool().ok_or_else(|| setting(&name, "mod_rs", "true or false", shown(item)))?,
     };
-    let Halves { client, server, allow_unimplemented, strict_client } = halves(table, &name)?;
+    let (client, server) = halves(table, &name)?;
     let operations = table
         .get("operations")
         .map(|item| {
@@ -484,11 +479,9 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
         client,
         server,
         tests: flag("tests", false)?,
-        allow_unimplemented,
         derives: derives(table, &name)?,
         binary,
         operations,
-        strict_client,
         overlays: match table.get("overlays") {
             None => vec![],
             Some(item) => string_array(Some(item))
@@ -501,16 +494,23 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
     })
 }
 
-/// What `client` and `server` set.
-struct Halves {
-    client: bool,
-    server: bool,
-    allow_unimplemented: bool,
-    strict_client: bool,
+/// What a `client` table sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ClientSettings {
+    /// `allow_unknown_values = true`: response types accept an enum value or a property that the description does not
+    /// list. Requests are always strict.
+    pub allow_unknown_values: bool,
 }
 
-/// Returns `client` and `server` of the module table `name`.
-fn halves(table: &dyn TableLike, name: &str) -> Result<Halves, Error> {
+/// What a `server` table sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ServerSettings {
+    /// `allow_unimplemented = true`: each `Api` method defaults to `501 Not Implemented`.
+    pub allow_unimplemented: bool,
+}
+
+/// Returns `client` and `server` of the module table `name`: `None` for a half that is not generated.
+fn halves(table: &dyn TableLike, name: &str) -> Result<(Option<ClientSettings>, Option<ServerSettings>), Error> {
     let (client, client_table) = half(table, name, "client", &["allow_unknown_values"])?;
     let (server, server_table) = half(table, name, "server", &["allow_unimplemented"])?;
     let allow_unimplemented = match server_table.and_then(|t| t.get("allow_unimplemented")) {
@@ -519,13 +519,16 @@ fn halves(table: &dyn TableLike, name: &str) -> Result<Halves, Error> {
             .as_bool()
             .ok_or_else(|| setting(&format!("{name}.server"), "allow_unimplemented", "true or false", shown(item)))?,
     };
-    let strict_client = match client_table.and_then(|t| t.get("allow_unknown_values")) {
-        None => true,
-        Some(item) => !item
+    let allow_unknown_values = match client_table.and_then(|t| t.get("allow_unknown_values")) {
+        None => false,
+        Some(item) => item
             .as_bool()
             .ok_or_else(|| setting(&format!("{name}.client"), "allow_unknown_values", "true or false", shown(item)))?,
     };
-    Ok(Halves { client, server, allow_unimplemented, strict_client })
+    Ok((
+        client.then_some(ClientSettings { allow_unknown_values }),
+        server.then_some(ServerSettings { allow_unimplemented }),
+    ))
 }
 
 /// Returns the half `key` (`client` or `server`): whether it is generated and its table of settings. It is `true`,
@@ -762,8 +765,7 @@ mod tests {
             read(&init_table("openapi.yaml", DEFAULT_MODULE)),
             read("[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]"),
         );
-        let shown =
-            |c: Settings| (c.spec, c.output, c.client, c.server, c.tests, c.allow_unimplemented, c.keep_unknown);
+        let shown = |c: Settings| (c.spec, c.output, c.client, c.server, c.tests, c.keep_unknown);
         assert_eq!(shown(example), shown(defaults));
     }
 
@@ -926,7 +928,10 @@ mod tests {
              [package.metadata.honig.identity]\ndescriptions = [\"id.yaml\"]\noutput = \"src/id\"\n",
         )
         .unwrap();
-        let shown: Vec<_> = configs.iter().map(|c| (c.table.as_str(), c.output.clone(), c.client, c.server)).collect();
+        let shown: Vec<_> = configs
+            .iter()
+            .map(|c| (c.table.as_str(), c.output.clone(), c.client.is_some(), c.server.is_some()))
+            .collect();
         assert_eq!(
             shown,
             [
@@ -942,9 +947,10 @@ mod tests {
         let one =
             |module: &str| modules_of(&format!("[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\n{module}"));
         let s = one("server = { allow_unimplemented = true }\n").unwrap();
-        assert_eq!((s[0].client, s[0].server, s[0].allow_unimplemented), (true, true, true));
+        let unimplemented = ServerSettings { allow_unimplemented: true };
+        assert_eq!((s[0].client, s[0].server), (Some(ClientSettings::default()), Some(unimplemented)));
         let s = one("client = false\n").unwrap();
-        assert_eq!((s[0].client, s[0].server, s[0].allow_unimplemented), (false, true, false));
+        assert_eq!((s[0].client, s[0].server), (None, Some(ServerSettings::default())));
         assert_eq!(
             one("server = { allow_unknown_values = true }\n").unwrap_err().to_string(),
             "[package.metadata.honig.api.server] has no setting `allow_unknown_values`. The settings are \
@@ -954,9 +960,10 @@ mod tests {
             one("client = \"yes\"\n").unwrap_err().to_string(),
             "[package.metadata.honig.api] `client` must be true, false or a table with allow_unknown_values, found \"yes\""
         );
-        let strict = |client: &str| one(&format!("client = {client}\n")).unwrap()[0].strict_client;
-        assert!(strict("true"), "strict unless set");
-        assert!(!strict("{ allow_unknown_values = true }"));
+        let lenient =
+            |client: &str| one(&format!("client = {client}\n")).unwrap()[0].client.unwrap().allow_unknown_values;
+        assert!(!lenient("true"), "strict unless set");
+        assert!(lenient("{ allow_unknown_values = true }"));
         assert!(
             one("client = { strict = false }\n").unwrap_err().to_string().contains("no setting `strict`"),
             "the old name is an error"

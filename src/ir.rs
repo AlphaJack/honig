@@ -72,8 +72,8 @@ pub(crate) struct Server {
 
 /// Returns the IR of a bundled 3.2 document, built with the options of the generator.
 ///
-/// `lenient`: response types accept an enum value or a property that the description does not list (`client = { strict
-/// = false }`). `keep_unknown`: objects without `additionalProperties` keep unknown keys. `from_v20` (the description
+/// `lenient`: response types accept an enum value or a property that the description does not list (`client = {
+/// allow_unknown_values = true }`). `keep_unknown`: objects without `additionalProperties` keep unknown keys. `from_v20` (the description
 /// was Swagger 2.0): every optional property decodes `null` as absent. `reserved`: names that the target language keeps
 /// for itself. Nothing generated uses them.
 pub(crate) fn build_with(

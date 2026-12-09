@@ -389,9 +389,7 @@ fn options(
         client: cfg.client,
         server: cfg.server,
         tests: cfg.tests,
-        allow_unimplemented: cfg.allow_unimplemented,
         keep_unknown: cfg.keep_unknown,
-        strict_client: cfg.strict_client,
         operations: cfg.operations.clone(),
         overlays: cfg.overlay_paths(),
         rust: crate::emit::rust::Options {

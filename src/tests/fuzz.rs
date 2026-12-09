@@ -19,6 +19,7 @@
 //! The generator draws its choices from a list of numbers that proptest draws. A failing API shrinks with that list.
 //! Every choice moves toward zero, the smallest one (one schema, one operation, no option). `PROPTEST_CASES` runs more.
 
+use crate::settings::{ClientSettings, ServerSettings};
 use proptest::prelude::*;
 use proptest::test_runner::{RngSeed, TestCaseError, TestRunner};
 
@@ -409,12 +410,12 @@ fn recursive_unions(r: &mut Rng<'_>, mut schemas: Vec<Named>) -> Vec<Named> {
 
 /// Every choice at zero gives the default options.
 fn gen_options(r: &mut Rng<'_>) -> crate::emit::Options {
+    let (client, server, keep_unknown) = (!r.chance(20), !r.chance(30), r.chance(50));
+    let (allow_unknown_values, allow_unimplemented) = (r.chance(50), r.chance(30));
     let mut o = crate::emit::Options {
-        client: !r.chance(20),
-        server: !r.chance(30),
-        keep_unknown: r.chance(50),
-        strict_client: !r.chance(50),
-        allow_unimplemented: r.chance(30),
+        client: client.then_some(ClientSettings { allow_unknown_values }),
+        server: server.then_some(ServerSettings { allow_unimplemented }),
+        keep_unknown,
         ..crate::emit::Options::default()
     };
     let libs = &mut o.rust.libs;

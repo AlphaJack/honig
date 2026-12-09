@@ -101,7 +101,7 @@ pub(super) fn sides(api: &Api, opts: &crate::emit::Options) -> Vec<Sides> {
     if opts.tests {
         return vec![Sides::BOTH; api.types.defs.len()];
     }
-    let request = Sides { serialize: opts.client, deserialize: opts.server };
+    let request = Sides { serialize: opts.client.is_some(), deserialize: opts.server.is_some() };
     let (mut stack, subschemas) = roots(api, request, Sides::BOTH);
     for (i, def) in api.types.defs.iter().enumerate() {
         let name = super::names::type_name(&def.name);

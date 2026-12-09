@@ -2,6 +2,7 @@
 //! catch. That is adapter features, per-operation servers and `Default` on `Params`.
 
 use super::common;
+use crate::settings::ClientSettings;
 
 use serde_json::json;
 
@@ -586,7 +587,7 @@ fn the_authorization_code_client_alone_turns_on_pkce() {
         common::generate(doc, &[], opts).expect("generates").runtime_features
     };
     let both = crate::emit::Options::default();
-    let server = crate::emit::Options { client: false, ..crate::emit::Options::default() };
+    let server = crate::emit::Options { client: None, ..crate::emit::Options::default() };
     assert!(features(&code, &both).contains(&crate::settings::PKCE));
     assert!(!features(&code, &server).contains(&crate::settings::PKCE));
     let credentials = flows("clientCredentials", json!({"tokenUrl": "https://shop.example/token", "scopes": {}}));
@@ -870,7 +871,7 @@ fn a_binary_with_a_client_gets_the_constructors() {
         &json!({"schemas": {"Order": {"type": "object", "required": ["id"], "properties": {"id": {"type": "integer"}}}}}),
     );
     let opts = |client: bool| crate::emit::Options {
-        client,
+        client: client.then(ClientSettings::default),
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()
     };
@@ -920,7 +921,7 @@ fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
     );
     doc["info"]["title"] = json!(test);
     let opts = crate::emit::Options {
-        client,
+        client: client.then(ClientSettings::default),
         tests: true,
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()
@@ -1034,8 +1035,8 @@ fn a_binary_without_halves_allows_dead_code_once() {
         &json!({"securitySchemes": {"key": {"type": "apiKey", "in": "header", "name": "X-Key"}}}),
     );
     let opts = crate::emit::Options {
-        client: false,
-        server: false,
+        client: None,
+        server: None,
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()
     };
@@ -3044,7 +3045,7 @@ fn the_server_list_is_in_the_operations() {
 fn the_operation_enum_is_in_the_operations() {
     let ok = json!({"responses": {"204": {"description": "ok"}}});
     let doc = common::spec("3.2.0", &json!({"/a": {"get": ok}}), &json!({}));
-    let options = crate::emit::Options { server: false, ..crate::emit::Options::default() };
+    let options = crate::emit::Options { server: None, ..crate::emit::Options::default() };
     let files = common::generate(&doc, &[], &options).unwrap().files;
     assert!(common::file(&files, "operations.rs").contains("pub enum Operation"));
 }
@@ -3122,9 +3123,9 @@ fn an_object_derives_the_serde_traits_of_its_side() {
     let both = "Serialize, Deserialize";
     let defaults = crate::emit::Options::default;
     assert_eq!(sides(defaults()), [both; 4]);
-    assert_eq!(sides(crate::emit::Options { server: false, ..defaults() }), ["Serialize", "Serialize", both, both]);
-    assert_eq!(sides(crate::emit::Options { client: false, ..defaults() }), ["Deserialize", "Deserialize", both, both]);
-    let mut listed = crate::emit::Options { server: false, ..defaults() };
+    assert_eq!(sides(crate::emit::Options { server: None, ..defaults() }), ["Serialize", "Serialize", both, both]);
+    assert_eq!(sides(crate::emit::Options { client: None, ..defaults() }), ["Deserialize", "Deserialize", both, both]);
+    let mut listed = crate::emit::Options { server: None, ..defaults() };
     listed.rust.derives = vec![("Order".to_owned(), vec!["serde::Deserialize".to_owned()])];
     assert_eq!(sides(listed), [both; 4], "a derive setting adds the side to the type and what it refers to");
 }
