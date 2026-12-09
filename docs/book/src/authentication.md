@@ -60,12 +60,7 @@ An operation accepts both anonymous and signed-in requests when its `security` c
 
 ## Read credentials in a layer
 
-An [operation layer](layers.md) runs after the server checked the credentials. It gets them in two forms:
-
-| Call | Returns |
-|---|---|
-| `api::server::credentials(&req)` | What the request presented: one `Credential` variant per scheme, such as `Credential::Bearer("secret")`. A `match` on it stops compiling when the description adds a scheme. |
-| `req.verified()` | What your `verify_` methods returned for the alternative that passed, as the generated `SchemeValue` enum. `req.security()` adds which alternative of the operation's `security` passed: an `honig::PassedSecurity`. Both are empty for an anonymous request. |
+An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. A `match` on it stops compiling when the description adds a scheme. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::PassedSecurity`. An anonymous request has neither.
 
 ## Verify a signature over the body
 

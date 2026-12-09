@@ -47,17 +47,9 @@ The shop declares its own error schema, so its refusals are `{"message": ..}`. W
 
 ## Write a handler
 
-Every handler receives one `req`, a `HandlerRequest` that `operations::<op>::Request` aliases. `req.params` contains the decoded parameters and body, and `req.ctx` the rest. For an operation with `security`, `req.security` is what your `verify_` methods returned for the sender. A handler refers only to the parts that it uses.
+Every handler receives one `req`, a `honig::HandlerRequest`. `req.params` holds the decoded parameters and body, and `req.security` what your `verify_` methods returned. `req.ctx` is the rest of the request: its headers, the client's address with `ctx.peer()`, and a value that a [layer](layers.md) attached with `ctx.extension::<T>()`. `ctx.preconditions` checks `If-Match` and its siblings against the current version, as the photo upload in [Files and streams](streams.md#the-server-side) does.
 
-| Member of `req.ctx` | What it is |
-|---|---|
-| `ctx.operation` | The operation as a variant of `ops::Operation` |
-| `ctx.method()`, `ctx.path()`, `ctx.headers()` | The method, the path with its query string and the headers as received |
-| `ctx.extension::<T>()` | A value that the framework or a [layer](layers.md) attached, such as a session |
-| `ctx.peer()` | The address of the client |
-| `ctx.preconditions(..)` | Checks `If-Match` and its siblings against the current version. On a mismatch it returns an error that answers `412`. |
-
-A handler returns a variant of the `Response` enum of its operation. The variant of a `2XX` range or a `default` response has a `status` field, an `Undeclared` status such as `DefaultStatus::CONFLICT`. Naming a status that the operation declares as a response of its own fails the build, so you can't send a status that a client would decode as another variant.
+A handler returns a variant of its operation's `Response`. The variant of a `default` or `2XX` response has a `status` field, an `Undeclared` status such as `DefaultStatus::CONFLICT`. It accepts no status that the operation declares on its own, so a client never decodes your answer as another variant.
 
 When the media types of one response have the same Rust type, the handler returns that type and the server picks the encoding. When they differ, as JSON and CSV do for the export, `Params` has a typed `media` field and the handler matches on it:
 
