@@ -81,8 +81,7 @@ pub mod private {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -170,8 +169,7 @@ pub mod token {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -279,8 +277,7 @@ pub mod keyed {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)

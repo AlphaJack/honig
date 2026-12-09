@@ -90,7 +90,7 @@ fn rejected_request<Id: Operation>(
     rejection: Rejection,
     accept: Option<http::HeaderValue>,
 ) -> RejectedRequest<Id> {
-    let media = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status().as_u16()));
+    let media = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status()));
     RejectedRequest { rejection, operation, media, accept }
 }
 

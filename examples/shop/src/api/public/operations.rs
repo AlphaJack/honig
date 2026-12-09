@@ -160,7 +160,7 @@ pub mod list_products {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -317,12 +317,12 @@ pub mod get_product {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            404 => {
+            ::honig::http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -534,7 +534,7 @@ pub mod authorize {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["text/html"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -737,12 +737,12 @@ pub mod token {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            400 => {
+            ::honig::http::StatusCode::BAD_REQUEST => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::BadRequest)
             }
@@ -905,7 +905,7 @@ pub mod authorize_device {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1068,12 +1068,12 @@ pub mod create_account {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            201 => {
+        match head.status {
+            ::honig::http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            409 => Ok(Response::Conflict),
+            ::honig::http::StatusCode::CONFLICT => Ok(Response::Conflict),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -1248,8 +1248,8 @@ pub mod sign_in {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            204 => {
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => {
                 Ok(Response::NoContent {
                     set_cookie: __private::set_cookie(&head.headers, &head.extensions)
                         .ok_or_else(|| __private::header_error(
@@ -1276,7 +1276,7 @@ pub mod sign_in {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            401 => Ok(Response::Unauthorized),
+            ::honig::http::StatusCode::UNAUTHORIZED => Ok(Response::Unauthorized),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -1450,7 +1450,7 @@ pub mod sign_out {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent {
                 set_cookie: __private::set_cookie(&head.headers, &head.extensions)
                     .ok_or_else(|| __private::header_error(
@@ -1623,7 +1623,7 @@ pub mod list_deals {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1814,12 +1814,12 @@ pub mod checkout {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            201 => {
+        match head.status {
+            ::honig::http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            422 => {
+            ::honig::http::StatusCode::UNPROCESSABLE_ENTITY => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body)
                     .map(Response::UnprocessableEntity)
@@ -2008,7 +2008,7 @@ pub mod list_orders {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -2340,9 +2340,9 @@ pub mod cancel_order {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            204 => Ok(Response::NoContent),
-            404 => Ok(Response::NotFound),
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -2553,9 +2553,9 @@ pub mod set_gift_note {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            204 => Ok(Response::NoContent),
-            404 => Ok(Response::NotFound),
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);

@@ -5,7 +5,7 @@ mod auth;
 pub(crate) use auth::*;
 
 use honig::http::StatusCode;
-use proc_macro2::{Literal, TokenStream};
+use proc_macro2::{Literal, TokenStream, TokenTree};
 use quote::{format_ident, quote};
 
 use super::codec::{Decode, Held};
@@ -13,8 +13,9 @@ use super::codec::{Generality, decode_body, decode_contents, encode_contents, me
 use super::paths::{path_param, template, value_expr};
 use super::security::Securities;
 use super::shared::{Boxing, VariantShape, operation_variant};
-use super::shared::{blob, boxing, code, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
+use super::shared::{blob, boxing, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
 use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
+use super::shared::{status_check, status_pattern, status_value};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
@@ -635,7 +636,7 @@ pub(crate) fn stream_method(
     let response = respond(&[status]);
     let server = server_arg(op, &m);
     let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}", snake_with(&op.name, "stream")) };
-    let code = code(status);
+    let code = status_value(status);
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     // An event stream that reconnects keeps a clone of the transport.
@@ -654,7 +655,7 @@ pub(crate) fn stream_method(
             #again
             let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
             let status = resp.status().as_u16();
-            if status == #code {
+            if resp.status() == #code {
                 ::honig::__private::check_response_media(
                     resp.status(),
                     ::honig::__private::Message::content_type(&resp),
@@ -731,7 +732,7 @@ pub(crate) fn blob_stream_method(
     let (m, f) = (op_path(op), format_ident!("{}", snake_with(&op.name, "stream")));
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
-    let codes = streamed.iter().map(|c| code(*c));
+    let codes = streamed.iter().map(|c| status_pattern(Status::Code(*c)));
     let response = respond(&[]);
     Some(quote! {
         #doc
@@ -739,7 +740,7 @@ pub(crate) fn blob_stream_method(
         pub async fn #f(&self, #server #arg) -> Result<#m::Response, ::honig::ClientError> {
             #prelude
             let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
-            let resp = if matches!(resp.status().as_u16(), #(#codes)|*) {
+            let resp = if matches!(resp.status(), #(#codes)|*) {
                 resp
             } else {
                 let (head, body) = resp.into_parts();
@@ -897,18 +898,7 @@ fn response_arm(
     r: &Resp,
     streams: bool,
 ) -> (TokenStream, TokenStream) {
-    let pat = match r.status {
-        Status::Code(c) => {
-            let c = code(c);
-            quote!(#c)
-        }
-        Status::Range(n) => {
-            let codes = crate::ir::http::range_codes(n);
-            let (lo, hi) = (code(codes.start), code(codes.end));
-            quote!(s if (#lo..#hi).contains(&s))
-        }
-        Status::Default => quote!(_),
-    };
+    let pat = status_pattern(r.status);
     let variant = pascal_ident(&r.variant);
     let enum_path = {
         let e = format_ident!("{}", pascal_with(&r.variant, "Body"));
@@ -1005,7 +995,7 @@ fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
         return None;
     }
     let fields = conditions.iter().map(|p| snake_ident(&p.name));
-    let not_modified = Literal::u16_unsuffixed(StatusCode::NOT_MODIFIED.as_u16());
+    let not_modified = status_value(StatusCode::NOT_MODIFIED.as_u16());
     Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
         return ::honig::__private::unexpected_status(head.status, body);
     }))
@@ -1022,13 +1012,33 @@ fn sent_condition(op: &Operation) -> Option<TokenStream> {
 /// Returns the error for a `304` to a request without a condition, after [`sent_condition`].
 fn sent_condition_guard(op: &Operation) -> Option<TokenStream> {
     not_modified_guard(op)?;
-    let not_modified = Literal::u16_unsuffixed(StatusCode::NOT_MODIFIED.as_u16());
+    let not_modified = status_value(StatusCode::NOT_MODIFIED.as_u16());
     Some(quote! {
         if !conditional && resp.status() == #not_modified {
             let (head, body) = resp.into_parts();
             return ::honig::__private::unexpected_status(head.status, body.into_parts().0);
         }
     })
+}
+
+/// Does `tokens` read the local `status`: the word, but not a field (`head.status`) nor a field name (`status: ..`)?
+fn reads_status(tokens: &TokenStream) -> bool {
+    let tokens: Vec<TokenTree> = tokens.clone().into_iter().collect();
+    tokens.iter().enumerate().any(|(i, t)| match t {
+        TokenTree::Ident(word) if word == "status" => {
+            let field = i.checked_sub(1).and_then(|b| tokens.get(b)).is_some_and(|b| is_punct(b, '.'));
+            let named = tokens.get(i + 1).is_some_and(|a| is_punct(a, ':'))
+                && !tokens.get(i + 2).is_some_and(|a| is_punct(a, ':'));
+            !field && !named
+        }
+        TokenTree::Group(g) => reads_status(&g.stream()),
+        TokenTree::Ident(_) | TokenTree::Punct(_) | TokenTree::Literal(_) => false,
+    })
+}
+
+/// Is `t` the punctuation `c`?
+fn is_punct(t: &TokenTree, c: char) -> bool {
+    matches!(t, TokenTree::Punct(p) if p.as_char() == c)
 }
 
 /// Returns the status match: an `if` for one status and the rest unexpected (clippy `single_match_else`).
@@ -1042,30 +1052,20 @@ fn dispatch(
         arms.iter().filter(|(r, ..)| r.status != Status::Default).collect();
     let otherwise = arms.iter().find(|(r, ..)| r.status == Status::Default).map(|(_, _, e)| e);
     let has_default = otherwise.is_some();
+    let reads = arms.iter().any(|(_, _, e)| reads_status(e)) || reads_status(unexpected);
+    let status = reads.then(|| quote!(let status = head.status.as_u16();));
     if let [(r, _, only)] = specific.as_slice() {
         let otherwise = otherwise.unwrap_or(unexpected);
-        let cond = match r.status {
-            Status::Code(c) => {
-                let c = code(c);
-                Some(quote!(status == #c))
-            }
-            Status::Range(n) => {
-                let codes = crate::ir::http::range_codes(n);
-                let (lo, hi) = (code(codes.start), code(codes.end));
-                Some(quote!((#lo..#hi).contains(&status)))
-            }
-            Status::Default => None,
-        };
-        if let Some(cond) = cond {
-            return quote! { let status = head.status.as_u16(); #ct if #cond { #only } else { #otherwise } };
+        if let Some(cond) = status_check(r.status, &quote!(head.status)) {
+            return quote! { #status #ct if #cond { #only } else { #otherwise } };
         }
     }
     let arms = arms.iter().map(|(_, pat, e)| quote!(#pat => #e,));
     let unexpected = (!has_default).then(|| quote!(_ => #unexpected,));
     quote! {
-        let status = head.status.as_u16();
+        #status
         #ct
-        match status {
+        match head.status {
             #(#arms)*
             #unexpected
         }

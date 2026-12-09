@@ -199,7 +199,7 @@ async fn label_parcels<A: Api>(
 static GET_SHIPMENT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json", "application/xml", "text/plain"],
     error_media: |status| match status {
-        404 => &["application/json"],
+        ::honig::http::StatusCode::NOT_FOUND => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::get_shipment)

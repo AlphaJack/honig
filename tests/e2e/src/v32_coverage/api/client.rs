@@ -133,8 +133,7 @@ impl Client {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok {
                 body: ::honig::Blob::from_response(body.clone(), stream),
@@ -206,7 +205,7 @@ impl Client {
         __private::at_base(&mut req, base_url)?;
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -216,8 +215,7 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok {
                 body: ::honig::Blob::from_response(body.clone(), stream),
@@ -294,7 +292,7 @@ impl Client {
         let decode = |resp: ::honig::Response| async move {
             let (head, body, _) = __private::response_parts(resp);
             let status = head.status.as_u16();
-            if (200..300).contains(&status) {
+            if head.status.is_success() {
                 let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(status)
                 else {
                     return __private::unexpected_status(head.status, body);
@@ -315,7 +313,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -557,7 +555,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -658,7 +656,7 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -668,8 +666,7 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/zip"])?;
             Ok(ops::move_::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
@@ -1193,8 +1190,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             Ok(ops::new_product::Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
@@ -1227,8 +1223,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             Ok(ops::on_sold::Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)
@@ -1252,8 +1247,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             Ok(ops::shared::Response::Ok)
         } else {
             __private::unexpected_status(head.status, body)

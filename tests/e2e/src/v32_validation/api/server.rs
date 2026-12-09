@@ -204,7 +204,7 @@ async fn get_mode<A: Api>(
 static CREATE_CUSTOMER_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |status| match status {
-        400..=499 => &["application/problem+json"],
+        s if s.is_client_error() => &["application/problem+json"],
         _ => &[],
     },
     ..::honig::op!(ops::create_customer)
@@ -222,7 +222,7 @@ async fn create_customer<A: Api>(
 }
 static CREATE_SHIPMENT_OP: __private::OperationSpec = __private::OperationSpec {
     error_media: |status| match status {
-        400 => &["application/problem+json"],
+        ::honig::http::StatusCode::BAD_REQUEST => &["application/problem+json"],
         _ => &[],
     },
     ..::honig::op!(ops::create_shipment)

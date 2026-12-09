@@ -25,10 +25,10 @@ pub trait Operation: crate::sealed::Sealed + Copy + Eq + std::fmt::Debug + Send 
 }
 
 /// The JSON media types that the description declares for the error body of an operation and status.
-pub type ErrorMedia = fn(u16) -> &'static [&'static str];
+pub type ErrorMedia = fn(http::StatusCode) -> &'static [&'static str];
 
 /// Declares no media type for an error body: it goes out as `application/json`.
-const fn no_error_media(_: u16) -> &'static [&'static str] {
+const fn no_error_media(_: http::StatusCode) -> &'static [&'static str] {
     &[]
 }
 

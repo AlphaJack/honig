@@ -266,7 +266,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),

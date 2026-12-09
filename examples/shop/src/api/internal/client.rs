@@ -147,10 +147,13 @@ impl Client {
         __private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
             let (head, body, _) = __private::response_parts(resp);
-            let status = head.status.as_u16();
-            match status {
-                204 => Ok(ops::stream_product_events::Response::NoContent),
-                409 => Ok(ops::stream_product_events::Response::Conflict),
+            match head.status {
+                ::honig::http::StatusCode::NO_CONTENT => {
+                    Ok(ops::stream_product_events::Response::NoContent)
+                }
+                ::honig::http::StatusCode::CONFLICT => {
+                    Ok(ops::stream_product_events::Response::Conflict)
+                }
                 _ => __private::unexpected_status(head.status, body),
             }
         };
@@ -171,7 +174,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -210,7 +213,7 @@ impl Client {
         __private::propagate_trace(&mut req);
         let conditional = req.headers().contains_key("If-None-Match");
         let resp = ::honig::send(&self.transport, req).await?;
-        if !conditional && resp.status() == 304 {
+        if !conditional && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED {
             let (head, body) = resp.into_parts();
             return __private::unexpected_status(head.status, body.into_parts().0);
         }
@@ -268,7 +271,7 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -278,10 +281,9 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(ops::get_product_photo::Response::Ok {
                     body: ::honig::Blob::from_response(body.clone(), stream)
@@ -304,7 +306,9 @@ impl Client {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(ops::get_product_photo::Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => {
+                Ok(ops::get_product_photo::Response::NotFound)
+            }
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -346,11 +350,16 @@ impl Client {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            204 => Ok(ops::put_product_photo::Response::NoContent),
-            404 => Ok(ops::put_product_photo::Response::NotFound),
-            412 => Ok(ops::put_product_photo::Response::PreconditionFailed),
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => {
+                Ok(ops::put_product_photo::Response::NoContent)
+            }
+            ::honig::http::StatusCode::NOT_FOUND => {
+                Ok(ops::put_product_photo::Response::NotFound)
+            }
+            ::honig::http::StatusCode::PRECONDITION_FAILED => {
+                Ok(ops::put_product_photo::Response::PreconditionFailed)
+            }
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -389,7 +398,7 @@ impl Client {
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body)
                 .map(ops::import_products::Response::Ok)
@@ -595,8 +604,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(ops::export_ready::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)

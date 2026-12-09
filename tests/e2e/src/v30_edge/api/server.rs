@@ -300,7 +300,7 @@ static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |status| match status {
-        400..=499 => &["application/problem+json"],
+        s if s.is_client_error() => &["application/problem+json"],
         _ => &[],
     },
     ..::honig::op!(ops::list_orders)

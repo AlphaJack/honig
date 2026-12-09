@@ -22,6 +22,7 @@ mod question_marks;
 mod readers;
 mod scaling;
 mod sizes;
+mod statuses;
 mod string_code;
 mod swaps;
 mod systems;
@@ -51,6 +52,30 @@ fn sources(dir: &Path, found: &mut Vec<(String, String)>) {
             found.push((file, fs::read_to_string(&path).unwrap()));
         }
     }
+}
+
+/// Each `.rs` file that Honig generated: the modules of `tests/e2e/src` and of the shop's `src`.
+fn generated(dir: &Path, found: &mut Vec<(String, String)>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            generated(&path, found);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            let text = fs::read_to_string(&path).unwrap();
+            if text.starts_with("// @generated") {
+                found.push((path.strip_prefix(root()).unwrap_or(&path).display().to_string(), text));
+            }
+        }
+    }
+}
+
+/// Every file that Honig generated, in `tests/e2e/src` and the shop's `src`, as its path and its text.
+fn generated_sources() -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for dir in [root().join("tests").join("e2e").join("src"), root().join("examples").join("shop").join("src")] {
+        generated(&dir, &mut found);
+    }
+    found
 }
 
 /// Every source file of the workspace as its path and its text.

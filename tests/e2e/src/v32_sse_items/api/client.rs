@@ -53,8 +53,7 @@ impl Client {
         __private::propagate_trace(&mut req);
         let decode = |resp: ::honig::Response| async move {
             let (head, body, _) = __private::response_parts(resp);
-            let status = head.status.as_u16();
-            if status == 409 {
+            if head.status == ::honig::http::StatusCode::CONFLICT {
                 Ok(ops::hive_stream::Response::Conflict)
             } else {
                 __private::unexpected_status(head.status, body)
@@ -75,7 +74,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -123,7 +122,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -185,7 +184,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -248,7 +247,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),
@@ -298,8 +297,7 @@ impl Client {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(ops::hive_batch::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -324,7 +322,7 @@ impl Client {
         };
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
-        if status == 200 {
+        if resp.status() == ::honig::http::StatusCode::OK {
             __private::check_response_media(
                 resp.status(),
                 __private::Message::content_type(&resp),

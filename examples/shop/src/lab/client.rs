@@ -70,7 +70,10 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200 | 206) {
+        let resp = if matches!(
+            resp.status(), ::honig::http::StatusCode::OK |
+            ::honig::http::StatusCode::PARTIAL_CONTENT
+        ) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -80,9 +83,8 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(
                     ops::get_certificate::Response::Ok(
@@ -90,7 +92,7 @@ impl Client {
                     ),
                 )
             }
-            206 => {
+            ::honig::http::StatusCode::PARTIAL_CONTENT => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(ops::get_certificate::Response::PartialContent {
                     body: ::honig::Blob::from_response(body.clone(), stream),
@@ -113,7 +115,9 @@ impl Client {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(ops::get_certificate::Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => {
+                Ok(ops::get_certificate::Response::NotFound)
+            }
             _ => __private::unexpected_status(head.status, body),
         }
     }

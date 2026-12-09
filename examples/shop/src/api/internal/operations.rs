@@ -241,7 +241,7 @@ pub mod list_products {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             Ok(Response::Ok {
                 body: __private::json_decode(Some(status), &body)?,
@@ -466,12 +466,12 @@ pub mod create_product {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            201 => {
+        match head.status {
+            ::honig::http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            403 => {
+            ::honig::http::StatusCode::FORBIDDEN => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Forbidden)
             }
@@ -656,7 +656,7 @@ pub mod create_export {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 202 {
+        if head.status == ::honig::http::StatusCode::ACCEPTED {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Accepted)
         } else {
@@ -826,7 +826,7 @@ pub mod export_products {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json", "text/csv"])?;
             Ok(
                 Response::Ok(
@@ -1166,8 +1166,8 @@ pub mod get_product {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Ok {
                     body: __private::json_decode(Some(status), &body)?,
@@ -1189,7 +1189,7 @@ pub mod get_product {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            304 => {
+            ::honig::http::StatusCode::NOT_MODIFIED => {
                 Ok(Response::NotModified {
                     etag: __private::from_param(
                             __private::decode_header(
@@ -1209,7 +1209,7 @@ pub mod get_product {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => {
+            ::honig::http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -1399,9 +1399,9 @@ pub mod delete_product {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            204 => Ok(Response::NoContent),
-            404 => {
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            ::honig::http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -1564,10 +1564,9 @@ pub mod get_product_photo {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(Response::Ok {
                     body: ::honig::Blob::from_response(body.clone(), stream)
@@ -1590,7 +1589,7 @@ pub mod get_product_photo {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -1988,8 +1987,7 @@ pub mod put_label {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -2123,8 +2121,7 @@ pub mod report_stock {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)

@@ -1293,7 +1293,7 @@ async fn ping<A: Api>(
 static ARCHIVE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |status| match status {
-        409 => &["application/json"],
+        ::honig::http::StatusCode::CONFLICT => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::archive)
@@ -1312,7 +1312,7 @@ async fn archive<A: Api>(
 static UNARCHIVE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |status| match status {
-        409 => &["application/json"],
+        ::honig::http::StatusCode::CONFLICT => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::unarchive)
