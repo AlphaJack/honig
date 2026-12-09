@@ -1,13 +1,16 @@
 //! Both APIs of the shop served by hyper alone: no router, one runtime per core, each with a listener of its own on
-//! the same port. Then the generated clients send one request to each API over the network.
+//! the same port. Then the generated clients send one request to each API over the network, and the servers stop.
 
+// ANCHOR: main
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use futures_util::future::Either;
 use hyper::body::Incoming;
-use hyper::server::conn::http1;
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::server::conn::auto;
+use hyper_util::server::graceful::GracefulShutdown;
 use hyper_util::service::TowerToHyperService;
 use shop::Shop;
 use shop::api::{internal, public};
@@ -33,12 +36,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for _ in 1..std::thread::available_parallelism()?.get() {
         listeners.push(listener(addr)?);
     }
+    // Dropping `stop` ends every accept loop.
+    let (stop, stopped) = tokio::sync::watch::channel(());
+    let mut servers = vec![];
     for listener in listeners {
         let service = service.clone();
-        std::thread::spawn(move || {
+        let mut stopped = stopped.clone();
+        servers.push(std::thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
-            runtime.block_on(accept(listener, service))
-        });
+            runtime.block_on(accept(listener, service, async move { stopped.changed().await.unwrap_or_default() }))
+        }));
     }
 
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
@@ -52,8 +59,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
-        Ok(())
-    })
+        Ok::<_, Box<dyn std::error::Error>>(())
+    })?;
+    drop(stop);
+    for server in servers {
+        server.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
+    }
+    println!("stopped:  every connection finished");
+    Ok(())
 }
 
 /// A listener on `addr` that other sockets may bind too (`SO_REUSEPORT`).
@@ -65,20 +78,52 @@ fn listener(addr: SocketAddr) -> std::io::Result<std::net::TcpListener> {
     socket.listen(1024)?;
     Ok(socket.into())
 }
+// ANCHOR_END: main
 
-/// Serves each connection of `listener` on the runtime of this thread, with one HTTP/1 builder for all of them.
-async fn accept<S>(listener: std::net::TcpListener, service: S) -> std::io::Result<()>
+// ANCHOR: accept
+/// Serves each connection of `listener` on the runtime of this thread until `shutdown` completes, then lets the open
+/// connections finish. `auto` speaks HTTP/1.1 and HTTP/2 on one port, and one builder serves every connection. Each
+/// request carries the address of its client, where `honig::peer` finds it.
+async fn accept<S>(
+    listener: std::net::TcpListener,
+    service: S,
+    shutdown: impl Future<Output = ()>,
+) -> std::io::Result<()>
 where
     S: tower::Service<honig::http::Request<Incoming>, Response = honig::Response> + Clone + Send + 'static,
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     S::Future: Send + 'static,
 {
     let listener = tokio::net::TcpListener::from_std(listener)?;
-    let mut builder = http1::Builder::new();
-    builder.pipeline_flush(true).writev(false);
+    let builder = auto::Builder::new(TokioExecutor::new());
+    let graceful = GracefulShutdown::new();
+    let mut shutdown = std::pin::pin!(shutdown);
     loop {
-        let Ok((stream, _)) = listener.accept().await else { continue };
-        let connection = builder.serve_connection(TokioIo::new(stream), TowerToHyperService::new(service.clone()));
-        tokio::spawn(connection);
+        let (stream, addr) = tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok(accepted) => accepted,
+                // Such as too many open files: accept again once a connection may have closed.
+                Err(error) => {
+                    tracing::warn!(%error, "accept failed");
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    continue;
+                }
+            },
+            () = &mut shutdown => break,
+        };
+        let service = service.clone().map_request(move |mut request: honig::http::Request<Incoming>| {
+            request.extensions_mut().insert(addr);
+            request
+        });
+        let connection = builder.serve_connection(TokioIo::new(stream), TowerToHyperService::new(service));
+        let connection = graceful.watch(connection.into_owned());
+        tokio::spawn(async move {
+            if let Err(error) = connection.await {
+                tracing::warn!(%error, "connection failed");
+            }
+        });
     }
+    graceful.shutdown().await;
+    Ok(())
 }
+// ANCHOR_END: accept

@@ -37,7 +37,7 @@ The `mimalloc` crate builds mimalloc v3, which trailed v2 on each system. Pin v2
 
 ## Serve the API without a router
 
-`into_service` returns a tower `Service` that hyper serves as it is, through `hyper_util::service::TowerToHyperService`. The server routes the request itself, so a router in front of it routes each request twice.
+The server routes each request itself, so a router in front of it routes each request twice. hyper serves the server's `Service` with no router, as [Adapters](adapters.md#serve-with-hyper-and-other-servers) shows.
 
 Each mount costs a little more than the one before it. Measured as CPU time per small request:
 
@@ -50,21 +50,15 @@ Each mount costs a little more than the one before it. Measured as CPU time per 
 
 A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends tens of microseconds there, so the mount stops showing.
 
-This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`), and each runtime builds one `http1::Builder` for all its connections. On a small server the runtimes per core served about 30% more requests per second than one runtime with a thread per core, and the shared builder about 5% more than a builder per connection:
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). On a small server the runtimes per core served about 30% more requests per second than one runtime with a thread per core. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers):
 
 ```rust
-{{#include ../../../examples/shop/examples/hyper.rs}}
+{{#include ../../../examples/shop/examples/hyper.rs:main}}
 ```
 
 ```console
 {{#include generated/run/hyper.console}}
 ```
-
-Without axum, your accept loop does what `axum::serve` does:
-
-- Stop on a signal and let open requests finish.
-- Retry after an error of `accept`, such as too many open files, instead of stopping.
-- Insert a `honig::ClientAddr` from a layer of yours, because the feature `axum` reads the address of the client from axum's `ConnectInfo`.
 
 ## Know the cost of tracing
 

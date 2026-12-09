@@ -33,10 +33,16 @@ In this example we serve the shop with axum beside a route of our own, call it w
 
 ## Serve with hyper and other servers
 
-`into_service()` returns a tower `Service` of `http` requests:
+`into_service()` returns a tower `Service` of `http` requests, which hyper serves through `hyper_util::service::TowerToHyperService`. Without axum, your accept loop does what `axum::serve` does:
+
+- Stop on a signal and let the open requests finish.
+- Accept again after an error of `accept`, such as too many open files, instead of stopping.
+- Give each request the address of its connection: `honig::peer` finds a `SocketAddr` in its extensions.
+
+The accept loop of [Serve the API without a router](performance.md#serve-the-api-without-a-router) does all three:
 
 ```rust
-{{#include ../../../tests/e2e/tests/v32_catalog/adapters.rs:hyper}}
+{{#include ../../../examples/shop/examples/hyper.rs:accept}}
 ```
 
 ## Send blocking requests

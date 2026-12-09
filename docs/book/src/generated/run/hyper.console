@@ -1,3 +1,4 @@
 $ cargo run --package shop --example hyper
 internal: created Acacia honey
 public:   1 product, Acacia honey
+stopped:  every connection finished

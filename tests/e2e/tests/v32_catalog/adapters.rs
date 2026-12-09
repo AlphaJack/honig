@@ -16,7 +16,6 @@ use shop::api::internal::{self as api, operations as ops, types};
 
 use super::{Shop, honey};
 
-// ANCHOR: hyper
 /// Serves `service` until `shutdown` completes, then lets the open connections finish. `auto` speaks HTTP/1.1 and
 /// HTTP/2 on one port: a proxy or client that sends HTTP/2 needs no second listener. Each request carries the address
 /// of its client, where `honig::peer` finds it.
@@ -56,7 +55,6 @@ where
     graceful.shutdown().await;
     Ok(())
 }
-// ANCHOR_END: hyper
 
 /// The blocking client. `block_on` returns once the response is received with no async runtime.
 fn list_products(base_url: &str) -> Result<ops::list_products::Response, api::ClientError> {
