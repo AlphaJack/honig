@@ -60,7 +60,7 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -70,9 +70,8 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/zip"])?;
                 Ok(
                     ops::get_export::Response::Ok(
@@ -80,7 +79,9 @@ impl Client {
                     ),
                 )
             }
-            404 => Ok(ops::get_export::Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => {
+                Ok(ops::get_export::Response::NotFound)
+            }
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -118,7 +119,7 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -128,9 +129,8 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["image/*"])?;
             Ok(
                 ops::get_thumbnail::Response::Ok(

@@ -78,7 +78,7 @@ pub mod get_mode {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -246,8 +246,8 @@ pub mod create_customer {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            201 => {
+        match head.status {
+            ::honig::http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(
                     Response::Created(
@@ -255,7 +255,7 @@ pub mod create_customer {
                     ),
                 )
             }
-            s if (400..500).contains(&s) => {
+            s if s.is_client_error() => {
                 let Ok(typed) = ClientErrorStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
@@ -412,9 +412,9 @@ pub mod create_shipment {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            201 => Ok(Response::Created),
-            400 => {
+        match head.status {
+            ::honig::http::StatusCode::CREATED => Ok(Response::Created),
+            ::honig::http::StatusCode::BAD_REQUEST => {
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 __private::json_decode(Some(status), &body).map(Response::BadRequest)
             }
@@ -546,7 +546,7 @@ pub mod login {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 201 {
+        if head.status == ::honig::http::StatusCode::CREATED {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
@@ -674,8 +674,7 @@ pub mod add_customer {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 201 {
+        if head.status == ::honig::http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
@@ -816,8 +815,7 @@ pub mod add_closed {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 201 {
+        if head.status == ::honig::http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
@@ -967,8 +965,7 @@ pub mod add_badge {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 201 {
+        if head.status == ::honig::http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)

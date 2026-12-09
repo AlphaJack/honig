@@ -84,7 +84,7 @@ pub mod no_xml_object {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -176,7 +176,7 @@ pub mod no_xml_object_array {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -283,8 +283,7 @@ pub mod xml_attribute_prefix_and_namespace {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -389,7 +388,7 @@ pub mod xml_array_item_names {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -483,7 +482,7 @@ pub mod xml_array_name_without_wrapper {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -575,7 +574,7 @@ pub mod xml_array_wrapped {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -669,7 +668,7 @@ pub mod xml_array_wrapped_item_names {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -763,7 +762,7 @@ pub mod xml_array_wrapped_renamed {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -854,7 +853,7 @@ pub mod elements_with_attributes_and_text {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -946,7 +945,7 @@ pub mod referenced_element_with_cdata {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1037,7 +1036,7 @@ pub mod ordered_elements {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1128,7 +1127,7 @@ pub mod ordered_elements_and_text {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1220,7 +1219,7 @@ pub mod xml_with_null_values {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {

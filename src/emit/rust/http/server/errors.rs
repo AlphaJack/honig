@@ -5,9 +5,10 @@ use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
 
-use crate::emit::rust::http::shared::send_media;
+use crate::emit::rust::http::shared::{send_media, status_check, status_pattern};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::lit;
+use crate::emit::rust::syntax::names_ident;
 use crate::ir::Api;
 use crate::ir::http::{Content, Status};
 use crate::ir::media::MediaKind;
@@ -118,12 +119,12 @@ pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream
 /// same way is dropped (`400` under a same-schema `4XX`). The rest share one arm per answer (`400 | 404 => ..`). The
 /// flag says whether it uses `status`.
 pub(crate) fn status_match(by_status: &[(Status, TokenStream)], otherwise: &TokenStream) -> (TokenStream, bool) {
-    /// Status intervals per answer in first-seen order.
-    type Tier<'a> = Vec<(&'a TokenStream, Vec<(u16, u16)>)>;
-    fn add<'a>(tier: &mut Tier<'a>, n: &'a TokenStream, pat: (u16, u16)) {
+    /// The statuses of each answer, in first-seen order.
+    type Tier<'a> = Vec<(&'a TokenStream, Vec<Status>)>;
+    fn add<'a>(tier: &mut Tier<'a>, n: &'a TokenStream, status: Status) {
         match tier.iter_mut().find(|(k, _)| k.to_string() == n.to_string()) {
-            Some((_, pats)) => pats.push(pat),
-            None => tier.push((n, vec![pat])),
+            Some((_, statuses)) => statuses.push(status),
+            None => tier.push((n, vec![status])),
         }
     }
     let same = |a: Option<&TokenStream>, b: &TokenStream| a.is_some_and(|a| a.to_string() == b.to_string());
@@ -137,43 +138,29 @@ pub(crate) fn status_match(by_status: &[(Status, TokenStream)], otherwise: &Toke
     for (status, n) in by_status {
         match *status {
             Status::Code(c) => {
-                let covering = range(c / 100);
+                let covering = range(c / CLASS);
                 if same(Some(covering.unwrap_or(fallback)), n) {
                     continue;
                 }
-                add(if covering.is_some() { &mut codes } else { &mut ranges }, n, (c, c));
+                add(if covering.is_some() { &mut codes } else { &mut ranges }, n, *status);
             }
-            Status::Range(d) if !same(Some(fallback), n) => {
-                add(&mut ranges, n, (d * CLASS, (d + 1) * CLASS - 1));
-            }
+            Status::Range(_) if !same(Some(fallback), n) => add(&mut ranges, n, *status),
             Status::Range(_) | Status::Default => {}
         }
     }
     if codes.is_empty() && ranges.is_empty() {
         return (fallback.clone(), false);
     }
-    let arms = codes.into_iter().chain(ranges).map(|(n, spans)| {
-        let pats = coalesce(spans).into_iter().map(|(lo, hi)| {
-            let (l, h) = (Literal::u16_unsuffixed(lo), Literal::u16_unsuffixed(hi));
-            if lo == hi { quote!(#l) } else { quote!(#l..=#h) }
-        });
-        quote!(#(#pats)|* => #n,)
+    let arms = codes.into_iter().chain(ranges).map(|(n, statuses)| {
+        let patterns: Vec<TokenStream> = statuses.iter().map(|s| status_pattern(*s)).collect();
+        if patterns.iter().any(|p| names_ident(p, "s")) {
+            let checks = statuses.iter().filter_map(|s| status_check(*s, &quote!(s)));
+            quote!(s if #(#checks)||* => #n,)
+        } else {
+            quote!(#(#patterns)|* => #n,)
+        }
     });
     (quote!(match status { #(#arms)* _ => #fallback }), true)
-}
-
-/// Sorts and joins inclusive intervals with touching ones joined: `400..=499` and
-/// `500..=599` become `400..=599` (clippy `manual_range_patterns`).
-pub(crate) fn coalesce(mut spans: Vec<(u16, u16)>) -> Vec<(u16, u16)> {
-    spans.sort_unstable();
-    let mut out: Vec<(u16, u16)> = Vec::with_capacity(spans.len());
-    for (lo, hi) in spans {
-        match out.last_mut() {
-            Some(last) if lo <= last.1.saturating_add(1) => last.1 = last.1.max(hi),
-            _ => out.push((lo, hi)),
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -202,7 +189,9 @@ mod tests {
             (Status::Code(503), b),
         ];
         let (text, uses) = matched(&by_status);
-        assert_eq!(text, "match status { 404 | 409 => B , 400 ..= 499 => A , 503 => B , _ => None }");
+        let expected = "match status { :: honig :: http :: StatusCode :: NOT_FOUND | :: honig :: http :: StatusCode :: CONFLICT \
+            => B , s if s . is_client_error () => A , :: honig :: http :: StatusCode :: SERVICE_UNAVAILABLE => B , _ => None }";
+        assert_eq!(text, expected);
         assert!(uses);
     }
 
@@ -211,13 +200,5 @@ mod tests {
     fn one_answer_for_every_status_is_no_match() {
         let by_status = [(Status::Code(404), quote!(A)), (Status::Default, quote!(A))];
         assert_eq!(matched(&by_status), (quote!(A).to_string(), false));
-    }
-
-    /// Status ranges in any order come out sorted, with overlapping and touching ones joined.
-    #[test]
-    fn touching_ranges_join() {
-        assert_eq!(super::coalesce(vec![(500, 599), (404, 404), (400, 499), (450, 460)]), [(400, 599)]);
-        assert_eq!(super::coalesce(vec![(409, 409), (401, 401)]), [(401, 401), (409, 409)]);
-        assert_eq!(super::coalesce(vec![(u16::MAX, u16::MAX), (1, u16::MAX)]), [(1, u16::MAX)]);
     }
 }

@@ -616,7 +616,7 @@ fn an_undeclared_not_modified_is_a_response() {
     assert!(ops.contains("NotModified{etag:Option<String>}"), "the validators of the success, optional: {ops}");
     let client = common::squash(common::file(&files, "client.rs"));
     assert!(client.contains(r#"letconditional=req.headers().contains_key("If-None-Match");"#), "{client}");
-    assert!(client.contains("if!conditional&&resp.status()==304"), "{client}");
+    assert!(client.contains("if!conditional&&resp.status()==::honig::http::StatusCode::NOT_MODIFIED"), "{client}");
     assert!(!client.contains("ClientError::NotModified"), "{client}");
 }
 

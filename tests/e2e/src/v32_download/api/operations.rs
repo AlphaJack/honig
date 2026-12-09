@@ -96,13 +96,12 @@ pub mod get_export {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/zip"])?;
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
-            404 => Ok(Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -227,9 +226,8 @@ pub mod get_thumbnail {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["image/*"])?;
             Ok(
                 Response::Ok(
@@ -353,8 +351,7 @@ pub mod count_sections {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -494,8 +491,8 @@ pub mod get_manifest {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Ok {
                     body: __private::json_decode(Some(status), &body)?,
@@ -534,7 +531,7 @@ pub mod get_manifest {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -695,10 +692,11 @@ pub mod replace_manifest {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            204 => Ok(Response::NoContent),
-            412 => Ok(Response::PreconditionFailed),
+        match head.status {
+            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            ::honig::http::StatusCode::PRECONDITION_FAILED => {
+                Ok(Response::PreconditionFailed)
+            }
             _ => __private::unexpected_status(head.status, body),
         }
     }

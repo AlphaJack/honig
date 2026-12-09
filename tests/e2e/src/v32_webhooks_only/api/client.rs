@@ -79,8 +79,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(ops::order_shipped::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)

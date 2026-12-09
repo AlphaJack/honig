@@ -2,22 +2,6 @@
 //! whose variants carry values may share names with another, as a type and its request twin do.
 
 use std::collections::BTreeMap;
-use std::path::Path;
-
-/// Each `.rs` file that Honig generated: the modules of `tests/e2e/src` and of the shop's `src`.
-fn generated(dir: &Path, found: &mut Vec<(String, String)>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            generated(&path, found);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            let text = std::fs::read_to_string(&path).unwrap();
-            if text.starts_with("// @generated") {
-                found.push((path.strip_prefix(super::root()).unwrap_or(&path).display().to_string(), text));
-            }
-        }
-    }
-}
 
 /// Adds to `twins` each fieldless enum of `items` whose variants an earlier enum of the same module has, then looks in each
 /// inline module.
@@ -43,12 +27,7 @@ fn twin_enums(file: &str, items: &[syn::Item], twins: &mut Vec<String>) {
 
 #[test]
 fn no_generated_module_declares_two_fieldless_enums_with_the_same_variants() {
-    let mut found = Vec::new();
-    for dir in
-        [super::root().join("tests").join("e2e").join("src"), super::root().join("examples").join("shop").join("src")]
-    {
-        generated(&dir, &mut found);
-    }
+    let found = super::generated_sources();
     let mut twins = Vec::new();
     for (file, text) in &found {
         twin_enums(file, &syn::parse_file(text).unwrap().items, &mut twins);

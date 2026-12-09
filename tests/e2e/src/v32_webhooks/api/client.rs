@@ -137,10 +137,9 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            200 => Ok(ops::new_product::Response::Ok),
-            410 => Ok(ops::new_product::Response::Gone),
+        match head.status {
+            ::honig::http::StatusCode::OK => Ok(ops::new_product::Response::Ok),
+            ::honig::http::StatusCode::GONE => Ok(ops::new_product::Response::Gone),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -169,8 +168,7 @@ impl WebhookClient {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 204 {
+        if head.status == ::honig::http::StatusCode::NO_CONTENT {
             Ok(ops::on_event::Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)

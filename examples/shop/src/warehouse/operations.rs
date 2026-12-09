@@ -96,12 +96,12 @@ pub mod get_stock {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            404 => Ok(Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }

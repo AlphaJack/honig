@@ -59,6 +59,42 @@ pub(crate) fn status_value(c: u16) -> TokenStream {
     }
 }
 
+/// The `StatusCode` methods of the classes `1XX` to `5XX`.
+const CLASS_METHODS: [&str; 5] =
+    ["is_informational", "is_success", "is_redirection", "is_client_error", "is_server_error"];
+
+/// Returns the check that the `StatusCode` `subject` is `status`: its constant, its class method for a range, `None` for
+/// `default`, which every status matches.
+pub(crate) fn status_check(status: Status, subject: &TokenStream) -> Option<TokenStream> {
+    match status {
+        Status::Code(c) => {
+            let value = status_value(c);
+            Some(quote!(#subject == #value))
+        }
+        Status::Range(n) => Some(match usize::from(n).checked_sub(1).and_then(|i| CLASS_METHODS.get(i)) {
+            Some(method) => {
+                let method = format_ident!("{method}");
+                quote!(#subject.#method())
+            }
+            None => {
+                let codes = crate::ir::http::range_codes(n);
+                let (lo, hi) = (code(codes.start), code(codes.end));
+                quote!((#lo..#hi).contains(&#subject.as_u16()))
+            }
+        }),
+        Status::Default => None,
+    }
+}
+
+/// Returns the pattern of `status` in a `match` on a `StatusCode`: the constant of a registered code, else a guard.
+pub(crate) fn status_pattern(status: Status) -> TokenStream {
+    match (status, status_check(status, &quote!(s))) {
+        (Status::Code(c), _) if REGISTERED.iter().any(|(registered, _)| *registered == c) => status_value(c),
+        (_, Some(check)) => quote!(s if #check),
+        (_, None) => quote!(_),
+    }
+}
+
 /// The variant of the generated `Operation` (or `WebhookOperation`) for `op`.
 pub(crate) fn operation_variant(op: &Operation) -> proc_macro2::Ident {
     pascal_ident(&op.name)

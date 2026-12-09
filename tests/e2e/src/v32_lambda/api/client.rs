@@ -70,8 +70,7 @@ impl Client {
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
@@ -102,7 +101,7 @@ impl Client {
         __private::apply_auth(&mut req, &credentials.values, &[], Credentials::WITH)?;
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
-        let resp = if matches!(resp.status().as_u16(), 200) {
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
         } else {
             let (head, body) = resp.into_parts();
@@ -112,8 +111,7 @@ impl Client {
             )
         };
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {

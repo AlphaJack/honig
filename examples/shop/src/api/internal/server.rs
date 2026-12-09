@@ -664,7 +664,7 @@ static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |status| match status {
-        404 => &["application/json"],
+        ::honig::http::StatusCode::NOT_FOUND => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::get_product)
@@ -684,7 +684,7 @@ async fn get_product<A: Api>(
 static DELETE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |status| match status {
-        404 => &["application/json"],
+        ::honig::http::StatusCode::NOT_FOUND => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::delete_product)

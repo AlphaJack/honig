@@ -128,13 +128,12 @@ pub mod get_certificate {
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
-            206 => {
+            ::honig::http::StatusCode::PARTIAL_CONTENT => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::PartialContent {
                     body: ::honig::Blob::from_response(body.clone(), stream),
@@ -157,7 +156,7 @@ pub mod get_certificate {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            404 => Ok(Response::NotFound),
+            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }

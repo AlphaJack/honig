@@ -137,7 +137,7 @@ pub mod create_shipment {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if status == 201 {
+        if head.status == ::honig::http::StatusCode::CREATED {
             __private::check_media_of(
                 &head,
                 &body,
@@ -226,7 +226,7 @@ pub mod list_parcels {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode_root(
                     Some(status),
@@ -361,7 +361,7 @@ pub mod label_parcels {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if status == 200 {
+        if head.status == ::honig::http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode_root(
                     Some(status),
@@ -541,8 +541,8 @@ pub mod get_shipment {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        match status {
-            200 => {
+        match head.status {
+            ::honig::http::StatusCode::OK => {
                 __private::check_media_of(
                     &head,
                     &body,
@@ -564,7 +564,7 @@ pub mod get_shipment {
                     ),
                 )
             }
-            404 => {
+            ::honig::http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(
                     &head,
                     &body,
