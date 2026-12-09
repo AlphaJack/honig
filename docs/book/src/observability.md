@@ -54,7 +54,7 @@ A layer in the same subscriber counts requests by the span's operation, status a
 
 The `tracing-opentelemetry` feature connects your services into one trace with W3C Trace Context:
 
-- **Server.** A request span continues the trace that its `traceparent` header identifies.
+- **Server.** A request span continues the trace that its `traceparent` header identifies. Each response names that trace in `server-timing: trace;desc=00-<trace id>-<span id>-<flags>`, the form of the W3C Trace Context Level 2 editor's draft, so a client can quote it in a report.
 - **Client.** Each request carries the current span's `traceparent` and `tracestate`. A request that already has a `traceparent` keeps it.
 
 Spans join a trace only after a `tracing-opentelemetry` layer exports them. In the output, both request spans are in the `checkout` trace, although the server runs in its own task.

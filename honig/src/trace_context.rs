@@ -84,6 +84,33 @@ impl Remote {
     }
 }
 
+/// Adds the trace of the request span to the response as a `trace` metric of `server-timing`, as the editor's draft of
+/// W3C Trace Context Level 2 does: `server-timing: trace;desc=00-<trace id>-<span id>-<flags>`. A client quotes it to
+/// find the server's spans of a request. Without an OpenTelemetry layer the span has no trace and the response no
+/// metric.
+#[cfg(feature = "server")]
+#[cfg_attr(not(feature = "tracing-opentelemetry"), expect(clippy::missing_const_for_fn, reason = "a no-op here"))]
+pub(crate) fn name_trace(span: &tracing::Span, resp: &mut crate::Response) {
+    #[cfg(feature = "tracing-opentelemetry")]
+    {
+        use opentelemetry::trace::TraceContextExt;
+        use tracing_opentelemetry::OpenTelemetrySpanExt;
+        let cx = span.context();
+        let sc = cx.span().span_context().clone();
+        if !sc.is_valid() {
+            return;
+        }
+        if let Ok(value) = http::HeaderValue::try_from(format!("trace;desc={}", traceparent(&sc))) {
+            resp.headers_mut().append(SERVER_TIMING, value);
+        }
+    }
+    #[cfg(not(feature = "tracing-opentelemetry"))]
+    let _ = (span, resp);
+}
+
+#[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
+const SERVER_TIMING: http::HeaderName = http::HeaderName::from_static("server-timing");
+
 /// Returns a `traceparent` value: version `00`, trace id, parent id and flags in lower-case hex.
 #[cfg(feature = "tracing-opentelemetry")]
 fn traceparent(sc: &opentelemetry::trace::SpanContext) -> String {
