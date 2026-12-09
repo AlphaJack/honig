@@ -393,6 +393,13 @@ macro_rules! tagged_deserialize {
 #[macro_export]
 macro_rules! checked_text {
     ($n:ident, $base:ty, $checker:ident) => {
+        impl $n {
+            /// Returns the text, which meets every constraint of its schema.
+            #[must_use]
+            pub fn as_str(&self) -> &str {
+                self.0.as_str()
+            }
+        }
         impl TryFrom<$base> for $n {
             type Error = $crate::BuildError;
             fn try_from(value: $base) -> Result<Self, $crate::BuildError> {
