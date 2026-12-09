@@ -48,11 +48,11 @@ The default body is always the same: `type` (`about:blank`), `title` (the reason
 
 The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
-`rejection.json(&body)` sends the body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
+`rejection.json` sends a body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details.
+Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
 
 If the operation declares the response, return its variant, as the public API does with its `404`. Keep `ApiError` for the failures that the operation doesn't declare.
 

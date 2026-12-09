@@ -18,7 +18,7 @@ The same client runs in the browser. It compiles for `wasm32-unknown-unknown` an
 {{#include ../../../examples/shop/browser/src/lib.rs:cookie-from-transport}}
 ```
 
-For another origin also call `.prepare(|r| r.credentials(web_sys::RequestCredentials::Include))` on the transport.
+For another origin, also set the credentials mode of each request to `include` with the transport's `prepare`.
 
 One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
 

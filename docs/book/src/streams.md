@@ -55,7 +55,7 @@ These are the shop's handlers that the program called. A binary request body rea
 {{#include ../../../examples/shop/src/internal.rs:download}}
 ```
 
-A form arrives decoded: the server decodes every part before the handler runs. The whole form counts against `max_body_bytes`, so declare a binary body for a large file. When the description lists several media types for a part, the `part_types` field of the client's `Params` chooses one, such as `honig::PartTypes::from([("icon", "image/jpeg")])`.
+A form arrives decoded: the server decodes every part before the handler runs. The whole form counts against `max_body_bytes`, so declare a binary body for a large file. When the description lists several media types for a part, the `part_types` field of the client's `Params` chooses one, such as a `honig::PartTypes` that chooses `image/jpeg` for the part `icon`.
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:receive-form}}

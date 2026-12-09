@@ -34,7 +34,7 @@ A `verify_` method also receives the request, so it can use what a tower layer o
 
 ## Check scopes and roles
 
-A scheme with scopes or roles has its own enum, such as `ops::AccountScope`. Its `verify_` method returns `api::Granted::new(value, scopes)` with the scopes that the credential grants, or `value.into()` for a credential that grants none. When a scope is missing the server answers `403`, as it does for the app without `orders:read`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
+A scheme with scopes or roles has its own enum, such as `ops::AccountScope`. Its `verify_` method returns an `api::Granted` of the value and the scopes that the credential grants, built with `Granted::new`, or `value.into()` for a credential that grants none. When a scope is missing the server answers `403`, as it does for the app without `orders:read`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
 
 ## Read the credential in a handler
 

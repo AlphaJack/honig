@@ -119,6 +119,54 @@ fn rust_in_the_book_calls_the_running_example() {
     assert!(found.is_empty(), "Rust in the book that is not from the honey shop:\n{}", found.join("\n"));
 }
 
+/// The inline code spans of `text` outside its code blocks that call with arguments, such as
+/// `` `api::Granted::new((), scopes)` ``: a name and a `(` whose arguments contain a `,`, a `&` or a `|`.
+fn calls(text: &str) -> Vec<&str> {
+    let mut block = false;
+    text.lines()
+        .filter(|line| {
+            block ^= line.trim_start().starts_with("```");
+            !block && !line.trim_start().starts_with("```")
+        })
+        .flat_map(|line| line.split('`').skip(1).step_by(2))
+        .filter(|span| {
+            span.split_once('(').is_some_and(|(name, args)| {
+                name.ends_with(|c: char| c.is_alphanumeric() || c == '_')
+                    && args.contains(')')
+                    && args.contains([',', '&', '|'])
+            })
+        })
+        .collect()
+}
+
+/// A call with arguments in the prose of the book is one that the running example compiles, character for character.
+/// Any other is a signature that no compiler checked: the prose gives the name of the function instead.
+#[test]
+fn calls_in_the_prose_are_compiled() {
+    let code: String = RUNNING_EXAMPLE
+        .iter()
+        .flat_map(|dir| walk(&root().join(dir)))
+        .map(|f| fs::read_to_string(f).unwrap())
+        .collect();
+    let found: Vec<String> = book_pages()
+        .iter()
+        .flat_map(|(file, text)| {
+            calls(text).into_iter().filter(|call| !code.contains(call)).map(move |call| format!("{file}: `{call}`"))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "calls in the prose of the book that the running example does not compile:\n{}",
+        found.join("\n")
+    );
+}
+
+#[test]
+fn a_call_with_arguments_is_found() {
+    let page = "`a(b, c)` and `d()` and `e(&f)`\n```rust\ng(h, i)\n```\n`Granted` `j(k)` `^(a|b)$`\n";
+    assert_eq!(calls(page), ["a(b, c)", "e(&f)"]);
+}
+
 #[test]
 fn only_the_running_example_passes() {
     let page = "```rust\n{{#include ../../../examples/shop/src/lib.rs:catalog}}\n```\n\n```rust\n\

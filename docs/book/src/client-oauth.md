@@ -22,9 +22,9 @@ Each function accepts your program's registration as `api::OAuthClient`: `OAuthC
 
 ## Get a token with client credentials or a device code
 
-For a client credentials flow, `client_credentials(&client, &app, scopes)` fetches the token. The app needs its secret.
+For a client credentials flow, `exchange_client_credentials` fetches the token. The app needs its secret.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and `exchange_device_access_token` polls until they did, as above. It waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error.
+In a device authorization flow (OpenAPI 3.2) `exchange_device_code` gets a code, the program shows it, the user types it on another device, and `exchange_device_access_token` polls until they did, as above. It waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error.
 
 ## Use the other flows
 
@@ -32,11 +32,11 @@ The authorization code flow has an example of its own: [Sign in with OAuth2](rec
 
 | Flow | Functions |
 |---|---|
-| Authorization code (PKCE) | `authorization_url(&app, ..., &pkce)` and then `exchange_code(&client, &app, code, redirect_uri, &pkce)` |
-| Password | `password(&client, &app, user, password, scopes)` |
-| Implicit | `implicit_url(&app, ...)` |
-| Refresh | `refresh(&client, &app, refresh_token)` once, or `refreshing(&client, app, token)` for a source that renews it |
-| OpenID Connect and RFC 8414 | `discover(&client)` returns the token, authorization and device endpoints in an `honig::AuthMetadata` |
+| Authorization code (PKCE) | `authorization_url` and then `exchange_code` |
+| Password | `exchange_password` |
+| Implicit | `implicit_url` |
+| Refresh | `exchange_refresh_token` once, or `refreshing` for a source that renews it |
+| OpenID Connect and RFC 8414 | `discover` returns the token, authorization and device endpoints in an `honig::AuthMetadata` |
 
 A URL function sends nothing, so it accepts no `api::Client`.
 

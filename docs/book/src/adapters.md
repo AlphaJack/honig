@@ -51,7 +51,7 @@ The accept loop of [Serve the API without a router](performance.md#serve-the-api
 
 ## Test without a socket
 
-A server's `into_service()` is also a transport: `api::Client::new("", server.into_service())` sends each request to the server in memory, so a test needs no port. The other examples in this book run that way.
+A server's `into_service()` is also a transport: `api::Client::new("", api::Server::new(Arc::clone(&shop)).into_service())` sends each request to the server in memory, so a test needs no port. The other examples in this book run that way.
 
 To test code that calls the API, serve a stub: your own `Api` that returns the answers the test needs. Each answer is a variant of the operation's `Response`, so a stub can't answer what the description doesn't allow:
 
