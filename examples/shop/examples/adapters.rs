@@ -5,6 +5,7 @@ use honig::http::HeaderValue;
 use honig::{ReqwestTransport, UreqTransport};
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
+use shop::demo;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -43,9 +44,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("server:   {} {} ({id})", req.method(), req.uri().path());
             req
         }));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let base_url = format!("http://{}", listener.local_addr()?);
-    tokio::spawn(axum::serve(listener, router).into_future());
+    let base_url = format!("http://{}", demo::serve(router).await?);
 
     let health = reqwest::get(format!("{base_url}/health")).await?.text().await?;
     println!("health:   {health}");

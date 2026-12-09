@@ -1,10 +1,10 @@
 $ cargo run --package shop --example server
-created:   201 {"id":0,"kind":"jar","name":"Acacia honey"}
-invalid:   400 {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
-xml:       415 {"message":"Content-Type `application/xml` is not one of: application/json"}
-csv:       200 id,kind,name | 0,jar,"Acacia honey"
-pdf:       406 {"message":"`Accept` matches none of: application/json, text/csv"}
+created:   201 application/json {"id":0,"kind":"jar","name":"Acacia honey"}
+invalid:   400 application/json {"message":"/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`"}
+xml:       415 application/json {"message":"Content-Type `application/xml` is not one of: application/json"}
+csv:       200 text/csv id,kind,name | 0,jar,"Acacia honey"
+pdf:       406 application/json {"message":"`Accept` matches none of: application/json, text/csv"}
 photo:     204
 again:     304
-nowhere:   404 {"message":"no route matches the path"}
-anonymous: 401 {"message":"no security requirement is satisfied"}
+nowhere:   404 application/json {"message":"no route matches the path"}
+anonymous: 401 application/json {"message":"no security requirement is satisfied"}

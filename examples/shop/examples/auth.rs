@@ -1,11 +1,11 @@
 //! Who sent each request and what it may do. We send the public API of the shop requests with and without a session,
 //! its CSRF token and the tokens of apps, and the internal API a report of the warehouse with its client certificate.
 
-use honig::Body;
-use honig::http::{Error, Method, Request};
+use honig::http::Method;
 use shop::Shop;
 use shop::api::public::operations::AccountScope;
 use shop::api::{internal, public};
+use shop::demo::{request, shown};
 
 const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}]}"#;
 
@@ -29,7 +29,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ];
     for (label, cookie) in deals {
         let headers: Vec<_> = cookie.map(|cookie| ("cookie", cookie)).into_iter().collect();
-        println!("{label:<29} {}", shown(public.handle(request(Method::GET, "/deals", &headers, "")?)).await);
+        let answer = public.handle(request(Method::GET, "/deals", &headers, "")?).await;
+        println!("{label:<29} {}", shown(answer).await?);
     }
 
     // The checkout needs the session and the CSRF token of that session, together.
@@ -40,14 +41,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ];
     for (label, mut headers) in checkouts {
         headers.push(("content-type", "application/json"));
-        println!("{label:<29} {}", shown(public.handle(request(Method::POST, "/checkout", &headers, CART)?)).await);
+        let answer = public.handle(request(Method::POST, "/checkout", &headers, CART)?).await;
+        println!("{label:<29} {}", shown(answer).await?);
     }
 
     // The orders accept the session, or a token of an app with `orders:read`. A token without it gets `403`.
     let apps = [("orders, app with orders:read:", "Bearer read"), ("orders, app without it:", "Bearer none")];
     for (label, token) in apps {
         let orders = request(Method::GET, "/orders", &[("authorization", token)], "")?;
-        println!("{label:<29} {}", shown(public.handle(orders)).await);
+        let answer = public.handle(orders).await;
+        println!("{label:<29} {}", shown(answer).await?);
     }
 
     // The warehouse reports the stock with a client certificate. The TLS terminator verified it and says so in headers,
@@ -61,22 +64,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("content-type", "application/json"),
         ];
         let stock = request(Method::POST, "/stock", &headers, r#"{"sku": "ACA-0500", "jars": 7}"#)?;
-        println!("{label:<29} {}", shown(internal.handle(stock)).await);
+        let answer = internal.handle(stock).await;
+        println!("{label:<29} {}", shown(answer).await?);
     }
     Ok(())
-}
-
-/// A request with these headers and this body.
-fn request(method: Method, path: &str, headers: &[(&str, &str)], body: &'static str) -> Result<Request<Body>, Error> {
-    let mut request = Request::builder().method(method).uri(path);
-    for (name, value) in headers {
-        request = request.header(*name, *value);
-    }
-    request.body(Body::new(body))
-}
-
-/// The status and the body of an answer, on one line.
-async fn shown(answer: impl Future<Output = honig::Response>) -> String {
-    let answer = answer.await;
-    format!("{} {}", answer.status().as_u16(), String::from_utf8_lossy(answer.body().bytes())).trim_end().to_owned()
 }

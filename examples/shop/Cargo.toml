@@ -21,6 +21,9 @@ serde_json = "1"
 futures-util = { version = "0.3", default-features = false }
 # Compares a bearer token in constant time.
 subtle = "2"
+# `demo::shown` collects the body of an answer.
+http-body = "1"
+http-body-util = "0.1"
 # An account stores its password as an Argon2 hash, a session is a random token and a total is a decimal.
 argon2 = "0.6"
 encodify = "1.0.3"

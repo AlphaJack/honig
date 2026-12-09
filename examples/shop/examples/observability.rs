@@ -9,6 +9,7 @@ use opentelemetry_sdk::trace::{SdkTracerProvider, SpanData, SpanExporter};
 use serde_json::{Map, Value};
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
+use shop::demo;
 use shop::telemetry::{Metrics, WideEvents};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -80,9 +81,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = api::Server::new(Shop::default())
         .operation_layer(tower::util::MapRequestLayer::new(record_tenant))
         .into_service();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let base_url = format!("http://{}", listener.local_addr()?);
-    tokio::spawn(axum::serve(listener, axum::Router::new().fallback_service(shop)).into_future());
+    let base_url = format!("http://{}", demo::serve(axum::Router::new().fallback_service(shop)).await?);
 
     // The client of another service, which names its tenant in a header of each request.
     let transport = tower::ServiceBuilder::new()

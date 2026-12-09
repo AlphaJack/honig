@@ -16,6 +16,8 @@ In this example we serve the shop and call it from the client of another service
 {{#include ../../../examples/shop/examples/observability.rs}}
 ```
 
+`serve` comes from the shop's [`demo`](server.md#the-program) module.
+
 ## Read the span of a request
 
 The span is named `request`. It follows the HTTP server conventions of OpenTelemetry where they have a name:

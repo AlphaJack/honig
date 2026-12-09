@@ -55,4 +55,6 @@ The receiver verifies the signature in a layer, so a changed body or a replayed 
 {{#include ../../../examples/shop/examples/callbacks.rs}}
 ```
 
+`serve` comes from the shop's [`demo`](server.md#the-program) module.
+
 Next: [run the client in the browser](recipe-browser.md).

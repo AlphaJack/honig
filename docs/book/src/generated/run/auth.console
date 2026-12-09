@@ -1,11 +1,11 @@
 $ cargo run --package shop --example auth
-deals, anonymous:             200 [{"name":"Chestnut honey","price":"7.50","percentOff":10}]
-deals, ann's session:         200 [{"name":"Chestnut honey","price":"7.50","percentOff":15}]
-deals, forged session:        401 {"type":"about:blank","title":"Unauthorized","status":401,"detail":"no security requirement is satisfied"}
-checkout, no CSRF token:      401 {"type":"about:blank","title":"Unauthorized","status":401,"detail":"no security requirement is satisfied"}
-checkout, bob's CSRF token:   403 {"message":"the CSRF token is not the one of the session"}
-checkout, ann's CSRF token:   201 {"id":0,"status":"paid","jars":2,"total":"17.80"}
-orders, app with orders:read: 200 [{"id":0,"status":"paid","jars":2,"total":"17.80"}]
-orders, app without it:       403 {"type":"about:blank","title":"Forbidden","status":403,"detail":"the credentials lack some required scopes: `orders:read`"}
+deals, anonymous:             200 application/json [{"name":"Chestnut honey","price":"7.50","percentOff":10}]
+deals, ann's session:         200 application/json [{"name":"Chestnut honey","price":"7.50","percentOff":15}]
+deals, forged session:        401 application/problem+json {"type":"about:blank","title":"Unauthorized","status":401,"detail":"no security requirement is satisfied"}
+checkout, no CSRF token:      401 application/problem+json {"type":"about:blank","title":"Unauthorized","status":401,"detail":"no security requirement is satisfied"}
+checkout, bob's CSRF token:   403 application/json {"message":"the CSRF token is not the one of the session"}
+checkout, ann's CSRF token:   201 application/json {"id":0,"status":"paid","jars":2,"total":"17.80"}
+orders, app with orders:read: 200 application/json [{"id":0,"status":"paid","jars":2,"total":"17.80"}]
+orders, app without it:       403 application/problem+json {"type":"about:blank","title":"Forbidden","status":403,"detail":"the credentials lack some required scopes: `orders:read`"}
 stock, verified certificate:  204
-stock, failed certificate:    401 {"message":"no security requirement is satisfied"}
+stock, failed certificate:    401 application/json {"message":"no security requirement is satisfied"}
