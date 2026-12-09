@@ -35,6 +35,8 @@ On small requests with a database query or none, mimalloc cut the CPU time of ea
 
 On small requests the router of axum added about half a microsecond, 5% of the CPU time of a request. The same service under axum without a router added a tenth of one. A request that queries a database spends tens of microseconds there, so the router stops showing.
 
+To serve several APIs from one accept loop, wrap them in a `tower::service_fn` that picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path.
+
 Without axum, your accept loop does what `axum::serve` does:
 
 - Stop on a signal and let open requests finish.

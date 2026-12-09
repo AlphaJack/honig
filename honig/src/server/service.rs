@@ -219,10 +219,11 @@ impl<O: Operations, L> Server<O, L> {
         ErrorResponses { config: self.config.clone(), schemas: self.ops.errors() }
     }
 
-    /// Returns the server as a tower `Service` over `http` requests. hyper serves it through
-    /// `hyper_util::service::TowerToHyperService`. Under axum, give it the base path of the description with
-    /// `nest_service`: a path below it that the description does not declare gets the `404` of the API, in its error
-    /// schema and in the span of a request.
+    /// Returns the server as a tower `Service` over `http` requests. It routes a path with or without the base path of
+    /// the description. hyper serves it through `hyper_util::service::TowerToHyperService`. Under axum, make it the
+    /// router's `fallback_service`. Beside other APIs or the routes of a web app, give it its base path with
+    /// `nest_service` instead: a path below it that the description does not declare gets the `404` of the API, in its
+    /// error schema and in the span of a request.
     pub fn into_service(self) -> ApiService<O, L::Service>
     where
         L: Layer<Endpoint<O>>,
