@@ -229,7 +229,7 @@ pub mod xml_attribute_prefix_and_namespace {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::Person = "body" => some, None,
+                body: types::Person = "body",
             }
             fixed {}
         }

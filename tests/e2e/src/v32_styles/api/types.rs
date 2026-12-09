@@ -17,9 +17,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Obj => super::Obj;
         required {
-            r(r): R0: i64 = "R",
-            g(g): R1: i64 = "G",
-            b(b): R2: i64 = "B",
+            r: R0: i64 = "R",
+            g: R1: i64 = "G",
+            b: R2: i64 = "B",
         }
         optional {}
         fixed {}

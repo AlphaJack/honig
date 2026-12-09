@@ -69,8 +69,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Product => super::Product;
         required {
-            id(id): R0: i64 = "id",
-            name(name): R1: String = "name",
+            id: R0: i64 = "id",
+            name: R1: String = "name",
         }
         optional {}
         fixed {}
@@ -78,17 +78,17 @@ pub mod builders {
     ::honig::typestate_builder! {
         Event => super::Event;
         required {
-            kind(kind): R0: types::EventKind = "kind",
+            kind: R0: types::EventKind = "kind",
         }
         optional {
-            at(at): ::honig::DateTimeStr = "at" => some, None,
+            at: ::honig::DateTimeStr = "at",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         SubscribeBody => super::SubscribeBody;
         required {
-            callback_url(callback_url): R0: ::honig::url::Url = "callbackUrl",
+            callback_url: R0: ::honig::url::Url = "callbackUrl",
         }
         optional {}
         fixed {}

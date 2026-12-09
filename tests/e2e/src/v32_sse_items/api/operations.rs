@@ -374,7 +374,7 @@ pub mod hive_batch {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: ::honig::Items<types::HiveEvent> = "body",
+                body: R0: ::honig::Items<types::HiveEvent> = "body",
             }
             optional {}
             fixed {}

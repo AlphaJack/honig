@@ -471,8 +471,8 @@ pub mod builders {
         plain Person => super::Person;
         required {}
         optional {
-            id(id): i32 = "id" => some, None,
-            name(name): String = "name" => some, None,
+            id: i32 = "id",
+            name: String = "name",
         }
         fixed {}
     }
@@ -480,7 +480,7 @@ pub mod builders {
         plain Documentation => super::Documentation;
         required {}
         optional {
-            content(content): String = "content" => some, None,
+            content: String = "content",
         }
         fixed {}
     }
@@ -488,7 +488,7 @@ pub mod builders {
         plain NoXmlObjectOk => super::NoXmlObjectOk;
         required {}
         optional {
-            products(products): String = "products" => some, None,
+            products: String = "products",
         }
         fixed {}
     }
@@ -496,7 +496,7 @@ pub mod builders {
         plain NoXmlObjectArrayOk => super::NoXmlObjectArrayOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -504,7 +504,7 @@ pub mod builders {
         plain XmlArrayItemNamesOk => super::XmlArrayItemNamesOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -512,7 +512,7 @@ pub mod builders {
         plain XmlArrayNameWithoutWrapperOk => super::XmlArrayNameWithoutWrapperOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -520,7 +520,7 @@ pub mod builders {
         plain XmlArrayWrappedOk => super::XmlArrayWrappedOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -528,7 +528,7 @@ pub mod builders {
         plain XmlArrayWrappedItemNamesOk => super::XmlArrayWrappedItemNamesOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -536,7 +536,7 @@ pub mod builders {
         plain XmlArrayWrappedRenamedOk => super::XmlArrayWrappedRenamedOk;
         required {}
         optional {
-            products(products): Vec<String> = "products" => some, None,
+            products: Vec<String> = "products",
         }
         fixed {}
     }
@@ -544,20 +544,20 @@ pub mod builders {
         plain ElementsWithAttributesAndTextOkItemObject => super::ElementsWithAttributesAndTextOkItemObject;
         required {}
         optional {
-            kind(kind): String = "kind" => some, None,
-            name(name): String = "name" => some, None,
+            kind: String = "kind",
+            name: String = "name",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain XmlWithNullValuesOk => super::XmlWithNullValuesOk;
         required {
-            count(count): R0: Option<f64> = "count",
-            description(description): R1: String = "description",
-            related(related): R2: Option<std::collections::BTreeMap<String, serde_json::Value>> = "related",
+            count: R0: Option<f64> = "count",
+            description: R1: String = "description",
+            related: R2: Option<std::collections::BTreeMap<String, serde_json::Value>> = "related",
         }
         optional {
-            rating(rating): String = "rating" => some, None,
+            rating: String = "rating",
         }
         fixed {}
     }

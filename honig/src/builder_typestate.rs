@@ -82,8 +82,10 @@ where
 macro_rules! typestate_builder {
     (
         plain $builder:ident => $($target:ident)::+;
-        required { $($field:ident ($setter:ident) : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
-        optional { $($ofield:ident ($osetter:ident) : $oty:ty = $owire:literal => $wrap:ident, $ostart:expr),* $(,)? }
+        required { $($field:ident $(($setter:ident))? : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
+        optional {
+            $($ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal $(=> $wrap:ident, $ostart:expr)?),* $(,)?
+        }
         fixed { $($xfield:ident : $xstart:expr),* $(,)? }
     ) => {
         /// Takes each value by name. `build` exists once every required one is set.
@@ -115,16 +117,11 @@ macro_rules! typestate_builder {
             }
         }
 
-        $crate::typestate_builder!(@given $builder [] [$($field ($setter) : $gen : $ty),*] [$($ofield),*]);
+        $crate::typestate_builder!(@given $builder [] [$($field $(($setter))? : $gen : $ty),*] [$($ofield),*]);
 
         #[allow(clippy::allow_attributes, unused_mut, reason = "a builder without optional values")]
         impl<$($gen),*> $builder<$($gen),*> {
-            $(
-                pub fn $osetter(mut self, value: impl Into<$oty>) -> Self {
-                    self.$ofield = Some(value.into());
-                    self
-                }
-            )*
+            $($crate::typestate_builder!(@set_plain $ofield $(($osetter))? : $oty);)*
         }
 
         impl $builder<$($crate::Set<$ty>),*> {
@@ -134,8 +131,8 @@ macro_rules! typestate_builder {
                 $($target)::+ {
                     $($field: self.$field.into_inner(),)*
                     $($ofield: match self.$ofield {
-                        Some(v) => $crate::typestate_builder!(@wrap $wrap v),
-                        None => $ostart,
+                        Some(v) => $crate::typestate_builder!(@wrap $($wrap)? v),
+                        None => $crate::typestate_builder!(@start $($ostart)?),
                     },)*
                     $($xfield: $xstart,)*
                 }
@@ -144,8 +141,10 @@ macro_rules! typestate_builder {
     };
     (
         $builder:ident => $($target:ident)::+ $(, try_from $($outer:ident)::+)?;
-        required { $($field:ident ($setter:ident) : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
-        optional { $($ofield:ident ($osetter:ident) : $oty:ty = $owire:literal => $wrap:ident, $ostart:expr),* $(,)? }
+        required { $($field:ident $(($setter:ident))? : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
+        optional {
+            $($ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal $(=> $wrap:ident, $ostart:expr)?),* $(,)?
+        }
         fixed { $($xfield:ident : $xstart:expr),* $(,)? }
     ) => {
         /// Takes each value by name. `build` exists once every required one is set.
@@ -178,18 +177,13 @@ macro_rules! typestate_builder {
             }
         }
 
-        $crate::typestate_builder!(@required $builder [] [$($field ($setter) : $gen : $ty = $wire),*] [$($ofield),*]);
+        $crate::typestate_builder!(
+            @required $builder [] [$($field $(($setter))? : $gen : $ty = $wire),*] [$($ofield),*]
+        );
 
         #[allow(clippy::allow_attributes, unused_mut, reason = "a builder without optional values")]
         impl<$($gen),*> $builder<$($gen),*> {
-            $(
-                pub fn $osetter(mut self, value: impl TryInto<$oty, Error: ::core::fmt::Display>) -> Self {
-                    let (value, error) = $crate::__private::parse_unless_failed($owire, value, self.__error.take());
-                    self.__error = error;
-                    self.$ofield = value.or(self.$ofield);
-                    self
-                }
-            )*
+            $($crate::typestate_builder!(@set_optional $ofield $(($osetter))? : $oty = $owire);)*
         }
 
         impl $builder<$($crate::Checked<$ty>),*> {
@@ -209,8 +203,8 @@ macro_rules! typestate_builder {
                         None => return Err($crate::BuildError::value($crate::Keyword::Required, String::new())),
                     },)*
                     $($ofield: match self.$ofield {
-                        Some(v) => $crate::typestate_builder!(@wrap $wrap v),
-                        None => $ostart,
+                        Some(v) => $crate::typestate_builder!(@wrap $($wrap)? v),
+                        None => $crate::typestate_builder!(@start $($ostart)?),
                     },)*
                     $($xfield: $xstart,)*
                 };
@@ -218,11 +212,30 @@ macro_rules! typestate_builder {
             }
         }
     };
+    (@set_plain $f:ident : $t:ty) => { $crate::typestate_builder!(@set_plain $f ($f) : $t); };
+    (@set_plain $f:ident ($s:ident) : $t:ty) => {
+        pub fn $s(mut self, value: impl Into<$t>) -> Self {
+            self.$f = Some(value.into());
+            self
+        }
+    };
+    (@set_optional $f:ident : $t:ty = $w:literal) => { $crate::typestate_builder!(@set_optional $f ($f) : $t = $w); };
+    (@set_optional $f:ident ($s:ident) : $t:ty = $w:literal) => {
+        pub fn $s(mut self, value: impl TryInto<$t, Error: ::core::fmt::Display>) -> Self {
+            let (value, error) = $crate::__private::parse_unless_failed($w, value, self.__error.take());
+            self.__error = error;
+            self.$f = value.or(self.$f);
+            self
+        }
+    };
     (@out [$($target:tt)*]) => { $($target)* };
     (@out [$($target:tt)*] [$($outer:tt)*]) => { $($outer)* };
     (@finish $value:ident) => { Ok($value) };
     (@finish $value:ident [$($outer:tt)*]) => { <$($outer)* as ::core::convert::TryFrom<_>>::try_from($value) };
     (@wrap some $v:ident) => { Some($v) };
+    (@wrap $v:ident) => { Some($v) };
+    (@start) => { None };
+    (@start $start:expr) => { $start };
     (@wrap value $v:ident) => { $v };
     (@wrap nullable $v:ident) => { $crate::Nullable::Value($v) };
     (@required $builder:ident [$($bf:ident : $bg:ident),*] [] [$($of:ident),*]) => {};
@@ -231,138 +244,146 @@ macro_rules! typestate_builder {
     (
         @given $builder:ident [$($bf:ident : $bg:ident),*]
         [
-            $f1:ident ($s1:ident) : $g1:ident : $t1:ty,
-            $f2:ident ($s2:ident) : $g2:ident : $t2:ty,
-            $f3:ident ($s3:ident) : $g3:ident : $t3:ty,
-            $f4:ident ($s4:ident) : $g4:ident : $t4:ty $(, $af:ident ($as:ident) : $ag:ident : $at:ty)*
+            $f1:ident $(($s1:ident))? : $g1:ident : $t1:ty,
+            $f2:ident $(($s2:ident))? : $g2:ident : $t2:ty,
+            $f3:ident $(($s3:ident))? : $g3:ident : $t3:ty,
+            $f4:ident $(($s4:ident))? : $g4:ident : $t4:ty $(, $af:ident $(($as:ident))? : $ag:ident : $at:ty)*
         ]
         [$($of:ident),*]
     ) => {
         $crate::typestate_builder!(
             @set_given $builder
             [$($bf : $bg,)*]
-            [$f1 ($s1) : $g1 : $t1]
-            [$f2 ($s2) : $g2 : $t2, $f3 ($s3) : $g3 : $t3, $f4 ($s4) : $g4 : $t4 $(, $af ($as) : $ag : $at)*]
+            [$f1 $(($s1))? : $g1 : $t1]
+            [
+                $f2 $(($s2))? : $g2 : $t2, $f3 $(($s3))? : $g3 : $t3, $f4 $(($s4))? : $g4 : $t4
+                $(, $af $(($as))? : $ag : $at)*
+            ]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_given $builder
             [$($bf : $bg,)* $f1 : $g1]
-            [$f2 ($s2) : $g2 : $t2]
-            [$f3 ($s3) : $g3 : $t3, $f4 ($s4) : $g4 : $t4 $(, $af ($as) : $ag : $at)*]
+            [$f2 $(($s2))? : $g2 : $t2]
+            [$f3 $(($s3))? : $g3 : $t3, $f4 $(($s4))? : $g4 : $t4 $(, $af $(($as))? : $ag : $at)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_given $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2]
-            [$f3 ($s3) : $g3 : $t3]
-            [$f4 ($s4) : $g4 : $t4 $(, $af ($as) : $ag : $at)*]
+            [$f3 $(($s3))? : $g3 : $t3]
+            [$f4 $(($s4))? : $g4 : $t4 $(, $af $(($as))? : $ag : $at)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_given $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2, $f3 : $g3]
-            [$f4 ($s4) : $g4 : $t4]
-            [ $(, $af ($as) : $ag : $at)*]
+            [$f4 $(($s4))? : $g4 : $t4]
+            [ $(, $af $(($as))? : $ag : $at)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @given $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2, $f3 : $g3, $f4 : $g4]
-            [$($af ($as) : $ag : $at),*]
+            [$($af $(($as))? : $ag : $at),*]
             [$($of),*]
         );
     };
     (
         @required $builder:ident [$($bf:ident : $bg:ident),*]
         [
-            $f1:ident ($s1:ident) : $g1:ident : $t1:ty = $w1:literal,
-            $f2:ident ($s2:ident) : $g2:ident : $t2:ty = $w2:literal,
-            $f3:ident ($s3:ident) : $g3:ident : $t3:ty = $w3:literal,
-            $f4:ident ($s4:ident) : $g4:ident : $t4:ty = $w4:literal
-            $(, $af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal)*
+            $f1:ident $(($s1:ident))? : $g1:ident : $t1:ty = $w1:literal,
+            $f2:ident $(($s2:ident))? : $g2:ident : $t2:ty = $w2:literal,
+            $f3:ident $(($s3:ident))? : $g3:ident : $t3:ty = $w3:literal,
+            $f4:ident $(($s4:ident))? : $g4:ident : $t4:ty = $w4:literal
+            $(, $af:ident $(($as:ident))? : $ag:ident : $at:ty = $aw:literal)*
         ]
         [$($of:ident),*]
     ) => {
         $crate::typestate_builder!(
             @set_required $builder
             [$($bf : $bg,)*]
-            [$f1 ($s1) : $g1 : $t1 = $w1]
+            [$f1 $(($s1))? : $g1 : $t1 = $w1]
             [
-                $f2 ($s2) : $g2 : $t2 = $w2,
-                $f3 ($s3) : $g3 : $t3 = $w3,
-                $f4 ($s4) : $g4 : $t4 = $w4 $(, $af ($as) : $ag : $at = $aw)*
+                $f2 $(($s2))? : $g2 : $t2 = $w2,
+                $f3 $(($s3))? : $g3 : $t3 = $w3,
+                $f4 $(($s4))? : $g4 : $t4 = $w4 $(, $af $(($as))? : $ag : $at = $aw)*
             ]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_required $builder
             [$($bf : $bg,)* $f1 : $g1]
-            [$f2 ($s2) : $g2 : $t2 = $w2]
-            [$f3 ($s3) : $g3 : $t3 = $w3, $f4 ($s4) : $g4 : $t4 = $w4 $(, $af ($as) : $ag : $at = $aw)*]
+            [$f2 $(($s2))? : $g2 : $t2 = $w2]
+            [$f3 $(($s3))? : $g3 : $t3 = $w3, $f4 $(($s4))? : $g4 : $t4 = $w4 $(, $af $(($as))? : $ag : $at = $aw)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_required $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2]
-            [$f3 ($s3) : $g3 : $t3 = $w3]
-            [$f4 ($s4) : $g4 : $t4 = $w4 $(, $af ($as) : $ag : $at = $aw)*]
+            [$f3 $(($s3))? : $g3 : $t3 = $w3]
+            [$f4 $(($s4))? : $g4 : $t4 = $w4 $(, $af $(($as))? : $ag : $at = $aw)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @set_required $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2, $f3 : $g3]
-            [$f4 ($s4) : $g4 : $t4 = $w4]
-            [ $(, $af ($as) : $ag : $at = $aw)*]
+            [$f4 $(($s4))? : $g4 : $t4 = $w4]
+            [ $(, $af $(($as))? : $ag : $at = $aw)*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @required $builder
             [$($bf : $bg,)* $f1 : $g1, $f2 : $g2, $f3 : $g3, $f4 : $g4]
-            [$($af ($as) : $ag : $at = $aw),*]
+            [$($af $(($as))? : $ag : $at = $aw),*]
             [$($of),*]
         );
     };
     (
         @given $builder:ident [$($bf:ident : $bg:ident),*]
-        [$f:ident ($s:ident) : $g:ident : $t:ty $(, $af:ident ($as:ident) : $ag:ident : $at:ty)*]
+        [$f:ident $(($s:ident))? : $g:ident : $t:ty $(, $af:ident $(($as:ident))? : $ag:ident : $at:ty)*]
         [$($of:ident),*]
     ) => {
         $crate::typestate_builder!(
             @set_given $builder
             [$($bf : $bg),*]
-            [$f ($s) : $g : $t]
-            [$($af ($as) : $ag : $at),*]
+            [$f $(($s))? : $g : $t]
+            [$($af $(($as))? : $ag : $at),*]
             [$($of),*]
         );
-        $crate::typestate_builder!(@given $builder [$($bf : $bg,)* $f : $g] [$($af ($as) : $ag : $at),*] [$($of),*]);
+        $crate::typestate_builder!(
+            @given $builder [$($bf : $bg,)* $f : $g] [$($af $(($as))? : $ag : $at),*] [$($of),*]
+        );
     };
     (
         @required $builder:ident [$($bf:ident : $bg:ident),*]
         [
-            $f:ident ($s:ident) : $g:ident : $t:ty = $w:literal
-            $(, $af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal)*
+            $f:ident $(($s:ident))? : $g:ident : $t:ty = $w:literal
+            $(, $af:ident $(($as:ident))? : $ag:ident : $at:ty = $aw:literal)*
         ]
         [$($of:ident),*]
     ) => {
         $crate::typestate_builder!(
             @set_required $builder
             [$($bf : $bg),*]
-            [$f ($s) : $g : $t = $w]
-            [$($af ($as) : $ag : $at = $aw),*]
+            [$f $(($s))? : $g : $t = $w]
+            [$($af $(($as))? : $ag : $at = $aw),*]
             [$($of),*]
         );
         $crate::typestate_builder!(
             @required $builder
             [$($bf : $bg,)* $f : $g]
-            [$($af ($as) : $ag : $at = $aw),*]
+            [$($af $(($as))? : $ag : $at = $aw),*]
             [$($of),*]
         );
+    };
+    (@set_given $builder:ident $bound:tt [$f:ident : $($rest:tt)*] $($after:tt)*) => {
+        $crate::typestate_builder!(@set_given $builder $bound [$f ($f) : $($rest)*] $($after)*);
     };
     (
         @set_given $builder:ident [$($bf:ident : $bg:ident),* $(,)?]
         [$f:ident ($s:ident) : $g:ident : $t:ty]
-        [$(,)? $($af:ident ($as:ident) : $ag:ident : $at:ty),*]
+        [$(,)? $($af:ident $(($as:ident))? : $ag:ident : $at:ty),*]
         [$($of:ident),*]
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
@@ -376,10 +397,13 @@ macro_rules! typestate_builder {
             }
         }
     };
+    (@set_required $builder:ident $bound:tt [$f:ident : $($rest:tt)*] $($after:tt)*) => {
+        $crate::typestate_builder!(@set_required $builder $bound [$f ($f) : $($rest)*] $($after)*);
+    };
     (
         @set_required $builder:ident [$($bf:ident : $bg:ident),* $(,)?]
         [$f:ident ($s:ident) : $g:ident : $t:ty = $w:literal]
-        [$(,)? $($af:ident ($as:ident) : $ag:ident : $at:ty = $aw:literal),*]
+        [$(,)? $($af:ident $(($as:ident))? : $ag:ident : $at:ty = $aw:literal),*]
         [$($of:ident),*]
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
@@ -414,21 +438,21 @@ mod tests {
 
     crate::typestate_builder! {
         PairBuilder => Pair;
-        required { a (a): A: u8 = "a", b (b): B: u8 = "b" }
-        optional { c (c): u8 = "c" => some, None }
+        required { a: A: u8 = "a", b (second): B: u8 = "b" }
+        optional { c: u8 = "c" }
         fixed { d: 7 }
     }
 
     #[test]
     fn required_values_go_by_name_in_any_order() {
-        let p = Pair::builder().b(2_i64).c(3_i64).a(1_i64).build();
+        let p = Pair::builder().second(2_i64).c(3_i64).a(1_i64).build();
         assert_eq!(p, Ok(Pair { a: 1, b: 2, c: Some(3), d: 7 }));
     }
 
     crate::typestate_builder! {
         plain PlainPairBuilder => PlainPair;
-        required { a (a): A: String = "a" }
-        optional { c (c): u8 = "c" => some, None }
+        required { a: A: String = "a" }
+        optional { c (third): u8 = "c" => some, None }
         fixed {}
     }
 
@@ -440,13 +464,13 @@ mod tests {
 
     #[test]
     fn a_plain_builder_returns_the_value() {
-        let p = PlainPair::builder().c(3).a("x").build();
+        let p = PlainPair::builder().third(3).a("x").build();
         assert_eq!(p, PlainPair { a: "x".to_owned(), c: Some(3) });
     }
 
     #[test]
     fn the_first_value_that_does_not_convert_is_the_error() {
-        let err = PairBuilder::new().a(300_i64).b(-1_i64).build().unwrap_err();
+        let err = PairBuilder::new().a(300_i64).second(-1_i64).build().unwrap_err();
         assert!(err.to_string().starts_with("/a: "), "{err}");
     }
 
@@ -480,15 +504,15 @@ mod tests {
         crate::typestate_builder! {
             plain NineBuilder => super::Nine;
             required {
-                f0 (f0): A: u8 = "f0",
-                f1 (f1): B: u8 = "f1",
-                f2 (f2): C: u8 = "f2",
-                f3 (f3): D: u8 = "f3",
-                f4 (f4): E: u8 = "f4",
-                f5 (f5): F: u8 = "f5",
-                f6 (f6): G: u8 = "f6",
-                f7 (f7): H: u8 = "f7",
-                f8 (f8): I: u8 = "f8",
+                f0: A: u8 = "f0",
+                f1: B: u8 = "f1",
+                f2: C: u8 = "f2",
+                f3: D: u8 = "f3",
+                f4: E: u8 = "f4",
+                f5: F: u8 = "f5",
+                f6: G: u8 = "f6",
+                f7: H: u8 = "f7",
+                f8: I: u8 = "f8",
             }
             optional {}
             fixed {}
@@ -499,15 +523,15 @@ mod tests {
         crate::typestate_builder! {
             NineBuilder => super::CheckedNine;
             required {
-                f0 (f0): A: u8 = "f0",
-                f1 (f1): B: u8 = "f1",
-                f2 (f2): C: u8 = "f2",
-                f3 (f3): D: u8 = "f3",
-                f4 (f4): E: u8 = "f4",
-                f5 (f5): F: u8 = "f5",
-                f6 (f6): G: u8 = "f6",
-                f7 (f7): H: u8 = "f7",
-                f8 (f8): I: u8 = "f8",
+                f0: A: u8 = "f0",
+                f1: B: u8 = "f1",
+                f2: C: u8 = "f2",
+                f3: D: u8 = "f3",
+                f4: E: u8 = "f4",
+                f5: F: u8 = "f5",
+                f6: G: u8 = "f6",
+                f7: H: u8 = "f7",
+                f8: I: u8 = "f8",
             }
             optional {}
             fixed {}

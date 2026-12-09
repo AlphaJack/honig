@@ -43,11 +43,11 @@ pub mod get_file {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                path(path): R0: String = "path",
+                path: R0: String = "path",
             }
             optional {
-                filter(filter): String = "filter" => some, None,
-                x_trace(x_trace): String = "X-Trace" => some, None,
+                filter: String = "filter",
+                x_trace: String = "X-Trace",
             }
             fixed {}
         }

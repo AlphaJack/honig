@@ -923,17 +923,17 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
     let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate();
     let required = required.map(|(i, f)| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required(i));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
-        let (t, wrap, start) = if field_default(space, f).is_some() {
+        let member = |t| Member::new(&f.name, t, &f.wire);
+        if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
-            (ty(space, &f.ty, true), quote!(value), quote!(super::#shape::#fun()))
+            member(ty(space, &f.ty, true)).optional(&quote!(value), &quote!(super::#shape::#fun()))
         } else if f.required {
-            (ty(space, &f.ty, true), quote!(value), quote!(Default::default()))
+            member(ty(space, &f.ty, true)).optional(&quote!(value), &quote!(Default::default()))
         } else if let Some(inner) = space.types.nullable(&f.ty) {
-            (ty(space, inner, true), quote!(nullable), quote!(::honig::Nullable::Absent))
+            member(ty(space, inner, true)).optional(&quote!(nullable), &quote!(::honig::Nullable::Absent))
         } else {
-            (ty(space, f.ty.non_null(), true), quote!(some), quote!(None))
-        };
-        Member::new(&f.name, t, &f.wire).optional(&wrap, &start)
+            member(ty(space, f.ty.non_null(), true)).option()
+        }
     });
     let units = s.fields.iter().filter(|f| !is_arg(space, f) && is_unit(space, f)).map(|f| {
         let (n, t) = (snake_ident(&f.name), field_ty_in(space, f, true));

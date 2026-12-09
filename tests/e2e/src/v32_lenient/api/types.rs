@@ -367,20 +367,20 @@ pub mod builders {
     ::honig::typestate_builder! {
         Order => super::Order;
         required {
-            id(id): R0: String = "id",
-            status(status): R1: types::Status = "status",
+            id: R0: String = "id",
+            status: R1: types::Status = "status",
         }
         optional {
-            priority(priority): types::OrderPriority = "priority" => some, None,
-            delivery(delivery): types::Delivery = "delivery" => some, None,
+            priority: types::OrderPriority = "priority",
+            delivery: types::Delivery = "delivery",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Pickup => super::Pickup;
         required {
-            kind(kind): R0: String = "kind",
-            store(store): R1: String = "store",
+            kind: R0: String = "kind",
+            store: R1: String = "store",
         }
         optional {}
         fixed {}
@@ -388,8 +388,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Courier => super::Courier;
         required {
-            kind(kind): R0: String = "kind",
-            address(address): R1: String = "address",
+            kind: R0: String = "kind",
+            address: R1: String = "address",
         }
         optional {}
         fixed {}
@@ -397,12 +397,12 @@ pub mod builders {
     ::honig::typestate_builder! {
         OrderRequest => super::OrderRequest;
         required {
-            id(id): R0: String = "id",
-            status(status): R1: types::StatusRequest = "status",
+            id: R0: String = "id",
+            status: R1: types::StatusRequest = "status",
         }
         optional {
-            priority(priority): types::OrderPriorityRequest = "priority" => some, None,
-            delivery(delivery): types::DeliveryRequest = "delivery" => some, None,
+            priority: types::OrderPriorityRequest = "priority",
+            delivery: types::DeliveryRequest = "delivery",
         }
         fixed {}
     }

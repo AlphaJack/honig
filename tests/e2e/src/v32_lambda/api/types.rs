@@ -44,13 +44,13 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain GetItemOk => super::GetItemOk;
         required {
-            id(id): R0: String = "id",
-            tags(tags): R1: Vec<String> = "tags",
+            id: R0: String = "id",
+            tags: R1: Vec<String> = "tags",
         }
         optional {
-            trace(trace): String = "trace" => some, None,
-            session(session): String = "session" => some, None,
-            source_ip(source_ip): String = "sourceIp" => some, None,
+            trace: String = "trace",
+            session: String = "session",
+            source_ip: String = "sourceIp",
         }
         fixed {}
     }

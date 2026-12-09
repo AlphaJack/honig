@@ -28,10 +28,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Shipment => super::Shipment;
         required {
-            order_id(order_id): R0: String = "orderId",
+            order_id: R0: String = "orderId",
         }
         optional {
-            carrier(carrier): String = "carrier" => some, None,
+            carrier: String = "carrier",
         }
         fixed {}
     }

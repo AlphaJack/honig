@@ -46,17 +46,29 @@ impl Member {
         Self { name: snake_ident(name), setter: builder_setter(name), ty, wire: lit(wire) }
     }
 
+    /// Returns the name of the member and, when it differs, of its setter: `kind` or `new (new_)`.
+    fn named(&self) -> TokenStream {
+        let Self { name, setter, .. } = self;
+        if name == setter { quote!(#name) } else { quote!(#name (#setter)) }
+    }
+
     /// Returns the entry of the `i`-th required member: the builder's type changes once it is set.
     pub(crate) fn required(&self, i: usize) -> TokenStream {
-        let Self { name, setter, ty, wire } = self;
+        let (named, Self { ty, wire, .. }) = (self.named(), self);
         let generic = format_ident!("R{i}");
-        quote!(#name (#setter): #generic: #ty = #wire)
+        quote!(#named: #generic: #ty = #wire)
+    }
+
+    /// Returns the entry of an optional member that is `None` until it is set.
+    pub(crate) fn option(&self) -> TokenStream {
+        let (named, Self { ty, wire, .. }) = (self.named(), self);
+        quote!(#named: #ty = #wire)
     }
 
     /// Returns the entry of an optional member: `wrap` turns the value set into the field, which is `start` until then.
     pub(crate) fn optional(&self, wrap: &TokenStream, start: &TokenStream) -> TokenStream {
-        let Self { name, setter, ty, wire } = self;
-        quote!(#name (#setter): #ty = #wire => #wrap, #start)
+        let (named, Self { ty, wire, .. }) = (self.named(), self);
+        quote!(#named: #ty = #wire => #wrap, #start)
     }
 }
 

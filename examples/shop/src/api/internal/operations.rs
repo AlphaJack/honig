@@ -121,8 +121,8 @@ pub mod list_products {
             Params => super::Params;
             required {}
             optional {
-                cursor(cursor): String = "cursor" => some, None,
-                limit(limit): types::ListProductsLimit = "limit" => value, types::ListProductsLimit(20i32),
+                cursor: String = "cursor",
+                limit: types::ListProductsLimit = "limit" => value, types::ListProductsLimit(20i32),
             }
             fixed {}
         }
@@ -369,7 +369,7 @@ pub mod create_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::ProductRequest = "body",
+                body: R0: types::ProductRequest = "body",
             }
             optional {}
             fixed {}
@@ -569,7 +569,7 @@ pub mod create_export {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                notify(notify): R0: ::honig::UriStr = "notify",
+                notify: R0: ::honig::UriStr = "notify",
             }
             optional {}
             fixed {}
@@ -1044,10 +1044,10 @@ pub mod get_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {
-                if_none_match(if_none_match): String = "If-None-Match" => some, None,
+                if_none_match: String = "If-None-Match",
             }
             fixed {}
         }
@@ -1319,7 +1319,7 @@ pub mod delete_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -1479,7 +1479,7 @@ pub mod get_product_photo {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -1681,11 +1681,11 @@ pub mod put_product_photo {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
-                body(body): R1: ::honig::Blob = "body",
+                product_id: R0: i64 = "productId",
+                body: R1: ::honig::Blob = "body",
             }
             optional {
-                if_match(if_match): String = "If-Match" => some, None,
+                if_match: String = "If-Match",
             }
             fixed {}
         }
@@ -1804,7 +1804,7 @@ pub mod import_products {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: ::honig::Items<types::StockLine> = "body",
+                body: R0: ::honig::Items<types::StockLine> = "body",
             }
             optional {}
             fixed {}
@@ -1923,8 +1923,8 @@ pub mod put_label {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                sku(sku): R0: types::PutLabelSku = "sku",
-                body(body): R1: types::PutLabelBody = "body",
+                sku: R0: types::PutLabelSku = "sku",
+                body: R1: types::PutLabelBody = "body",
             }
             optional {}
             fixed {
@@ -2064,7 +2064,7 @@ pub mod report_stock {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::StockLine = "body",
+                body: R0: types::StockLine = "body",
             }
             optional {}
             fixed {}
@@ -2188,7 +2188,7 @@ pub mod export_ready {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::ExportReady = "body",
+                body: R0: types::ExportReady = "body",
             }
             optional {}
             fixed {}

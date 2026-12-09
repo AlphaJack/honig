@@ -12705,8 +12705,8 @@ pub mod builders {
         plain CardSettings => super::CardSettings;
         required {}
         optional {
-            capture_method(capture_method): String = "capture_method" => some, None,
-            installments(installments): i64 = "installments" => some, None,
+            capture_method: String = "capture_method",
+            installments: i64 = "installments",
         }
         fixed {}
     }
@@ -12714,45 +12714,45 @@ pub mod builders {
         plain CardClientSettings => super::CardClientSettings;
         required {}
         optional {
-            capture_method(capture_method): String = "capture_method" => some, None,
-            setup_future_usage(setup_future_usage): String = "setup_future_usage" => some, None,
+            capture_method: String = "capture_method",
+            setup_future_usage: String = "setup_future_usage",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Product => super::ProductProperties, try_from super::Product;
         required {
-            id(id): R0: types::ProductId = "id",
-            name(name): R1: types::ProductName = "name",
-            kind(kind): R2: types::ProductKind = "kind",
+            id: R0: types::ProductId = "id",
+            name: R1: types::ProductName = "name",
+            kind: R2: types::ProductKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::ProductLot = "lot" => some, None,
-            tags(tags): types::ProductTags = "tags" => some, None,
-            point(point): types::ProductPoint = "point" => some, None,
-            attrs(attrs): types::ProductAttrs = "attrs" => some, None,
-            weight(weight): types::ProductWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::ProductLot = "lot",
+            tags: types::ProductTags = "tags",
+            point: types::ProductPoint = "point",
+            attrs: types::ProductAttrs = "attrs",
+            weight: types::ProductWeight = "weight",
+            owner: types::Owner = "owner",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Candle => super::CandleProperties, try_from super::Candle;
         required {
-            id(id): R0: types::CandleId = "id",
-            name(name): R1: types::CandleName = "name",
-            kind(kind): R2: types::CandleKind = "kind",
+            id: R0: types::CandleId = "id",
+            name: R1: types::CandleName = "name",
+            kind: R2: types::CandleKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::CandleLot = "lot" => some, None,
-            tags(tags): types::CandleTags = "tags" => some, None,
-            point(point): types::CandlePoint = "point" => some, None,
-            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
-            weight(weight): types::CandleWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
-            scented(scented): bool = "scented" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::CandleLot = "lot",
+            tags: types::CandleTags = "tags",
+            point: types::CandlePoint = "point",
+            attrs: types::CandleAttrs = "attrs",
+            weight: types::CandleWeight = "weight",
+            owner: types::Owner = "owner",
+            scented: bool = "scented",
         }
         fixed {}
     }
@@ -12760,7 +12760,7 @@ pub mod builders {
         Owner => super::OwnerProperties, try_from super::Owner;
         required {}
         optional {
-            children(children): Vec<types::Owner> = "children" => some, None,
+            children: Vec<types::Owner> = "children",
         }
         fixed {}
     }
@@ -12768,55 +12768,55 @@ pub mod builders {
         plain Error => super::Error;
         required {}
         optional {
-            code(code): i64 = "code" => some, None,
-            message(message): String = "message" => some, None,
+            code: i64 = "code",
+            message: String = "message",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Box_ => super::Box_;
         required {
-            width(width): R0: i64 = "width",
-            height(height): R1: i64 = "height",
-            depth(depth): R2: i64 = "depth",
-            weight(weight): R3: i64 = "weight",
-            color(color): R4: i64 = "color",
-            shelf(shelf): R5: i64 = "shelf",
-            row(row): R6: i64 = "row",
-            bin(bin): R7: i64 = "bin",
+            width: R0: i64 = "width",
+            height: R1: i64 = "height",
+            depth: R2: i64 = "depth",
+            weight: R3: i64 = "weight",
+            color: R4: i64 = "color",
+            shelf: R5: i64 = "shelf",
+            row: R6: i64 = "row",
+            bin: R7: i64 = "bin",
         }
         optional {
-            label(label): String = "label" => some, None,
+            label: String = "label",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         TextNote => super::TextNoteProperties, try_from super::TextNote;
         required {
-            text(text): R0: String = "text",
+            text: R0: String = "text",
         }
         optional {
-            kind(kind): types::TextNoteKind = "kind" => some, None,
-            point(point): [f64; 2] = "point" => some, None,
-            rgb(rgb): types::TextNoteRgb = "rgb" => some, None,
+            kind: types::TextNoteKind = "kind",
+            point: [f64; 2] = "point",
+            rgb: types::TextNoteRgb = "rgb",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain SalesReport => super::SalesReport;
         required {
-            store(store): R0: String = "store",
+            store: R0: String = "store",
         }
         optional {
-            region(region): String = "region" => some, None,
-            period(period): String = "period" => some, None,
-            currency(currency): String = "currency" => some, None,
-            top_product(top_product): String = "top_product" => some, None,
-            top_buyer(top_buyer): String = "top_buyer" => some, None,
-            notes(notes): String = "notes" => some, None,
-            author(author): String = "author" => some, None,
-            approved_by(approved_by): String = "approved_by" => some, None,
-            channel(channel): String = "channel" => some, None,
+            region: String = "region",
+            period: String = "period",
+            currency: String = "currency",
+            top_product: String = "top_product",
+            top_buyer: String = "top_buyer",
+            notes: String = "notes",
+            author: String = "author",
+            approved_by: String = "approved_by",
+            channel: String = "channel",
         }
         fixed {}
     }
@@ -12828,7 +12828,7 @@ pub mod builders {
             iter(iter_): R2: i64 = "iter",
         }
         optional {
-            builder(builder_): String = "builder" => some, None,
+            builder(builder_): String = "builder",
         }
         fixed {}
     }
@@ -12836,7 +12836,7 @@ pub mod builders {
         plain GiftCard => super::GiftCard;
         required {}
         optional {
-            message(message): String = "message" => value, super::GiftCard::default_message(),
+            message: String = "message" => value, super::GiftCard::default_message(),
         }
         fixed {}
     }
@@ -12844,7 +12844,7 @@ pub mod builders {
         Seal => super::SealProperties, try_from super::Seal;
         required {}
         optional {
-            batch(batch): types::SealBatch = "batch" => some, None,
+            batch: types::SealBatch = "batch",
         }
         fixed {}
     }
@@ -12852,14 +12852,14 @@ pub mod builders {
         plain Stock => super::Stock;
         required {}
         optional {
-            jars(jars): i64 = "jars" => some, None,
+            jars: i64 = "jars",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Receipt => super::Receipt;
         required {
-            number(number): R0: String = "number",
+            number: R0: String = "number",
         }
         optional {}
         fixed {}
@@ -12868,8 +12868,8 @@ pub mod builders {
         Page => super::PageProperties, try_from super::Page;
         required {}
         optional {
-            next(next): String = "next" => some, None,
-            size(size): i64 = "size" => some, None,
+            next: String = "next",
+            size: i64 = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -12878,136 +12878,136 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Warehouse => super::Warehouse;
         required {
-            bin000(bin000): R0: String = "bin000",
-            bin001(bin001): R1: String = "bin001",
-            bin002(bin002): R2: String = "bin002",
-            bin003(bin003): R3: String = "bin003",
-            bin004(bin004): R4: String = "bin004",
-            bin005(bin005): R5: String = "bin005",
-            bin006(bin006): R6: String = "bin006",
-            bin007(bin007): R7: String = "bin007",
-            bin008(bin008): R8: String = "bin008",
-            bin009(bin009): R9: String = "bin009",
-            bin010(bin010): R10: String = "bin010",
-            bin011(bin011): R11: String = "bin011",
-            bin012(bin012): R12: String = "bin012",
-            bin013(bin013): R13: String = "bin013",
-            bin014(bin014): R14: String = "bin014",
-            bin015(bin015): R15: String = "bin015",
-            bin016(bin016): R16: String = "bin016",
-            bin017(bin017): R17: String = "bin017",
-            bin018(bin018): R18: String = "bin018",
-            bin019(bin019): R19: String = "bin019",
-            bin020(bin020): R20: String = "bin020",
-            bin021(bin021): R21: String = "bin021",
-            bin022(bin022): R22: String = "bin022",
-            bin023(bin023): R23: String = "bin023",
-            bin024(bin024): R24: String = "bin024",
-            bin025(bin025): R25: String = "bin025",
-            bin026(bin026): R26: String = "bin026",
-            bin027(bin027): R27: String = "bin027",
-            bin028(bin028): R28: String = "bin028",
-            bin029(bin029): R29: String = "bin029",
-            bin030(bin030): R30: String = "bin030",
-            bin031(bin031): R31: String = "bin031",
-            bin032(bin032): R32: String = "bin032",
-            bin033(bin033): R33: String = "bin033",
-            bin034(bin034): R34: String = "bin034",
-            bin035(bin035): R35: String = "bin035",
-            bin036(bin036): R36: String = "bin036",
-            bin037(bin037): R37: String = "bin037",
-            bin038(bin038): R38: String = "bin038",
-            bin039(bin039): R39: String = "bin039",
-            bin040(bin040): R40: String = "bin040",
-            bin041(bin041): R41: String = "bin041",
-            bin042(bin042): R42: String = "bin042",
-            bin043(bin043): R43: String = "bin043",
-            bin044(bin044): R44: String = "bin044",
-            bin045(bin045): R45: String = "bin045",
-            bin046(bin046): R46: String = "bin046",
-            bin047(bin047): R47: String = "bin047",
-            bin048(bin048): R48: String = "bin048",
-            bin049(bin049): R49: String = "bin049",
-            bin050(bin050): R50: String = "bin050",
-            bin051(bin051): R51: String = "bin051",
-            bin052(bin052): R52: String = "bin052",
-            bin053(bin053): R53: String = "bin053",
-            bin054(bin054): R54: String = "bin054",
-            bin055(bin055): R55: String = "bin055",
-            bin056(bin056): R56: String = "bin056",
-            bin057(bin057): R57: String = "bin057",
-            bin058(bin058): R58: String = "bin058",
-            bin059(bin059): R59: String = "bin059",
-            bin060(bin060): R60: String = "bin060",
-            bin061(bin061): R61: String = "bin061",
-            bin062(bin062): R62: String = "bin062",
-            bin063(bin063): R63: String = "bin063",
-            bin064(bin064): R64: String = "bin064",
-            bin065(bin065): R65: String = "bin065",
-            bin066(bin066): R66: String = "bin066",
-            bin067(bin067): R67: String = "bin067",
-            bin068(bin068): R68: String = "bin068",
-            bin069(bin069): R69: String = "bin069",
-            bin070(bin070): R70: String = "bin070",
-            bin071(bin071): R71: String = "bin071",
-            bin072(bin072): R72: String = "bin072",
-            bin073(bin073): R73: String = "bin073",
-            bin074(bin074): R74: String = "bin074",
-            bin075(bin075): R75: String = "bin075",
-            bin076(bin076): R76: String = "bin076",
-            bin077(bin077): R77: String = "bin077",
-            bin078(bin078): R78: String = "bin078",
-            bin079(bin079): R79: String = "bin079",
-            bin080(bin080): R80: String = "bin080",
-            bin081(bin081): R81: String = "bin081",
-            bin082(bin082): R82: String = "bin082",
-            bin083(bin083): R83: String = "bin083",
-            bin084(bin084): R84: String = "bin084",
-            bin085(bin085): R85: String = "bin085",
-            bin086(bin086): R86: String = "bin086",
-            bin087(bin087): R87: String = "bin087",
-            bin088(bin088): R88: String = "bin088",
-            bin089(bin089): R89: String = "bin089",
-            bin090(bin090): R90: String = "bin090",
-            bin091(bin091): R91: String = "bin091",
-            bin092(bin092): R92: String = "bin092",
-            bin093(bin093): R93: String = "bin093",
-            bin094(bin094): R94: String = "bin094",
-            bin095(bin095): R95: String = "bin095",
-            bin096(bin096): R96: String = "bin096",
-            bin097(bin097): R97: String = "bin097",
-            bin098(bin098): R98: String = "bin098",
-            bin099(bin099): R99: String = "bin099",
-            bin100(bin100): R100: String = "bin100",
-            bin101(bin101): R101: String = "bin101",
-            bin102(bin102): R102: String = "bin102",
-            bin103(bin103): R103: String = "bin103",
-            bin104(bin104): R104: String = "bin104",
-            bin105(bin105): R105: String = "bin105",
-            bin106(bin106): R106: String = "bin106",
-            bin107(bin107): R107: String = "bin107",
-            bin108(bin108): R108: String = "bin108",
-            bin109(bin109): R109: String = "bin109",
-            bin110(bin110): R110: String = "bin110",
-            bin111(bin111): R111: String = "bin111",
-            bin112(bin112): R112: String = "bin112",
-            bin113(bin113): R113: String = "bin113",
-            bin114(bin114): R114: String = "bin114",
-            bin115(bin115): R115: String = "bin115",
-            bin116(bin116): R116: String = "bin116",
-            bin117(bin117): R117: String = "bin117",
-            bin118(bin118): R118: String = "bin118",
-            bin119(bin119): R119: String = "bin119",
-            bin120(bin120): R120: String = "bin120",
-            bin121(bin121): R121: String = "bin121",
-            bin122(bin122): R122: String = "bin122",
-            bin123(bin123): R123: String = "bin123",
-            bin124(bin124): R124: String = "bin124",
-            bin125(bin125): R125: String = "bin125",
-            bin126(bin126): R126: String = "bin126",
-            bin127(bin127): R127: String = "bin127",
-            bin128(bin128): R128: String = "bin128",
-            bin129(bin129): R129: String = "bin129",
+            bin000: R0: String = "bin000",
+            bin001: R1: String = "bin001",
+            bin002: R2: String = "bin002",
+            bin003: R3: String = "bin003",
+            bin004: R4: String = "bin004",
+            bin005: R5: String = "bin005",
+            bin006: R6: String = "bin006",
+            bin007: R7: String = "bin007",
+            bin008: R8: String = "bin008",
+            bin009: R9: String = "bin009",
+            bin010: R10: String = "bin010",
+            bin011: R11: String = "bin011",
+            bin012: R12: String = "bin012",
+            bin013: R13: String = "bin013",
+            bin014: R14: String = "bin014",
+            bin015: R15: String = "bin015",
+            bin016: R16: String = "bin016",
+            bin017: R17: String = "bin017",
+            bin018: R18: String = "bin018",
+            bin019: R19: String = "bin019",
+            bin020: R20: String = "bin020",
+            bin021: R21: String = "bin021",
+            bin022: R22: String = "bin022",
+            bin023: R23: String = "bin023",
+            bin024: R24: String = "bin024",
+            bin025: R25: String = "bin025",
+            bin026: R26: String = "bin026",
+            bin027: R27: String = "bin027",
+            bin028: R28: String = "bin028",
+            bin029: R29: String = "bin029",
+            bin030: R30: String = "bin030",
+            bin031: R31: String = "bin031",
+            bin032: R32: String = "bin032",
+            bin033: R33: String = "bin033",
+            bin034: R34: String = "bin034",
+            bin035: R35: String = "bin035",
+            bin036: R36: String = "bin036",
+            bin037: R37: String = "bin037",
+            bin038: R38: String = "bin038",
+            bin039: R39: String = "bin039",
+            bin040: R40: String = "bin040",
+            bin041: R41: String = "bin041",
+            bin042: R42: String = "bin042",
+            bin043: R43: String = "bin043",
+            bin044: R44: String = "bin044",
+            bin045: R45: String = "bin045",
+            bin046: R46: String = "bin046",
+            bin047: R47: String = "bin047",
+            bin048: R48: String = "bin048",
+            bin049: R49: String = "bin049",
+            bin050: R50: String = "bin050",
+            bin051: R51: String = "bin051",
+            bin052: R52: String = "bin052",
+            bin053: R53: String = "bin053",
+            bin054: R54: String = "bin054",
+            bin055: R55: String = "bin055",
+            bin056: R56: String = "bin056",
+            bin057: R57: String = "bin057",
+            bin058: R58: String = "bin058",
+            bin059: R59: String = "bin059",
+            bin060: R60: String = "bin060",
+            bin061: R61: String = "bin061",
+            bin062: R62: String = "bin062",
+            bin063: R63: String = "bin063",
+            bin064: R64: String = "bin064",
+            bin065: R65: String = "bin065",
+            bin066: R66: String = "bin066",
+            bin067: R67: String = "bin067",
+            bin068: R68: String = "bin068",
+            bin069: R69: String = "bin069",
+            bin070: R70: String = "bin070",
+            bin071: R71: String = "bin071",
+            bin072: R72: String = "bin072",
+            bin073: R73: String = "bin073",
+            bin074: R74: String = "bin074",
+            bin075: R75: String = "bin075",
+            bin076: R76: String = "bin076",
+            bin077: R77: String = "bin077",
+            bin078: R78: String = "bin078",
+            bin079: R79: String = "bin079",
+            bin080: R80: String = "bin080",
+            bin081: R81: String = "bin081",
+            bin082: R82: String = "bin082",
+            bin083: R83: String = "bin083",
+            bin084: R84: String = "bin084",
+            bin085: R85: String = "bin085",
+            bin086: R86: String = "bin086",
+            bin087: R87: String = "bin087",
+            bin088: R88: String = "bin088",
+            bin089: R89: String = "bin089",
+            bin090: R90: String = "bin090",
+            bin091: R91: String = "bin091",
+            bin092: R92: String = "bin092",
+            bin093: R93: String = "bin093",
+            bin094: R94: String = "bin094",
+            bin095: R95: String = "bin095",
+            bin096: R96: String = "bin096",
+            bin097: R97: String = "bin097",
+            bin098: R98: String = "bin098",
+            bin099: R99: String = "bin099",
+            bin100: R100: String = "bin100",
+            bin101: R101: String = "bin101",
+            bin102: R102: String = "bin102",
+            bin103: R103: String = "bin103",
+            bin104: R104: String = "bin104",
+            bin105: R105: String = "bin105",
+            bin106: R106: String = "bin106",
+            bin107: R107: String = "bin107",
+            bin108: R108: String = "bin108",
+            bin109: R109: String = "bin109",
+            bin110: R110: String = "bin110",
+            bin111: R111: String = "bin111",
+            bin112: R112: String = "bin112",
+            bin113: R113: String = "bin113",
+            bin114: R114: String = "bin114",
+            bin115: R115: String = "bin115",
+            bin116: R116: String = "bin116",
+            bin117: R117: String = "bin117",
+            bin118: R118: String = "bin118",
+            bin119: R119: String = "bin119",
+            bin120: R120: String = "bin120",
+            bin121: R121: String = "bin121",
+            bin122: R122: String = "bin122",
+            bin123: R123: String = "bin123",
+            bin124: R124: String = "bin124",
+            bin125: R125: String = "bin125",
+            bin126: R126: String = "bin126",
+            bin127: R127: String = "bin127",
+            bin128: R128: String = "bin128",
+            bin129: R129: String = "bin129",
         }
         optional {}
         fixed {}
@@ -13016,7 +13016,7 @@ pub mod builders {
         plain LabelTags => super::LabelTags;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {
             pattern_1: std::collections::BTreeMap::new(),
@@ -13027,7 +13027,7 @@ pub mod builders {
         TopShelf => super::TopShelfProperties, try_from super::TopShelf;
         required {}
         optional {
-            level(level): i64 = "level" => some, None,
+            level: i64 = "level",
         }
         fixed {}
     }
@@ -13035,7 +13035,7 @@ pub mod builders {
         ShortKeys => super::ShortKeysProperties, try_from super::ShortKeys;
         required {}
         optional {
-            sku(sku): String = "sku" => some, None,
+            sku: String = "sku",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13045,8 +13045,8 @@ pub mod builders {
         plain Tasting => super::Tasting;
         required {}
         optional {
-            judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValue> = "judges" => some, None,
-            lot(lot): types::TastingLot = "lot" => some, None,
+            judges: std::collections::BTreeMap<String, types::TastingJudgesValue> = "judges",
+            lot: types::TastingLot = "lot",
         }
         fixed {}
     }
@@ -13054,22 +13054,22 @@ pub mod builders {
         plain Listing => super::Listing;
         required {}
         optional {
-            preço_por_frasco(preço_por_frasco): f64 = "Preço por Frasco" => some, None,
-            estoque(estoque): types::ListingEstoque = "estoque" => some, None,
+            preço_por_frasco: f64 = "Preço por Frasco",
+            estoque: types::ListingEstoque = "estoque",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ImageNote => super::ImageNote;
         required {
-            url(url): R0: String = "url",
+            url: R0: String = "url",
         }
         optional {
-            width(width): types::Pixels = "width" => value, super::ImageNote::default_width(),
-            frame(frame): types::ImageNoteFrame = "frame" => value, super::ImageNote::default_frame(),
-            sizes(sizes): Vec<types::Pixels> = "sizes" => value, super::ImageNote::default_sizes(),
-            crop(crop): types::Crop = "crop" => some, None,
-            public(public): Option<types::ImageNotePublic> = "public" => value, super::ImageNote::default_public(),
+            width: types::Pixels = "width" => value, super::ImageNote::default_width(),
+            frame: types::ImageNoteFrame = "frame" => value, super::ImageNote::default_frame(),
+            sizes: Vec<types::Pixels> = "sizes" => value, super::ImageNote::default_sizes(),
+            crop: types::Crop = "crop",
+            public: Option<types::ImageNotePublic> = "public" => value, super::ImageNote::default_public(),
         }
         fixed {
             kind: types::ImageNoteKind {},
@@ -13080,8 +13080,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Line => super::Line;
         required {
-            sku(sku): R0: types::LineSkuChecked = "sku",
-            quantity(quantity): R1: types::LineQuantityChecked = "quantity",
+            sku: R0: types::LineSkuChecked = "sku",
+            quantity: R1: types::LineQuantityChecked = "quantity",
         }
         optional {}
         fixed {}
@@ -13089,7 +13089,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Bottle => super::Bottle;
         required {
-            kind(kind): R0: String = "kind",
+            kind: R0: String = "kind",
         }
         optional {}
         fixed {}
@@ -13097,10 +13097,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Tin => super::Tin;
         required {
-            kind(kind): R0: String = "kind",
+            kind: R0: String = "kind",
         }
         optional {
-            sealed(sealed): bool = "sealed" => some, None,
+            sealed: bool = "sealed",
         }
         fixed {}
     }
@@ -13108,7 +13108,7 @@ pub mod builders {
         Checkout => super::CheckoutProperties, try_from super::Checkout;
         required {}
         optional {
-            card(card): String = "card" => some, None,
+            card: String = "card",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13118,8 +13118,8 @@ pub mod builders {
         Refund => super::RefundProperties, try_from super::Refund;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
         }
         fixed {}
     }
@@ -13127,7 +13127,7 @@ pub mod builders {
         Swatch => super::Swatch;
         required {}
         optional {
-            colors(colors): types::SwatchColors = "colors" => some, None,
+            colors: types::SwatchColors = "colors",
         }
         fixed {}
     }
@@ -13135,7 +13135,7 @@ pub mod builders {
         Gift => super::GiftProperties, try_from super::Gift;
         required {}
         optional {
-            message(message): String = "message" => some, None,
+            message: String = "message",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13145,7 +13145,7 @@ pub mod builders {
         plain BundleBase => super::BundleBase;
         required {}
         optional {
-            id(id): String = "id" => some, None,
+            id: String = "id",
         }
         fixed {}
     }
@@ -13153,8 +13153,8 @@ pub mod builders {
         Bundle => super::BundleProperties, try_from super::Bundle;
         required {}
         optional {
-            id(id): String = "id" => some, None,
-            size(size): i64 = "size" => some, None,
+            id: String = "id",
+            size: i64 = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13164,7 +13164,7 @@ pub mod builders {
         Shelf => super::Shelf;
         required {}
         optional {
-            slots(slots): types::ShelfSlots = "slots" => some, None,
+            slots: types::ShelfSlots = "slots",
         }
         fixed {}
     }
@@ -13172,7 +13172,7 @@ pub mod builders {
         Engraving => super::EngravingProperties, try_from super::Engraving;
         required {}
         optional {
-            text(text): String = "text" => some, None,
+            text: String = "text",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13182,8 +13182,8 @@ pub mod builders {
         Dimension => super::DimensionProperties, try_from super::Dimension;
         required {}
         optional {
-            unit(unit): String = "unit" => some, None,
-            value(value): f64 = "value" => some, None,
+            unit: String = "unit",
+            value: f64 = "value",
         }
         fixed {}
     }
@@ -13191,7 +13191,7 @@ pub mod builders {
         Coupon => super::Coupon;
         required {}
         optional {
-            code(code): types::CouponCode = "code" => some, None,
+            code: types::CouponCode = "code",
         }
         fixed {}
     }
@@ -13199,7 +13199,7 @@ pub mod builders {
         Pairing => super::Pairing;
         required {}
         optional {
-            pair(pair): types::PairingPair = "pair" => some, None,
+            pair: types::PairingPair = "pair",
         }
         fixed {}
     }
@@ -13207,7 +13207,7 @@ pub mod builders {
         Tagging => super::Tagging;
         required {}
         optional {
-            tags(tags): types::TaggingTags = "tags" => some, None,
+            tags: types::TaggingTags = "tags",
         }
         fixed {}
     }
@@ -13215,15 +13215,15 @@ pub mod builders {
         plain Weight => super::Weight;
         required {}
         optional {
-            grams(grams): i64 = "grams" => some, None,
+            grams: i64 = "grams",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Parcel => super::Parcel;
         required {
-            sized(sized): R0: types::ParcelSized = "sized",
-            plain(plain): R1: types::ParcelPlain = "plain",
+            sized: R0: types::ParcelSized = "sized",
+            plain: R1: types::ParcelPlain = "plain",
         }
         optional {}
         fixed {}
@@ -13232,24 +13232,24 @@ pub mod builders {
         Untyped => super::Untyped;
         required {}
         optional {
-            kinds(kinds): types::UntypedKinds = "kinds" => some, None,
-            unique(unique): types::UntypedUnique = "unique" => some, None,
-            email(email): types::UntypedEmail = "email" => some, None,
-            contains(contains): types::UntypedContains = "contains" => some, None,
-            patterns(patterns): types::UntypedPatternsChecked = "patterns" => some, None,
-            names(names): types::UntypedNames = "names" => some, None,
-            depends(depends): types::UntypedDepends = "depends" => some, None,
-            conditional(conditional): types::UntypedConditional = "conditional" => some, None,
-            shape_contains(shape_contains): types::UntypedShapeContainsChecked = "shapeContains" => some, None,
-            shape_depends(shape_depends): types::UntypedShapeDependsChecked = "shapeDepends" => some, None,
-            shape_required(shape_required): types::UntypedShapeRequired = "shapeRequired" => some, None,
-            shape_min_items(shape_min_items): types::UntypedShapeMinItemsChecked = "shapeMinItems" => some, None,
-            list(list): types::UntypedListChecked = "list" => some, None,
-            pair(pair): types::UntypedPairChecked = "pair" => some, None,
-            map(map): types::UntypedMap = "map" => some, None,
-            named(named): types::UntypedNamed = "named" => some, None,
-            nothing(nothing): types::UntypedNothing = "nothing" => some, None,
-            code(code): types::UntypedCodeChecked = "code" => some, None,
+            kinds: types::UntypedKinds = "kinds",
+            unique: types::UntypedUnique = "unique",
+            email: types::UntypedEmail = "email",
+            contains: types::UntypedContains = "contains",
+            patterns: types::UntypedPatternsChecked = "patterns",
+            names: types::UntypedNames = "names",
+            depends: types::UntypedDepends = "depends",
+            conditional: types::UntypedConditional = "conditional",
+            shape_contains: types::UntypedShapeContainsChecked = "shapeContains",
+            shape_depends: types::UntypedShapeDependsChecked = "shapeDepends",
+            shape_required: types::UntypedShapeRequired = "shapeRequired",
+            shape_min_items: types::UntypedShapeMinItemsChecked = "shapeMinItems",
+            list: types::UntypedListChecked = "list",
+            pair: types::UntypedPairChecked = "pair",
+            map: types::UntypedMap = "map",
+            named: types::UntypedNamed = "named",
+            nothing: types::UntypedNothing = "nothing",
+            code: types::UntypedCodeChecked = "code",
         }
         fixed {}
     }
@@ -13257,7 +13257,7 @@ pub mod builders {
         Badged => super::Badged;
         required {}
         optional {
-            tags(tags): types::BadgedTags = "tags" => some, None,
+            tags: types::BadgedTags = "tags",
         }
         fixed {}
     }
@@ -13265,8 +13265,8 @@ pub mod builders {
         Contact => super::ContactProperties, try_from super::Contact;
         required {}
         optional {
-            kind(kind): String = "kind" => some, None,
-            name(name): types::ContactName = "name" => some, None,
+            kind: String = "kind",
+            name: types::ContactName = "name",
         }
         fixed {}
     }
@@ -13274,7 +13274,7 @@ pub mod builders {
         plain OfferA => super::OfferA;
         required {}
         optional {
-            x(x): i64 = "x" => some, None,
+            x: i64 = "x",
         }
         fixed {
             kind: types::OfferAKind {},
@@ -13284,7 +13284,7 @@ pub mod builders {
         plain OfferB => super::OfferB;
         required {}
         optional {
-            y(y): i64 = "y" => some, None,
+            y: i64 = "y",
         }
         fixed {
             kind: types::OfferBKind {},
@@ -13294,7 +13294,7 @@ pub mod builders {
         Basket => super::Basket;
         required {}
         optional {
-            list(list): types::BasketList = "list" => some, None,
+            list: types::BasketList = "list",
         }
         fixed {}
     }
@@ -13302,7 +13302,7 @@ pub mod builders {
         Lockbox => super::LockboxProperties, try_from super::Lockbox;
         required {}
         optional {
-            a(a): String = "a" => some, None,
+            a: String = "a",
         }
         fixed {}
     }
@@ -13310,8 +13310,8 @@ pub mod builders {
         Mixed => super::Mixed;
         required {}
         optional {
-            list(list): types::MixedListChecked = "list" => some, None,
-            bag(bag): types::MixedBagChecked = "bag" => some, None,
+            list: types::MixedListChecked = "list",
+            bag: types::MixedBagChecked = "bag",
         }
         fixed {}
     }
@@ -13319,7 +13319,7 @@ pub mod builders {
         plain Stocked => super::Stocked;
         required {}
         optional {
-            count(count): i64 = "count" => some, None,
+            count: i64 = "count",
         }
         fixed {}
     }
@@ -13327,7 +13327,7 @@ pub mod builders {
         Paged => super::Paged;
         required {}
         optional {
-            limit(limit): types::PagedLimit = "limit" => some, None,
+            limit: types::PagedLimit = "limit",
         }
         fixed {}
     }
@@ -13335,16 +13335,16 @@ pub mod builders {
         Wallet => super::WalletProperties, try_from super::Wallet;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Ordered => super::OrderedProperties, try_from super::Ordered;
         required {
-            sku(sku): R0: String = "sku",
-            name(name): R1: String = "name",
+            sku: R0: String = "sku",
+            name: R1: String = "name",
         }
         optional {}
         fixed {
@@ -13354,8 +13354,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Sealed => super::SealedProperties, try_from super::Sealed;
         required {
-            sku(sku): R0: String = "sku",
-            name(name): R1: String = "name",
+            sku: R0: String = "sku",
+            name: R1: String = "name",
         }
         optional {}
         fixed {
@@ -13366,7 +13366,7 @@ pub mod builders {
         Scores => super::ScoresProperties, try_from super::Scores;
         required {}
         optional {
-            sku(sku): String = "sku" => some, None,
+            sku: String = "sku",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13376,7 +13376,7 @@ pub mod builders {
         plain Labels => super::Labels;
         required {}
         optional {
-            tags(tags): types::LabelsTags = "tags" => some, None,
+            tags: types::LabelsTags = "tags",
         }
         fixed {}
     }
@@ -13384,18 +13384,18 @@ pub mod builders {
         Allowed => super::Allowed;
         required {}
         optional {
-            objects(objects): types::AllowedObjects = "objects" => some, None,
-            mixed(mixed): types::AllowedMixedChecked = "mixed" => some, None,
-            nulls(nulls): types::AllowedNulls = "nulls" => some, None,
-            letters(letters): types::AllowedLetters = "letters" => nullable, ::honig::Nullable::Absent,
-            numbers(numbers): types::AllowedNumbers = "numbers" => some, None,
+            objects: types::AllowedObjects = "objects",
+            mixed: types::AllowedMixedChecked = "mixed",
+            nulls: types::AllowedNulls = "nulls",
+            letters: types::AllowedLetters = "letters" => nullable, ::honig::Nullable::Absent,
+            numbers: types::AllowedNumbers = "numbers",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain WrappedB => super::WrappedB;
         required {
-            b(b): R0: String = "b",
+            b: R0: String = "b",
         }
         optional {}
         fixed {}
@@ -13403,7 +13403,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain WrappedC => super::WrappedC;
         required {
-            c(c): R0: i64 = "c",
+            c: R0: i64 = "c",
         }
         optional {}
         fixed {}
@@ -13411,7 +13411,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain LookupA => super::LookupA;
         required {
-            a(a): R0: String = "a",
+            a: R0: String = "a",
         }
         optional {}
         fixed {}
@@ -13419,7 +13419,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain LookupB => super::LookupB;
         required {
-            b(b): R0: String = "b",
+            b: R0: String = "b",
         }
         optional {}
         fixed {}
@@ -13445,29 +13445,29 @@ pub mod builders {
     ::honig::typestate_builder! {
         NoteTextNote => super::NoteTextNoteProperties, try_from super::NoteTextNote;
         required {
-            text(text): R0: String = "text",
+            text: R0: String = "text",
         }
         optional {
-            kind(kind): types::NoteTextNoteKind = "kind" => some, None,
-            point(point): [f64; 2] = "point" => some, None,
-            rgb(rgb): types::NoteTextNoteRgb = "rgb" => some, None,
-            size(size): i64 = "size" => some, None,
+            kind: types::NoteTextNoteKind = "kind",
+            point: [f64; 2] = "point",
+            rgb: types::NoteTextNoteRgb = "rgb",
+            size: i64 = "size",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         NoteImageNote => super::NoteImageNote;
         required {
-            url(url): R0: String = "url",
+            url: R0: String = "url",
         }
         optional {
-            width(width): types::Pixels = "width" => value, super::NoteImageNote::default_width(),
-            frame(frame): types::NoteImageNoteFrame = "frame" => value, super::NoteImageNote::default_frame(),
-            sizes(sizes): Vec<types::Pixels> = "sizes" => value, super::NoteImageNote::default_sizes(),
-            crop(crop): types::Crop = "crop" => some, None,
-            public(public): Option<types::NoteImageNotePublic> = "public" => value, super::NoteImageNote::default_public(),
-            text(text): String = "text" => some, None,
-            size(size): i64 = "size" => some, None,
+            width: types::Pixels = "width" => value, super::NoteImageNote::default_width(),
+            frame: types::NoteImageNoteFrame = "frame" => value, super::NoteImageNote::default_frame(),
+            sizes: Vec<types::Pixels> = "sizes" => value, super::NoteImageNote::default_sizes(),
+            crop: types::Crop = "crop",
+            public: Option<types::NoteImageNotePublic> = "public" => value, super::NoteImageNote::default_public(),
+            text: String = "text",
+            size: i64 = "size",
         }
         fixed {
             kind: types::NoteImageNoteKind {},
@@ -13478,7 +13478,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ShelvesItemArrayItem => super::ShelvesItemArrayItem;
         required {
-            sku(sku): R0: String = "sku",
+            sku: R0: String = "sku",
         }
         optional {}
         fixed {}
@@ -13486,7 +13486,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentCard => super::PaymentCard;
         required {
-            card(card): R0: String = "card",
+            card: R0: String = "card",
         }
         optional {}
         fixed {}
@@ -13494,7 +13494,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentBank => super::PaymentBank;
         required {
-            bank(bank): R0: String = "bank",
+            bank: R0: String = "bank",
         }
         optional {}
         fixed {}
@@ -13502,7 +13502,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentCash => super::PaymentCash;
         required {
-            cash(cash): R0: String = "cash",
+            cash: R0: String = "cash",
         }
         optional {}
         fixed {}
@@ -13510,7 +13510,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentVoucher => super::PaymentVoucher;
         required {
-            voucher(voucher): R0: String = "voucher",
+            voucher: R0: String = "voucher",
         }
         optional {}
         fixed {}
@@ -13518,7 +13518,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentGift => super::PaymentGift;
         required {
-            gift(gift): R0: String = "gift",
+            gift: R0: String = "gift",
         }
         optional {}
         fixed {}
@@ -13526,7 +13526,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentCrypto => super::PaymentCrypto;
         required {
-            crypto(crypto): R0: String = "crypto",
+            crypto: R0: String = "crypto",
         }
         optional {}
         fixed {}
@@ -13534,7 +13534,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentCheque => super::PaymentCheque;
         required {
-            cheque(cheque): R0: String = "cheque",
+            cheque: R0: String = "cheque",
         }
         optional {}
         fixed {}
@@ -13542,7 +13542,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentWallet => super::PaymentWallet;
         required {
-            wallet(wallet): R0: String = "wallet",
+            wallet: R0: String = "wallet",
         }
         optional {}
         fixed {}
@@ -13550,7 +13550,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentInvoice => super::PaymentInvoice;
         required {
-            invoice(invoice): R0: String = "invoice",
+            invoice: R0: String = "invoice",
         }
         optional {}
         fixed {}
@@ -13558,7 +13558,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentPoints => super::PaymentPoints;
         required {
-            points(points): R0: String = "points",
+            points: R0: String = "points",
         }
         optional {}
         fixed {}
@@ -13566,24 +13566,19 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PaymentLoan => super::PaymentLoan;
         required {
-            loan(loan): R0: String = "loan",
+            loan: R0: String = "loan",
         }
         optional {}
         fixed {}
     }
     ::honig::typestate_builder! {
-        plain BinId => super::BinId;
-        required {}
-        optional {
-            id(id): String = "id" => some, None,
-        }
-        fixed {}
+        plain BinId => super::BinId; required {} optional { id : String = "id" } fixed {}
     }
     ::honig::typestate_builder! {
         plain TastingJudgesValue => super::TastingJudgesValue;
         required {}
         optional {
-            signed_at(signed_at): String = "signedAt" => some, None,
+            signed_at: String = "signedAt",
         }
         fixed {}
     }
@@ -13591,45 +13586,45 @@ pub mod builders {
         plain TastingLot => super::TastingLot;
         required {}
         optional {
-            bottled_at(bottled_at): String = "bottledAt" => some, None,
+            bottled_at: String = "bottledAt",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain TenderObject1 => super::TenderObject1;
         required {
-            holder(holder): R0: String = "holder",
+            holder: R0: String = "holder",
         }
         optional {
-            number(number): String = "number" => some, None,
-            expiry(expiry): String = "expiry" => some, None,
-            brand(brand): String = "brand" => some, None,
-            country(country): String = "country" => some, None,
-            funding(funding): String = "funding" => some, None,
-            issuer(issuer): String = "issuer" => some, None,
-            last4(last4): String = "last4" => some, None,
-            network(network): String = "network" => some, None,
-            wallet(wallet): String = "wallet" => some, None,
-            street(street): String = "street" => some, None,
-            city(city): String = "city" => some, None,
-            postcode(postcode): String = "postcode" => some, None,
-            region(region): String = "region" => some, None,
-            phone(phone): String = "phone" => some, None,
-            email(email): String = "email" => some, None,
-            reference(reference): String = "reference" => some, None,
-            descriptor(descriptor): String = "descriptor" => some, None,
-            currency(currency): String = "currency" => some, None,
-            fingerprint(fingerprint): String = "fingerprint" => some, None,
-            mandate(mandate): String = "mandate" => some, None,
-            token(token): String = "token" => some, None,
-            checks(checks): String = "checks" => some, None,
-            three_d(three_d): String = "three_d" => some, None,
-            installments(installments): String = "installments" => some, None,
-            label(label): String = "label" => some, None,
-            created(created): String = "created" => some, None,
-            updated(updated): String = "updated" => some, None,
-            note(note): String = "note" => some, None,
-            source(source): String = "source" => some, None,
+            number: String = "number",
+            expiry: String = "expiry",
+            brand: String = "brand",
+            country: String = "country",
+            funding: String = "funding",
+            issuer: String = "issuer",
+            last4: String = "last4",
+            network: String = "network",
+            wallet: String = "wallet",
+            street: String = "street",
+            city: String = "city",
+            postcode: String = "postcode",
+            region: String = "region",
+            phone: String = "phone",
+            email: String = "email",
+            reference: String = "reference",
+            descriptor: String = "descriptor",
+            currency: String = "currency",
+            fingerprint: String = "fingerprint",
+            mandate: String = "mandate",
+            token: String = "token",
+            checks: String = "checks",
+            three_d: String = "three_d",
+            installments: String = "installments",
+            label: String = "label",
+            created: String = "created",
+            updated: String = "updated",
+            note: String = "note",
+            source: String = "source",
         }
         fixed {}
     }
@@ -13637,8 +13632,8 @@ pub mod builders {
         plain ImageNoteFrame => super::ImageNoteFrame;
         required {}
         optional {
-            color(color): String = "color" => some, None,
-            width(width): types::Pixels = "width" => some, None,
+            color: String = "color",
+            width: types::Pixels = "width",
         }
         fixed {}
     }
@@ -13646,8 +13641,8 @@ pub mod builders {
         plain CropOffsetPoint => super::CropOffsetPoint;
         required {}
         optional {
-            x(x): i64 = "x" => some, None,
-            y(y): i64 = "y" => some, None,
+            x: i64 = "x",
+            y: i64 = "y",
         }
         fixed {}
     }
@@ -13655,7 +13650,7 @@ pub mod builders {
         plain OverlapNamed => super::OverlapNamed;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {}
     }
@@ -13663,8 +13658,8 @@ pub mod builders {
         plain OverlapPriced => super::OverlapPriced;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            price(price): i64 = "price" => some, None,
+            name: String = "name",
+            price: i64 = "price",
         }
         fixed {}
     }
@@ -13672,7 +13667,7 @@ pub mod builders {
         plain PricedOverlapNamedAmount => super::PricedOverlapNamedAmount;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {}
     }
@@ -13680,8 +13675,8 @@ pub mod builders {
         PricedOverlapAmount => super::PricedOverlapAmount;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            amount(amount): ::honig::Decimal = "amount" => some, None,
+            name: String = "name",
+            amount: ::honig::Decimal = "amount",
         }
         fixed {}
     }
@@ -13689,7 +13684,7 @@ pub mod builders {
         plain OneOfOverlapNamedOnly => super::OneOfOverlapNamedOnly;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {}
     }
@@ -13697,8 +13692,8 @@ pub mod builders {
         plain OneOfOverlapPricedOnly => super::OneOfOverlapPricedOnly;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            price(price): i64 = "price" => some, None,
+            name: String = "name",
+            price: i64 = "price",
         }
         fixed {}
     }
@@ -13706,8 +13701,8 @@ pub mod builders {
         plain TieObject1 => super::TieObject1;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            color(color): String = "color" => some, None,
+            name: String = "name",
+            color: String = "color",
         }
         fixed {}
     }
@@ -13715,38 +13710,38 @@ pub mod builders {
         plain TieObject2 => super::TieObject2;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            price(price): String = "price" => some, None,
+            name: String = "name",
+            price: String = "price",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain BuildObject1 => super::BuildObject1;
         required {
-            build_type(build_type): R0: String = "buildType",
+            build_type: R0: String = "buildType",
         }
         optional {
-            source(source): String = "source" => some, None,
+            source: String = "source",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain BuildObject2 => super::BuildObject2;
         required {
-            source(source): R0: String = "source",
+            source: R0: String = "source",
         }
         optional {
-            build_type(build_type): String = "buildType" => some, None,
+            build_type: String = "buildType",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ParcelSized => super::ParcelSized;
         required {
-            unit(unit): R0: String = "unit",
+            unit: R0: String = "unit",
         }
         optional {
-            grams(grams): i64 = "grams" => some, None,
+            grams: i64 = "grams",
         }
         fixed {}
     }
@@ -13754,7 +13749,7 @@ pub mod builders {
         ParcelPlain => super::ParcelPlainProperties, try_from super::ParcelPlain;
         required {}
         optional {
-            grams(grams): i64 = "grams" => some, None,
+            grams: i64 = "grams",
         }
         fixed {}
     }
@@ -13771,7 +13766,7 @@ pub mod builders {
         plain UntypedShapeContainsObject => super::UntypedShapeContainsObject;
         required {}
         optional {
-            a(a): i64 = "a" => some, None,
+            a: i64 = "a",
         }
         fixed {}
     }
@@ -13787,7 +13782,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain UntypedShapeRequiredObject => super::UntypedShapeRequiredObject;
         required {
-            a(a): R0: i64 = "a",
+            a: R0: i64 = "a",
         }
         optional {}
         fixed {}
@@ -13796,7 +13791,7 @@ pub mod builders {
         plain MixedBag2Object => super::MixedBag2Object;
         required {}
         optional {
-            foo(foo): serde_json::Value = "foo" => some, None,
+            foo: serde_json::Value = "foo",
         }
         fixed {}
     }
@@ -13812,7 +13807,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain CandlesObject1 => super::CandlesObject1;
         required {
-            batch(batch): R0: String = "batch",
+            batch: R0: String = "batch",
         }
         optional {}
         fixed {
@@ -13822,7 +13817,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain CandlesObject2 => super::CandlesObject2;
         required {
-            serial(serial): R0: String = "serial",
+            serial: R0: String = "serial",
         }
         optional {}
         fixed {
@@ -13832,33 +13827,33 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain SubmitFormBody => super::SubmitFormBody;
         required {
-            tags(tags): R0: Vec<String> = "tags",
-            priority(priority): R1: types::SubmitFormBodyPriority = "priority",
+            tags: R0: Vec<String> = "tags",
+            priority: R1: types::SubmitFormBodyPriority = "priority",
         }
         optional {
-            filter(filter): types::SubmitFormBodyFilter = "filter" => some, None,
-            note(note): String = "note" => some, None,
-            blob(blob): ::honig::Binary = "blob" => some, None,
+            filter: types::SubmitFormBodyFilter = "filter",
+            note: String = "note",
+            blob: ::honig::Binary = "blob",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain SubmitFormBodyFilter => super::SubmitFormBodyFilter;
         required {
-            a(a): R0: String = "a",
+            a: R0: String = "a",
         }
         optional {
-            b(b): String = "b" => some, None,
+            b: String = "b",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain PutBlobOkXQuota => super::PutBlobOkXQuota;
         required {
-            limit(limit): R0: i64 = "limit",
+            limit: R0: i64 = "limit",
         }
         optional {
-            scope(scope): String = "scope" => some, None,
+            scope: String = "scope",
         }
         fixed {}
     }
@@ -13866,8 +13861,8 @@ pub mod builders {
         CreateProductBody => super::CreateProductBody;
         required {}
         optional {
-            meta(meta): types::Product = "meta" => some, None,
-            photo(photo): ::honig::Binary = "photo" => some, None,
+            meta: types::Product = "meta",
+            photo: ::honig::Binary = "photo",
         }
         fixed {}
     }
@@ -13875,8 +13870,8 @@ pub mod builders {
         plain PutProductOk => super::PutProductOk;
         required {}
         optional {
-            replaced_by(replaced_by): i64 = "replacedBy" => some, None,
-            bundle_of(bundle_of): i64 = "bundleOf" => nullable, ::honig::Nullable::Absent,
+            replaced_by: i64 = "replacedBy",
+            bundle_of: i64 = "bundleOf" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
@@ -13884,21 +13879,21 @@ pub mod builders {
         plain SearchQ => super::SearchQ;
         required {}
         optional {
-            term(term): String = "term" => some, None,
-            page(page): i64 = "page" => some, None,
-            filters(filters): std::collections::BTreeMap<String, serde_json::Value> = "filters" => some, None,
+            term: String = "term",
+            page: i64 = "page",
+            filters: std::collections::BTreeMap<String, serde_json::Value> = "filters",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain SearchOkItem => super::SearchOkItem;
         required {
-            data(data): R0: types::SearchOkItemData = "data",
+            data: R0: types::SearchOkItemData = "data",
         }
         optional {
-            event(event): String = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): i64 = "retry" => some, None,
+            event: String = "event",
+            id: String = "id",
+            retry: i64 = "retry",
         }
         fixed {}
     }
@@ -13906,24 +13901,24 @@ pub mod builders {
         plain GetReportOk => super::GetReportOk;
         required {}
         optional {
-            self_link(self_link): String = "self_link" => some, None,
-            store_link(store_link): String = "store_link" => some, None,
-            region_link(region_link): String = "region_link" => some, None,
-            account_link(account_link): String = "account_link" => some, None,
-            product_link(product_link): String = "product_link" => some, None,
-            next(next): String = "next" => some, None,
-            prev(prev): String = "prev" => some, None,
-            first(first): String = "first" => some, None,
-            last(last): String = "last" => some, None,
-            help(help): String = "help" => some, None,
+            self_link: String = "self_link",
+            store_link: String = "store_link",
+            region_link: String = "region_link",
+            account_link: String = "account_link",
+            product_link: String = "product_link",
+            next: String = "next",
+            prev: String = "prev",
+            first: String = "first",
+            last: String = "last",
+            help: String = "help",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ArchiveConflict => super::ArchiveConflict;
         required {
-            code(code): R0: i64 = "code",
-            message(message): R1: String = "message",
+            code: R0: i64 = "code",
+            message: R1: String = "message",
         }
         optional {}
         fixed {}
@@ -13932,8 +13927,8 @@ pub mod builders {
         plain AddNoteCreatedXTags => super::AddNoteCreatedXTags;
         required {}
         optional {
-            a(a): String = "a" => some, None,
-            b(b): String = "b" => some, None,
+            a: String = "a",
+            b: String = "b",
         }
         fixed {}
     }
@@ -13941,7 +13936,7 @@ pub mod builders {
         plain JarIfObject => super::JarIfObject;
         required {}
         optional {
-            kind(kind): types::JarIfObjectKind = "kind" => some, None,
+            kind: types::JarIfObjectKind = "kind",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13951,7 +13946,7 @@ pub mod builders {
         TextNoteThenObject => super::TextNoteThenObject;
         required {}
         optional {
-            size(size): types::TextNoteThenObjectSize = "size" => some, None,
+            size: types::TextNoteThenObjectSize = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13961,7 +13956,7 @@ pub mod builders {
         TextNoteElseObject => super::TextNoteElseObject;
         required {}
         optional {
-            text(text): types::TextNoteElseObjectText = "text" => some, None,
+            text: types::TextNoteElseObjectText = "text",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -13970,7 +13965,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ShelvesItemItems => super::ShelvesItemItems;
         required {
-            sku(sku): R0: String = "sku",
+            sku: R0: String = "sku",
         }
         optional {}
         fixed {
@@ -13981,7 +13976,7 @@ pub mod builders {
         plain SealAllOf0 => super::SealAllOf0;
         required {}
         optional {
-            batch(batch): String = "batch" => some, None,
+            batch: String = "batch",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14000,7 +13995,7 @@ pub mod builders {
         BundleIf => super::BundleIf;
         required {}
         optional {
-            size(size): types::BundleIfSize = "size" => some, None,
+            size: types::BundleIfSize = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14010,7 +14005,7 @@ pub mod builders {
         plain BundleThen => super::BundleThen;
         required {}
         optional {
-            label(label): String = "label" => some, None,
+            label: String = "label",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14029,7 +14024,7 @@ pub mod builders {
         DimensionIfObject => super::DimensionIfObject;
         required {}
         optional {
-            unit(unit): types::DimensionIfObjectUnit = "unit" => some, None,
+            unit: types::DimensionIfObjectUnit = "unit",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14039,7 +14034,7 @@ pub mod builders {
         DimensionThenObject => super::DimensionThenObject;
         required {}
         optional {
-            value(value): types::DimensionThenObjectValue = "value" => some, None,
+            value: types::DimensionThenObjectValue = "value",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14049,7 +14044,7 @@ pub mod builders {
         DimensionElseObject => super::DimensionElseObject;
         required {}
         optional {
-            value(value): types::DimensionElseObjectValue = "value" => some, None,
+            value: types::DimensionElseObjectValue = "value",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14068,7 +14063,7 @@ pub mod builders {
         plain UntypedConditionalThenObject => super::UntypedConditionalThenObject;
         required {}
         optional {
-            x(x): f64 = "x" => some, None,
+            x: f64 = "x",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14078,7 +14073,7 @@ pub mod builders {
         plain UntypedConditionalElseObject => super::UntypedConditionalElseObject;
         required {}
         optional {
-            x(x): String = "x" => some, None,
+            x: String = "x",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14088,7 +14083,7 @@ pub mod builders {
         plain ContactIfObject => super::ContactIfObject;
         required {}
         optional {
-            kind(kind): types::ContactIfObjectKind = "kind" => some, None,
+            kind: types::ContactIfObjectKind = "kind",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14098,7 +14093,7 @@ pub mod builders {
         ContactThenObject => super::ContactThenObjectProperties, try_from super::ContactThenObject;
         required {}
         optional {
-            name(name): types::ContactThenObjectName = "name" => some, None,
+            name: types::ContactThenObjectName = "name",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14108,7 +14103,7 @@ pub mod builders {
         plain ScoresAllOf1Object => super::ScoresAllOf1Object;
         required {}
         optional {
-            sku(sku): String = "sku" => some, None,
+            sku: String = "sku",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14127,7 +14122,7 @@ pub mod builders {
         plain WrappedAllOf0Common2 => super::WrappedAllOf0Common2;
         required {}
         optional {
-            id(id): String = "id" => some, None,
+            id: String = "id",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14136,37 +14131,37 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductRequest => super::ProductRequestProperties, try_from super::ProductRequest;
         required {
-            name(name): R0: types::ProductName = "name",
-            kind(kind): R1: types::ProductKind = "kind",
+            name: R0: types::ProductName = "name",
+            kind: R1: types::ProductKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::ProductLot = "lot" => some, None,
-            secret(secret): String = "secret" => some, None,
-            tags(tags): types::ProductRequestTags = "tags" => some, None,
-            point(point): types::ProductRequestPoint = "point" => some, None,
-            attrs(attrs): types::ProductAttrs = "attrs" => some, None,
-            weight(weight): types::ProductWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::ProductLot = "lot",
+            secret: String = "secret",
+            tags: types::ProductRequestTags = "tags",
+            point: types::ProductRequestPoint = "point",
+            attrs: types::ProductAttrs = "attrs",
+            weight: types::ProductWeight = "weight",
+            owner: types::Owner = "owner",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         CandleRequest => super::CandleRequestProperties, try_from super::CandleRequest;
         required {
-            name(name): R0: types::CandleName = "name",
-            kind(kind): R1: types::CandleKind = "kind",
+            name: R0: types::CandleName = "name",
+            kind: R1: types::CandleKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::CandleLot = "lot" => some, None,
-            secret(secret): String = "secret" => some, None,
-            tags(tags): types::CandleRequestTags = "tags" => some, None,
-            point(point): types::CandleRequestPoint = "point" => some, None,
-            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
-            weight(weight): types::CandleWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
-            scented(scented): bool = "scented" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::CandleLot = "lot",
+            secret: String = "secret",
+            tags: types::CandleRequestTags = "tags",
+            point: types::CandleRequestPoint = "point",
+            attrs: types::CandleAttrs = "attrs",
+            weight: types::CandleWeight = "weight",
+            owner: types::Owner = "owner",
+            scented: bool = "scented",
         }
         fixed {}
     }
@@ -14177,8 +14172,8 @@ pub mod builders {
         plain TastingRequest => super::TastingRequest;
         required {}
         optional {
-            judges(judges): std::collections::BTreeMap<String, types::TastingJudgesValueRequest> = "judges" => some, None,
-            lot(lot): types::TastingLotRequest = "lot" => some, None,
+            judges: std::collections::BTreeMap<String, types::TastingJudgesValueRequest> = "judges",
+            lot: types::TastingLotRequest = "lot",
         }
         fixed {}
     }
@@ -14201,57 +14196,57 @@ pub mod builders {
         CreateProductBodyRequest => super::CreateProductBodyRequest;
         required {}
         optional {
-            meta(meta): types::ProductRequest = "meta" => some, None,
-            photo(photo): ::honig::Binary = "photo" => some, None,
+            meta: types::ProductRequest = "meta",
+            photo: ::honig::Binary = "photo",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain SearchOkItemRequest => super::SearchOkItemRequest;
         required {
-            data(data): R0: types::SearchOkItemDataRequest = "data",
+            data: R0: types::SearchOkItemDataRequest = "data",
         }
         optional {
-            event(event): String = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): i64 = "retry" => some, None,
+            event: String = "event",
+            id: String = "id",
+            retry: i64 = "retry",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ProductProperties => super::ProductProperties;
         required {
-            id(id): R0: types::ProductId = "id",
-            name(name): R1: types::ProductName = "name",
-            kind(kind): R2: types::ProductKind = "kind",
+            id: R0: types::ProductId = "id",
+            name: R1: types::ProductName = "name",
+            kind: R2: types::ProductKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::ProductLot = "lot" => some, None,
-            tags(tags): types::ProductTags = "tags" => some, None,
-            point(point): types::ProductPoint = "point" => some, None,
-            attrs(attrs): types::ProductAttrs = "attrs" => some, None,
-            weight(weight): types::ProductWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::ProductLot = "lot",
+            tags: types::ProductTags = "tags",
+            point: types::ProductPoint = "point",
+            attrs: types::ProductAttrs = "attrs",
+            weight: types::ProductWeight = "weight",
+            owner: types::Owner = "owner",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         CandleProperties => super::CandleProperties;
         required {
-            id(id): R0: types::CandleId = "id",
-            name(name): R1: types::CandleName = "name",
-            kind(kind): R2: types::CandleKind = "kind",
+            id: R0: types::CandleId = "id",
+            name: R1: types::CandleName = "name",
+            kind: R2: types::CandleKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::CandleLot = "lot" => some, None,
-            tags(tags): types::CandleTags = "tags" => some, None,
-            point(point): types::CandlePoint = "point" => some, None,
-            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
-            weight(weight): types::CandleWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
-            scented(scented): bool = "scented" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::CandleLot = "lot",
+            tags: types::CandleTags = "tags",
+            point: types::CandlePoint = "point",
+            attrs: types::CandleAttrs = "attrs",
+            weight: types::CandleWeight = "weight",
+            owner: types::Owner = "owner",
+            scented: bool = "scented",
         }
         fixed {}
     }
@@ -14259,19 +14254,19 @@ pub mod builders {
         plain OwnerProperties => super::OwnerProperties;
         required {}
         optional {
-            children(children): Vec<types::Owner> = "children" => some, None,
+            children: Vec<types::Owner> = "children",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         TextNoteProperties => super::TextNoteProperties;
         required {
-            text(text): R0: String = "text",
+            text: R0: String = "text",
         }
         optional {
-            kind(kind): types::TextNoteKind = "kind" => some, None,
-            point(point): [f64; 2] = "point" => some, None,
-            rgb(rgb): types::TextNoteRgb = "rgb" => some, None,
+            kind: types::TextNoteKind = "kind",
+            point: [f64; 2] = "point",
+            rgb: types::TextNoteRgb = "rgb",
         }
         fixed {}
     }
@@ -14279,7 +14274,7 @@ pub mod builders {
         plain SealProperties => super::SealProperties;
         required {}
         optional {
-            batch(batch): types::SealBatch = "batch" => some, None,
+            batch: types::SealBatch = "batch",
         }
         fixed {}
     }
@@ -14287,8 +14282,8 @@ pub mod builders {
         plain PageProperties => super::PageProperties;
         required {}
         optional {
-            next(next): String = "next" => some, None,
-            size(size): i64 = "size" => some, None,
+            next: String = "next",
+            size: i64 = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14298,7 +14293,7 @@ pub mod builders {
         plain TopShelfProperties => super::TopShelfProperties;
         required {}
         optional {
-            level(level): i64 = "level" => some, None,
+            level: i64 = "level",
         }
         fixed {}
     }
@@ -14306,7 +14301,7 @@ pub mod builders {
         plain CheckoutProperties => super::CheckoutProperties;
         required {}
         optional {
-            card(card): String = "card" => some, None,
+            card: String = "card",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14316,8 +14311,8 @@ pub mod builders {
         plain RefundProperties => super::RefundProperties;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
         }
         fixed {}
     }
@@ -14325,7 +14320,7 @@ pub mod builders {
         plain GiftProperties => super::GiftProperties;
         required {}
         optional {
-            message(message): String = "message" => some, None,
+            message: String = "message",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14335,8 +14330,8 @@ pub mod builders {
         plain BundleProperties => super::BundleProperties;
         required {}
         optional {
-            id(id): String = "id" => some, None,
-            size(size): i64 = "size" => some, None,
+            id: String = "id",
+            size: i64 = "size",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14346,7 +14341,7 @@ pub mod builders {
         plain EngravingProperties => super::EngravingProperties;
         required {}
         optional {
-            text(text): String = "text" => some, None,
+            text: String = "text",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14356,8 +14351,8 @@ pub mod builders {
         plain DimensionProperties => super::DimensionProperties;
         required {}
         optional {
-            unit(unit): String = "unit" => some, None,
-            value(value): f64 = "value" => some, None,
+            unit: String = "unit",
+            value: f64 = "value",
         }
         fixed {}
     }
@@ -14365,8 +14360,8 @@ pub mod builders {
         ContactProperties => super::ContactProperties;
         required {}
         optional {
-            kind(kind): String = "kind" => some, None,
-            name(name): types::ContactName = "name" => some, None,
+            kind: String = "kind",
+            name: types::ContactName = "name",
         }
         fixed {}
     }
@@ -14374,7 +14369,7 @@ pub mod builders {
         plain LockboxProperties => super::LockboxProperties;
         required {}
         optional {
-            a(a): String = "a" => some, None,
+            a: String = "a",
         }
         fixed {}
     }
@@ -14382,16 +14377,16 @@ pub mod builders {
         plain WalletProperties => super::WalletProperties;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain SealedProperties => super::SealedProperties;
         required {
-            sku(sku): R0: String = "sku",
-            name(name): R1: String = "name",
+            sku: R0: String = "sku",
+            name: R1: String = "name",
         }
         optional {}
         fixed {
@@ -14402,7 +14397,7 @@ pub mod builders {
         plain ScoresProperties => super::ScoresProperties;
         required {}
         optional {
-            sku(sku): String = "sku" => some, None,
+            sku: String = "sku",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14420,13 +14415,13 @@ pub mod builders {
     ::honig::typestate_builder! {
         NoteTextNoteProperties => super::NoteTextNoteProperties;
         required {
-            text(text): R0: String = "text",
+            text: R0: String = "text",
         }
         optional {
-            kind(kind): types::NoteTextNoteKind = "kind" => some, None,
-            point(point): [f64; 2] = "point" => some, None,
-            rgb(rgb): types::NoteTextNoteRgb = "rgb" => some, None,
-            size(size): i64 = "size" => some, None,
+            kind: types::NoteTextNoteKind = "kind",
+            point: [f64; 2] = "point",
+            rgb: types::NoteTextNoteRgb = "rgb",
+            size: i64 = "size",
         }
         fixed {}
     }
@@ -14434,7 +14429,7 @@ pub mod builders {
         plain ParcelPlainProperties => super::ParcelPlainProperties;
         required {}
         optional {
-            grams(grams): i64 = "grams" => some, None,
+            grams: i64 = "grams",
         }
         fixed {}
     }
@@ -14451,7 +14446,7 @@ pub mod builders {
         ContactThenObjectProperties => super::ContactThenObjectProperties;
         required {}
         optional {
-            name(name): types::ContactThenObjectName = "name" => some, None,
+            name: types::ContactThenObjectName = "name",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -14460,37 +14455,37 @@ pub mod builders {
     ::honig::typestate_builder! {
         ProductRequestProperties => super::ProductRequestProperties;
         required {
-            name(name): R0: types::ProductName = "name",
-            kind(kind): R1: types::ProductKind = "kind",
+            name: R0: types::ProductName = "name",
+            kind: R1: types::ProductKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::ProductLot = "lot" => some, None,
-            secret(secret): String = "secret" => some, None,
-            tags(tags): types::ProductRequestTags = "tags" => some, None,
-            point(point): types::ProductRequestPoint = "point" => some, None,
-            attrs(attrs): types::ProductAttrs = "attrs" => some, None,
-            weight(weight): types::ProductWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::ProductLot = "lot",
+            secret: String = "secret",
+            tags: types::ProductRequestTags = "tags",
+            point: types::ProductRequestPoint = "point",
+            attrs: types::ProductAttrs = "attrs",
+            weight: types::ProductWeight = "weight",
+            owner: types::Owner = "owner",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         CandleRequestProperties => super::CandleRequestProperties;
         required {
-            name(name): R0: types::CandleName = "name",
-            kind(kind): R1: types::CandleKind = "kind",
+            name: R0: types::CandleName = "name",
+            kind: R1: types::CandleKind = "kind",
         }
         optional {
-            nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
-            lot(lot): types::CandleLot = "lot" => some, None,
-            secret(secret): String = "secret" => some, None,
-            tags(tags): types::CandleRequestTags = "tags" => some, None,
-            point(point): types::CandleRequestPoint = "point" => some, None,
-            attrs(attrs): types::CandleAttrs = "attrs" => some, None,
-            weight(weight): types::CandleWeight = "weight" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
-            scented(scented): bool = "scented" => some, None,
+            nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot: types::CandleLot = "lot",
+            secret: String = "secret",
+            tags: types::CandleRequestTags = "tags",
+            point: types::CandleRequestPoint = "point",
+            attrs: types::CandleAttrs = "attrs",
+            weight: types::CandleWeight = "weight",
+            owner: types::Owner = "owner",
+            scented: bool = "scented",
         }
         fixed {}
     }

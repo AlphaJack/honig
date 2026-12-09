@@ -27,7 +27,7 @@ pub mod get_export {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {}
             fixed {}
@@ -163,7 +163,7 @@ pub mod get_thumbnail {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {}
             fixed {}
@@ -290,8 +290,8 @@ pub mod count_sections {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
-                names(names): R1: Vec<String> = "names",
+                id: R0: String = "id",
+                names: R1: Vec<String> = "names",
             }
             optional {}
             fixed {}
@@ -415,7 +415,7 @@ pub mod get_manifest {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {}
             fixed {}
@@ -623,11 +623,11 @@ pub mod replace_manifest {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
-                body(body): R1: Vec<String> = "body",
+                id: R0: String = "id",
+                body: R1: Vec<String> = "body",
             }
             optional {
-                if_match(if_match): String = "If-Match" => some, None,
+                if_match: String = "If-Match",
             }
             fixed {}
         }

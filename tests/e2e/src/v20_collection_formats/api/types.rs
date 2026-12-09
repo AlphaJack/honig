@@ -82,11 +82,11 @@ pub mod builders {
     ::honig::typestate_builder! {
         Key => super::Key;
         required {
-            id(id): R0: String = "id",
+            id: R0: String = "id",
         }
         optional {
-            last_seen(last_seen): ::honig::DateTimeStr = "lastSeen" => some, None,
-            owner(owner): types::Owner = "owner" => some, None,
+            last_seen: ::honig::DateTimeStr = "lastSeen",
+            owner: types::Owner = "owner",
         }
         fixed {}
     }
@@ -94,17 +94,17 @@ pub mod builders {
         plain Owner => super::Owner;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain UploadBody => super::UploadBody;
         required {
-            file(file): R0: ::honig::Binary = "file",
+            file: R0: ::honig::Binary = "file",
         }
         optional {
-            note(note): String = "note" => some, None,
+            note: String = "note",
         }
         fixed {}
     }
@@ -112,8 +112,8 @@ pub mod builders {
         plain TagBody => super::TagBody;
         required {}
         optional {
-            ids(ids): Vec<i64> = "ids" => some, None,
-            pipes(pipes): Vec<String> = "pipes" => some, None,
+            ids: Vec<i64> = "ids",
+            pipes: Vec<String> = "pipes",
         }
         fixed {}
     }

@@ -2597,7 +2597,7 @@ fn macro_bodies_print_one_entry_per_line() {
     .unwrap()
     .files;
     let types = common::file(&files, "types.rs");
-    assert!(types.contains("        optional {\n            name(name): String = \"name\" => some, None,\n            tags(tags): Vec<String> = \"tags\" => some, None,\n        }\n"), "{types}");
+    assert!(types.contains("        optional {\n            name: String = \"name\",\n            tags: Vec<String> = \"tags\",\n        }\n"), "{types}");
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("            #[status(::honig::http::StatusCode::CREATED)]\n            Created,\n"), "{ops}");
 }

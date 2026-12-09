@@ -895,15 +895,14 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     }
     let mut optional: Vec<TokenStream> = Vec::new();
     for p in op.params.iter().filter(|p| !is_required_param(space, p)) {
-        let (t, wrap, start) = if p.ty.is_option() {
-            (ty(space, p.ty.non_null(), true), quote!(some), quote!(None))
+        optional.push(if p.ty.is_option() {
+            Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).option()
         } else {
-            (ty(space, &p.ty, true), quote!(value), param_start(space, p))
-        };
-        optional.push(Member::new(&p.name, t, &p.wire).optional(&wrap, &start));
+            Member::new(&p.name, ty(space, &p.ty, true), &p.wire).optional(&quote!(value), &param_start(space, p))
+        });
     }
     if let Some((false, t)) = &body {
-        optional.push(body_member(t).optional(&quote!(some), &quote!(None)));
+        optional.push(body_member(t).option());
     }
     let mut fixed: Vec<TokenStream> = Vec::new();
     if chooses_part_types(op) {

@@ -29,8 +29,8 @@ pub mod put_file {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                name(name): R0: String = "name",
-                body(body): R1: ::honig::Blob = "body",
+                name: R0: String = "name",
+                body: R1: ::honig::Blob = "body",
             }
             optional {}
             fixed {}

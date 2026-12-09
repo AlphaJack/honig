@@ -93,17 +93,17 @@ pub mod list_items {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                ids(ids): R0: Vec<i64> = "ids",
+                ids: R0: Vec<i64> = "ids",
             }
             optional {
-                csv(csv): Vec<String> = "csv" => some, None,
-                ssv(ssv): Vec<String> = "ssv" => some, None,
-                tsv(tsv): Vec<String> = "tsv" => some, None,
-                pipes(pipes): Vec<String> = "pipes" => some, None,
-                multi(multi): Vec<i64> = "multi" => some, None,
-                x_tags(x_tags): Vec<String> = "X-Tags" => some, None,
-                flag(flag): bool = "flag" => some, None,
-                page(page): i64 = "page" => some, None,
+                csv: Vec<String> = "csv",
+                ssv: Vec<String> = "ssv",
+                tsv: Vec<String> = "tsv",
+                pipes: Vec<String> = "pipes",
+                multi: Vec<i64> = "multi",
+                x_tags: Vec<String> = "X-Tags",
+                flag: bool = "flag",
+                page: i64 = "page",
             }
             fixed {}
         }
@@ -388,7 +388,7 @@ pub mod upload {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::UploadBody = "body",
+                body: R0: types::UploadBody = "body",
             }
             optional {}
             fixed {}
@@ -504,7 +504,7 @@ pub mod tag {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::TagBody = "body" => some, None,
+                body: types::TagBody = "body",
             }
             fixed {}
         }
@@ -653,14 +653,14 @@ pub mod rows {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                ssv(ssv): R0: Vec<String> = "ssv",
-                pipes(pipes): R1: Vec<String> = "pipes",
-                tsv(tsv): R2: Vec<String> = "tsv",
+                ssv: R0: Vec<String> = "ssv",
+                pipes: R1: Vec<String> = "pipes",
+                tsv: R2: Vec<String> = "tsv",
             }
             optional {
-                x_ssv(x_ssv): Vec<String> = "X-Ssv" => some, None,
-                x_pipes(x_pipes): Vec<String> = "X-Pipes" => some, None,
-                x_tsv(x_tsv): Vec<String> = "X-Tsv" => some, None,
+                x_ssv: Vec<String> = "X-Ssv",
+                x_pipes: Vec<String> = "X-Pipes",
+                x_tsv: Vec<String> = "X-Tsv",
             }
             fixed {}
         }
