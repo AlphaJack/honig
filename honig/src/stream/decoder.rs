@@ -192,7 +192,7 @@ impl<T: DeserializeOwned> Decoder<T> {
                     self.buf.extend_from_slice(&chunk);
                 }
                 // A stream that reconnects resumes after a break as after its end.
-                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.reconnect.is_some()) => self.done = true,
+                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.link.is_some()) => self.done = true,
                 Some(Err(e)) => return Poll::Ready(Some(Err(e))),
                 None => self.done = true,
             }
@@ -202,38 +202,41 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// Sends the request again after the wait. `None` when the stream may not. `Err` when this attempt failed.
     fn poll_reconnect(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<(), ClientError>>> {
         let State::Sse(sse) = &mut self.state else { return Poll::Ready(None) };
-        if sse.connecting.is_none() {
-            if sse.max_retries.is_some_and(|max| sse.failures >= max) {
-                sse.reconnect = None;
+        let Some(link) = sse.link.as_mut() else { return Poll::Ready(None) };
+        let connecting = match &mut link.connecting {
+            Some(connecting) => connecting,
+            None if sse.max_retries.is_some_and(|max| link.failures >= max) => {
+                sse.link = None;
+                return Poll::Ready(None);
             }
-            let Some(again) = sse.reconnect.as_mut() else { return Poll::Ready(None) };
-            let wait = crate::transport::sleep(backoff(sse.retry, sse.failures));
-            let connect = again.connect(&sse.last_event_id);
-            sse.connecting = Some(Box::pin(async move {
-                wait.await;
-                connect.await
-            }));
-        }
-        let Some(connecting) = sse.connecting.as_mut() else { return Poll::Ready(None) };
+            None => {
+                let wait = crate::transport::sleep(backoff(sse.retry, link.failures));
+                let connect = link.again.connect(&sse.last_event_id);
+                link.connecting.insert(Box::pin(async move {
+                    wait.await;
+                    connect.await
+                }))
+            }
+        };
         let got = ready!(connecting.as_mut().poll(cx));
-        sse.connecting = None;
+        link.connecting = None;
         Poll::Ready(match got {
             Reconnected::Open(body) => {
                 self.body = body;
                 self.buf.clear();
-                (self.pos, self.scanned, self.done, self.started, sse.failures) = (0, 0, false, false, 0);
+                (self.pos, self.scanned, self.done, self.started, link.failures) = (0, 0, false, false, 0);
                 Some(Ok(()))
             }
             Reconnected::Done => {
-                sse.reconnect = None;
+                sse.link = None;
                 None
             }
             Reconnected::Retry(e) => {
-                sse.failures += 1;
+                link.failures += 1;
                 Some(Err(e))
             }
             Reconnected::Fatal(e) => {
-                sse.reconnect = None;
+                sse.link = None;
                 Some(Err(e))
             }
         })

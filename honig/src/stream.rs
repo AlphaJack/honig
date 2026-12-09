@@ -721,7 +721,7 @@ impl<T> ItemStream<T> {
     /// Ends the stream where the body ends. Do not reconnect.
     #[must_use]
     pub fn no_reconnect(self) -> Self {
-        self.decoder(|items| items.state.sse().map(|sse| sse.reconnect = None));
+        self.decoder(|items| items.state.sse().map(|sse| sse.link = None));
         self
     }
 
@@ -733,7 +733,7 @@ impl<T> ItemStream<T> {
                 if let Some(id) = last_event_id {
                     id.clone_into(&mut sse.last_event_id);
                 }
-                sse.reconnect = Some(reconnect);
+                sse.link = Some(state::Link { again: reconnect, connecting: None, failures: 0 });
             }
         });
     }
