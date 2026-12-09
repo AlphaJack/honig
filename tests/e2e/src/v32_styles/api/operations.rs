@@ -68,6 +68,7 @@ pub mod matrix_fs {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -178,6 +179,7 @@ pub mod matrix_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -295,6 +297,7 @@ pub mod matrix_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -412,6 +415,7 @@ pub mod matrix_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -529,6 +533,7 @@ pub mod matrix_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -646,6 +651,7 @@ pub mod label_fs {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -756,6 +762,7 @@ pub mod label_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -873,6 +880,7 @@ pub mod label_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -990,6 +998,7 @@ pub mod label_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1107,6 +1116,7 @@ pub mod label_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1224,6 +1234,7 @@ pub mod simple_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1333,6 +1344,7 @@ pub mod simple_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1442,6 +1454,7 @@ pub mod simple_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1559,6 +1572,7 @@ pub mod simple_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1676,6 +1690,7 @@ pub mod form_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1789,6 +1804,7 @@ pub mod form_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1903,6 +1919,7 @@ pub mod form_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2007,6 +2024,7 @@ pub mod form_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2115,6 +2133,7 @@ pub mod space_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2228,6 +2247,7 @@ pub mod space_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2342,6 +2362,7 @@ pub mod pipe_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2455,6 +2476,7 @@ pub mod pipe_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2569,6 +2591,7 @@ pub mod deep_o {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2683,6 +2706,7 @@ pub mod header_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2789,6 +2813,7 @@ pub mod header_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2895,6 +2920,7 @@ pub mod header_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -3008,6 +3034,7 @@ pub mod header_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -3121,6 +3148,7 @@ pub mod cookie_ta {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -3237,6 +3265,7 @@ pub mod cookie_to {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {

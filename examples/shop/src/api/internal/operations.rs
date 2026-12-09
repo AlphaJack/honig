@@ -174,12 +174,14 @@ pub mod list_products {
             Self::Default { status, body }
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<types::Product>,
         pub x_next: Option<String>,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, x_next } => Ok(Success { body, x_next }),
@@ -430,6 +432,7 @@ pub mod create_product {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Product, Error> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -601,6 +604,7 @@ pub mod create_export {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::ExportStarted, Error> {
             match self {
@@ -762,6 +766,7 @@ pub mod export_products {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<OkBody, Error> {
             match self {
@@ -932,6 +937,9 @@ pub mod stream_product_events {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        ///
+        /// Several answers are a success, so `Ok` is the response itself.
         pub fn into_result(self) -> Result<Self, Error> {
             match self {
                 success @ (Self::Ok(..) | Self::NoContent) => Ok(success),
@@ -1097,12 +1105,14 @@ pub mod get_product {
             Self::NotFound(body)
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::Product,
         pub etag: Option<String>,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, etag } => Ok(Success { body, etag }),
@@ -1352,6 +1362,7 @@ pub mod delete_product {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
@@ -1506,12 +1517,14 @@ pub mod get_product_photo {
             Self::Ok { body, etag }
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
         pub etag: Option<String>,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, etag } => Ok(Success { body, etag }),
@@ -1712,6 +1725,7 @@ pub mod put_product_photo {
         }
     );
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
@@ -1827,6 +1841,7 @@ pub mod import_products {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::Imported, Error> {
             match self {
@@ -1934,6 +1949,7 @@ pub mod put_label {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2063,6 +2079,7 @@ pub mod report_stock {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -2179,6 +2196,7 @@ pub mod export_ready {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {

@@ -144,12 +144,14 @@ pub mod list_orders {
             Self::ClientError { status, body }
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::OrderPage,
         pub x_next_cursor: Option<String>,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, x_next_cursor } => Ok(Success { body, x_next_cursor }),
@@ -475,6 +477,7 @@ pub mod create_order {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Box<types::Order>, Error> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -722,12 +725,14 @@ pub mod get_order {
             Self::Default { status, body }
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Box<types::Order>,
         pub x_request_id: String,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
@@ -968,6 +973,7 @@ pub mod upload_document {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1124,6 +1130,7 @@ pub mod cookie_form_fa {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -1240,6 +1247,7 @@ pub mod cookie_form_fo {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {

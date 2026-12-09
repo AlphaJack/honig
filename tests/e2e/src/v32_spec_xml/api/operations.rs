@@ -50,6 +50,7 @@ pub mod no_xml_object {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::NoXmlObjectOk, Error> {
             match self {
@@ -142,6 +143,7 @@ pub mod no_xml_object_array {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::NoXmlObjectArrayOk, Error> {
             match self {
@@ -243,6 +245,7 @@ pub mod xml_attribute_prefix_and_namespace {
     pub type Error = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<(), Error> {
             match self {
@@ -352,6 +355,7 @@ pub mod xml_array_item_names {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlArrayItemNamesOk, Error> {
             match self {
@@ -444,6 +448,7 @@ pub mod xml_array_name_without_wrapper {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlArrayNameWithoutWrapperOk, Error> {
             match self {
@@ -536,6 +541,7 @@ pub mod xml_array_wrapped {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlArrayWrappedOk, Error> {
             match self {
@@ -628,6 +634,7 @@ pub mod xml_array_wrapped_item_names {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlArrayWrappedItemNamesOk, Error> {
             match self {
@@ -720,6 +727,7 @@ pub mod xml_array_wrapped_renamed {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlArrayWrappedRenamedOk, Error> {
             match self {
@@ -811,6 +819,7 @@ pub mod elements_with_attributes_and_text {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<String, Error> {
             match self {
@@ -903,6 +912,7 @@ pub mod referenced_element_with_cdata {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::Documentation, Error> {
             match self {
@@ -994,6 +1004,7 @@ pub mod ordered_elements {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<String, Error> {
             match self {
@@ -1085,6 +1096,7 @@ pub mod ordered_elements_and_text {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<String, Error> {
             match self {
@@ -1177,6 +1189,7 @@ pub mod xml_with_null_values {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::XmlWithNullValuesOk, Error> {
             match self {

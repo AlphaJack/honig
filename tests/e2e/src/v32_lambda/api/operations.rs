@@ -80,6 +80,7 @@ pub mod get_item {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::GetItemOk, Error> {
             match self {
@@ -237,6 +238,7 @@ pub mod put_blob {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<::honig::Blob, Error> {
             match self {

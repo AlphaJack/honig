@@ -134,6 +134,7 @@ pub mod list_products {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Vec<types::Product>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -294,6 +295,7 @@ pub mod get_product {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Product, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -481,6 +483,7 @@ pub mod authorize {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<String, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -723,6 +726,7 @@ pub mod token {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Token, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -899,6 +903,7 @@ pub mod authorize_device {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::DeviceCode, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -1075,6 +1080,7 @@ pub mod create_account {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Account, Error> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -1258,12 +1264,14 @@ pub mod sign_in {
             Self::Default { status, body }
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub set_cookie: ::honig::SetCookie,
         pub x_csrf_token: String,
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Success, Error> {
             match self {
                 Self::NoContent { set_cookie, x_csrf_token } => {
@@ -1463,6 +1471,7 @@ pub mod sign_out {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<::honig::SetCookie, Error> {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
@@ -1639,6 +1648,7 @@ pub mod list_deals {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Vec<types::Deal>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -1832,6 +1842,7 @@ pub mod checkout {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<types::Order, Error> {
             match self {
                 Self::Created(body) => Ok(body),
@@ -2037,6 +2048,7 @@ pub mod list_orders {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Vec<types::Order>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),
@@ -2200,6 +2212,7 @@ pub mod order_events {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(
             self,
         ) -> Result<::honig::Items<types::OrderEventsOkItem>, Error> {
@@ -2373,6 +2386,7 @@ pub mod cancel_order {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),
@@ -2588,6 +2602,7 @@ pub mod set_gift_note {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<(), Error> {
             match self {
                 Self::NoContent => Ok(()),

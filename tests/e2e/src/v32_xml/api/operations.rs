@@ -81,6 +81,7 @@ pub mod create_shipment {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<types::Shipment, Error> {
             match self {
@@ -234,6 +235,7 @@ pub mod list_parcels {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<Vec<types::Parcel>, Error> {
             match self {
@@ -380,6 +382,7 @@ pub mod label_parcels {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         #[must_use]
         pub fn into_result(self) -> Result<i64, Error> {
             match self {
@@ -630,6 +633,7 @@ pub mod get_shipment {
         }
     }
     impl Response {
+        /// Returns the success as `Ok` and any other declared answer as [`Error`].
         pub fn into_result(self) -> Result<Box<OkBody>, Error> {
             match self {
                 Self::Ok(body) => Ok(body),

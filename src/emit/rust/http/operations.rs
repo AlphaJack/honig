@@ -1313,11 +1313,14 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
             }
         }
     });
+    let mut several = None;
     let (success, arm, item) = match successes[..] {
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),
         _ => {
             let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
+            several =
+                Some(quote!(#[doc = ""] #[doc = " Several answers are a success, so `Ok` is the response itself."]));
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
@@ -1326,7 +1329,8 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
     Some(quote! {
         #item
         impl Response {
-
+            /// Returns the success as `Ok` and any other declared answer as [`Error`].
+            #several
             #must_use
             pub fn into_result(self) -> Result<#success, Error> {
                 match self { #arm #(#failed)* }
@@ -1364,6 +1368,7 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
             let tys: Vec<&Ty> = resp.contents.iter().map(|c| &c.ty).chain(resp.headers.iter().map(|h| &h.ty)).collect();
             let eq = eq_derive(space, &tys);
             let item = quote! {
+                /// The body and the headers of the success, which [`Response::into_result`] returns.
                 #[derive(Debug, Clone, PartialEq, #eq)]
                 pub struct Success { #(pub #names: #types),* }
             };
