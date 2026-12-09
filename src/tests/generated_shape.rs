@@ -501,23 +501,50 @@ fn an_oauth_helper_takes_the_scopes_of_its_scheme() {
     assert!(client.contains("app:&::honig::OAuthClient,scopes:&[ops::AppScope]"), "{client}");
 }
 
-/// Every `Params` has `new` accepting what is required; `Default` only when that is nothing.
+/// A `Params` has `new` accepting what is required, except a lone query value; `Default` only when that is nothing.
 #[test]
-fn params_always_have_new_and_default_only_without_arguments() {
+fn params_have_new_and_default_only_without_arguments() {
     let ops = operations();
     let module = |op: &str| op_module(&ops, op);
     let has_default = |op: &str| module(op).contains("::honig::default_from_new!(Params)");
-    for op in ["a", "b", "c", "d", "e", "f"] {
+    for op in ["a", "c", "d", "e", "f"] {
         assert!(module(op).contains("fn new("), "{op} has new: {ops}");
         assert!(!module(op).contains("Default)]\n    pub struct Params"), "{op} derives no Default: {ops}");
     }
     assert!(module("a").contains("pub const fn new() -> Self"), "one optional parameter: {ops}");
     assert!(has_default("a"), "new() without arguments is Default: {ops}");
-    assert!(module("b").contains("pub const fn new(kind: "), "a required query parameter is an argument: {ops}");
+    assert!(!module("b").contains("fn new("), "a lone required query value goes by name: {ops}");
     assert!(!has_default("b"), "{ops}");
     assert!(module("c").contains("pub const fn new() -> Self"), "an optional body starts at None: {ops}");
     assert!(module("d").contains("pub const fn new(body: "), "a required body is an argument: {ops}");
     assert!(module("e").contains("pub const fn new(body: "), "a body with two media types too: {ops}");
+}
+
+/// A client call accepts a lone required value itself only when it is a path parameter: a lone query or header value
+/// goes by name, so a description that makes another value of its type required instead fails to compile.
+#[test]
+fn only_a_lone_path_value_is_a_bare_argument() {
+    let param = |name: &str, location: &str| json!({"name": name, "in": location, "required": true, "schema": {"type": "integer"}});
+    let doc = common::spec(
+        "3.2.0",
+        &json!({
+            "/a/{id}": {"get": {"operationId": "a", "parameters": [param("id", "path")],
+                "responses": {"204": {"description": "ok"}}}},
+            "/b": {"get": {"operationId": "b", "parameters": [param("limit", "query")],
+                "responses": {"204": {"description": "ok"}}}},
+            "/c": {"get": {"operationId": "c", "parameters": [param("X-Limit", "header")],
+                "responses": {"204": {"description": "ok"}}}}
+        }),
+        &json!({}),
+    );
+    let ops =
+        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "operations.rs")
+            .to_owned();
+    assert!(op_module(&ops, "a").contains("::honig::value_arg!(i64;);"), "{ops}");
+    for op in ["b", "c"] {
+        assert!(!op_module(&ops, op).contains("value_arg!"), "{op}: {ops}");
+        assert!(!op_module(&ops, op).contains("fn new("), "{op}: {ops}");
+    }
 }
 
 /// A string with a `pattern` is always a checked newtype. The description uses `pattern`. So generated code needs the

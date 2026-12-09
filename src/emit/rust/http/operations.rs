@@ -862,9 +862,18 @@ fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
 
 /// Can `Params::new` accept the required values by position? Only when no two of them have one type, aliases followed
 /// ([`Space::distinct`]): then a swap is a type error. A required value of a checked type is made with its own
-/// `try_from` first. A body of several media types is an enum of its own, which no parameter has.
+/// `try_from` first. A body of several media types is an enum of its own, which no parameter has. A lone value is a path
+/// parameter or the body: a lone query or header value goes by name, since a description that makes another one of its
+/// type required instead would keep the call compiling with a new meaning.
 fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
-    let mut types: Vec<&Ty> = new_args(space, op).iter().map(|p| &p.ty).collect();
+    let args = new_args(space, op);
+    let body = op.body.as_ref().is_some_and(|b| b.required);
+    if let ([p], false) = (args.as_slice(), body)
+        && p.location != Location::Path
+    {
+        return false;
+    }
+    let mut types: Vec<&Ty> = args.iter().map(|p| &p.ty).collect();
     if let Some([one]) = op.body.as_ref().filter(|b| b.required).map(|b| b.contents.as_slice()) {
         types.push(&one.ty);
     }

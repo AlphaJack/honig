@@ -1608,12 +1608,6 @@ pub mod form_fa {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -1643,7 +1637,6 @@ pub mod form_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1718,12 +1711,6 @@ pub mod form_fo {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -1753,7 +1740,6 @@ pub mod form_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1829,12 +1815,6 @@ pub mod form_ta {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -1864,7 +1844,6 @@ pub mod form_ta {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1935,12 +1914,6 @@ pub mod form_to {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -1970,7 +1943,6 @@ pub mod form_to {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2045,12 +2017,6 @@ pub mod space_fa {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2080,7 +2046,6 @@ pub mod space_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2155,12 +2120,6 @@ pub mod space_fo {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2190,7 +2149,6 @@ pub mod space_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2266,12 +2224,6 @@ pub mod pipe_fa {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2301,7 +2253,6 @@ pub mod pipe_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2376,12 +2327,6 @@ pub mod pipe_fo {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2411,7 +2356,6 @@ pub mod pipe_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2487,12 +2431,6 @@ pub mod deep_o {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2522,7 +2460,6 @@ pub mod deep_o {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2598,12 +2535,6 @@ pub mod header_fa {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2633,7 +2564,6 @@ pub mod header_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2704,12 +2634,6 @@ pub mod header_fo {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2739,7 +2663,6 @@ pub mod header_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2810,12 +2733,6 @@ pub mod header_ta {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2845,7 +2762,6 @@ pub mod header_ta {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2920,12 +2836,6 @@ pub mod header_to {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -2955,7 +2865,6 @@ pub mod header_to {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3030,12 +2939,6 @@ pub mod cookie_ta {
     pub struct Params {
         pub color: types::Arr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Arr) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -3065,7 +2968,6 @@ pub mod cookie_ta {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Arr;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3143,12 +3045,6 @@ pub mod cookie_to {
     pub struct Params {
         pub color: types::Obj,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::Obj) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -3178,7 +3074,6 @@ pub mod cookie_to {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::Obj;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
