@@ -89,7 +89,7 @@ pub async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<Operation
 /// When `url` is not `https` or its host resolves to an address that is not public.
 pub async fn sender(url: &str) -> Result<api::WebhookClient, String> {
     let url = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
-    let host = url.host_str().filter(|_| url.scheme() == "https").ok_or("a callback URL is https")?;
+    let host = url.host_str().filter(|_| url.scheme() == "https").ok_or("the URL is not https")?;
     let addrs: Vec<SocketAddr> = (tokio::net::lookup_host((host, url.port_or_known_default().unwrap_or(443))).await)
         .map_err(|e| e.to_string())?
         .collect();

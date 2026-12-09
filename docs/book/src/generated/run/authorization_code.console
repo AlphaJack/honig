@@ -1,6 +1,6 @@
 $ cargo run --package shop --example authorization_code
-open:     https://shop.example.com/api/v1/oauth/authorize
-back:     with a code and the state of this sign-in
-token:    for 3600 s, with a refresh token
-orders:   0 for ann
-again:    refused
+authorization page: https://shop.example.com/api/v1/oauth/authorize
+redirected back:    with a code and the state of this sign-in
+token:              valid for 3600 s, with a refresh token
+ann's orders:       0 so far
+same code again:    refused

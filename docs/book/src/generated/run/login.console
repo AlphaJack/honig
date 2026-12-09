@@ -1,6 +1,6 @@
 $ cargo run --package shop --example login
-account:  ann@example.com has the id 0
-cookie:   session, Max-Age=86400, Path=/, HttpOnly, Secure, SameSite=Lax
-order:    2 jars for 17.80 euros
-cleared:  true
-again:    refused
+account created:         ann@example.com with the id 0
+signed in, cookie:       session, Max-Age=86400, Path=/, HttpOnly, Secure, SameSite=Lax
+checkout:                2 jars for 17.80 euros
+signed out, cookie:      cleared
+checkout after sign-out: refused

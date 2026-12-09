@@ -8,7 +8,7 @@ use shop::api::internal::{self as api, operations as ops, types};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The servers of the description, with each variable at its default.
     let described = ops::SERVERS.first().map(|server| server.resolve(&[]));
-    println!("described: {}", described.ok_or("no server")??);
+    println!("server of the description: {}", described.ok_or("no server")??);
 
     // A client needs a transport, a base URL and the credentials of the API. Against a real server the transport is
     // `honig::ReqwestTransport::new()`. Here it is the server of the shop itself.
@@ -25,41 +25,43 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
         return Err("no page".into());
     };
-    println!("page:      {} (next: {})", body[0].name(), x_next.as_deref().unwrap_or("none"));
+    println!("first page, limit 1:       {} (next cursor: {})", body[0].name(), x_next.as_deref().unwrap_or("none"));
 
     // A method returns the `Response` enum of its operation: one variant per declared answer.
     let ops::get_product::Response::Ok { body, etag } = client.get_product(ops::get_product::Params::new(0)).await?
     else {
         return Err("no product 0".into());
     };
-    println!("product:   {} (ETag {})", body.name(), etag.as_deref().unwrap_or("none"));
+    println!("product 0:                 {} (ETag {})", body.name(), etag.as_deref().unwrap_or("none"));
 
     // With the `ETag` we read, the server answers `304` while our copy is current.
     let params = ops::get_product::Params::new(0).if_none_match(etag.unwrap_or_default());
     if let ops::get_product::Response::NotModified { .. } = client.get_product(&params).await? {
-        println!("again:     304 Not Modified");
+        println!("product 0 with its ETag:   304 Not Modified");
     }
 
     // The catalog exports as JSON or CSV. `media` picks one.
     let export = ops::export_products::Params { media: ops::export_products::Media::Csv };
     if let ops::export_products::OkBody::Csv(csv) = client.export_products(export).await?.into_result()? {
-        println!("csv:       {}", csv.lines().collect::<Vec<_>>().join(" | "));
+        println!("export as CSV:             {}", csv.lines().collect::<Vec<_>>().join(" | "));
     }
 
     // A product links to its deletion: the link builds the `Params` of `deleteProduct` from our request.
     let delete = ops::get_product::links::delete_product(&params);
     // `into_result` makes the success `Ok` and each other answer `Err`.
     client.delete_product(&delete).await?.into_result()?;
-    println!("deleted:   product {}", delete.product_id);
+    println!("delete product {}:          done", delete.product_id);
     match client.delete_product(&delete).await?.into_result() {
-        Ok(()) => println!("deleted:   again"),
-        Err(ops::delete_product::Error::NotFound(error)) => println!("again:     404 {}", error.message),
+        Ok(()) => println!("delete it again:           done"),
+        Err(ops::delete_product::Error::NotFound(error)) => {
+            println!("delete it again:           404 {}", error.message);
+        }
     }
 
     // Without the async client: `encode_request` returns the request that the client would send.
     let credentials = api::Credentials::new().with_bearer(shop::TOKEN);
     let first = ops::list_products::Params::new();
-    let request = ops::list_products::encode_request("https://shop.example/v1", first, &credentials)?;
-    println!("encoded:   {} {}", request.method(), request.uri());
+    let request = ops::list_products::encode_request("https://shop.example.com/api/internal/v1", first, &credentials)?;
+    println!("request without sending:   {} {}", request.method(), request.uri());
     Ok(())
 }
