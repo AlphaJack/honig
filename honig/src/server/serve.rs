@@ -91,7 +91,8 @@ fn rejected_request<Id: Operation>(
     accept: Option<http::HeaderValue>,
 ) -> RejectedRequest<Id> {
     let media = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status()));
-    RejectedRequest { rejection, operation, media, accept }
+    let trace = crate::trace_context::current_trace_id();
+    RejectedRequest { rejection, operation, media, accept, trace }
 }
 
 /// A routed request.

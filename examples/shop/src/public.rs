@@ -220,15 +220,11 @@ impl api::Api for Shop {
     /// The body of a handler or a layer as it is. Else the default problem with the trace ID of the request as its
     /// `instance`: a log line or a trace of the request then leads to the answer.
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        use opentelemetry::trace::TraceContextExt as _;
-        use tracing_opentelemetry::OpenTelemetrySpanExt as _;
         if let Some(own) = rejection.own_response() {
             return own;
         }
         let mut problem = rejection.problem();
-        let context = tracing::Span::current().context();
-        let trace = context.span().span_context().trace_id();
-        problem.instance = (trace != opentelemetry::trace::TraceId::INVALID).then(|| format!("urn:trace:{trace}"));
+        problem.instance = rejection.trace_id().map(|trace| format!("urn:trace:{trace}"));
         problem.into_response()
     }
     // ANCHOR_END: problem-instance

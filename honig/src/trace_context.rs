@@ -108,6 +108,21 @@ pub(crate) fn name_trace(span: &tracing::Span, resp: &mut crate::Response) {
     let _ = (span, resp);
 }
 
+/// Returns the trace ID of the current span, or `None` when no OpenTelemetry layer traces it.
+#[cfg(feature = "server")]
+pub(crate) fn current_trace_id() -> Option<u128> {
+    #[cfg(feature = "tracing-opentelemetry")]
+    {
+        use opentelemetry::trace::TraceContextExt;
+        use tracing_opentelemetry::OpenTelemetrySpanExt;
+        let cx = tracing::Span::current().context();
+        let id = cx.span().span_context().trace_id();
+        (id != opentelemetry::trace::TraceId::INVALID).then(|| u128::from_be_bytes(id.to_bytes()))
+    }
+    #[cfg(not(feature = "tracing-opentelemetry"))]
+    None
+}
+
 #[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const SERVER_TIMING: http::HeaderName = http::HeaderName::from_static("server-timing");
 
@@ -164,6 +179,13 @@ fn span_context(parent: &str, state: Option<&str>) -> Option<opentelemetry::trac
 #[cfg(all(test, feature = "tracing-opentelemetry"))]
 mod tests {
     use super::*;
+
+    /// Outside a span that an OpenTelemetry layer traces there is no trace ID.
+    #[cfg(feature = "server")]
+    #[test]
+    fn no_trace_outside_a_traced_span() {
+        assert_eq!(current_trace_id(), None);
+    }
 
     #[cfg(feature = "server")]
     const PARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
