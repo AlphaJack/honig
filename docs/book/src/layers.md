@@ -10,13 +10,7 @@ Honig uses tower layers as they are. The one new idea is where a layer goes: ins
 
 ## The program
 
-The router and its layers are the module `layers` of the shop:
-
-```rust
-{{#include ../../../examples/shop/src/layers.rs}}
-```
-
-The program sends it requests:
+The program sends requests to the router of the shop's module `layers`. The sections below show that module part by part.
 
 ```rust
 {{#include ../../../examples/shop/examples/layers.rs}}
@@ -43,13 +37,21 @@ flowchart LR
 
 {{#include generated/operation-layer.md:5:}}
 
-A rule of thumb: if the layer needs to know the operation or the sender, it goes inside. If it must see every request, it goes outside.
+A rule of thumb: if the layer needs to know the operation or the sender, it goes inside. If it must see every request, it goes outside. The shop's router puts each layer in its place:
+
+```rust
+{{#include ../../../examples/shop/src/layers.rs:router}}
+```
 
 ## Read the operation in a layer
 
 An operation layer runs after routing and the credentials. Its request, an `api::OperationRequest<Shop>`, carries what the server found and dereferences to the HTTP request. `rate_limit` reads the operation with `req.operation()` and the sender with `api::server::credentials(&req)`. The same request gives what your `verify_` methods returned ([Authentication](authentication.md#read-credentials-in-a-layer)), the client's address with `honig::peer(req.extensions())` and the body with `honig::read_body(&mut req).await`, before the operation decodes it ([Verify a signature over the body](authentication.md#verify-a-signature-over-the-body)). A `tracing::info!` in the layer adds a field to the request's [record](observability.md#add-your-own-fields).
 
 A layer outside the server finds none of these: it runs before routing.
+
+```rust
+{{#include ../../../examples/shop/src/layers.rs:rate-limit}}
+```
 
 ## How the layers answer
 
@@ -63,13 +65,25 @@ A layer outside the server finds none of these: it runs before routing.
 
 `rate_limit` matches on `req.operation()`, the generated `ops::Operation` enum, so a write can cost more than a query, and a new operation doesn't compile until you decide its cost.
 
+```rust
+{{#include ../../../examples/shop/src/layers.rs:outer-error}}
+```
+
 `count_by_operation` serves any Honig server: it is generic over the `honig::Operation` trait, which every generated enum implements. `name()` gives a label such as `get_product`, and `route()` gives the path template.
+
+```rust
+{{#include ../../../examples/shop/src/layers.rs:count-by-operation}}
+```
 
 ## Find the client behind a proxy
 
 Behind a reverse proxy every connection comes from the proxy, which writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address as a `honig::ClientAddr` extension, which `honig::peer` returns from then on.
 
 The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
+
+```rust
+{{#include ../../../examples/shop/src/layers.rs:client-addr}}
+```
 
 | Request | Address that `peer` returns |
 |---|---|

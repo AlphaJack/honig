@@ -17,6 +17,20 @@ sequenceDiagram
     shop-->>app: The orders
 ```
 
+## Run it
+
+The shop runs in memory, and its public API is the authorization server too. The program signs ann in for the web shop and lists the orders of ann:
+
+```console
+{{#include generated/run/authorization_code.console}}
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/authorization_code.rs}}
+```
+
 ## Describe it
 
 The [public API](authentication.md#read-the-credential-in-a-handler) of the honey shop declares the flow on its scheme `account`:
@@ -26,14 +40,6 @@ The [public API](authentication.md#read-the-credential-in-a-handler) of the hone
 ```
 
 The module `api::oauth::account` gets one function per step.
-
-## Run it
-
-The shop runs in memory, and its public API is the authorization server too. The program signs ann in for the web shop and lists the orders of ann:
-
-```console
-{{#include generated/run/authorization_code.console}}
-```
 
 ## Step 1: send the shopper to the authorization server
 
@@ -50,11 +56,5 @@ The program passes the token through `refreshing`, which renews it before `expir
 ## On the server
 
 A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. The shop stores when each one ends, as its `expires_in` says: a token after an hour, a code after a minute, a device code after ten minutes. A refresh token has no end: the token endpoint accepts it once and replaces it. [OAuth2](client-oauth.md) lists the functions of the other flows.
-
-## The program
-
-```rust
-{{#include ../../../examples/shop/examples/authorization_code.rs}}
-```
 
 Next: [send and receive a callback](recipe-callbacks.md).
