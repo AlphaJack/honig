@@ -54,9 +54,6 @@ pub trait Operations: Send + Sync + 'static {
     /// The generated `Operation`: one variant per operation.
     type Operation: crate::Operation;
 
-    /// Returns the path templates for a framework that routes first (axum). Each one alone and under each base path.
-    fn paths(&self) -> &'static [&'static str];
-
     /// Returns the operation that a request reaches from its method and target (path and query). Otherwise 404 or 405.
     ///
     /// # Errors

@@ -345,7 +345,7 @@ fn webhooks(
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
         };
-        let operations_impl = operations_impl(&value, &quote!(&[]), &route, &dispatch, &call, live);
+        let operations_impl = operations_impl(&value, &route, &dispatch, &call, live);
         // The webhook side under the names of the main side, in a module that says which side.
         quote! {
             pub mod webhooks {

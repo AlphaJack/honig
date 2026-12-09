@@ -461,9 +461,6 @@ pub mod webhooks {
         ) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
         }
-        fn paths(&self) -> &'static [&'static str] {
-            &[]
-        }
         fn route(
             &self,
             method: &str,
@@ -720,44 +717,6 @@ static ROUTES: &[__private::Node] = &[
     __private::node(&[], &[], __private::Node::NONE, 17),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
-static PATHS: &[&str] = &[
-    "/archive",
-    "/blobs/{s1}",
-    "/boxes",
-    "/catalog",
-    "/catalog/params",
-    "/forms",
-    "/jars/search",
-    "/jars/{s1}/match",
-    "/jars/{s1}/move",
-    "/notes",
-    "/ping",
-    "/products",
-    "/products/{s1}",
-    "/receipts",
-    "/reports/{s1}",
-    "/search",
-    "/stock",
-    "/tastings",
-    "/v1/archive",
-    "/v1/blobs/{s1}",
-    "/v1/boxes",
-    "/v1/catalog",
-    "/v1/catalog/params",
-    "/v1/forms",
-    "/v1/jars/search",
-    "/v1/jars/{s1}/match",
-    "/v1/jars/{s1}/move",
-    "/v1/notes",
-    "/v1/ping",
-    "/v1/products",
-    "/v1/products/{s1}",
-    "/v1/receipts",
-    "/v1/reports/{s1}",
-    "/v1/search",
-    "/v1/stock",
-    "/v1/tastings",
-];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -782,9 +741,6 @@ impl<A: Api> __private::Operations for Routes<A> {
     type Operation = Operation;
     fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
-    }
-    fn paths(&self) -> &'static [&'static str] {
-        PATHS
     }
     fn route(
         &self,

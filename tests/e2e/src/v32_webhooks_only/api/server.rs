@@ -90,9 +90,6 @@ pub mod webhooks {
         ) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
         }
-        fn paths(&self) -> &'static [&'static str] {
-            &[]
-        }
         fn route(
             &self,
             method: &str,

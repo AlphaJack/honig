@@ -303,37 +303,6 @@ static ROUTES: &[__private::Node] = &[
     __private::node(&[], &[], 43, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 28),
 ];
-static PATHS: &[&str] = &[
-    "/cookie-t-a",
-    "/cookie-t-o",
-    "/deep-o",
-    "/form-f-a",
-    "/form-f-o",
-    "/form-t-a",
-    "/form-t-o",
-    "/header-f-a",
-    "/header-f-o",
-    "/header-t-a",
-    "/header-t-o",
-    "/label-f-a/{s1}",
-    "/label-f-o/{s1}",
-    "/label-f-s/{s1}",
-    "/label-t-a/{s1}",
-    "/label-t-o/{s1}",
-    "/matrix-f-a/{s1}",
-    "/matrix-f-o/{s1}",
-    "/matrix-f-s/{s1}",
-    "/matrix-t-a/{s1}",
-    "/matrix-t-o/{s1}",
-    "/pipe-f-a",
-    "/pipe-f-o",
-    "/simple-f-a/{s1}",
-    "/simple-f-o/{s1}",
-    "/simple-t-a/{s1}",
-    "/simple-t-o/{s1}",
-    "/space-f-a",
-    "/space-f-o",
-];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -358,9 +327,6 @@ impl<A: Api> __private::Operations for Routes<A> {
     type Operation = Operation;
     fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
-    }
-    fn paths(&self) -> &'static [&'static str] {
-        PATHS
     }
     fn route(
         &self,
