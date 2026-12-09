@@ -72,6 +72,6 @@ An operation with `session` in its `security` gets the shopper in its `security`
 
 ## On the client
 
-A browser sends the cookie by itself. With `with_session_from_transport()` the generated client sends no `Cookie` header of its own. [Run the client in the browser](recipe-browser.md) shows the client, and [Create a client](client.md#create-a-client) explains the method.
+A browser sends the cookie by itself, so the client sends none of its own: [Run the client in the browser](recipe-browser.md) shows it.
 
 Next: [sign in with OAuth2](recipe-oauth.md).

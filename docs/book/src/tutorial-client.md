@@ -16,13 +16,15 @@ A client needs two things: a way to send requests and a credential.
 - The URL ends in `/api/internal/v1`, the path of the `servers` URL in the description.
 - `with_bearer` sets the credential. The method exists because the description declares the scheme `bearer`.
 
+[Create a client](client.md#create-a-client) lists the other transports, base URLs and credentials.
+
 ## Call an operation
 
 ```rust
 {{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
-`get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
+`get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`, as [Handle the response](client.md#handle-the-response) explains. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
 
 One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
