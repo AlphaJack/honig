@@ -36,7 +36,7 @@ pub struct Shop {
     /// The bearer token of a service of the shop. Without it no service token passes.
     service_token: Option<String>,
     /// The tokens of the staff, from the device flow.
-    staff: Mutex<BTreeMap<[u8; 32], Granted<StaffScope>>>,
+    staff: Mutex<BTreeMap<[u8; 32], Expiring<Granted<StaffScope>>>>,
     /// The jars in stock of each SKU.
     stock: Mutex<BTreeMap<String, i32>>,
     /// The label of each SKU.
@@ -45,7 +45,7 @@ pub struct Shop {
     accounts: Mutex<Vec<public::StoredAccount>>,
     sessions: Mutex<BTreeMap<[u8; 32], Shopper>>,
     /// The tokens of the apps of others, from the authorization code flow.
-    tokens: Mutex<BTreeMap<[u8; 32], Granted<AccountScope>>>,
+    tokens: Mutex<BTreeMap<[u8; 32], Expiring<Granted<AccountScope>>>>,
     /// The codes, refresh tokens and device codes that the token endpoint accepts.
     grants: Mutex<BTreeMap<[u8; 32], public::Grant>>,
     /// How long a device waits between two polls, in seconds.
@@ -61,6 +61,22 @@ pub struct Shop {
 
 /// Who a token belongs to and what it may do.
 type Granted<S> = api::public::Granted<String, S>;
+
+/// A value and when it ends.
+type Expiring<T> = (T, honig::jiff::Timestamp);
+
+/// The value stored under `key` until it ends. An ended one is removed.
+fn unexpired<T: Clone>(map: &mut BTreeMap<[u8; 32], Expiring<T>>, key: &[u8; 32]) -> Option<T> {
+    if map.get(key).is_some_and(|(_, expires)| *expires <= honig::jiff::Timestamp::now()) {
+        map.remove(key);
+    }
+    map.get(key).map(|(value, _)| value.clone())
+}
+
+/// The time `seconds` from now.
+fn in_seconds(seconds: u32) -> honig::jiff::Timestamp {
+    honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(seconds.into())
+}
 
 /// The title and the media type of the image of a label.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,8 +134,7 @@ impl Shop {
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, for a day.
     #[must_use]
     pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
-        let day = honig::jiff::SignedDuration::from_secs(public::SESSION_SECONDS.into());
-        self.with_session_until(session, csrf, account, honig::jiff::Timestamp::now() + day)
+        self.with_session_until(session, csrf, account, in_seconds(public::SESSION_SECONDS))
     }
 
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, that ends at `expires`.
@@ -138,19 +153,32 @@ impl Shop {
         self
     }
 
-    /// Adds the token `token` of an app of others, which `account` gave `scopes`.
+    /// Adds the token `token` of an app of others, which `account` gave `scopes`, for an hour.
     #[must_use]
     pub fn with_grant(self, token: &str, account: &str, scopes: &[AccountScope]) -> Self {
+        self.with_grant_until(token, account, scopes, in_seconds(public::TOKEN_SECONDS))
+    }
+
+    /// Adds the token `token` of an app of others, which `account` gave `scopes`, that ends at `expires`.
+    #[must_use]
+    pub fn with_grant_until(
+        self,
+        token: &str,
+        account: &str,
+        scopes: &[AccountScope],
+        expires: honig::jiff::Timestamp,
+    ) -> Self {
         let granted = Granted::new(account.to_owned(), scopes.to_vec());
-        self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
+        self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), (granted, expires));
         self
     }
 
-    /// Adds the token `token` of the member of the staff `member`, with `scopes`.
+    /// Adds the token `token` of the member of the staff `member`, with `scopes`, for an hour.
     #[must_use]
     pub fn with_staff_token(self, token: &str, member: &str, scopes: &[StaffScope]) -> Self {
         let granted = Granted::new(member.to_owned(), scopes.to_vec());
-        self.staff.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), granted);
+        let expires = in_seconds(public::TOKEN_SECONDS);
+        self.staff.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), (granted, expires));
         self
     }
 

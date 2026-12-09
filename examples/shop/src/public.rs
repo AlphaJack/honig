@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
-use crate::{Granted, Shop, digest, lock, unavailable};
+use crate::{Granted, Shop, digest, in_seconds, lock, unavailable, unexpired};
 
 // ANCHOR: accounts
 /// A shopper who signed in on the web shop.
@@ -59,21 +59,26 @@ pub(crate) struct StoredAccount {
 
 /// What the token endpoint accepts in exchange for a token.
 pub(crate) enum Grant {
-    /// A code from the consent page, for the redirect URI and the PKCE challenge of its request.
+    /// A code from the consent page, for the redirect URI and the PKCE challenge of its request, until `expires`.
     Code {
         client_id: String,
         redirect_uri: String,
         challenge: String,
         granted: Granted<AccountScope>,
+        expires: honig::jiff::Timestamp,
     },
+    /// A refresh token. It has no end: the token endpoint accepts it once and replaces it.
     Refresh(Granted<AccountScope>),
-    /// A device code of a staff tool. `member` is set once a member of the staff typed its user code.
-    Device {
-        user_code: String,
-        scopes: Vec<StaffScope>,
-        member: Option<String>,
-    },
+    /// A device code of a staff tool, until `expires`. `member` is set once a member of the staff typed its user code.
+    Device { user_code: String, scopes: Vec<StaffScope>, member: Option<String>, expires: honig::jiff::Timestamp },
 }
+
+/// How long a token lasts, in seconds: one hour.
+pub(crate) const TOKEN_SECONDS: u32 = 3600;
+/// How long a device code lasts, in seconds: ten minutes.
+const DEVICE_SECONDS: u32 = 600;
+/// How long a code from the consent page lasts, in seconds: one minute.
+const CODE_SECONDS: u32 = 60;
 
 // ANCHOR: session-token
 /// A random token of 32 bytes.
@@ -155,17 +160,21 @@ impl Shop {
             redirect_uri: request.redirect_uri.clone(),
             challenge,
             granted: Granted::new(account.to_owned(), scopes),
+            expires: in_seconds(CODE_SECONDS),
         };
         lock(&self.grants)?.insert(digest(&code), grant);
         Ok(code)
     }
 
     /// The member of the staff `member` typed `user_code` on the page of the device flow and agreed. `false` when no
-    /// device waits for this code.
+    /// device waits for this code, or its device code ended.
     pub fn approve_device(&self, user_code: &str, member: &str) -> Result<bool, api::ApiError> {
         let mut grants = lock(&self.grants)?;
+        let now = honig::jiff::Timestamp::now();
         let device = grants.values_mut().find_map(|grant| match grant {
-            Grant::Device { user_code: code, member, .. } if code == user_code => Some(member),
+            Grant::Device { user_code: code, member, expires, .. } if code == user_code && *expires > now => {
+                Some(member)
+            }
             Grant::Device { .. } | Grant::Code { .. } | Grant::Refresh(_) => None,
         });
         Ok(device.map(|approved| *approved = Some(member.to_owned())).is_some())
@@ -186,7 +195,7 @@ impl Shop {
     fn issue(&self, granted: Granted<AccountScope>) -> Result<ops::token::Response, api::ApiError> {
         let access_token = random_token()?;
         let refresh_token = random_token()?;
-        lock(&self.tokens)?.insert(digest(&access_token), granted.clone());
+        lock(&self.tokens)?.insert(digest(&access_token), (granted.clone(), in_seconds(TOKEN_SECONDS)));
         lock(&self.grants)?.insert(digest(&refresh_token), Grant::Refresh(granted));
         Ok(ops::token::Response::Ok(bearer(access_token, Some(refresh_token))))
     }
@@ -194,7 +203,8 @@ impl Shop {
 
 /// A bearer token that expires in an hour.
 fn bearer(access_token: String, refresh_token: Option<String>) -> types::Token {
-    types::Token { access_token, token_type: "Bearer".to_owned(), expires_in: Some(3600), refresh_token }
+    let expires_in = Some(TOKEN_SECONDS.into());
+    types::Token { access_token, token_type: "Bearer".to_owned(), expires_in, refresh_token }
 }
 
 fn token_error(error: &str) -> ops::token::Response {
@@ -248,7 +258,7 @@ impl api::Api for Shop {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, AccountScope>>, api::ApiError> {
-        Ok(lock(&self.tokens)?.get(&digest(token)).cloned())
+        Ok(unexpired(&mut *lock(&self.tokens)?, &digest(token)))
     }
     // ANCHOR_END: scopes
 
@@ -284,10 +294,15 @@ impl api::Api for Shop {
         match form.grant_type.as_str() {
             "authorization_code" => {
                 let mut grants = lock(&self.grants)?;
-                let Some(Grant::Code { client_id, redirect_uri, challenge, .. }) = grants.get(&presented(&form.code))
+                let Some(Grant::Code { client_id, redirect_uri, challenge, expires, .. }) =
+                    grants.get(&presented(&form.code))
                 else {
                     return Ok(token_error("invalid_grant"));
                 };
+                if *expires <= honig::jiff::Timestamp::now() {
+                    grants.remove(&presented(&form.code));
+                    return Ok(token_error("invalid_grant"));
+                }
                 let verifier = form.code_verifier.as_deref().map(honig::Pkce::from_verifier);
                 let proven = verifier.is_some_and(|pkce| pkce.challenge == *challenge);
                 if !proven
@@ -313,6 +328,10 @@ impl api::Api for Shop {
                 let mut grants = lock(&self.grants)?;
                 let key = presented(&form.device_code);
                 match grants.get(&key) {
+                    Some(Grant::Device { expires, .. }) if *expires <= honig::jiff::Timestamp::now() => {
+                        grants.remove(&key);
+                        return Ok(token_error("expired_token"));
+                    }
                     Some(Grant::Device { member: Some(_), .. }) => {}
                     Some(Grant::Device { member: None, .. }) => return Ok(token_error("authorization_pending")),
                     _ => return Ok(token_error("invalid_grant")),
@@ -321,7 +340,8 @@ impl api::Api for Shop {
                     return Ok(token_error("invalid_grant"));
                 };
                 let access_token = random_token()?;
-                lock(&self.staff)?.insert(digest(&access_token), Granted::new(member, scopes));
+                let granted = (Granted::new(member, scopes), in_seconds(TOKEN_SECONDS));
+                lock(&self.staff)?.insert(digest(&access_token), granted);
                 Ok(ops::token::Response::Ok(bearer(access_token, None)))
             }
             _ => Ok(token_error("unsupported_grant_type")),
@@ -340,13 +360,14 @@ impl api::Api for Shop {
         let device_code = random_token()?;
         let user_code = random_token()?.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>();
         let user_code = user_code.to_ascii_uppercase();
-        let grant = Grant::Device { user_code: user_code.clone(), scopes, member: None };
+        let grant =
+            Grant::Device { user_code: user_code.clone(), scopes, member: None, expires: in_seconds(DEVICE_SECONDS) };
         lock(&self.grants)?.insert(digest(&device_code), grant);
         Ok(ops::authorize_device::Response::Ok(types::DeviceCode {
             device_code,
             user_code,
             verification_uri: "https://shop.example.com/device".to_owned(),
-            expires_in: 600,
+            expires_in: DEVICE_SECONDS.into(),
             interval: Some(self.poll_interval),
         }))
     }
@@ -384,7 +405,7 @@ impl api::Api for Shop {
         }
         let token = random_token()?;
         let csrf = random_token()?;
-        let expires = honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(SESSION_SECONDS.into());
+        let expires = in_seconds(SESSION_SECONDS);
         let shopper =
             Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf), expires };
         let mut sessions = lock(&self.sessions)?;
@@ -579,5 +600,53 @@ mod tests {
         assert_eq!(total(&cart, 10).unwrap().as_str(), "22.77");
         let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);
         assert!(refused.is_err(), "a price that is no decimal does not decode");
+    }
+
+    /// The status and the body of the answer to `method` on `path`.
+    async fn send(shop: Shop, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> (u16, String) {
+        let mut request = honig::http::Request::builder().method(method).uri(path);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let request = request.body(honig::Body::new(body.to_owned())).unwrap();
+        let answer = api::Server::new(shop).into_service().handle(request).await;
+        (answer.status().as_u16(), String::from_utf8_lossy(answer.body().bytes()).into_owned())
+    }
+
+    #[tokio::test]
+    async fn an_ended_token_or_code_passes_no_more() {
+        let past = honig::jiff::Timestamp::now() - honig::jiff::SignedDuration::from_secs(1);
+        let orders = |shop| send(shop, "GET", "/orders", &[("authorization", "Bearer read")], "");
+        let scopes = [AccountScope::OrdersRead];
+        assert_eq!(orders(Shop::default().with_grant("read", "ann", &scopes)).await.0, 200);
+        assert_eq!(orders(Shop::default().with_grant_until("read", "ann", &scopes, past)).await.0, 401);
+
+        let form = [("content-type", "application/x-www-form-urlencoded")];
+        let device = Grant::Device { user_code: "ABCD".to_owned(), scopes: vec![], member: None, expires: past };
+        let shop = Shop::default();
+        lock(&shop.grants).unwrap().insert(digest("device"), device);
+        assert!(!shop.approve_device("ABCD", "ann").unwrap(), "no device waits for an ended code");
+        lock(&shop.grants).unwrap().values_mut().for_each(|grant| match grant {
+            Grant::Device { member, .. } => *member = Some("ann".to_owned()),
+            Grant::Code { .. } | Grant::Refresh(_) => {}
+        });
+        let poll = "grant_type=urn:ietf:params:oauth:grant-type:device_code&device_code=device&client_id=shop-cli";
+        let (status, body) = send(shop, "POST", "/oauth/token", &form, poll).await;
+        assert_eq!((status, body.contains(r#""expired_token""#)), (400, true), "{body}");
+
+        let pkce = honig::Pkce::from_verifier("verifier");
+        let code = Grant::Code {
+            client_id: "app".to_owned(),
+            redirect_uri: "https://app.example.com/back".to_owned(),
+            challenge: pkce.challenge,
+            granted: Granted::new("ann".to_owned(), scopes.to_vec()),
+            expires: past,
+        };
+        let shop = Shop::default();
+        lock(&shop.grants).unwrap().insert(digest("code"), code);
+        let exchange = "grant_type=authorization_code&code=code&code_verifier=verifier&client_id=app\
+            &redirect_uri=https%3A%2F%2Fapp.example.com%2Fback";
+        let (status, body) = send(shop, "POST", "/oauth/token", &form, exchange).await;
+        assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "{body}");
     }
 }
