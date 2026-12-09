@@ -4,13 +4,47 @@ Something doesn't work? Find your message or symptom below. Most fixes are one c
 
 ## Generation errors
 
-| Message | Cause | Fix |
-|---|---|---|
-| `the honig dependency is missing` | `generate --check` ran on a crate without the `honig` dependency. Plain `generate` writes the module and prints the line as a hint. | Run the `cargo add` line of the message. |
-| `the honig dependency lacks the features that generated code needs` | The description uses something that needs a feature, such as a `pattern`. | Run the `cargo add honig --features ...` line of the message. |
-| `the honig dependency requires ..., generated code needs ...` | The generator and the `honig` dependency have different versions. | Run the `cargo add honig@=...` line of the message. |
-| `stale generated code in src/api` | The description, an overlay or the generator changed after the last `generate`. | Run `cargo honig generate` and commit the module. |
-| `Cargo.toml already has [package.metadata.honig.api]` | `init` ran for a module that the crate already has. | Edit the table by hand, see [Settings](settings.md). For another module run `init` with `--module`. |
+Each message below is what `cargo honig` prints. Most end with the command that fixes them.
+
+### The `honig` dependency is missing
+
+```console
+{{#include generated/cli/generate-missing.console}}
+```
+
+`generate --check` ran on a crate without the `honig` dependency. Plain `generate` writes the module and prints the line as a hint. Run the `cargo add` line of the message.
+
+### The `honig` dependency lacks features
+
+```console
+{{#include generated/cli/generate-features.console}}
+```
+
+The description uses something that needs a feature, such as a `pattern`. Run the `cargo add` line of the message.
+
+### The `honig` dependency has another version
+
+```console
+{{#include generated/cli/generate-version.console}}
+```
+
+The generator and the `honig` dependency have different versions. Run the `cargo add` line of the message.
+
+### The generated code is stale
+
+```console
+{{#include generated/cli/check.console}}
+```
+
+The description, an overlay or the generator changed after the last `generate`. Run `cargo honig generate` and commit the module.
+
+### The module already exists
+
+```console
+{{#include generated/cli/init-again.console}}
+```
+
+`init` ran for a module that the crate already has. Edit the table by hand, see [Settings](settings.md). For another module run `init` with `--module`.
 
 ## Compile errors
 

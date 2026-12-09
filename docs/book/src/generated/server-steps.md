@@ -15,8 +15,8 @@ out through `error_response`:
    one is the outermost. Each gets an `OperationRequest`: the generated `Operation`, the credentials
    (`Presents`) and the `SatisfiedSecurity` alternative. The body is not consumed yet, so a refused request never
    consumes its body. `read_body` buffers it for a layer that needs it. A layer refuses with an `ApiError`.
-5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
-   that streams its body skips this step.
+5. Body. The server refuses with 406 when `Accept` matches no media type of the response. It buffers the body
+   up to `max_body_bytes` and refuses a larger one with 413. An operation that streams its body is not buffered.
 6. Decoding. The server decodes the parameters and the body and parses each value into its type. It refuses a
    value that does not fit with 400 and a `Content-Type` that the operation does not declare with 415.
 7. Handler. Your method of the `Api` runs with the decoded parameters.

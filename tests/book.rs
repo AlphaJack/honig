@@ -338,7 +338,9 @@ fn runtime(features: &str) -> String {
 #[test]
 fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let serde = "serde = \"1\"\nserde_json = \"1\"\n";
-    let init = honig(&cli_crate("init", ""), &["init", "openapi.yaml"]);
+    let fresh = cli_crate("init", "");
+    let init = honig(&fresh, &["init", "openapi.yaml"]);
+    let again = honig(&fresh, &["init", "openapi.yaml"]);
     let in_use = |name: &str, dependencies: &str| {
         let dir = cli_crate(name, dependencies);
         honig(&dir, &["init", "openapi.yaml"]);
@@ -347,6 +349,7 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let without_pattern = in_use("features", &(runtime(r#""client", "server", "base64", "idn", "pkce""#) + serde));
     let features = honig(&without_pattern, &["generate"]);
     let version = honig(&in_use("version", &format!("honig = \"0.0.2\"\n{serde}")), &["generate"]);
+    let missing = honig(&in_use("missing", serde), &["generate", "--check"]);
     let renamed = in_use("stale", &(runtime(r#""client", "server", "base64", "idn", "pkce", "pattern""#) + serde));
     honig(&renamed, &["generate"]);
     let description = std::fs::read_to_string(renamed.join("openapi.yaml")).unwrap();
@@ -365,6 +368,8 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let out = root().join("docs").join("book").join("src").join("generated").join("cli");
     let files = [
         ("init", init),
+        ("init-again", again),
+        ("generate-missing", missing),
         ("generate-features", features),
         ("generate-version", version),
         ("check", check),

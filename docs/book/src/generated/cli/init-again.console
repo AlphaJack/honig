@@ -1,0 +1,2 @@
+$ cargo honig init openapi.yaml
+error: Cargo.toml already has [package.metadata.honig.api]

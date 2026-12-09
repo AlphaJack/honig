@@ -1,0 +1,4 @@
+$ cargo honig generate --check
+error: Cargo.toml: the honig dependency is missing. Run:
+
+cargo add honig@=x.y.z --features client,server,base64,idn,pkce,pattern

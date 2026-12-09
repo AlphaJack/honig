@@ -64,7 +64,7 @@ An [operation layer](layers.md) runs after the server checked the credentials, s
 
 ## Verify a signature over the body
 
-To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than five minutes is refused as a replay:
+To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than `TOLERANCE` is refused as a replay:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}
@@ -78,6 +78,8 @@ With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` met
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify-cert}}
-``` [Behind a proxy](deploy.md#client-certificates-through-the-proxy) says what the terminator must remove.
+```
+
+[Behind a proxy](deploy.md#client-certificates-through-the-proxy) says what the terminator must remove.
 
 Next: [files and streams on the server](streams.md).

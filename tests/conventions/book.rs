@@ -6,6 +6,8 @@
 
 use std::fs;
 
+use honig::http::StatusCode;
+
 use super::root;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -344,12 +346,13 @@ fn the_overlay_versions_in_the_book_are_the_accepted_ones() {
     assert!(source("docs/book/src/project.md").contains(&range), "the page of the overlays should say {range}");
 }
 
-/// Each `api::` or `honig::` path in the docs, such as `api::Nullable::Absent`, without generics or arguments.
+/// Each `api::`, `honig::`, `ops::` or `types::` path in the docs, such as `api::Nullable::Absent`, without generics or
+/// arguments.
 fn paths(text: &str) -> Vec<String> {
     text.split('`')
         .skip(1)
         .step_by(2)
-        .filter(|code| code.starts_with("api::") || code.starts_with("honig::"))
+        .filter(|code| ["api::", "honig::", "ops::", "types::"].iter().any(|prefix| code.starts_with(prefix)))
         .map(|code| code.split(['<', '(', ' ', '!']).next().unwrap_or_default().trim_end_matches(':').to_owned())
         .collect()
 }
@@ -412,8 +415,12 @@ fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
 
 #[test]
 fn a_path_drops_its_generics_and_arguments() {
-    let text = "is `api::Nullable<T>`, `api::Nullable::Value(T)`, `honig::object!` and `cargo add`.";
-    assert_eq!(paths(text), ["api::Nullable", "api::Nullable::Value", "honig::object"]);
+    let text = "is `api::Nullable<T>`, `api::Nullable::Value(T)`, `honig::object!`, `ops::get_product::Params::new()`, \
+                `types::Product` and `cargo add`.";
+    assert_eq!(
+        paths(text),
+        ["api::Nullable", "api::Nullable::Value", "honig::object", "ops::get_product::Params::new", "types::Product"]
+    );
 }
 
 /// The text that a page shows: each `{{#include file:anchor}}` replaced by the lines of that anchor.
@@ -463,4 +470,111 @@ fn the_book_shows_every_public_runtime_name() {
         }
     }
     assert!(unseen.is_empty(), "show each in the book, or hide it with `#[doc(hidden)]`: {unseen:?}");
+}
+
+/// The status of each `S::NAME` that `Rejection::status` returns: 406 for `S::NOT_ACCEPTABLE`.
+fn rejection_statuses() -> BTreeSet<u16> {
+    let source = source("honig/src/reject.rs");
+    let body = source.split("pub fn status(&self)").nth(1).unwrap().split("\n    }\n").next().unwrap();
+    let named = |name: &str, code: u16| {
+        StatusCode::from_u16(code)
+            .ok()
+            .and_then(|s| s.canonical_reason())
+            .is_some_and(|reason| reason.to_uppercase().replace(' ', "_") == name)
+    };
+    body.split("S::")
+        .skip(1)
+        .map(|rest| {
+            let name: String = rest.chars().take_while(|c| c.is_ascii_uppercase() || *c == '_').collect();
+            (100..600).find(|&code| named(&name, code)).unwrap_or_else(|| panic!("no status is named {name}"))
+        })
+        .collect()
+}
+
+/// The lines of the first ```` ```mermaid ```` block of `text`.
+fn diagram(text: &str) -> String {
+    let rest = text.split("```mermaid\n").nth(1).unwrap_or_default();
+    rest.split("```").next().unwrap_or_default().to_owned()
+}
+
+/// Each status that the server refuses a request with has a row on the page of server errors and an edge in the
+/// diagram of a request: a new rejection shows on both pages.
+#[test]
+fn the_server_pages_show_every_status_of_a_rejection() {
+    let errors = source("docs/book/src/server-errors.md");
+    let steps = diagram(&source("docs/book/src/server.md"));
+    let mut missing = vec![];
+    for status in rejection_statuses() {
+        if !errors.contains(&format!("| `{status}` |")) {
+            missing.push(format!("server-errors.md has no row for `{status}`"));
+        }
+        if !steps.contains(&status.to_string()) {
+            missing.push(format!("the diagram of server.md has no `{status}`"));
+        }
+    }
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+/// The fields that the server opens the span of a request with, such as `otel.name` and `operation`.
+fn span_fields() -> Vec<String> {
+    let source = source("honig/src/server/event.rs");
+    let span = source.split("tracing::info_span!(").nth(1).unwrap().split("))").next().unwrap();
+    span.lines()
+        .filter_map(|line| line.split_once(" = "))
+        .map(|(field, _)| field.trim().trim_matches('"').to_owned())
+        .collect()
+}
+
+/// Each field of the span of a request has a row in the table of the observability page.
+#[test]
+fn the_span_table_lists_every_field() {
+    let page = source("docs/book/src/observability.md");
+    let rows: Vec<&str> = page.lines().filter(|l| l.starts_with("| ")).collect();
+    let missing: Vec<String> =
+        span_fields().into_iter().filter(|field| !rows.iter().any(|row| row.contains(&format!("`{field}`")))).collect();
+    assert!(missing.is_empty(), "observability.md has no row for {missing:?}");
+}
+
+/// `text` with each run of digits and each `{placeholder}` as `#`, so `matches 2 of` and `matches {hits} of` agree.
+fn shape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() {
+            while chars.next_if(char::is_ascii_digit).is_some() {}
+            out.push('#');
+        } else if c == '{' && chars.clone().take_while(|&c| c != '}').all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            while chars.next().is_some_and(|c| c != '}') {}
+            out.push('#');
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Each message that a page quotes with code in it, as in `` `saleEnds` is required ``, is one that the generated code
+/// writes, so a reworded message cannot leave the old words on a page.
+#[test]
+fn quoted_messages_are_the_generated_ones() {
+    let sources: String = ["src/emit", "examples/shop/src/api", "honig/src"]
+        .iter()
+        .flat_map(|dir| walk(&root().join(dir)))
+        .map(|f| shape(&fs::read_to_string(f).unwrap()))
+        .collect();
+    let mut unknown = vec![];
+    for (page, text) in book_pages() {
+        for message in text.split("`` ").skip(1).filter_map(|rest| rest.split(" ``").next()) {
+            if !sources.contains(&shape(message)) {
+                unknown.push(format!("{page}: {message}"));
+            }
+        }
+    }
+    assert!(unknown.is_empty(), "no code writes these messages:\n{}", unknown.join("\n"));
+}
+
+#[test]
+fn a_message_matches_its_format_string() {
+    assert_eq!(shape("matches 2 of `oneOf`"), shape("matches {hits} of `oneOf`"));
+    assert_eq!(shape("a {b c} {}"), "a {b c} #");
 }

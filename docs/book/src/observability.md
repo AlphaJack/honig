@@ -23,6 +23,7 @@ The span is named `request`. It follows the HTTP server conventions of OpenTelem
 | Field | Value |
 |---|---|
 | `otel.name` | The method and the path template, such as `GET /products/{productId}` |
+| `otel.kind` | `server` |
 | `http.request.method` | The method. A method that is neither standard nor the operation's own is `_OTHER` |
 | `http.route` | The path template. Absent for a path that no operation matches |
 | `http.response.status_code` | The status |
