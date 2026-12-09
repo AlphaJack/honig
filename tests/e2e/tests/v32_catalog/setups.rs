@@ -1,4 +1,4 @@
-//! Recipes: whole setups that combine the pieces of the other pages.
+//! Whole setups that combine the pieces of the other pages.
 
 use honig::http::StatusCode;
 

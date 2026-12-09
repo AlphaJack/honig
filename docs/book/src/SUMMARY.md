@@ -26,11 +26,11 @@
 - [Plug in your HTTP library](adapters.md)
 - [Run the server behind a proxy](deploy.md)
 - [Record each request and trace it across services](observability.md)
-- [Sign in with a session cookie](recipe-login.md)
-- [Sign in with OAuth2](recipe-oauth.md)
-- [Send and receive a callback](recipe-callbacks.md)
-- [Run the client in the browser](recipe-browser.md)
-- [Read a list page by page](recipe-pagination.md)
+- [Sign in with a session cookie](login.md)
+- [Sign in with OAuth2](authorization-code.md)
+- [Send and receive a callback](callbacks.md)
+- [Run the client in the browser](browser.md)
+- [Read a list page by page](pagination.md)
 
 # Reference
 

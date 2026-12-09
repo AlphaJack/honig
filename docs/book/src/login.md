@@ -72,6 +72,6 @@ An operation with `session` in its `security` gets the shopper in its `security`
 
 ## On the client
 
-A browser sends the cookie by itself, so the client sends none of its own: [Run the client in the browser](recipe-browser.md) shows it.
+A browser sends the cookie by itself, so the client sends none of its own: [Run the client in the browser](browser.md) shows it.
 
-Next: [sign in with OAuth2](recipe-oauth.md).
+Next: [sign in with OAuth2](authorization-code.md).

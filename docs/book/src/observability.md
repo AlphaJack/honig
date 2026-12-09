@@ -65,4 +65,4 @@ Spans join a trace only after a `tracing-opentelemetry` layer exports them. In t
 > [!WARNING]
 > Depend on the same versions of `opentelemetry` and `tracing-opentelemetry` as Honig does. A span from another version has no context that Honig can use.
 
-Next: [sign in with a session cookie](recipe-login.md).
+Next: [sign in with a session cookie](login.md).

@@ -724,3 +724,14 @@ fn a_program_after_other_headings_is_found() {
     assert_eq!(misshapen(&late), Some(vec!["## Describe it", "## Run it"]));
     assert_eq!(misshapen("## Reference\n## More\n{{#include ../../../examples/shop/examples/a.rs:main}}\n"), None);
 }
+
+/// The book calls a page that runs one program of the shop an example, in its file name and in its text.
+#[test]
+fn the_book_says_example_and_never_recipe() {
+    let recipes: Vec<String> = written_pages()
+        .into_iter()
+        .filter(|(page, text)| page.contains("recipe") || text.to_lowercase().contains("recipe"))
+        .map(|(page, _)| page)
+        .collect();
+    assert!(recipes.is_empty(), "pages that say recipe:\n{}", recipes.join("\n"));
+}

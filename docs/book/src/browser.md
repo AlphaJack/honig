@@ -22,4 +22,4 @@ For another origin, also set the credentials mode of each request to `include` w
 
 One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
 
-Next: [read a list page by page](recipe-pagination.md).
+Next: [read a list page by page](pagination.md).

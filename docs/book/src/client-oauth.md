@@ -28,7 +28,7 @@ In a device authorization flow (OpenAPI 3.2) `exchange_device_code` gets a code,
 
 ## Use the other flows
 
-The authorization code flow has an example of its own: [Sign in with OAuth2](recipe-oauth.md).
+The authorization code flow has an example of its own: [Sign in with OAuth2](authorization-code.md).
 
 | Flow | Functions |
 |---|---|
@@ -46,6 +46,6 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-A token expires, so the setter also accepts a token source: the client asks it before each request that needs the scheme. Usually you want `refreshing`, which returns a `honig::Refreshing` that renews the token before it expires, with one renewal for all requests that wait; the [recipe](recipe-oauth.md#refresh-the-token) uses it. The program's other source is a closure that gets the operation and returns a token for it, passed as `honig::Credential::source(source)`. A type of your own becomes a source when it implements [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html) and returns a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html) future.
+A token expires, so the setter also accepts a token source: the client asks it before each request that needs the scheme. Usually you want `refreshing`, which returns a `honig::Refreshing` that renews the token before it expires, with one renewal for all requests that wait; the [authorization code example](authorization-code.md#refresh-the-token) uses it. The program's other source is a closure that gets the operation and returns a token for it, passed as `honig::Credential::source(source)`. A type of your own becomes a source when it implements [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html) and returns a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html) future.
 
 Next: [retries and caching](client-retries.md).

@@ -1,4 +1,4 @@
-//! The recipes of the book on the catalog of `examples/shop`. Each module is a page. The book includes its anchors.
+//! The catalog of `examples/shop` behind tower and tower-http layers. The book includes some of their anchors.
 
 #![cfg(feature = "axum")]
 
@@ -40,9 +40,9 @@ mod errors;
 mod lambda;
 mod layers;
 mod observability;
-mod recipes;
 mod schemas;
 mod secrets;
+mod setups;
 mod split;
 mod stub;
 mod uploads;
@@ -62,7 +62,7 @@ pub fn error_body(rejection: &api::RejectedRequest) -> api::Response {
 }
 // ANCHOR_END: error_response
 
-/// Acacia honey: the product every recipe creates.
+/// Acacia honey: the product every test creates.
 fn honey() -> types::ProductRequest {
     types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"))
 }
