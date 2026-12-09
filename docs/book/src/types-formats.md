@@ -16,7 +16,7 @@ A string with a `format` becomes a type that only a string in that format can ha
 
 ## Choose a type
 
-A format becomes one of three types. The default is a string type of Honig, such as `api::UuidStr`: a `honig::Formatted` that checks the text and keeps it as it came, and `as_str` returns it. Turn on a library's feature, `uuid`, `url`, `ipnet` or `jiff`, when the rest of your code already uses that library: `format: uuid` then becomes `uuid::Uuid`. The generated module re-exports each library, so `api::uuid::Uuid` needs no dependency of your own. Or map the format to a type of yours. [Format types](formats.md) lists the type of every format.
+A format becomes one of three types. The default is a string type of Honig, such as `api::UuidStr`: a `honig::Formatted` that checks the text and keeps it as it came, and `as_str` returns it. Turn on a library's feature when the rest of your code already uses that library: `format: uuid` then becomes `uuid::Uuid`. The generated module re-exports each library, so `api::uuid::Uuid` needs no dependency of your own. Or map the format to a type of yours. [Format types](formats.md) lists the type of every format.
 
 Mail addresses and host names are always string types of Honig. They need the `idn` feature.
 

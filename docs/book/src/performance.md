@@ -1,6 +1,6 @@
 # Performance
 
-Make a Honig server or client faster. Five choices affect its speed.
+Make a Honig server or client faster.
 
 ## Turn on `simd` for large bodies
 
@@ -29,9 +29,9 @@ Each request allocates: its decoded body, its response and the future that serve
 
 Measured on a small server, as CPU time per request on its endpoint that allocates most:
 
-- **glibc:** snmalloc cuts 23%, jemalloc 19% and mimalloc 18%. tcmalloc does no better than glibc.
-- **musl:** its own allocator costs 4.5 times as much. jemalloc cuts 78% and mimalloc 76%. snmalloc does not link on static musl.
-- **macOS:** each of them cuts 3 to 10%.
+- **glibc:** snmalloc, jemalloc and mimalloc each cut about 20%. tcmalloc does no better than glibc.
+- **musl:** its own allocator costs about 4 times as much. jemalloc and mimalloc cut about 75%. snmalloc does not link on static musl.
+- **macOS:** each of them cuts up to 10%.
 
 The `mimalloc` crate builds mimalloc v3, which trailed v2 on each system. Pin v2 with `features = ["v2"]`. Measure your own load: the gain depends on how much each request allocates.
 
@@ -41,16 +41,16 @@ The `mimalloc` crate builds mimalloc v3, which trailed v2 on each system. Pin v2
 
 Each mount costs a little more than the one before it. Measured as CPU time per small request:
 
-| Mount | Microseconds |
+| Mount | More than hyper |
 |---|---|
-| hyper | 9.00 |
-| axum, the service without a router | 9.11 |
-| `Router::fallback_service` | 9.36 |
-| `Router::fallback_service` and `Router::layer` | 9.47 |
+| hyper | None |
+| axum, the service without a router | About 1% |
+| `Router::fallback_service` | About 4% |
+| `Router::fallback_service` and `Router::layer` | About 5% |
 
 A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends tens of microseconds there, so the mount stops showing.
 
-This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`), and each runtime builds one `http1::Builder` for all its connections. On a small server the runtimes per core served 31% more requests per second than one runtime with a thread per core, and the shared builder 5.5% more than a builder per connection:
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`), and each runtime builds one `http1::Builder` for all its connections. On a small server the runtimes per core served about 30% more requests per second than one runtime with a thread per core, and the shared builder about 5% more than a builder per connection:
 
 ```rust
 {{#include ../../../examples/shop/examples/hyper.rs}}

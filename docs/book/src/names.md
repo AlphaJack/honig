@@ -30,7 +30,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | In the description | Rust name | Example |
 |---|---|---|
 | A schema of `components` | Its name | `Product` is `types::Product` |
-| A schema named like a Rust keyword or a type of the prelude | Its name with `_`. A plain alias of such a type is none: its references use the aliased type | `Result` is `types::Result_`, and `String: {type: string}` is `String` |
+| A schema named like a Rust keyword or a type of the prelude | Its name with `_`. A plain alias of such a type is none: its references use the aliased type | `Box` is `types::Box_`, and `String: {type: string}` is `String` |
 | A schema with `readOnly` or `writeOnly` properties | A second type for requests, with `Request` | `types::ProductRequest` |
 | An inline schema of a property | The parent and the property | The `sku` of `Jar` is `JarSku` |
 | An inline schema of a parameter | The operation and the parameter | The `limit` of `listProducts` is `ListProductsLimit` |

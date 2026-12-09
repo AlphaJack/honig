@@ -4,7 +4,7 @@ Put a proxy that ends TLS in front of the server and pass it plain HTTP. In this
 
 ## Run it
 
-The program sends a browser's preflight from two sites, then two uploads compressed with gzip to a server with a limit of 1 MB:
+The program sends a browser's preflight from two sites, then two uploads compressed with gzip to a server with a body limit:
 
 ```console
 {{#include generated/run/deploy.console}}
@@ -43,6 +43,6 @@ The server has no timeout for a body that stops arriving: it waits as long as th
 
 ## Compression
 
-The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the 3 KB upload that inflates to 3 MB gets `413` and cannot fill the server's memory.
+The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the small upload that inflates past the limit gets `413` and cannot fill the server's memory.
 
 Next: [observability](observability.md).

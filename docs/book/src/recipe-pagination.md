@@ -1,6 +1,6 @@
 # Read a list page by page
 
-A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none. In this example we read five products two at a time.
+A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none. In this example we read the catalog two products at a time.
 
 ## Run it
 
@@ -16,7 +16,7 @@ A catalog with thousands of products doesn't fit in one response. The server sen
 
 ## Describe it
 
-The catalog takes the cursor and the page size as query parameters. A page holds 1 to 100 products, 20 when the client sends no `limit`, so a page is never empty and never the whole catalog:
+The catalog takes the cursor and the page size as query parameters. The bounds of `limit` keep a page from being empty or the whole catalog:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:cursor}}

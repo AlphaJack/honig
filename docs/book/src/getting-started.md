@@ -1,6 +1,6 @@
 # Getting started
 
-In this chapter we add Honig to a crate of yours. It takes four steps, and Honig prints most of the commands for you. The tutorial after it uses a finished crate, the example shop, so you can follow it whether or not you did these steps.
+In this chapter we add Honig to a crate of yours. Honig prints most of the commands for you. The tutorial after it uses a finished crate, the example shop, so you can follow it whether or not you did these steps.
 
 Before we start, you need:
 
