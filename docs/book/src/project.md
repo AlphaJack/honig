@@ -17,7 +17,7 @@ You call an API but don't serve it? Turn the server off. `client` and `server` e
 | Value | What you get | Good for |
 |---|---|---|
 | `client = true` | A strict client. It refuses a response that doesn't fit the description. | A server that follows its description. |
-| `client = { allow_unknown_values = true }` | A lenient client. Its responses accept values that the description doesn't list. | A server that adds new values before you update. |
+| `client = { allow_unknown_values = true }` | A lenient client, as [Types](types.md#accept-values-that-the-description-does-not-list) shows. | A server that adds new values before you update. |
 | `client = false` | No client. | A crate that only serves the API. |
 | `server = true` | A strict server. You must implement every operation. | A complete implementation. |
 | `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you do write still has its full types. |
