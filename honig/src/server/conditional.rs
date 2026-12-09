@@ -55,7 +55,7 @@ impl<Id> Context<Id> {
     /// carries.
     ///
     /// # Errors
-    /// `412 Precondition Failed` in the error schema of the description when a condition is false.
+    /// `412 Precondition Failed` through `error_response` when a condition is false.
     pub fn preconditions(&self, current: Option<CacheValidators<'_>>) -> Result<(), ApiError> {
         let header = |name| joined_header(self.request.headers(), name);
         let etag = current.and_then(|c| c.etag);

@@ -43,12 +43,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,9 +124,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -181,7 +172,7 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::list_products, error_schema)
+    ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
     api: &A,
@@ -196,7 +187,7 @@ async fn list_products<A: Api>(
 }
 static TAG_TREE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::tag_tree, error_schema)
+    ..::honig::op!(ops::tag_tree)
 };
 async fn tag_tree<A: Api>(
     api: &A,
@@ -211,7 +202,7 @@ async fn tag_tree<A: Api>(
 }
 static ORDER_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::order_page, error_schema)
+    ..::honig::op!(ops::order_page)
 };
 async fn order_page<A: Api>(
     api: &A,
@@ -226,7 +217,7 @@ async fn order_page<A: Api>(
 }
 static ANY_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::any_page, error_schema)
+    ..::honig::op!(ops::any_page)
 };
 async fn any_page<A: Api>(
     api: &A,

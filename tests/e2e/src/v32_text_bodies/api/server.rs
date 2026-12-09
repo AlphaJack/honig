@@ -33,12 +33,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,9 +110,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -165,7 +156,7 @@ type OpCall<A> = __private::Call<
 >;
 static ADD_NOTE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["text/plain"],
-    ..::honig::op!(ops::add_note, error_schema)
+    ..::honig::op!(ops::add_note)
 };
 async fn add_note<A: Api>(
     api: &A,
@@ -178,9 +169,7 @@ async fn add_note<A: Api>(
     let done = req.call(api, A::add_note).await?;
     done.encode()
 }
-static SET_GRADE_OP: __private::OperationSpec = ::honig::op!(
-    ops::set_grade, error_schema
-);
+static SET_GRADE_OP: __private::OperationSpec = ::honig::op!(ops::set_grade);
 async fn set_grade<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

@@ -327,12 +327,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::{Oauth2Scope, OidcScope};
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -433,9 +427,6 @@ impl<A: Api> __private::Operations for Routes<A> {
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
-    }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
     }
     fn verify<'r>(
         &'r self,
@@ -566,7 +557,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static PUBLIC_OP: __private::OperationSpec = ::honig::op!(ops::public, error_schema);
+static PUBLIC_OP: __private::OperationSpec = ::honig::op!(ops::public);
 async fn public<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -580,7 +571,7 @@ async fn public<A: Api>(
 }
 static ME_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::me, error_schema)
+    ..::honig::op!(ops::me)
 };
 async fn me<A: Api>(
     api: &A,
@@ -595,7 +586,7 @@ async fn me<A: Api>(
 }
 static LIST_DEALS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::list_deals, error_schema)
+    ..::honig::op!(ops::list_deals)
 };
 async fn list_deals<A: Api>(
     api: &A,
@@ -611,7 +602,7 @@ async fn list_deals<A: Api>(
 }
 static READ_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::read, error_schema)
+    ..::honig::op!(ops::read)
 };
 async fn read<A: Api>(
     api: &A,
@@ -626,7 +617,7 @@ async fn read<A: Api>(
 }
 static WRITE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
-    ..::honig::op!(ops::write, error_schema)
+    ..::honig::op!(ops::write)
 };
 async fn write<A: Api>(
     api: &A,
@@ -641,7 +632,7 @@ async fn write<A: Api>(
 }
 static CHECKOUT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_4,
-    ..::honig::op!(ops::checkout, error_schema)
+    ..::honig::op!(ops::checkout)
 };
 async fn checkout<A: Api>(
     api: &A,
@@ -656,7 +647,7 @@ async fn checkout<A: Api>(
 }
 static LOGIN_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_5,
-    ..::honig::op!(ops::login, error_schema)
+    ..::honig::op!(ops::login)
 };
 async fn login<A: Api>(
     api: &A,
@@ -671,7 +662,7 @@ async fn login<A: Api>(
 }
 static CERT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_6,
-    ..::honig::op!(ops::cert, error_schema)
+    ..::honig::op!(ops::cert)
 };
 async fn cert<A: Api>(
     api: &A,
@@ -686,7 +677,7 @@ async fn cert<A: Api>(
 }
 static OIDC_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_7,
-    ..::honig::op!(ops::oidc, error_schema)
+    ..::honig::op!(ops::oidc)
 };
 async fn oidc<A: Api>(
     api: &A,

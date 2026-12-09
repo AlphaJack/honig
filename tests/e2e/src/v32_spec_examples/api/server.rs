@@ -155,12 +155,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -316,9 +310,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -407,9 +398,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static FORM_WITH_XML_OP: __private::OperationSpec = ::honig::op!(
-    ops::form_with_xml, error_schema
-);
+static FORM_WITH_XML_OP: __private::OperationSpec = ::honig::op!(ops::form_with_xml);
 async fn form_with_xml<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -422,7 +411,7 @@ async fn form_with_xml<A: Api>(
     done.encode()
 }
 static PARAMETER_EXAMPLES_OP: __private::OperationSpec = ::honig::op!(
-    ops::parameter_examples, error_schema
+    ops::parameter_examples
 );
 async fn parameter_examples<A: Api>(
     api: &A,
@@ -436,7 +425,7 @@ async fn parameter_examples<A: Api>(
     done.encode()
 }
 static QUERYSTRING_FORM_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_form, error_schema
+    ops::querystring_form
 );
 async fn querystring_form<A: Api>(
     api: &A,
@@ -450,7 +439,7 @@ async fn querystring_form<A: Api>(
     done.encode()
 }
 static QUERYSTRING_JSON_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_json, error_schema
+    ops::querystring_json
 );
 async fn querystring_json<A: Api>(
     api: &A,
@@ -464,7 +453,7 @@ async fn querystring_json<A: Api>(
     done.encode()
 }
 static BASIC_MULTIPART_FORM_OP: __private::OperationSpec = ::honig::op!(
-    ops::basic_multipart_form, error_schema
+    ops::basic_multipart_form
 );
 async fn basic_multipart_form<A: Api>(
     api: &A,
@@ -478,7 +467,7 @@ async fn basic_multipart_form<A: Api>(
     done.encode()
 }
 static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::OperationSpec = ::honig::op!(
-    ops::multipart_form_with_encoding_objects, error_schema
+    ops::multipart_form_with_encoding_objects
 );
 async fn multipart_form_with_encoding_objects<A: Api>(
     api: &A,
@@ -492,7 +481,7 @@ async fn multipart_form_with_encoding_objects<A: Api>(
     done.encode()
 }
 static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::OperationSpec = ::honig::op!(
-    ops::multipart_form_with_multiple_files, error_schema
+    ops::multipart_form_with_multiple_files
 );
 async fn multipart_form_with_multiple_files<A: Api>(
     api: &A,
@@ -506,7 +495,7 @@ async fn multipart_form_with_multiple_files<A: Api>(
     done.encode()
 }
 static ORDERED_UNNAMED_MULTIPART_OP: __private::OperationSpec = ::honig::op!(
-    ops::ordered_unnamed_multipart, error_schema
+    ops::ordered_unnamed_multipart
 );
 async fn ordered_unnamed_multipart<A: Api>(
     api: &A,
@@ -520,7 +509,7 @@ async fn ordered_unnamed_multipart<A: Api>(
     done.encode()
 }
 static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::OperationSpec = ::honig::op!(
-    ops::ordered_multipart_with_required_header, error_schema
+    ops::ordered_multipart_with_required_header
 );
 async fn ordered_multipart_with_required_header<A: Api>(
     api: &A,
@@ -534,7 +523,7 @@ async fn ordered_multipart_with_required_header<A: Api>(
     done.encode()
 }
 static NESTED_MULTIPART_MIXED_OP: __private::OperationSpec = ::honig::op!(
-    ops::nested_multipart_mixed, error_schema
+    ops::nested_multipart_mixed
 );
 async fn nested_multipart_mixed<A: Api>(
     api: &A,
@@ -549,7 +538,7 @@ async fn nested_multipart_mixed<A: Api>(
 }
 static STREAMING_MULTIPART_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["multipart/mixed"],
-    ..::honig::op!(ops::streaming_multipart, error_schema)
+    ..::honig::op!(ops::streaming_multipart)
 };
 async fn streaming_multipart<A: Api>(
     api: &A,
@@ -564,7 +553,7 @@ async fn streaming_multipart<A: Api>(
 }
 static STREAMING_BYTE_RANGES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["multipart/byteranges"],
-    ..::honig::op!(ops::streaming_byte_ranges, error_schema)
+    ..::honig::op!(ops::streaming_byte_ranges)
 };
 async fn streaming_byte_ranges<A: Api>(
     api: &A,
@@ -578,7 +567,7 @@ async fn streaming_byte_ranges<A: Api>(
     done.encode()
 }
 static QUERYSTRING_JSONPATH_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_jsonpath, error_schema
+    ops::querystring_jsonpath
 );
 async fn querystring_jsonpath<A: Api>(
     api: &A,
@@ -593,7 +582,7 @@ async fn querystring_jsonpath<A: Api>(
 }
 static COLLECTION_WITH_LINKS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::collection_with_links, error_schema)
+    ..::honig::op!(ops::collection_with_links)
 };
 async fn collection_with_links<A: Api>(
     api: &A,
@@ -608,7 +597,7 @@ async fn collection_with_links<A: Api>(
 }
 static STANDALONE_JSON_LINKSET_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/linkset+json"],
-    ..::honig::op!(ops::standalone_json_linkset, error_schema)
+    ..::honig::op!(ops::standalone_json_linkset)
 };
 async fn standalone_json_linkset<A: Api>(
     api: &A,
@@ -623,7 +612,7 @@ async fn standalone_json_linkset<A: Api>(
 }
 static LINKSET_BODY_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/linkset"],
-    ..::honig::op!(ops::linkset_body, error_schema)
+    ..::honig::op!(ops::linkset_body)
 };
 async fn linkset_body<A: Api>(
     api: &A,
@@ -638,7 +627,7 @@ async fn linkset_body<A: Api>(
 }
 static MEDIA_TYPE_JSON_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::media_type_json, error_schema)
+    ..::honig::op!(ops::media_type_json)
 };
 async fn media_type_json<A: Api>(
     api: &A,
@@ -653,7 +642,7 @@ async fn media_type_json<A: Api>(
 }
 static LOG_STREAM_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..::honig::op!(ops::log_stream, error_schema)
+    ..::honig::op!(ops::log_stream)
 };
 async fn log_stream<A: Api>(
     api: &A,
@@ -668,7 +657,7 @@ async fn log_stream<A: Api>(
 }
 static LOG_EXCERPT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..::honig::op!(ops::log_excerpt, error_schema)
+    ..::honig::op!(ops::log_excerpt)
 };
 async fn log_excerpt<A: Api>(
     api: &A,
@@ -683,7 +672,7 @@ async fn log_excerpt<A: Api>(
 }
 static SERVER_SENT_EVENT_STREAMS_OP: __private::OperationSpec = __private::OperationSpec {
     takes_body: true,
-    ..::honig::op!(ops::server_sent_event_streams, error_schema)
+    ..::honig::op!(ops::server_sent_event_streams)
 };
 async fn server_sent_event_streams<A: Api>(
     api: &A,

@@ -45,8 +45,7 @@ paths:
       responses:
         "201":
           description: Created.
-        # An RFC 9457 body that the runtime fills by its members' names, with a `const` of its own. It is the API's most
-        # common one, and still not what `createCustomer` refuses in.
+        # A body with a `const` of its own: `error_response` maps the server's refusals to it.
         "400":
           description: Refused.
           content:

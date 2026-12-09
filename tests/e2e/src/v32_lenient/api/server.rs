@@ -33,12 +33,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,9 +105,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -160,7 +151,7 @@ type OpCall<A> = __private::Call<
 >;
 static GET_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::get_order, error_schema)
+    ..::honig::op!(ops::get_order)
 };
 async fn get_order<A: Api>(
     api: &A,
@@ -173,9 +164,7 @@ async fn get_order<A: Api>(
     let done = req.call(api, A::get_order).await?;
     done.encode()
 }
-static PUT_ORDER_OP: __private::OperationSpec = ::honig::op!(
-    ops::put_order, error_schema
-);
+static PUT_ORDER_OP: __private::OperationSpec = ::honig::op!(ops::put_order);
 async fn put_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

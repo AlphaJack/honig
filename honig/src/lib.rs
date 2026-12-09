@@ -106,7 +106,7 @@ pub use jiff;
 pub use links::Exchange;
 pub use message::{Request, Response};
 pub use nullable::Nullable;
-pub use reject::{Problem, ProblemError, ProblemSchema, RejectedRequest, Rejection};
+pub use reject::{Problem, ProblemError, RejectedRequest, Rejection};
 #[cfg(feature = "server")]
 pub use server::auth::{Basic, Granted, SatisfiedSecurity};
 #[cfg(feature = "server")]

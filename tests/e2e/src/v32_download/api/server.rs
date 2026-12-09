@@ -48,12 +48,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,9 +135,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -194,7 +185,7 @@ type OpCall<A> = __private::Call<
 static GET_EXPORT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/zip"],
     ranges: true,
-    ..::honig::op!(ops::get_export, error_schema)
+    ..::honig::op!(ops::get_export)
 };
 async fn get_export<A: Api>(
     api: &A,
@@ -210,7 +201,7 @@ async fn get_export<A: Api>(
 static GET_THUMBNAIL_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["image/*"],
     ranges: true,
-    ..::honig::op!(ops::get_thumbnail, error_schema)
+    ..::honig::op!(ops::get_thumbnail)
 };
 async fn get_thumbnail<A: Api>(
     api: &A,
@@ -223,9 +214,7 @@ async fn get_thumbnail<A: Api>(
     let done = req.call(api, A::get_thumbnail).await?;
     done.encode()
 }
-static COUNT_SECTIONS_OP: __private::OperationSpec = ::honig::op!(
-    ops::count_sections, error_schema
-);
+static COUNT_SECTIONS_OP: __private::OperationSpec = ::honig::op!(ops::count_sections);
 async fn count_sections<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -239,7 +228,7 @@ async fn count_sections<A: Api>(
 }
 static GET_MANIFEST_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::get_manifest, error_schema)
+    ..::honig::op!(ops::get_manifest)
 };
 async fn get_manifest<A: Api>(
     api: &A,
@@ -253,7 +242,7 @@ async fn get_manifest<A: Api>(
     done.encode()
 }
 static REPLACE_MANIFEST_OP: __private::OperationSpec = ::honig::op!(
-    ops::replace_manifest, error_schema
+    ops::replace_manifest
 );
 async fn replace_manifest<A: Api>(
     api: &A,

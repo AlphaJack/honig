@@ -108,12 +108,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::BearerScope;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -193,9 +187,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -264,7 +255,7 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::list_orders, error_schema)
+    ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
     api: &A,
@@ -280,7 +271,7 @@ async fn list_orders<A: Api>(
 }
 static CREATE_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::create_order, error_schema)
+    ..::honig::op!(ops::create_order)
 };
 async fn create_order<A: Api>(
     api: &A,
@@ -296,7 +287,7 @@ async fn create_order<A: Api>(
 }
 static LIST_REFUNDS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::list_refunds, error_schema)
+    ..::honig::op!(ops::list_refunds)
 };
 async fn list_refunds<A: Api>(
     api: &A,
@@ -312,7 +303,7 @@ async fn list_refunds<A: Api>(
 }
 static CREATE_REFUND_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
-    ..::honig::op!(ops::create_refund, error_schema)
+    ..::honig::op!(ops::create_refund)
 };
 async fn create_refund<A: Api>(
     api: &A,
@@ -326,7 +317,7 @@ async fn create_refund<A: Api>(
     let done = req.call(api, A::create_refund).await?;
     done.encode()
 }
-static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open, error_schema);
+static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open);
 async fn open<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

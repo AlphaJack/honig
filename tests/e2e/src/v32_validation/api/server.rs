@@ -56,30 +56,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema::new(
-        "application/problem+json",
-        &[
-            ("detail", __private::ProblemMember::Detail),
-            ("object", __private::ProblemMember::Const(r#""error""#)),
-        ],
-        true,
-    ),
-);
-fn error_schema(
-    operation: Option<&str>,
-    status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    match operation {
-        Some("create_customer") => {
-            match status {
-                400..=499 => None,
-                _ => ERROR_SCHEMA_0,
-            }
-        }
-        _ => ERROR_SCHEMA_0,
-    }
-}
 impl __private::Sealed for super::types::Refusal {}
 impl ::honig::ErrorBody for super::types::Refusal {}
 impl __private::Sealed for super::types::Problem {}
@@ -161,9 +137,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -215,7 +188,7 @@ type OpCall<A> = __private::Call<
 >;
 static GET_MODE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::get_mode, error_schema)
+    ..::honig::op!(ops::get_mode)
 };
 async fn get_mode<A: Api>(
     api: &A,
@@ -234,7 +207,7 @@ static CREATE_CUSTOMER_OP: __private::OperationSpec = __private::OperationSpec {
         400..=499 => &["application/problem+json"],
         _ => &[],
     },
-    ..::honig::op!(ops::create_customer, error_schema)
+    ..::honig::op!(ops::create_customer)
 };
 async fn create_customer<A: Api>(
     api: &A,
@@ -252,7 +225,7 @@ static CREATE_SHIPMENT_OP: __private::OperationSpec = __private::OperationSpec {
         400 => &["application/problem+json"],
         _ => &[],
     },
-    ..::honig::op!(ops::create_shipment, error_schema)
+    ..::honig::op!(ops::create_shipment)
 };
 async fn create_shipment<A: Api>(
     api: &A,
@@ -267,7 +240,7 @@ async fn create_shipment<A: Api>(
 }
 static LOGIN_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::login, error_schema)
+    ..::honig::op!(ops::login)
 };
 async fn login<A: Api>(
     api: &A,
@@ -280,9 +253,7 @@ async fn login<A: Api>(
     let done = req.call(api, A::login).await?;
     done.encode()
 }
-static ADD_CUSTOMER_OP: __private::OperationSpec = ::honig::op!(
-    ops::add_customer, error_schema
-);
+static ADD_CUSTOMER_OP: __private::OperationSpec = ::honig::op!(ops::add_customer);
 async fn add_customer<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -294,9 +265,7 @@ async fn add_customer<A: Api>(
     let done = req.call(api, A::add_customer).await?;
     done.encode()
 }
-static ADD_CLOSED_OP: __private::OperationSpec = ::honig::op!(
-    ops::add_closed, error_schema
-);
+static ADD_CLOSED_OP: __private::OperationSpec = ::honig::op!(ops::add_closed);
 async fn add_closed<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -308,9 +277,7 @@ async fn add_closed<A: Api>(
     let done = req.call(api, A::add_closed).await?;
     done.encode()
 }
-static ADD_BADGE_OP: __private::OperationSpec = ::honig::op!(
-    ops::add_badge, error_schema
-);
+static ADD_BADGE_OP: __private::OperationSpec = ::honig::op!(ops::add_badge);
 async fn add_badge<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

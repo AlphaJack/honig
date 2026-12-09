@@ -1,7 +1,7 @@
 <!-- Generated from honig/src/server/service.rs by src/tests/docs_pages.rs. Edit the source, not this file. -->
 
 A request passes these steps in order. A step that refuses the request ends it. From step 2 on, a refusal goes
-out in the error schema of the description:
+out through `error_response`:
 
 1. Outer layers. The layers that you add around the server run on every request, also for an unknown path.
    A refusal of such a layer has the body that the layer writes.

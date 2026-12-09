@@ -148,24 +148,6 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema::new(
-        "application/problem+json",
-        &[
-            ("type", __private::ProblemMember::Type),
-            ("title", __private::ProblemMember::Title),
-            ("status", __private::ProblemMember::Status),
-            ("detail", __private::ProblemMember::Detail),
-        ],
-        true,
-    ),
-);
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    ERROR_SCHEMA_0
-}
 impl __private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -233,9 +215,6 @@ impl<A: Api> __private::Operations for Routes<A> {
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
-    }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
     }
     fn verify<'r>(
         &'r self,
@@ -324,7 +303,7 @@ static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
         400..=499 => &["application/problem+json"],
         _ => &[],
     },
-    ..::honig::op!(ops::list_orders, error_schema)
+    ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
     api: &A,
@@ -342,7 +321,7 @@ static CREATE_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/problem+json"],
-    ..::honig::op!(ops::create_order, error_schema)
+    ..::honig::op!(ops::create_order)
 };
 async fn create_order<A: Api>(
     api: &A,
@@ -360,7 +339,7 @@ static GET_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/problem+json"],
-    ..::honig::op!(ops::get_order, error_schema)
+    ..::honig::op!(ops::get_order)
 };
 async fn get_order<A: Api>(
     api: &A,
@@ -375,7 +354,7 @@ async fn get_order<A: Api>(
 }
 static UPLOAD_DOCUMENT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::upload_document, error_schema)
+    ..::honig::op!(ops::upload_document)
 };
 async fn upload_document<A: Api>(
     api: &A,
@@ -389,9 +368,7 @@ async fn upload_document<A: Api>(
     let done = req.call(api, A::upload_document).await?;
     done.encode()
 }
-static COOKIE_FORM_FA_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_form_fa, error_schema
-);
+static COOKIE_FORM_FA_OP: __private::OperationSpec = ::honig::op!(ops::cookie_form_fa);
 async fn cookie_form_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -403,9 +380,7 @@ async fn cookie_form_fa<A: Api>(
     let done = req.call(api, A::cookie_form_fa).await?;
     done.encode()
 }
-static COOKIE_FORM_FO_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_form_fo, error_schema
-);
+static COOKIE_FORM_FO_OP: __private::OperationSpec = ::honig::op!(ops::cookie_form_fo);
 async fn cookie_form_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

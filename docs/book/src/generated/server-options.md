@@ -19,7 +19,7 @@ tower-http:
 - The server buffers the body itself to decode it. It keeps the body in memory. So it needs a limit even with
   no layer around it.
 - A streamed `Blob` fails the chunk that goes past the limit. The handler gets that error, and
-  `?` answers `413` in the error schema of the description.
+  `?` answers `413` through `error_response`.
 - `read_body` in a layer buffers up to the same limit. A layer that verifies a signature over the body and the
   operation that decodes it agree on one number.
 
