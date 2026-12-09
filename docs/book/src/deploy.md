@@ -20,7 +20,7 @@ The program sends a browser's preflight from two sites, then two uploads compres
 
 - **A body limit above `max_body_bytes`.** Then the server refuses a larger body with `413` in your error schema. A proxy with a lower limit answers with its own error page.
 - **No buffering of responses.** A buffering proxy delivers all of a stream's events at once when it ends.
-- **`X-Forwarded-For`.** The address of each connection is the proxy's. A layer of yours trusts the header from your proxy only and inserts a `honig::ClientAddr`, which `honig::peer` returns first ([Layers](layers.md#find-the-client-behind-a-proxy)).
+- **`X-Forwarded-For`.** The proxy writes the client's address into it. [Layers](layers.md#find-the-client-behind-a-proxy) shows the layer that reads it.
 
 ## Client certificates through the proxy
 
