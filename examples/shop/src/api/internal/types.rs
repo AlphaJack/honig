@@ -503,7 +503,7 @@ impl ProductEventRequest {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {

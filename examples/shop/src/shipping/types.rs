@@ -333,7 +333,7 @@ impl __private::XmlShape for Customs {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         plain Problem => super::Problem;
         required {

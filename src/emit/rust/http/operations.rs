@@ -80,15 +80,6 @@ fn servers_doc(api: &Api) -> TokenStream {
     doc_opt(Some(&text.join("\n")))
 }
 
-/// Returns `use super::super::types;` for a module of `operations.rs` that refers to a schema type.
-fn types_import(needed: bool) -> Option<TokenStream> {
-    needed.then(|| {
-        quote!(
-            use super::super::types;
-        )
-    })
-}
-
 /// Returns `pub mod responses`: the body of each `components/responses` entry with several media types. Each is
 /// declared once. The `<Variant>Body` of an operation refers to it.
 fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
@@ -122,7 +113,7 @@ fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
             items.push(content_enum(space, &shared, &r.contents, &bx.resp_enums[i]));
         }
     }
-    let types_import = types_import(uses_types);
+    let types_import = crate::emit::rust::syntax::nested_types_import(uses_types);
     (!items.is_empty()).then(|| {
         quote! {
             pub mod responses {
@@ -226,7 +217,7 @@ pub(crate) fn operation_mod(
     let decodes_types = codec.is_some()
         && !super::client::only_sequence(op)
         && op.responses.iter().flat_map(|r| &r.contents).any(|c| mentions(&c.ty).0);
-    let types_import = types_import(uses_types || decodes_types);
+    let types_import = crate::emit::rust::syntax::nested_types_import(uses_types || decodes_types);
     let doc = doc_opt(op.doc.as_deref());
     let name = snake_ident(&op.name);
     quote! {

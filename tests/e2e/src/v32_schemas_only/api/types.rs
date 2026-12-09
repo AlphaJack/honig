@@ -52,7 +52,7 @@ impl JarGrams {
 }
 ::honig::checked_num_impls!(JarGrams, i64);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {

@@ -521,6 +521,15 @@ pub(crate) fn free_field(s: &crate::ir::types::Struct, base: &str) -> String {
     name
 }
 
+/// Returns `use super::super::types;` when `needed`: a module inside a file of `api` that refers to a generated type.
+pub(crate) fn nested_types_import(needed: bool) -> Option<TokenStream> {
+    needed.then(|| {
+        quote!(
+            use super::super::types;
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{WORD, box_plan, lit};
