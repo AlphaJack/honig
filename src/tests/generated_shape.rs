@@ -2809,7 +2809,7 @@ fn every_oauth_flow_takes_the_client_first() {
         &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
         "client.rs",
     ));
-    for f in ["password", "exchange_code", "refresh"] {
+    for f in ["exchange_password", "exchange_code", "exchange_refresh_token"] {
         assert!(client.contains(&format!("fn{f}(client:&Client,app:&::honig::OAuthClient,")), "{f}: {client}");
     }
 }

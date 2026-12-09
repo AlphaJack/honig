@@ -54,6 +54,6 @@ A scheme called `account` gives these names. Each is the scheme's name in the ca
 | An empty alternative | `Security::Anonymous` |
 | The setter of the client | `with_account` |
 | The scopes of the scheme | `AccountScope`, with `orders:read` as `OrdersRead` |
-| The OAuth2 functions | A module per scheme with a function per step, such as `oauth::account::authorization_url` and `oauth::account::refresh` |
+| The OAuth2 functions | A module per scheme with a function per step, such as `oauth::account::authorization_url` and `oauth::account::exchange_refresh_token` |
 
 Next: [schema to type](schema-types.md).

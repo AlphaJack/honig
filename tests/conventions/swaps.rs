@@ -15,14 +15,14 @@ use super::root;
 
 /// The OAuth flow functions, whose argument order the generator fixes. So does the setter `with_<scheme>`.
 const FIXED_ORDER: [&str; 8] = [
-    "client_credentials",
-    "password",
-    "refresh",
+    "exchange_client_credentials",
+    "exchange_password",
+    "exchange_refresh_token",
     "exchange_code",
     "authorization_url",
     "implicit_url",
-    "device_start",
-    "device_poll",
+    "exchange_device_code",
+    "exchange_device_access_token",
 ];
 
 /// Aliases that a generated module declares, by name: `Sku` to `String`.
@@ -133,8 +133,9 @@ fn two_values_of_one_type_are_found_through_an_alias() {
 
 #[test]
 fn a_fixed_order_and_a_trait_impl_are_no_swap() {
-    let client = "fn with_basic(user: String, password: String) {} fn password(user: String, secret: String) {} \
+    let client =
+        "fn with_basic(user: String, password: String) {} fn exchange_password(user: String, secret: String) {} \
                   impl Api for Shop { fn route(method: &str, path: &str) {} }"
-        .to_owned();
+            .to_owned();
     assert_eq!(swaps(&[client]), Vec::<String>::new());
 }

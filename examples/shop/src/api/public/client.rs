@@ -450,7 +450,7 @@ pub mod oauth {
                 .await
         }
         /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
-        pub async fn refresh(
+        pub async fn exchange_refresh_token(
             client: &Client,
             app: &::honig::OAuthClient,
             refresh_token: &str,

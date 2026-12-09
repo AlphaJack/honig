@@ -24,7 +24,7 @@ Each function accepts your program's registration as `api::OAuthClient`: `OAuthC
 
 For a client credentials flow, `client_credentials(&client, &app, scopes)` fetches the token. The app needs its secret.
 
-In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and `device_wait` polls until they did, as above. It waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error.
+In a device authorization flow (OpenAPI 3.2) the program shows a code, the user types it on another device, and `exchange_device_access_token` polls until they did, as above. It waits the interval that the server gives and 5 seconds more after each `slow_down`. A denied or expired code ends it with an error.
 
 ## Use the other flows
 

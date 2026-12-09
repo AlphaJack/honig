@@ -170,7 +170,7 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-2")), "ann").unwrap();
     let token = api::oauth::account::exchange_code(&anonymous, &app(), &code, REDIRECT_URI, &pkce).await;
     let refresh_token = token.unwrap().refresh_token.unwrap();
-    assert!(api::oauth::account::refresh(&anonymous, &app(), &refresh_token).await.is_ok());
-    let again = api::oauth::account::refresh(&anonymous, &app(), &refresh_token).await;
+    assert!(api::oauth::account::exchange_refresh_token(&anonymous, &app(), &refresh_token).await.is_ok());
+    let again = api::oauth::account::exchange_refresh_token(&anonymous, &app(), &refresh_token).await;
     assert!(again.is_err(), "a refresh token is accepted once");
 }

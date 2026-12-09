@@ -17,13 +17,13 @@ use shop::{Label, Shop};
 
 mod lab;
 
-/// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile `device_wait`
-/// polls until they did. Returns a client that sends their token.
+/// Signs in on another device. The member of the staff opens a page and types the code. Meanwhile
+/// `exchange_device_access_token` polls until they did. Returns a client that sends their token.
 async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
     let app = api::OAuthClient::new("shop-cli");
-    let code = api::oauth::staff::device_start(client, &app, &[StaffScope::CatalogWrite]).await?;
+    let code = api::oauth::staff::exchange_device_code(client, &app, &[StaffScope::CatalogWrite]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
-    let token = api::oauth::staff::device_wait(client, &app, &code).await?;
+    let token = api::oauth::staff::exchange_device_access_token(client, &app, &code).await?;
     Ok(client.clone().with_staff(token.access_token))
 }
 
