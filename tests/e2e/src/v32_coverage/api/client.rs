@@ -930,7 +930,7 @@ pub mod oauth {
         use super::super::ops;
         /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn client_credentials(
+        pub async fn exchange_client_credentials(
             client: &Client,
             app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
@@ -945,7 +945,7 @@ pub mod oauth {
         }
         /// Fetches a token with the password grant. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn password(
+        pub async fn exchange_password(
             client: &Client,
             app: &::honig::OAuthClient,
             username: &str,
@@ -1020,7 +1020,7 @@ pub mod oauth {
         }
         /// Starts the device flow: the code that the user enters elsewhere.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn device_start(
+        pub async fn exchange_device_code(
             client: &Client,
             app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
@@ -1036,7 +1036,7 @@ pub mod oauth {
         /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
         /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn device_wait(
+        pub async fn exchange_device_access_token(
             client: &Client,
             app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
@@ -1051,7 +1051,7 @@ pub mod oauth {
         }
         /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
-        pub async fn refresh(
+        pub async fn exchange_refresh_token(
             client: &Client,
             app: &::honig::OAuthClient,
             refresh_token: &str,

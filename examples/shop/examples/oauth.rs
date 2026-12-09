@@ -15,14 +15,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let authorization = api::Client::new("", public::Server::new(Arc::clone(&shop)).into_service())?;
     let client = api::Client::new("", api::Server::new(Arc::clone(&shop)).into_service())?;
 
-    // The tool shows a code. The member of the staff types it on another device, and `device_wait` polls until they
-    // did.
+    // The tool shows a code. The member of the staff types it on another device, and `exchange_device_access_token`
+    // polls until they did.
     let app = api::OAuthClient::new("shop-cli");
-    let code = api::oauth::staff::device_start(&authorization, &app, &[ops::StaffScope::CatalogWrite]).await?;
+    let code = api::oauth::staff::exchange_device_code(&authorization, &app, &[ops::StaffScope::CatalogWrite]).await?;
     println!("open:     {} and enter the code", code.verification_uri);
     let typed = shop.approve_device(&code.user_code, "ann");
     println!("typed:    {}", if matches!(typed, Ok(true)) { "ann agreed" } else { "no such code" });
-    let token = api::oauth::staff::device_wait(&authorization, &app, &code).await?;
+    let token = api::oauth::staff::exchange_device_access_token(&authorization, &app, &code).await?;
 
     // The setter of the scheme gives the token to a client.
     let staff = client.clone().with_staff(token.access_token);

@@ -497,7 +497,7 @@ pub mod oauth {
         use super::super::Client;
         use super::super::ops;
         /// Starts the device flow: the code that the user enters elsewhere.
-        pub async fn device_start(
+        pub async fn exchange_device_code(
             client: &Client,
             app: &::honig::OAuthClient,
             scopes: &[ops::StaffScope],
@@ -512,7 +512,7 @@ pub mod oauth {
         }
         /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
         /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
-        pub async fn device_wait(
+        pub async fn exchange_device_access_token(
             client: &Client,
             app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
