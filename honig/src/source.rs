@@ -188,28 +188,38 @@ impl ByteStream {
         }
     }
 
-    /// Returns every byte in one buffer.
+    /// Returns every byte in one buffer, of any length.
     ///
     /// # Errors
     /// A chunk that failed: the connection broke off or the body went past the `max_body_bytes` of the server.
     pub async fn collect(self) -> Result<Vec<u8>, ClientError> {
-        self.collect_bytes().await.map(Vec::from)
+        self.collect_bytes(usize::MAX).await.map(Vec::from)
     }
 
     /// Returns every byte in one buffer. One chunk is returned as it is. More are copied once into a buffer that is
     /// reserved for the length when the source knows it, up to [`RESERVE_LIMIT`].
-    pub(crate) async fn collect_bytes(mut self) -> Result<bytes::Bytes, ClientError> {
+    ///
+    /// # Errors
+    /// [`ClientError::TooLarge`] once more than `limit` bytes arrived, or the length that the source knows is more. A
+    /// chunk that failed.
+    pub(crate) async fn collect_bytes(mut self, limit: usize) -> Result<bytes::Bytes, ClientError> {
         use futures_util::StreamExt as _;
+        let within = |len: usize| if len > limit { Err(ClientError::TooLarge(limit)) } else { Ok(()) };
         let size = self.size().map(|s| usize::try_from(s).unwrap_or(usize::MAX));
+        within(size.unwrap_or_default())?;
         let Some(first) = self.next().await.transpose()? else { return Ok(bytes::Bytes::new()) };
+        within(first.len())?;
         let Some(second) = self.next().await.transpose()? else { return Ok(first) };
         let both = first.len() + second.len();
+        within(both)?;
         let mut out = Vec::with_capacity(size.map_or(both, |s| s.min(RESERVE_LIMIT)).max(both));
         out.extend_from_slice(&first);
         out.extend_from_slice(&second);
         drop((first, second));
         while let Some(chunk) = self.next().await {
-            out.extend_from_slice(&chunk?);
+            let chunk = chunk?;
+            within(out.len() + chunk.len())?;
+            out.extend_from_slice(&chunk);
         }
         Ok(out.into())
     }
@@ -395,7 +405,7 @@ impl Blob {
     pub async fn buffered(self) -> Result<Self, ClientError> {
         let body = match self.body {
             BlobBody::Bytes(b) => BlobBody::Bytes(b),
-            BlobBody::Stream(s) => BlobBody::Bytes(s.collect_bytes().await?),
+            BlobBody::Stream(s) => BlobBody::Bytes(s.collect_bytes(usize::MAX).await?),
         };
         Ok(Self { body, media: self.media })
     }
@@ -673,18 +683,32 @@ impl Body {
         }
     }
 
-    /// Returns every byte in one buffer. A body in memory is not copied.
+    /// Returns every byte in one buffer, of any length. A body in memory is not copied.
     ///
     /// # Errors
     /// A chunk still to come failed.
     pub async fn collect(self) -> Result<bytes::Bytes, ClientError> {
+        self.collect_within(usize::MAX).await
+    }
+
+    /// Returns every byte in one buffer, as [`Body::collect`] does.
+    ///
+    /// # Errors
+    /// [`ClientError::TooLarge`] once the body is longer than `limit` bytes. A chunk still to come failed.
+    #[doc(hidden)]
+    pub async fn collect_within(self, limit: usize) -> Result<bytes::Bytes, ClientError> {
+        let Some(left) = limit.checked_sub(self.bytes.len()) else { return Err(ClientError::TooLarge(limit)) };
         if !self.stream.is_some() {
             return Ok(self.bytes);
         }
         if self.bytes.is_empty() {
-            return self.stream.collect_bytes().await;
+            return self.stream.collect_bytes(limit).await;
         }
-        let rest = self.stream.collect_bytes().await?;
+        let rest = self
+            .stream
+            .collect_bytes(left)
+            .await
+            .map_err(|e| if matches!(e, ClientError::TooLarge(_)) { ClientError::TooLarge(limit) } else { e })?;
         let mut out = Vec::with_capacity(self.bytes.len() + rest.len());
         out.extend_from_slice(&self.bytes);
         out.extend_from_slice(&rest);
@@ -923,7 +947,7 @@ mod tests {
         use http_body::Body as _;
         let body = |rest: ByteStream| Body { bytes: bytes::Bytes::from_static(b"ab"), stream: rest };
         assert_eq!(crate::block_on(body(pieces(&["c", "d"])).collect()).unwrap(), &b"abcd"[..]);
-        assert_eq!(crate::block_on(body(pieces(&["c"])).into_stream().collect_bytes()).unwrap(), &b"abc"[..]);
+        assert_eq!(crate::block_on(body(pieces(&["c"])).into_stream().collect_bytes(usize::MAX)).unwrap(), &b"abc"[..]);
         let hint = body(pieces(&["c"])).size_hint();
         assert_eq!((hint.lower(), hint.upper()), (2, None));
         let sized = Body {

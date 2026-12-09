@@ -120,7 +120,7 @@ async fn roundtrips(transport: &impl Transport, base: &str) {
     for size in SIZES {
         let want = pattern(size);
 
-        let resp = honig::send(transport, request(base, size)).await.unwrap();
+        let resp = honig::send(transport, request(base, size), usize::MAX).await.unwrap();
         assert_eq!(resp.status(), 200);
         assert_eq!(resp.headers().get("X-Method").and_then(|v| v.to_str().ok()), Some("POST"));
         assert_eq!(resp.headers().get("X-Target").and_then(|v| v.to_str().ok()), Some("/echo/a%20b?q=1&r=two"));
@@ -137,7 +137,7 @@ async fn roundtrips(transport: &impl Transport, base: &str) {
         let pieces: Vec<Vec<u8>> = want.chunks(100_000).map(<[u8]>::to_vec).collect();
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", Blob::stream(futures_util::stream::iter(pieces)));
-        let resp = honig::send(transport, up).await.unwrap();
+        let resp = honig::send(transport, up, usize::MAX).await.unwrap();
         assert!(resp.body().bytes() == want.as_slice(), "streamed upload, {size} bytes: the body differs");
 
         // The same pieces with their total. They are sent with `Content-Length` for servers that accept no chunked
@@ -146,7 +146,7 @@ async fn roundtrips(transport: &impl Transport, base: &str) {
         let pieces: Vec<Vec<u8>> = want.chunks(100_000).map(<[u8]>::to_vec).collect();
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", Blob::sized(size as u64, futures_util::stream::iter(pieces)));
-        let resp = honig::send(transport, up).await.unwrap();
+        let resp = honig::send(transport, up, usize::MAX).await.unwrap();
         assert!(resp.body().bytes() == want.as_slice(), "sized streamed upload, {size} bytes: the body differs");
         assert_eq!(
             resp.headers().get("X-Framing").and_then(|v| v.to_str().ok()),
@@ -160,7 +160,7 @@ async fn roundtrips(transport: &impl Transport, base: &str) {
         let mut up = request(base, size);
         up.headers_mut().remove("content-type");
         set_blob(&mut up, "application/octet-stream", shared);
-        let resp = honig::send(transport, up).await.unwrap();
+        let resp = honig::send(transport, up, usize::MAX).await.unwrap();
         assert!(resp.body().bytes() == want.as_slice(), "shared upload, {size} bytes: the body differs");
         assert_eq!(
             resp.headers().get("X-Framing").and_then(|v| v.to_str().ok()),

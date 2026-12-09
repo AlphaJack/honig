@@ -6,6 +6,7 @@ pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
     pub(super) max_pattern_time: Option<::std::time::Duration>,
+    pub(super) max_body_bytes: usize,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -24,6 +25,7 @@ impl Client {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
             max_pattern_time: None,
+            max_body_bytes: __private::BODY_LIMIT,
         })
     }
     #[must_use]
@@ -31,11 +33,17 @@ impl Client {
         self.max_pattern_time = Some(limit);
         self
     }
+    #[must_use]
+    pub const fn max_body_bytes(mut self, limit: usize) -> Self {
+        self.max_body_bytes = limit;
+        self
+    }
 }
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: __private::BoxTransport,
     pub(super) max_pattern_time: Option<::std::time::Duration>,
+    pub(super) max_body_bytes: usize,
     pub(super) credentials: __private::Credentials<ops::WebhookOperation>,
 }
 impl std::fmt::Debug for WebhookClient {
@@ -50,12 +58,18 @@ impl WebhookClient {
         Self {
             transport: __private::BoxTransport::new(transport),
             max_pattern_time: None,
+            max_body_bytes: __private::BODY_LIMIT,
             credentials: __private::Credentials::new(),
         }
     }
     #[must_use]
     pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
         self.max_pattern_time = Some(limit);
+        self
+    }
+    #[must_use]
+    pub const fn max_body_bytes(mut self, limit: usize) -> Self {
+        self.max_body_bytes = limit;
         self
     }
     pub(super) const WITH: &[(&str, &str)] = &[];
@@ -82,7 +96,7 @@ impl WebhookClient {
             .await?;
         __private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
+        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
         __private::limited(
                 self.max_pattern_time,
                 async {

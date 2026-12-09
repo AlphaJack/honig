@@ -22,7 +22,7 @@ struct Resend<Tr> {
 }
 
 impl<Tr: Transport> Reconnect for Resend<Tr> {
-    fn connect(&mut self, last_event_id: &str) -> Connecting {
+    fn connect(&mut self, last_event_id: &str, limit: usize) -> Connecting {
         let mut req = crate::message::copy_request(&self.req);
         let headers = req.headers_mut();
         headers.insert(http::header::ACCEPT, http::HeaderValue::from_static("text/event-stream"));
@@ -51,7 +51,10 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
                 (s, Err(e)) if Some(s) == status => Reconnected::Fatal(e),
                 (s, _) => {
                     let (head, body) = resp.into_parts();
-                    let body = body.collect().await.unwrap_or_default();
+                    let body = match body.collect_within(limit).await {
+                        Ok(body) => body,
+                        Err(e) => return Reconnected::Fatal(e),
+                    };
                     let busy = s == http::StatusCode::TOO_MANY_REQUESTS
                         || http::StatusCode::from_u16(s).is_ok_and(|s| s.is_server_error());
                     if busy {

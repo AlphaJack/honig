@@ -1,4 +1,5 @@
-//! The `OAuth` flows of the client: token grants, PKCE, device authorization and discovery.
+//! The `OAuth` flows of the client: token grants, PKCE, device authorization and discovery. Each reads an answer of
+//! at most [`BODY_LIMIT`] bytes.
 
 #[cfg(feature = "pkce")]
 use crate::base64::base64url;
@@ -10,7 +11,7 @@ mod refreshing;
 use crate::auth::HIDDEN;
 use crate::{
     ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message,
-    params::percent_encode,
+    params::percent_encode, reject::BODY_LIMIT,
 };
 pub use refreshing::Refreshing;
 use std::fmt;
@@ -104,7 +105,7 @@ async fn token_call<T: Transport>(
             ),
         )?;
     }
-    let resp = crate::send(transport, req).await?;
+    let resp = crate::send(transport, req, BODY_LIMIT).await?;
     answer(resp)
 }
 
@@ -301,7 +302,7 @@ pub struct AuthMetadata {
 pub async fn discover<T: Transport>(transport: &T, url: &str) -> Result<AuthMetadata, ClientError> {
     let mut req = crate::message::new_request("GET", url.to_owned(), vec![])?;
     req.set_header("Accept", "application/json")?;
-    let resp = crate::send(transport, req).await?;
+    let resp = crate::send(transport, req, BODY_LIMIT).await?;
     answer(resp)
 }
 
@@ -385,7 +386,7 @@ pub async fn exchange_device_code<T: Transport>(
     let mut form = vec![format!("client_id={}", percent_encode(&app.id, false))];
     form.extend(scope_field(scopes));
     let request = token_request(device_url, &form)?;
-    let resp = crate::send(transport, request).await?;
+    let resp = crate::send(transport, request, BODY_LIMIT).await?;
     answer(resp)
 }
 
@@ -430,7 +431,7 @@ async fn device_token<T: Transport>(
         format!("client_id={}", percent_encode(&app.id, false)),
     ];
     let request = token_request(token_url, &form)?;
-    let resp = crate::send(transport, request).await?;
+    let resp = crate::send(transport, request, BODY_LIMIT).await?;
     let status = resp.status().as_u16();
     let body = resp.into_body();
     if http::StatusCode::from_u16(status).is_ok_and(|s| s.is_success()) {

@@ -7,6 +7,7 @@ pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
     pub(super) max_pattern_time: Option<::std::time::Duration>,
+    pub(super) max_body_bytes: usize,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -26,12 +27,18 @@ impl Client {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
             max_pattern_time: None,
+            max_body_bytes: __private::BODY_LIMIT,
             credentials: Credentials::new(),
         })
     }
     #[must_use]
     pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
         self.max_pattern_time = Some(limit);
+        self
+    }
+    #[must_use]
+    pub const fn max_body_bytes(mut self, limit: usize) -> Self {
+        self.max_body_bytes = limit;
         self
     }
     /// The session of a shopper who signed in
@@ -80,7 +87,7 @@ impl Client {
         let credentials = self.credentials.resolve(security, operation).await?;
         let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
+        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
         __private::limited(
                 self.max_pattern_time,
                 async { decode(resp.map(|body| body.into_parts().0)) },
@@ -317,15 +324,14 @@ impl Client {
                 ::honig::Streamed::Stream(
                     (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared))
-                        .max_pattern_time(self.max_pattern_time),
+                        .max_pattern_time(self.max_pattern_time)
+                        .max_item_bytes(self.max_body_bytes),
                 ),
             );
         }
         let (head, body) = resp.into_parts();
-        let resp = ::honig::Response::from_parts(
-            head,
-            ::honig::Body::new(body.collect().await?),
-        );
+        let body = body.collect_within(self.max_body_bytes).await?;
+        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body));
         let other: Result<ops::order_events::Response, ::honig::ClientError> = decode(
                 resp,
             )
