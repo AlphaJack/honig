@@ -56,6 +56,7 @@ pub mod form_with_xml {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -160,51 +161,6 @@ pub mod parameter_examples {
         pub free_form: Option<std::collections::BTreeMap<String, i64>>,
         pub coordinates: Option<types::ParameterExamplesCoordinates>,
     }
-    impl Params {
-        #[must_use]
-        pub fn new(username: impl Into<String>, x_token: Vec<i64>) -> Self {
-            Self {
-                x_token,
-                cookie: None,
-                greeting: None,
-                username: username.into(),
-                thing: None,
-                free_form: None,
-                coordinates: None,
-            }
-        }
-        #[must_use]
-        pub fn cookie(mut self, value: types::ParameterExamplesCookie) -> Self {
-            self.cookie = Some(value);
-            self
-        }
-        #[must_use]
-        pub fn greeting(mut self, value: impl Into<String>) -> Self {
-            self.greeting = Some(value.into());
-            self
-        }
-        #[must_use]
-        pub fn thing(mut self, value: Vec<String>) -> Self {
-            self.thing = Some(value);
-            self
-        }
-        #[must_use]
-        pub fn free_form(
-            mut self,
-            value: std::collections::BTreeMap<String, i64>,
-        ) -> Self {
-            self.free_form = Some(value);
-            self
-        }
-        #[must_use]
-        pub fn coordinates(
-            mut self,
-            value: types::ParameterExamplesCoordinates,
-        ) -> Self {
-            self.coordinates = Some(value);
-            self
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -223,6 +179,7 @@ pub mod parameter_examples {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, Vec<i64>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -437,6 +394,7 @@ pub mod querystring_form {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -540,6 +498,7 @@ pub mod querystring_json {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -639,6 +598,7 @@ pub mod basic_multipart_form {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -780,6 +740,7 @@ pub mod multipart_form_with_encoding_objects {
             }
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -934,6 +895,7 @@ pub mod multipart_form_with_multiple_files {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1047,6 +1009,7 @@ pub mod ordered_unnamed_multipart {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1185,6 +1148,7 @@ pub mod ordered_multipart_with_required_header {
             }
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1312,6 +1276,7 @@ pub mod nested_multipart_mixed {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1580,6 +1545,7 @@ pub mod querystring_jsonpath {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2357,6 +2323,7 @@ pub mod server_sent_event_streams {
             fixed {}
         }
     }
+    ::honig::built_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2375,10 +2342,7 @@ pub mod server_sent_event_streams {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(
-        ::honig::Items < types::ServerSentEventStreamsBodyItem >; Vec <
-        types::ServerSentEventStreamsBodyItem >
-    );
+    ::honig::value_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>; Vec<types::ServerSentEventStreamsBodyItem>);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

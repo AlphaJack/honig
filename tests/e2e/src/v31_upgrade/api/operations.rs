@@ -50,6 +50,7 @@ pub mod get_file {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

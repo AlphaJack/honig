@@ -30,6 +30,7 @@ pub mod get_subscription {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

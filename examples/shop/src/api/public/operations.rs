@@ -220,6 +220,7 @@ pub mod get_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -401,6 +402,7 @@ pub mod authorize {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, String, String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -622,6 +624,7 @@ pub mod token {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::TokenRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -794,6 +797,7 @@ pub mod authorize_device {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::AuthorizeDeviceBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -939,6 +943,7 @@ pub mod create_account {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::AccountRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1099,6 +1104,7 @@ pub mod sign_in {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Credentials);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub set_cookie: ::honig::SetCookie,
@@ -1613,6 +1619,7 @@ pub mod checkout {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Cart);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2115,6 +2122,7 @@ pub mod cancel_order {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

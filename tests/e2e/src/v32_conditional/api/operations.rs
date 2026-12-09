@@ -33,6 +33,7 @@ pub mod a {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Discriminated);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -132,6 +133,7 @@ pub mod b {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Notify);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -150,9 +152,7 @@ pub mod b {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(
-        types::Notify; types::NotifyEmail, types::NotifySms, types::NotifyElse
-    );
+    ::honig::value_arg!(types::Notify; types::NotifyEmail, types::NotifySms, types::NotifyElse);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -233,6 +233,7 @@ pub mod c {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::ConstOneOf);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

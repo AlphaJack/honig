@@ -897,7 +897,7 @@ fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
     let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
     let params: Vec<serde_json::Value> = names
         .iter()
-        .map(|n| json!({"name": n, "in": "query", "required": true, "schema": {"type": "string", "enum": ["x", "y"]}}))
+        .map(|n| json!({"name": n, "in": "path", "required": true, "schema": {"type": "string", "enum": ["x", "y"]}}))
         .collect();
     let properties: serde_json::Map<String, serde_json::Value> =
         names.iter().map(|n| ((*n).to_owned(), json!({"type": "string", "enum": ["x", "y"]}))).collect();
@@ -905,7 +905,7 @@ fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
         names.iter().map(|n| ((*n).to_owned(), json!("x"))).collect();
     let mut doc = common::spec(
         "3.1.0",
-        &json!({"/wide": {"get": {
+        &json!({"/wide/{a}/{b}/{c}/{d}/{e}/{f}/{g}/{h}": {"get": {
             "operationId": "wide",
             "security": [{"key": []}],
             "parameters": params,

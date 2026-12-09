@@ -734,19 +734,15 @@ fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
     if converts(space, &p.ty) { quote!(#n: impl Into<#t>) } else { quote!(#n: #t) }
 }
 
-/// Returns `Params::new(required...)`: the one constructor that every operation gets. Path
-/// parameters come first in URL-template order. Reordering them changes the
-/// URL. So arguments cannot silently swap. Then comes every other parameter that
-/// has neither `Option` nor a usable spec `default`. Then a required body.
-/// Everything else starts at its default. With no arguments `Default` calls it.
+/// Returns `Params::new(path..., body)`: the path parameters in URL-template order, then a required body. Everything
+/// else starts at its default. With no arguments `Default` calls it.
 pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let is_arg = |p: &Param| is_required_param(space, p);
     let args = new_args(space, op);
-    let body = op.body.as_ref().filter(|b| b.required).map(|b| body_ty(space, &b.contents, "Body"));
+    let (body, body_arg) = new_body(space, op).unzip();
     let count = args.len() + usize::from(body.is_some());
     let arg_list = args.iter().map(|p| new_arg(space, p));
     let blob = op.body.as_ref().is_some_and(|b| b.required && matches!(&b.contents[..], [c] if blob(c)));
-    let body_arg = body.as_ref().map(|t| if blob { quote!(body: impl Into<#t>) } else { quote!(body: #t) });
     let into = |p: &Param| converts(space, &p.ty);
     let inits = op.params.iter().map(|p| {
         let n = snake_ident(&p.name);
@@ -842,6 +838,15 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
     }
 }
 
+/// Returns the type of the required body of `op` and its argument of `Params::new`, which accepts what converts into
+/// a binary body.
+fn new_body(space: &Space<'_>, op: &Operation) -> Option<(TokenStream, TokenStream)> {
+    let b = op.body.as_ref().filter(|b| b.required)?;
+    let t = body_ty(space, &b.contents, "Body");
+    let arg = if matches!(&b.contents[..], [c] if blob(c)) { quote!(body: impl Into<#t>) } else { quote!(body: #t) };
+    Some((t, arg))
+}
+
 /// Returns the arguments of `Params::new` in order: path parameters by their place in the URL, then every other
 /// parameter that has neither `Option` nor a usable spec `default`.
 fn new_args<'a>(space: &Space<'_>, op: &'a Operation) -> Vec<&'a Param> {
@@ -858,17 +863,14 @@ fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
     p.location == Location::Path || (!p.ty.is_option() && spec_default(space, p).is_none())
 }
 
-/// Can `Params::new` accept the required values by position? Only when no two of them have one type, aliases followed
-/// ([`Space::distinct`]): then a swap is a type error. A required value of a checked type is made with its own
-/// `try_from` first. A body of several media types is an enum of its own, which no parameter has. A lone value is a path
-/// parameter or the body: a lone query or header value goes by name, since a description that makes another one of its
-/// type required instead would keep the call compiling with a new meaning.
+/// Can `Params::new` accept the path parameters and the body by position? Only when no two of them have one type,
+/// aliases followed ([`Space::distinct`]): then a swap is a type error. A required value of a checked type is made with
+/// its own `try_from` first. A body of several media types is an enum of its own, which no parameter has. A query or
+/// header value always goes by name: a description that makes another one of its type required instead would keep a
+/// positional call compiling with a new meaning. With a required query or header value there is only `builder`.
 fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
     let args = new_args(space, op);
-    let body = op.body.as_ref().is_some_and(|b| b.required);
-    if let ([p], false) = (args.as_slice(), body)
-        && p.location != Location::Path
-    {
+    if args.iter().any(|p| p.location != Location::Path) {
         return false;
     }
     let mut types: Vec<&Ty> = args.iter().map(|p| &p.ty).collect();
@@ -879,7 +881,8 @@ fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
 }
 
 /// Returns `builders::Params`: each parameter by name through `::honig::typestate_builder!`, with `Params::builder()`.
-/// An operation without parameters or body has none.
+/// A client call accepts a builder that cannot fail once every required value is set. An operation without parameters
+/// or body has none.
 pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
     if op.params.is_empty() && op.body.is_none() {
         return None;
@@ -920,6 +923,9 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     let types_import = super::shared::types_import(uses_types);
     let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| parses(space, t));
     let plain = (!parses).then(|| quote!(plain));
+    let body_ty = new_body(space, op).map(|(t, _)| t);
+    let given = new_args(space, op).into_iter().map(|p| ty(space, &p.ty, true)).chain(body_ty);
+    let built = (!parses).then(|| quote!(::honig::built_arg!(#(#given),*);));
     Some(quote! {
         pub mod builders {
             #types_import
@@ -930,6 +936,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
                 fixed { #(#fixed),* }
             }
         }
+        #built
     })
 }
 

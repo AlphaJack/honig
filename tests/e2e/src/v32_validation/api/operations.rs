@@ -457,6 +457,7 @@ pub mod login {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::LoginRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -575,6 +576,7 @@ pub mod add_customer {
             fixed {}
         }
     }
+    ::honig::built_arg!(Body);
     #[derive(Debug, Clone, PartialEq)]
     pub enum Body {
         Json(types::Customer),
@@ -701,6 +703,7 @@ pub mod add_closed {
             fixed {}
         }
     }
+    ::honig::built_arg!(Body);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Body {
         Json(types::Closed),
@@ -850,6 +853,7 @@ pub mod add_badge {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Body {
         Json(types::BadgeRequest),

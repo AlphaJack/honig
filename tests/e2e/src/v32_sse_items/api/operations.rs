@@ -358,6 +358,7 @@ pub mod hive_batch {
             fixed {}
         }
     }
+    ::honig::built_arg!(::honig::Items<types::HiveEvent>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -376,7 +377,7 @@ pub mod hive_batch {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(::honig::Items < types::HiveEvent >; Vec < types::HiveEvent >);
+    ::honig::value_arg!(::honig::Items<types::HiveEvent>; Vec<types::HiveEvent>);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
