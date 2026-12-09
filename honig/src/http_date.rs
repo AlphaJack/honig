@@ -38,10 +38,7 @@ pub(crate) fn is_http_date(text: &str) -> bool {
         return false;
     };
     let Some([h, m, s]) = fields::<CLOCK_FIELDS>(clock) else { return false };
-    is_day(year, month + 1, day)
-        && h < DAY_HOURS
-        && m < HOUR_MINUTES
-        && s <= MINUTE_SECONDS
+    is_day(year, month + 1, day) && h < DAY_HOURS && m < HOUR_MINUTES && s <= MINUTE_SECONDS
 }
 
 /// Returns `Sun, 06 Nov 1994 08:49:37 GMT`: day, month, year and clock.

@@ -145,8 +145,14 @@ mod tests {
     /// The single pass over the stamp says what the date check and the time check said apart, on each byte changed.
     #[test]
     fn a_date_time_reads_as_its_date_and_its_time() {
-        let apart = |s: &str| s.split_once(['T', 't']).is_some_and(|(d, t)| is_date(d) && crate::full_time::is_full_time(t));
-        let seeds = ["2024-06-19T08:30:06Z", "2016-12-31t23:59:60.5z", "2016-12-31T18:59:60-05:00", "2020-02-29T00:00:00+14:00"];
+        let apart =
+            |s: &str| s.split_once(['T', 't']).is_some_and(|(d, t)| is_date(d) && crate::full_time::is_full_time(t));
+        let seeds = [
+            "2024-06-19T08:30:06Z",
+            "2016-12-31t23:59:60.5z",
+            "2016-12-31T18:59:60-05:00",
+            "2020-02-29T00:00:00+14:00",
+        ];
         let swaps = ["0", "9", "-", ":", "T", "t", "Z", "z", " ", ".", "+", "x", "é"];
         for seed in seeds {
             assert!(is_date_time(seed), "{seed}");

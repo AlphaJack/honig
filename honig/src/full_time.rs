@@ -20,8 +20,7 @@ const CLOCK_LEN: usize = 8;
 /// Returns whether the clock `h:m:s` and `rest`, an optional fraction and then the offset, are a full time.
 pub(crate) fn completes(h: i64, m: i64, s: i64, rest: &str) -> bool {
     let Some((fraction, offset)) = split_offset(rest) else { return false };
-    let fraction_ok = fraction.is_empty()
-        || fraction.strip_prefix('.').is_some_and(crate::http_date::is_digits);
+    let fraction_ok = fraction.is_empty() || fraction.strip_prefix('.').is_some_and(crate::http_date::is_digits);
     let clock_ok = h < DAY_HOURS && m < HOUR_MINUTES && s <= MINUTE_SECONDS;
     let leap_ok = s < MINUTE_SECONDS || (h * HOUR_MINUTES + m - offset).rem_euclid(DAY_MINUTES) == LAST_MINUTE;
     fraction_ok && clock_ok && leap_ok
