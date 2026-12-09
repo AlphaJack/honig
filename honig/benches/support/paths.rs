@@ -1262,7 +1262,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on("x".repeat(size), record))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "pattern_entries",
         prepare: |size| {

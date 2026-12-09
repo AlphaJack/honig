@@ -318,7 +318,7 @@ impl<T> Bounds<T> {
 }
 
 /// Checks that the name `s` matches `re`, the one pattern of an object closed by `additionalProperties: false`.
-#[cfg(feature = "regress")]
+#[cfg(feature = "pattern")]
 pub fn check_closed_name(
     out: &mut Vec<Violation>,
     location: &InstanceLocation<'_>,
