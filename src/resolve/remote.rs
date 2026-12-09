@@ -20,6 +20,6 @@ fn agent(timeout: std::time::Duration) -> ureq::Agent {
 
 /// Downloads a URL with the built-in client: called only when [`super::Base::remote`] is set.
 pub(super) fn download(url: &str) -> Result<String, Error> {
-    let fetch = |e: ureq::Error| Error::Fetch { url: url.to_owned(), problem: e.to_string() };
+    let fetch = |e: ureq::Error| Error::Fetch { url: url.to_owned(), message: e.to_string() };
     agent(FETCH_TIMEOUT).get(url).call().map_err(fetch)?.body_mut().read_to_string().map_err(fetch)
 }
