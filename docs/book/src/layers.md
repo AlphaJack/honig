@@ -57,7 +57,7 @@ A layer outside the server finds none of these: it runs before routing.
 |---|---|---|
 | `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` through `error_response`. |
 | A layer that returns `Err(api::ApiError)`, such as `rate_limit` | `operation_layer` | Its status and body, in the error schema. It runs before the body is consumed. |
-| A layer that fails nothing, such as CORS, compression or a request ID | `Router::layer` | None. It wraps every answer of the server, also a `401` or a `404`. |
+| A layer that fails nothing, such as CORS, compression or a request ID | `Router::layer` | None. It wraps every answer of the server, also a `401` or a `404`: inside, CORS would miss them, and a browser would hide the error from your web app. |
 | A layer outside that writes its own answer, such as a fallback, a body limit or an IP guard | `Router::layer` | Build the answer with `response` of `Server::errors()`, which accepts the status and the detail, as `outer_error` does. |
 | A layer outside that fails with an error and writes no answer, such as the full queue | `Router::layer` | `HandleErrorLayer` of axum catches the error, and `outer_error` builds the answer with `errors()`. A client decodes it as its typed error. |
 

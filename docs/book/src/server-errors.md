@@ -72,6 +72,4 @@ If the operation declares the response, return its variant, as the public API do
 
 A layer inside the server needs nothing: its errors already go through `error_response`. A layer outside the server answers on its own. [Layers](layers.md#how-the-layers-answer) shows how each kind of layer gets your error format.
 
-Put CORS outside. An operation layer runs after routing and the credentials, so a `404` or a `401` would go out without the CORS headers, and a browser would hide the error from your web app.
-
 Next: [layers](layers.md).
