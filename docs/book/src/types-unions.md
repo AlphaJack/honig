@@ -1,6 +1,6 @@
 # Match on a oneOf or an anyOf
 
-A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead: [Objects that overlap](#objects-that-overlap). In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, read it back and decode both branches.
+A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead. In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, read it back and decode both branches.
 
 ## Run it
 
@@ -20,59 +20,15 @@ The program uses both shortcuts of a union. `into` wraps a branch, so `honey.int
 
 ## Know which branch a value selects
 
-| Keyword | Rule |
-|---|---|
-| `anyOf` | The branch that keeps the most properties of the value wins. |
-| `oneOf` | Exactly one branch must accept the value. |
-
-### `anyOf`
-
-```yaml
-{{#include ../../../tests/fixtures/v32/coverage.yaml:price}}
-```
-
-This is `enum Price { Integer(i64), String(String) }`:
-
-| Value | Result |
-|---|---|
-| `900` | `Price::Integer(900)` |
-| `"on request"` | `Price::String("on request")` |
-| `true` | Error: `matches no variant`. |
-
-### Objects that overlap
-
-When every branch of an `anyOf` is an object, and one value can match two branches that each declare a property the other lacks, a value is both. So the type is a struct with one `Option` per branch:
-
-```yaml
-{{#include ../../../tests/fixtures/v32/coverage.yaml:card-options}}
-```
-
-This is `struct CardOptions { settings: Option<CardSettings>, client_settings: Option<CardClientSettings> }`:
-
-| Value | Result |
-|---|---|
-| `{"installments": 3, "setup_future_usage": "off_session"}` | Both are `Some`, each with its own property. |
-| `3` | Error: `matches no branch of anyOf`. |
-
-Encoding writes the properties of every branch that is `Some`. Two branches that give one property different values fail to encode.
-
-### `oneOf`
-
-The branches of the shop's `Product` each pin `kind` with a `const`. So exactly one branch accepts a value, and `candle` none:
+A `oneOf` needs exactly one branch to accept a value. The branches of the shop's `Product` each pin `kind` with a `const`, so a value selects its branch by its `kind`, and `candle` selects none:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:product-union}}
 ```
 
-### A union is closed
+An `anyOf` accepts a value that any branch accepts, and the branch that keeps the most of its properties wins. When two object branches each declare a property that the other lacks, one value can be both: the type is then a struct of one `Option` per branch.
 
-A value that no branch accepts fails decoding, as `true` does above. A union has an `Other(serde_json::Value)` variant only when the schema itself accepts any value, as a branch of `{}` does:
-
-```yaml
-{{#include ../../../tests/fixtures/v32/coverage.yaml:remark}}
-```
-
-This is `enum Remark { Integer(i64), Other(serde_json::Value) }`. The value `true` decodes as `Remark::Other`.
+A union is closed. A value that no branch accepts fails decoding, as the candle does. A union has an `Other(serde_json::Value)` variant only when a branch accepts any value, such as `{}`.
 
 ## Find more rules of unions
 

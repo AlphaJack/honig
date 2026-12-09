@@ -27,6 +27,8 @@ impl api::Api for SingleJar {
             _ => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
+
+    // The other methods of `Api`: the bearer check, the error body and the operations that this test never calls.
     // ANCHOR_END: stub
 
     type Bearer = ();
@@ -54,7 +56,9 @@ impl api::Api for SingleJar {
         stream_product_events
     );
     no_back_office!();
+    // ANCHOR: stub-end
 }
+// ANCHOR_END: stub-end
 
 // ANCHOR: stub-test
 #[tokio::test]
