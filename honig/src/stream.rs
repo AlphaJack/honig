@@ -771,6 +771,14 @@ impl<T: DeserializeOwned> ItemStream<T> {
         self
     }
 
+    /// Limits the time of each pattern match while an item decodes.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn max_pattern_time(self, limit: Option<Duration>) -> Self {
+        self.decoder(|items| items.max_pattern_time = limit);
+        self
+    }
+
     /// Checks the sequence against `limits` as its items arrive.
     #[doc(hidden)]
     #[must_use]

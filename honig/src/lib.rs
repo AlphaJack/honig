@@ -46,6 +46,7 @@ mod params;
 mod path;
 #[cfg(feature = "pattern")]
 mod pattern;
+mod pattern_time;
 mod raw_value;
 mod reject;
 mod scalar;
@@ -180,6 +181,7 @@ pub mod __private {
     pub use crate::params::*;
     #[cfg(feature = "pattern")]
     pub use crate::pattern::*;
+    pub use crate::pattern_time::limited;
     pub use crate::reject::*;
     pub use crate::sealed::Sealed;
     #[cfg(feature = "server")]

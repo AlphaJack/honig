@@ -13,6 +13,7 @@ use honig::__private::not_implemented;
 use honig::__private::operation_path;
 use honig::Body;
 use honig::Granted;
+use honig::Streamed;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
 use honig::http::Request;
@@ -646,6 +647,47 @@ async fn a_match_past_max_pattern_time_refuses_the_body() {
     assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
     let body = String::from_utf8_lossy(resp.body().bytes()).into_owned();
     assert!(body.contains("max_pattern_time"), "{body}");
+}
+
+/// A client whose server answers with a product of a slow `lot`: one JSON Lines item for the list, JSON for one.
+fn client_of_slow_products() -> api::Client {
+    let client = api::Client::new(
+        "",
+        support::loopback(|req: api::Request| async move {
+            let product = format!(r#"{{"id": 7, "name": "Honey", "kind": "jar", "lot": "{}"}}"#, "A".repeat(30));
+            let streamed = req.uri().path().ends_with("/products");
+            let (media, body) =
+                if streamed { ("application/jsonl", format!("{product}\n")) } else { ("application/json", product) };
+            let mut resp = new_response(StatusCode::OK);
+            resp.headers_mut().insert("content-type", HeaderValue::from_static(media));
+            *resp.body_mut() = Body::from(body.into_bytes());
+            resp
+        }),
+    );
+    client.unwrap().with_bearer("t").max_pattern_time(Duration::from_millis(10))
+}
+
+/// A `pattern` match of a response that runs past the client's `max_pattern_time` fails the call. Without the limit
+/// this match takes seconds.
+#[tokio::test]
+async fn a_match_past_max_pattern_time_fails_the_call() {
+    let start = Instant::now();
+    let fetched = client_of_slow_products().get_product(ops::get_product::Params::new(7)).await;
+    assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
+    let e = fetched.unwrap_err().to_string();
+    assert!(e.contains("max_pattern_time"), "{e}");
+}
+
+/// A `pattern` match of a streamed item that runs past the client's `max_pattern_time` fails that item.
+#[tokio::test]
+async fn a_match_past_max_pattern_time_fails_the_item() {
+    let start = Instant::now();
+    let streamed = client_of_slow_products().list_products_stream(ops::list_products::Params::new()).await.unwrap();
+    let Streamed::Stream(mut items) = streamed else { panic!("the answer is the stream") };
+    let item = items.recv().await.unwrap();
+    assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
+    let e = item.unwrap_err().to_string();
+    assert!(e.contains("max_pattern_time"), "{e}");
 }
 
 /// Over HTTP/1.1 a client that still sends a body past the limit reads the 413, not a broken pipe: the server reads on

@@ -5,6 +5,7 @@ use super::operations as ops;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -23,8 +24,17 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
+    /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
+    /// limit.
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
     #[must_use]
     pub fn with_bearer(
@@ -55,7 +65,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::open::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::open::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn inherits(
         &self,
@@ -68,7 +84,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::inherits::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::inherits::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn ping(&self) -> Result<ops::ping::Response, ::honig::ClientError> {
         let credentials = self.credentials.resolve(&[], ops::Operation::Ping).await?;
@@ -76,7 +98,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::ping::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::ping::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn get_item(
         &self,
@@ -90,7 +118,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_item::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_item::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn post_closed(
         &self,
@@ -104,7 +138,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::post_closed::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::post_closed::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn optional_body(
         &self,
@@ -122,7 +164,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::optional_body::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::optional_body::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn post_product(
         &self,
@@ -136,7 +186,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::post_product::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::post_product::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn upload(
         &self,
@@ -150,7 +208,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::upload::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::upload::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn cookies(&self) -> Result<ops::cookies::Response, ::honig::ClientError> {
         let credentials = self
@@ -161,7 +225,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::cookies::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::cookies::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn filter(
         &self,
@@ -175,7 +245,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::filter::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::filter::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
 }
 #[derive(Clone, Default)]

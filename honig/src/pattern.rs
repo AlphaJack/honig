@@ -4,28 +4,12 @@
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use corvus_regex_ecma262::{MatchError, Regex};
 
 thread_local! {
-    /// The time each match may take: the `max_pattern_time` of the server whose request the thread works on.
-    static LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
     /// Why a match stopped before it had an answer, until the check that runs it refuses the value.
     static STOPPED: Cell<Option<MatchError>> = const { Cell::new(None) };
-}
-
-/// Runs `fut` with each pattern match it makes limited to `limit`.
-#[cfg(feature = "server")]
-pub(crate) async fn limited<F: Future>(limit: Option<Duration>, fut: F) -> F::Output {
-    let mut fut = std::pin::pin!(fut);
-    std::future::poll_fn(|cx| {
-        let outer = LIMIT.replace(limit);
-        let polled = fut.as_mut().poll(cx);
-        LIMIT.set(outer);
-        polled
-    })
-    .await
 }
 
 /// Returns why a match stopped before it had an answer since the last call, and forgets it. A value with such a match
@@ -97,7 +81,7 @@ fn compile(pattern: &str) -> Option<Regex> {
 /// leaves its reason for [`stopped`].
 fn is_match(re: Option<&Regex>, s: &str) -> bool {
     let Some(re) = re else { return false };
-    let matched = match LIMIT.get() {
+    let matched = match crate::pattern_time::limit() {
         Some(limit) => re.is_match_within(s, limit),
         None => re.is_match(s),
     };
@@ -215,6 +199,7 @@ impl serde::Serialize for Closed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn a_pattern_matches_anywhere_and_one_that_does_not_compile_matches_nothing() {
@@ -231,20 +216,16 @@ mod tests {
     }
 
     /// Takes seconds without a limit: a backreference has no memo points.
-    #[cfg(feature = "server")]
     static SLOW: Pattern = Pattern::new(r"^(a+)+\1$");
-    #[cfg(feature = "server")]
     const SLOW_TEXT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaab";
 
-    #[cfg(feature = "server")]
     fn within_a_millisecond<T>(run: impl FnOnce() -> T) -> T {
         let start = std::time::Instant::now();
-        let out = crate::block_on(limited(Some(Duration::from_millis(1)), async { run() }));
+        let out = crate::block_on(crate::pattern_time::limited(Some(Duration::from_millis(1)), async { run() }));
         assert!(start.elapsed() < Duration::from_millis(500), "{:?}", start.elapsed());
         out
     }
 
-    #[cfg(feature = "server")]
     #[test]
     fn a_match_past_the_limit_refuses_its_value() {
         let checked = within_a_millisecond(|| {
@@ -257,7 +238,6 @@ mod tests {
         assert_eq!(stopped(), None, "the refusal forgets the stop");
     }
 
-    #[cfg(feature = "server")]
     #[test]
     fn a_name_that_a_match_stopped_on_refuses_the_object() {
         let json = format!(r#"{{"{SLOW_TEXT}": 1}}"#);

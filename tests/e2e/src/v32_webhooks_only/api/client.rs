@@ -5,6 +5,7 @@ use super::operations as ops;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
 }
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -22,13 +23,23 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
         })
+    }
+    /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
+    /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
+    /// limit.
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
 }
 impl Client {}
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: __private::Credentials<ops::WebhookOperation>,
 }
 impl std::fmt::Debug for WebhookClient {
@@ -42,8 +53,17 @@ impl WebhookClient {
     pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: __private::Credentials::new(),
         }
+    }
+    /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
+    /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
+    /// limit.
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
     pub(super) const WITH: &[(&str, &str)] = &[];
 }
@@ -72,11 +92,17 @@ impl WebhookClient {
         __private::apply_auth(&mut req, &credentials, &[], Self::WITH)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
-            Ok(ops::order_shipped::Response::NoContent)
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NO_CONTENT {
+                        Ok(ops::order_shipped::Response::NoContent)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
     }
 }

@@ -45,6 +45,8 @@ pub(crate) struct Decoder<T> {
     pub(super) item: ReadItem<T>,
     /// The [`Limits`](super::Limits) of the sequence and what it has seen: `None` without any.
     pub(super) counted: Option<Box<Counted<T>>>,
+    /// The time each pattern match of an item may take: `None` for no limit.
+    pub(super) max_pattern_time: Option<Duration>,
 }
 
 /// Reads one record as an item.
@@ -102,13 +104,14 @@ impl<T: DeserializeOwned> Decoder<T> {
             state,
             item: decode::<T>,
             counted: None,
+            max_pattern_time: None,
         }
     }
 
     /// Returns the next item checked against the [`Limits`](super::Limits) of the sequence, and the error of an end
     /// short of them.
     pub(super) fn poll_limited(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
-        let next = ready!(self.poll_item(cx));
+        let next = ready!(crate::pattern_time::within(self.max_pattern_time, || self.poll_item(cx)));
         let status = self.status;
         let Some(counted) = self.counted.as_mut() else { return Poll::Ready(next) };
         Poll::Ready(match next {

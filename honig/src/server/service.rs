@@ -461,7 +461,7 @@ where
             stack.call(req).await.map_err(ApiError::of_layer)
         };
         #[cfg(feature = "pattern")]
-        let through = crate::pattern::limited(config.max_pattern_time, through);
+        let through = crate::pattern_time::limited(config.max_pattern_time, through);
         let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
             Ok(resp) => ranges.answer(conditions.answer(resp)),
             Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
