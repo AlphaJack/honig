@@ -52,7 +52,7 @@ The session itself is a security scheme, an API key in a cookie:
 {{#include ../../../examples/shop/src/public.rs:session-token}}
 ```
 
-The field is an `api::SetCookie`: each cookie goes out on a header line of its own, because an `Expires` date contains a comma. A browser stores the cookie and hides `Set-Cookie` from the page, so a client in a browser reads the header as hidden (`is_hidden()`), not as missing.
+The field is an `api::SetCookie`, and each cookie in it goes out on a header line of its own.
 
 ## Use the session
 
@@ -72,6 +72,6 @@ An operation with `session` in its `security` gets the shopper in its `security`
 
 ## On the client
 
-A browser sends the cookie by itself. With `with_session_from_transport()` the generated client sends no `Cookie` header of its own. [Run the client in the browser](recipe-browser.md) shows the client, and [Cookie sessions](client.md#create-a-client) explains the method.
+A browser sends the cookie by itself. With `with_session_from_transport()` the generated client sends no `Cookie` header of its own. [Run the client in the browser](recipe-browser.md) shows the client, and [Create a client](client.md#create-a-client) explains the method.
 
 Next: [sign in with OAuth2](recipe-oauth.md).

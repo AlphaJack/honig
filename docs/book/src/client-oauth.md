@@ -46,8 +46,6 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-The setter accepts a token source in place of a token. The client asks the source before each request that needs the scheme, and the source gets the operation. `refreshing` returns one source, a `honig::Refreshing`: it renews the token before it expires, and concurrent requests share one renewal. The [recipe](recipe-oauth.md#refresh-the-token) shows it. A function or closure that takes `ops::Operation` and returns a future token is a [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html), such as one token per operation. Your own type implements `token` and returns its future boxed as a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html). Pass it as `honig::Credential::source(source)`. A source that matches on the operation stops compiling when an operation is renamed.
-
-The webhook client asks its sources with `ops::WebhookOperation`.
+A token expires, so the setter also accepts a token source: the client asks it before each request that needs the scheme. Usually you want `refreshing`, which returns a `honig::Refreshing` that renews the token before it expires, with one renewal for all requests that wait; the [recipe](recipe-oauth.md#refresh-the-token) uses it. The program's other source is a closure that gets the operation and returns a token for it, passed as `honig::Credential::source(source)`. A type of your own becomes a source when it implements [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html) and returns a [`honig::Pending`](https://docs.rs/honig/latest/honig/type.Pending.html) future.
 
 Next: [retries and caching](client-retries.md).
