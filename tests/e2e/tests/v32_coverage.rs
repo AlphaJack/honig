@@ -25,6 +25,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::task::Context;
 use std::task::Poll;
+use std::time::{Duration, Instant};
 
 use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
@@ -626,6 +627,25 @@ fn an_error_inside_a_checked_value_keeps_its_pointer() {
     let nested = br#"{"name": "Honey", "kind": "jar", "owner": {"children": [{"children": 5}]}}"#;
     assert_eq!(pointer(nested), "/owner/children/0/children");
     assert_eq!(pointer(br#"{"name": "Honey", "kind": "jar", "tags": "x"}"#), "/tags");
+}
+
+/// A `pattern` match that runs past `max_pattern_time` refuses its value with 400. Without the limit this match takes
+/// seconds.
+#[tokio::test]
+async fn a_match_past_max_pattern_time_refuses_the_body() {
+    let service = api::Server::new(Products::default()).max_pattern_time(Duration::from_millis(10)).into_service();
+    let lot = "A".repeat(30);
+    let body = format!(r#"{{"name": "Honey", "kind": "jar", "lot": "{lot}"}}"#);
+    let mut req = new_request("POST", "/v1/products".to_owned(), vec![]).unwrap();
+    *req.body_mut() = Body::from(body.into_bytes());
+    req.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+    req.headers_mut().insert("authorization", HeaderValue::from_static("Bearer t"));
+    let start = Instant::now();
+    let resp = service.handle(req).await;
+    assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    let body = String::from_utf8_lossy(resp.body().bytes()).into_owned();
+    assert!(body.contains("max_pattern_time"), "{body}");
 }
 
 /// Over HTTP/1.1 a client that still sends a body past the limit reads the 413, not a broken pipe: the server reads on

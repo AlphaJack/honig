@@ -208,6 +208,19 @@ impl<O: Operations, L> Server<O, L> {
         self
     }
 
+    /// Limits the time of each `pattern` match while the server handles a request: its decoding, your layers and your
+    /// handler. A match that runs longer refuses its value with `400`, as a value that breaks the pattern is refused.
+    /// Without it a match has no limit.
+    ///
+    /// A pattern with a backreference, or with a repeat of more than about 100 inside a repeat, can take seconds on a
+    /// short text. Set the limit when a client you do not trust sends text that such a pattern checks.
+    #[cfg(feature = "pattern")]
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: std::time::Duration) -> Self {
+        self.config.max_pattern_time = Some(limit);
+        self
+    }
+
     /// Returns the error responses of the description for a layer outside the server, such as a timeout, a body limit
     /// or an IP flood guard. Such a layer then answers in the same error schema as the operations.
     #[must_use]
@@ -447,6 +460,8 @@ where
             std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;
             stack.call(req).await.map_err(ApiError::of_layer)
         };
+        #[cfg(feature = "pattern")]
+        let through = crate::pattern::limited(config.max_pattern_time, through);
         let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
             Ok(resp) => ranges.answer(conditions.answer(resp)),
             Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),

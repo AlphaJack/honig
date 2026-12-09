@@ -5563,6 +5563,8 @@ impl From<CandlesObject2> for Candles {
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
+/// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+pub type ProductLot = CandleLot;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductAttrs(pub(super) ProductAttrsProperties);
@@ -5718,6 +5720,33 @@ pub enum CandleKind {
     Jar,
 }
 ::honig::str_enum_impls!(CandleKind { Candle => "candle", Jar => "jar" });
+/// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct CandleLot(pub(super) String);
+impl CandleLot {
+    pub const PATTERN: &'static str = r"^([A-Z]+)+-\1$";
+}
+impl TryFrom<String> for CandleLot {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_pattern(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    {
+                        static RE: __private::Pattern = __private::Pattern::new(
+                            CandleLot::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_str_impls!(CandleLot);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleAttrs(pub(super) AttrsProperties);
@@ -9349,6 +9378,13 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
         pub kind: ProductKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
         pub nickname: ::honig::Nullable<String>,
+        /// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lot: Option<ProductLot>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -9391,6 +9427,13 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
         pub kind: CandleKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
         pub nickname: ::honig::Nullable<String>,
+        /// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lot: Option<CandleLot>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -10671,6 +10714,13 @@ impl ContactThenObjectProperties {
         pub kind: ProductKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
         pub nickname: ::honig::Nullable<String>,
+        /// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lot: Option<ProductLot>,
         #[deprecated]
         #[serde(
             default,
@@ -10719,6 +10769,13 @@ impl ContactThenObjectProperties {
         pub kind: CandleKind,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
         pub nickname: ::honig::Nullable<String>,
+        /// A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub lot: Option<CandleLot>,
         #[deprecated]
         #[serde(
             default,
@@ -12671,6 +12728,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::ProductLot = "lot" => some, None,
             tags(tags): types::ProductTags = "tags" => some, None,
             point(point): types::ProductPoint = "point" => some, None,
             attrs(attrs): types::ProductAttrs = "attrs" => some, None,
@@ -12688,6 +12746,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::CandleLot = "lot" => some, None,
             tags(tags): types::CandleTags = "tags" => some, None,
             point(point): types::CandlePoint = "point" => some, None,
             attrs(attrs): types::CandleAttrs = "attrs" => some, None,
@@ -14082,6 +14141,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::ProductLot = "lot" => some, None,
             secret(secret): String = "secret" => some, None,
             tags(tags): types::ProductRequestTags = "tags" => some, None,
             point(point): types::ProductRequestPoint = "point" => some, None,
@@ -14099,6 +14159,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::CandleLot = "lot" => some, None,
             secret(secret): String = "secret" => some, None,
             tags(tags): types::CandleRequestTags = "tags" => some, None,
             point(point): types::CandleRequestPoint = "point" => some, None,
@@ -14166,6 +14227,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::ProductLot = "lot" => some, None,
             tags(tags): types::ProductTags = "tags" => some, None,
             point(point): types::ProductPoint = "point" => some, None,
             attrs(attrs): types::ProductAttrs = "attrs" => some, None,
@@ -14183,6 +14245,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::CandleLot = "lot" => some, None,
             tags(tags): types::CandleTags = "tags" => some, None,
             point(point): types::CandlePoint = "point" => some, None,
             attrs(attrs): types::CandleAttrs = "attrs" => some, None,
@@ -14402,6 +14465,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::ProductLot = "lot" => some, None,
             secret(secret): String = "secret" => some, None,
             tags(tags): types::ProductRequestTags = "tags" => some, None,
             point(point): types::ProductRequestPoint = "point" => some, None,
@@ -14419,6 +14483,7 @@ pub mod builders {
         }
         optional {
             nickname(nickname): String = "nickname" => nullable, ::honig::Nullable::Absent,
+            lot(lot): types::CandleLot = "lot" => some, None,
             secret(secret): String = "secret" => some, None,
             tags(tags): types::CandleRequestTags = "tags" => some, None,
             point(point): types::CandleRequestPoint = "point" => some, None,

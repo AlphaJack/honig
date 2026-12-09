@@ -20,19 +20,32 @@ use crate::{
 pub struct Config<Id> {
     /// The largest request body buffered, in bytes.
     pub(crate) max_body_bytes: usize,
+    /// The time one pattern match may take while the server handles a request.
+    #[cfg(feature = "pattern")]
+    pub(crate) max_pattern_time: Option<std::time::Duration>,
     /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
     pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
 }
 
 impl<Id> Clone for Config<Id> {
     fn clone(&self) -> Self {
-        Self { max_body_bytes: self.max_body_bytes, errors: self.errors }
+        Self {
+            max_body_bytes: self.max_body_bytes,
+            #[cfg(feature = "pattern")]
+            max_pattern_time: self.max_pattern_time,
+            errors: self.errors,
+        }
     }
 }
 
 impl<Id: Operation> Default for Config<Id> {
     fn default() -> Self {
-        Self { max_body_bytes: BODY_LIMIT, errors: |rejection| rejection.response() }
+        Self {
+            max_body_bytes: BODY_LIMIT,
+            #[cfg(feature = "pattern")]
+            max_pattern_time: None,
+            errors: |rejection| rejection.response(),
+        }
     }
 }
 

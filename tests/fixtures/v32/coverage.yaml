@@ -389,6 +389,10 @@ components:
         nickname:
           type: [string, 'null']
           default: null
+        lot:
+          description: A batch code twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+          type: string
+          pattern: '^([A-Z]+)+-\1$'
         secret:
           type: string
           writeOnly: true
