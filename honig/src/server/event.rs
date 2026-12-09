@@ -98,8 +98,9 @@ impl Event {
         self.0.record("http.request.body.size", request_bytes);
     }
 
-    /// Records the status and the response size.
-    pub(crate) fn finish(&self, resp: Response) -> Response {
+    /// Records the status and the response size, and names the trace of the request in `server-timing`.
+    pub(crate) fn finish(&self, mut resp: Response) -> Response {
+        crate::trace_context::name_trace(&self.0, &mut resp);
         let status = resp.status();
         self.0.record("http.response.status_code", status.as_u16());
         self.0.record("http.response.body.size", resp.body().len());

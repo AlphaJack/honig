@@ -1,6 +1,8 @@
 //! Observability: one wide event per request, from the span of the request and the fields that your handlers and
 //! layers add to it.
 
+use honig::__private::new_request;
+use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -99,6 +101,21 @@ async fn a_request_continues_the_callers_trace() {
     })
     .await;
     assert_eq!(*seen.lock().unwrap(), Some(sender));
+}
+
+/// A response names the trace of its request in `server-timing`, so a client can quote it: the trace of the
+/// `traceparent` that the request sent, with the span of the server.
+#[tokio::test]
+async fn a_response_names_its_trace_in_server_timing() {
+    let service = api::Server::new(Shop::default()).into_service();
+    let sent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+    let mut req = new_request("GET", "/products/7".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert("traceparent", HeaderValue::from_static(sent));
+    req.headers_mut().insert("authorization", HeaderValue::from_static("Bearer secret"));
+    let (resp, _) = recorded(service.handle(req)).await;
+    let timing = resp.headers().get("server-timing").and_then(|v| v.to_str().ok()).unwrap_or_default();
+    assert!(timing.starts_with("trace;desc=00-4bf92f3577b34da6a3ce929d0e0e4736-"), "{timing}");
+    assert!(!timing.contains("00f067aa0ba902b7"), "the span is the server's own: {timing}");
 }
 
 /// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
