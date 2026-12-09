@@ -7,8 +7,8 @@ use shop::api::internal::{self as api, operations as ops, types};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The servers of the description, with each variable at its default.
-    let described = ops::SERVERS.first().map(|server| server.resolve(&[]));
-    println!("server of the description: {}", described.ok_or("no server")??);
+    let described = ops::SERVERS.first().ok_or("no server")?.resolve(&[])?;
+    println!("server of the description: {described}");
 
     // A client needs a transport, a base URL and the credentials of the API. Against a real server the transport is
     // `honig::ReqwestTransport::new()`. Here it is the server of the shop itself.

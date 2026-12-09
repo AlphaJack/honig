@@ -69,11 +69,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let download = format!("https://shop.example.com/exports/{}.csv", started.id).parse()?;
     let ready = types::ExportReady { id: started.id, download };
     let callback = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
-    callback.export_ready(&url, ops::export_ready::Params::new(ready.clone())).await?;
+    callback.export_ready(&url, ready.clone()).await?;
 
     // Without the signature, the partner refuses the callback.
     let unsigned = api::WebhookClient::new(ReqwestTransport::new()).with_bearer("from-the-shop");
-    let refused = unsigned.export_ready(&url, ops::export_ready::Params::new(ready)).await;
+    let refused = unsigned.export_ready(&url, ready).await;
     if let Err(api::ClientError::UnexpectedStatus { status, .. }) = refused {
         println!("callback without signature: {status}");
     }

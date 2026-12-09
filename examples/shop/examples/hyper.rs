@@ -54,7 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let staff = internal::Client::new(format!("{base}/api/internal/v1"), honig::ReqwestTransport::new())?
             .with_bearer(shop::TOKEN);
         let jar = internal::types::JarRequest::new("Acacia honey");
-        let created = staff.create_product(internal::operations::create_product::Params::new(jar.into())).await?;
+        let created = staff.create_product(jar).await?;
         println!("internal: created {}", created.into_result()?.name());
         let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;

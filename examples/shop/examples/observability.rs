@@ -8,7 +8,7 @@ use opentelemetry_sdk::error::OTelSdkResult;
 use opentelemetry_sdk::trace::{SdkTracerProvider, SpanData, SpanExporter};
 use serde_json::{Map, Value};
 use shop::Shop;
-use shop::api::internal::{self as api, operations as ops, types};
+use shop::api::internal::{self as api, types};
 use shop::demo;
 use shop::telemetry::{Metrics, WideEvents};
 use std::sync::Mutex;
@@ -69,7 +69,7 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
 async fn checkout(client: &api::Client) -> Result<(), api::ClientError> {
     let jar = types::JarRequest::new("Acacia honey");
     let created = client.create_product(jar).await?.into_result()?;
-    client.get_product(ops::get_product::Params::new(created.id() + 1)).await?.into_result().ok();
+    client.get_product(created.id() + 1).await?.into_result().ok();
     Ok(())
 }
 
