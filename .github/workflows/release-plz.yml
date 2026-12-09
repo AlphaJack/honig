@@ -46,7 +46,27 @@ jobs:
         with:
           toolchain: "stable"
       - name: Run release-plz
+        id: release-plz
         if: steps.tested.outputs.current == 'true'
         uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+      # The playground is a workspace of its own, so release-plz leaves its lock file at the old version and its
+      # `--locked` build fails. A commit of `github-actions[bot]` keeps the PR open: release-plz closes a PR with a
+      # commit of a person to keep that commit.
+      - name: Bring the playground's lock file to the new version in the release PR
+        if: steps.tested.outputs.current == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          PR: ${{ steps.release-plz.outputs.pr }}
+        run: |
+          branch=$(jq -r '.head_branch // empty' <<< "${PR:-null}")
+          [ -n "$branch" ] || exit 0
+          git fetch origin "$branch"
+          git switch --detach FETCH_HEAD
+          cargo update --manifest-path docs/playground/Cargo.toml -p cargo-honig -p honig
+          git diff --quiet && exit 0
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -am "chore: bring the playground's lock file to the new version"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$branch"
