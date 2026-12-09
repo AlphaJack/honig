@@ -18,7 +18,7 @@ struct Event {
 fn arriving(chunks: &[&[u8]]) -> Items<Event> {
     let chunks: Vec<Vec<u8>> = chunks.iter().map(|c| c.to_vec()).collect();
     let body = Blob::stream(futures_util::stream::iter(chunks)).into_body();
-    Items::received(&[], body.chunks(), Framing::JsonLines).unwrap()
+    Items::from_request(&[], body.chunks(), Framing::JsonLines).unwrap()
 }
 
 /// Every result that the stream gives up to the end.
@@ -40,7 +40,7 @@ fn items_split_across_chunks_arrive_whole() {
 #[test]
 fn a_body_read_whole_is_a_list() {
     let items: Items<Event> =
-        Items::received(b"{\"a\":1}\n{\"a\":2}\n", &ByteStream::default(), Framing::JsonLines).unwrap();
+        Items::from_request(b"{\"a\":1}\n{\"a\":2}\n", &ByteStream::default(), Framing::JsonLines).unwrap();
     assert_eq!(items, Items::from(vec![Event { a: 1 }, Event { a: 2 }]));
 }
 
@@ -60,7 +60,7 @@ impl TryFrom<Event> for NonNegative {
 #[test]
 fn an_item_that_breaks_a_constraint_does_not_decode_and_the_next_one_still_reads() {
     let body = Blob::stream(futures_util::stream::iter([b"{\"a\":1}\n{\"a\":-1}\n{\"a\":2}\n".to_vec()])).into_body();
-    let mut items: Items<NonNegative> = Items::received(&[], body.chunks(), Framing::JsonLines).unwrap();
+    let mut items: Items<NonNegative> = Items::from_request(&[], body.chunks(), Framing::JsonLines).unwrap();
     let mut read = vec![];
     while let Some(item) = block_on(items.next()) {
         read.push(item.map_err(|e| e.to_string()));

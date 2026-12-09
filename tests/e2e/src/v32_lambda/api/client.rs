@@ -73,7 +73,7 @@ impl Client {
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
-            Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
+            Ok(ops::put_blob::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
             __private::unexpected_status(head.status, body)
         }
@@ -115,7 +115,7 @@ impl Client {
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
-            Ok(ops::put_blob::Response::Ok(::honig::Blob::arrived(body, stream)))
+            Ok(ops::put_blob::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
             __private::unexpected_status(head.status, body)
         }

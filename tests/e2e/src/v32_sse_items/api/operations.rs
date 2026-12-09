@@ -406,7 +406,7 @@ pub mod hive_batch {
                 &["application/jsonl"],
             )?;
             Ok(Self {
-                body: ::honig::Items::received(
+                body: ::honig::Items::from_request(
                         &body,
                         &stream,
                         ::honig::Framing::JsonLines,

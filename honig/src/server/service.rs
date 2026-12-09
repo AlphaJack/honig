@@ -40,7 +40,7 @@ use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge,
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, RejectedRequest, Rejection, Request, Response, SatisfiedSecurity, auth::Requirement, auth::Scheme,
-    message::split_uri, server::auth::Verified,
+    message::split_uri, server::auth::Verdict,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -73,7 +73,7 @@ pub trait Operations: Send + Sync + 'static {
         scheme: &'static str,
         credential: &'r str,
         request: &'r Request,
-    ) -> BoxFuture<'r, Result<Option<Verified<Self::Value>>, ApiError>>;
+    ) -> BoxFuture<'r, Result<Verdict<Self::Value>, ApiError>>;
 
     /// Serves a request that [`Operations::route`] found an operation for. `call` carries the alternative that passed
     /// and what the `verify_` methods found if one did. Each operation gets what its `security` asks for.
@@ -496,7 +496,7 @@ async fn authorize<'r, O: Operations>(
     if requirements.is_empty() {
         return Ok((None, &[]));
     }
-    let mut verified: Vec<(&'static str, Option<Verified<O::Value>>)> = Vec::new();
+    let mut verified: Vec<(&'static str, Verdict<O::Value>)> = Vec::new();
     // The scopes of the first alternative whose credentials pass but lack one: a 403 names them.
     let (mut refused, mut lacking) = (false, None::<(Scheme, &[&'static str], Vec<&'static str>)>);
     'alternative: for (alternative, alt) in requirements.iter().enumerate().filter(|(_, alt)| !alt.is_empty()) {

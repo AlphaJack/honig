@@ -80,7 +80,7 @@ pub mod put_file {
                     __private::Style::Simple,
                     "/path/name",
                 )?,
-                body: ::honig::Blob::received(body, &stream),
+                body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }

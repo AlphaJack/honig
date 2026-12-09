@@ -489,7 +489,7 @@ pub mod put_blob {
                     __private::query_text(query, "legacy", "/query/legacy")?,
                     "/query/legacy",
                 )?,
-                body: ::honig::Blob::received(body, &stream),
+                body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }
@@ -3794,7 +3794,7 @@ pub mod move_ {
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/zip"])?;
-            Ok(Response::Ok(::honig::Blob::arrived(body, stream)))
+            Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
             __private::unexpected_status(head.status, body)
         }

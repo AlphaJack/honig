@@ -10,7 +10,7 @@ Find out what the server or the client does on its own in a given case.
 
 ## What a handler gets in its `security` argument
 
-{{#include generated/verified.md:5:}}
+{{#include generated/granted.md:5:}}
 
 ## The `WWW-Authenticate` header
 

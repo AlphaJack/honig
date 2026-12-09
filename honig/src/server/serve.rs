@@ -297,8 +297,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
         // Before the body may move into the parameters; a streamed one counts as 0.
         exit.event.received(request.body().len());
         let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
-        let ctx = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
-        Ok(Collected { captures, raw_query, query, taken, media, security, ctx, exit })
+        let context = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
+        Ok(Collected { captures, raw_query, query, taken, media, security, context, exit })
     }
 }
 
@@ -361,7 +361,7 @@ pub struct Collected<'r, C, Id> {
     taken: Option<Body>,
     media: usize,
     security: C,
-    ctx: Context<Id>,
+    context: Context<Id>,
     exit: Exit<Id>,
 }
 
@@ -371,15 +371,15 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
     /// # Errors
     /// The rejected request, which the error renderer of the server answers.
     pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<RejectedRequest<Id>>> {
-        let Self { captures, raw_query, query, taken, media, security, ctx, exit } = self;
-        let request = &ctx.request;
+        let Self { captures, raw_query, query, taken, media, security, context, exit } = self;
+        let request = &context.request;
         let (body, stream) = match taken {
             Some(taken) => taken.into_parts(),
             None => (request.body().shared(), crate::ByteStream::default()),
         };
         let incoming = DecoderInput { request, captures, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
-            Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
+            Ok(params) => Ok(Decoded { params, security, context, media, exit }),
             Err(rejection) => Err(exit.fail(rejection)),
         }
     }
@@ -390,7 +390,7 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
 pub struct Decoded<P, C, Id> {
     params: P,
     security: C,
-    ctx: Context<Id>,
+    context: Context<Id>,
     media: usize,
     exit: Exit<Id>,
 }
@@ -408,8 +408,8 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     where
         F: Future<Output = Result<R, ApiError>>,
     {
-        let Self { params, security, ctx, media, exit } = self;
-        match handle(api, HandlerRequest { params, security, ctx }).await {
+        let Self { params, security, context, media, exit } = self;
+        match handle(api, HandlerRequest { params, security, context }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Rejection::Handler(e))),
         }
@@ -444,7 +444,7 @@ pub struct HandlerRequest<P, S, Id> {
     /// What your `verify_` methods returned for the sender: `()` for an operation without `security`.
     pub security: S,
     /// The method, the headers and the rest of the request.
-    pub ctx: Context<Id>,
+    pub context: Context<Id>,
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that

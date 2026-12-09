@@ -212,7 +212,7 @@ impl api::Api for Shop {
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
         use opentelemetry::trace::TraceContextExt as _;
         use tracing_opentelemetry::OpenTelemetrySpanExt as _;
-        if let Some(own) = rejection.own() {
+        if let Some(own) = rejection.own_response() {
             return own;
         }
         let mut problem = rejection.problem();
@@ -386,7 +386,7 @@ impl api::Api for Shop {
             Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf), expires };
         let mut sessions = lock(&self.sessions)?;
         // Signing in again ends the session of the cookie that the browser still sends.
-        for old in previous_sessions(req.ctx.headers()) {
+        for old in previous_sessions(req.context.headers()) {
             sessions.remove(&digest(old));
         }
         sessions.insert(shopper.session, shopper);

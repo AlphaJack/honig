@@ -64,25 +64,8 @@ impl PresentedCredentials {
 /// The `Security` of an operation has one variant per alternative, with the value of each of its schemes. An
 /// alternative of two schemes gives both values, and the handler can compare them. An operation whose only
 /// alternative is one scheme gets the value of that scheme itself: its `Security` is that associated type.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Verified<V> {
-    /// What the `verify_` method returned.
-    pub value: V,
-    /// The scopes or roles that the credential grants.
-    pub scopes: Vec<&'static str>,
-}
-
-impl<V> Verified<V> {
-    /// Returns `value` with no scopes: what a scheme without scopes or roles grants.
-    pub const fn new(value: V) -> Self {
-        Self { value, scopes: Vec::new() }
-    }
-}
-
-/// What a scheme with scopes or roles grants: what the `verify_` method found and the scopes of the credential, as
-/// the generated scope enum of the scheme.
 ///
-/// The server compares the scopes with the requirement of the operation and answers `403` when one is missing. A
+/// A scheme with scopes or roles grants them as its generated scope enum. The server compares the scopes with the requirement of the operation and answers `403` when one is missing. A
 /// bearer token also gets `WWW-Authenticate: Bearer error="insufficient_scope"` with the scopes required (RFC 6750).
 /// Other schemes get no challenge.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +83,9 @@ impl<V, S> Granted<V, S> {
         Self { value, scopes }
     }
 }
+
+/// What a `verify_` method returned, with the scopes as text: `None` when the credential is not valid.
+pub type Verdict<V> = Option<Granted<V, &'static str>>;
 
 /// A credential that grants no scope: `Some(account.into())`.
 impl<V, S> From<V> for Granted<V, S> {

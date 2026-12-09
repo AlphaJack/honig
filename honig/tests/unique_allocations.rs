@@ -26,7 +26,8 @@ const LINES: u64 = 100;
 fn read(limits: Limits) -> u64 {
     let body: String = (0..LINES).map(|n| format!("{{\"sku\":{n},\"quantity\":2,\"price\":9.5}}\n")).collect();
     let body = Blob::stream(futures_util::stream::iter([body.into_bytes()])).into_body();
-    let mut items = Items::<Line>::received(&[], body.chunks(), Framing::JsonLines).unwrap().limited(limits).unwrap();
+    let mut items =
+        Items::<Line>::from_request(&[], body.chunks(), Framing::JsonLines).unwrap().limited(limits).unwrap();
     let mark = counting::start();
     let mut read = 0;
     while let Some(line) = block_on(items.next()) {

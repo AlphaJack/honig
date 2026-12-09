@@ -70,7 +70,7 @@ fn reason_phrase(status: u16) -> &'static str {
 impl Rejection {
     /// Returns a response with the status and the headers that the rejection carries. That is `Allow` for 405 and the
     /// headers of the [`ApiError`] that a layer or your handler returned.
-    pub fn head(&self) -> Response {
+    pub fn response_head(&self) -> Response {
         let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
@@ -103,10 +103,10 @@ impl Rejection {
     }
 
     /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
-    pub fn own(&self, media: &'static str) -> Option<Response> {
+    pub fn own_response(&self, media: &'static str) -> Option<Response> {
         let (Self::Layer(e) | Self::Handler(e)) = self else { return None };
         let bytes = e.body.clone()?;
-        let mut r = self.head();
+        let mut r = self.response_head();
         r.set_body(media, bytes);
         Some(r)
     }
@@ -176,7 +176,7 @@ impl Rejection {
             detail: self.detail(),
             instance: None,
             errors: self.violations().iter().map(ProblemError::of).collect(),
-            headers: self.head().headers().clone(),
+            headers: self.response_head().headers().clone(),
         }
     }
 }
@@ -314,7 +314,7 @@ impl Rejection {
         let status = self.status().as_u16();
         let detail = self.detail().unwrap_or_else(|| reason_phrase(status).to_owned());
         if schema.fields.is_empty() {
-            let mut r = self.head();
+            let mut r = self.response_head();
             r.set_body(schema.media, detail.into_bytes());
             return r;
         }
@@ -334,7 +334,7 @@ impl Rejection {
         if schema.open && !violations.is_empty() {
             o.insert("errors".into(), errors_member(violations));
         }
-        let mut r = self.head();
+        let mut r = self.response_head();
         r.set_body(schema.media, serde_json::to_vec(&Value::Object(o)).unwrap_or_default());
         r
     }
@@ -492,7 +492,7 @@ impl<Id> RejectedRequest<Id> {
     ///
     /// It is the default `error_response` of an `Api` whose error bodies the server can all fill.
     pub fn response(&self) -> Response {
-        self.own().unwrap_or_else(|| {
+        self.own_response().unwrap_or_else(|| {
             self.schema.map_or_else(|| self.rejection.problem().into_response(), |s| self.rejection.in_schema(s))
         })
     }
@@ -501,12 +501,12 @@ impl<Id> RejectedRequest<Id> {
     /// layer returned in its [`ApiError`] goes out instead. A `body` that does not encode gives
     /// [`RejectedRequest::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
-        if let Some(own) = self.own() {
+        if let Some(own) = self.own_response() {
             return own;
         }
         match serde_json::to_vec(body) {
             Ok(bytes) => {
-                let mut r = self.rejection.head();
+                let mut r = self.rejection.response_head();
                 r.set_body("application/json", bytes);
                 r
             }
@@ -517,10 +517,10 @@ impl<Id> RejectedRequest<Id> {
     /// Returns `text` as the `text/plain` error body of the rejection, with its status and headers. A body that your
     /// handler or a layer returned in its [`ApiError`] goes out instead.
     pub fn text(&self, text: impl Into<String>) -> Response {
-        if let Some(own) = self.own() {
+        if let Some(own) = self.own_response() {
             return own;
         }
-        let mut r = self.rejection.head();
+        let mut r = self.rejection.response_head();
         r.set_body("text/plain; charset=utf-8", text.into());
         r
     }
@@ -529,11 +529,11 @@ impl<Id> RejectedRequest<Id> {
     /// operation and status: the one that `Accept` prefers, else the first, else `application/json`. `None` when the
     /// server made the error itself.
     #[must_use]
-    pub fn own(&self) -> Option<Response> {
+    pub fn own_response(&self) -> Option<Response> {
         let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
         let media =
             crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
-        self.rejection.own(media.copied().unwrap_or("application/json"))
+        self.rejection.own_response(media.copied().unwrap_or("application/json"))
     }
 
     /// Returns what went wrong: the detail of the rejection, or the reason phrase of its status.

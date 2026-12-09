@@ -59,7 +59,7 @@ Let's write the handler of `getProduct`. It returns one product:
 Look at what you didn't write: no routing, no path parsing, no status codes. Every handler has this same shape:
 
 - `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the path's `productId` as an `i64`.
-- `req.security` is what your `verify_bearer` returned, and `req.ctx` is the rest of the request. This handler ignores both.
+- `req.security` is what your `verify_bearer` returned, and `req.context` is the rest of the request. This handler ignores both.
 - The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 

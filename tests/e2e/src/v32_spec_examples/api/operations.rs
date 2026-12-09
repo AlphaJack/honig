@@ -2515,7 +2515,11 @@ pub mod server_sent_event_streams {
                 &["text/event-stream"],
             )?;
             Ok(Self {
-                body: ::honig::Items::received(&body, &stream, ::honig::Framing::Sse)?,
+                body: ::honig::Items::from_request(
+                    &body,
+                    &stream,
+                    ::honig::Framing::Sse,
+                )?,
             })
         }
     }

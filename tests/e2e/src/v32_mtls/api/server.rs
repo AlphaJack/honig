@@ -261,7 +261,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -271,7 +271,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_mtls(request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Mtls(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Mtls(v))),
                     )
                 }
                 "bearer" => {
@@ -279,7 +279,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "query_key" => {
@@ -287,7 +287,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_query_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::QueryKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::QueryKey(v))),
                     )
                 }
                 "basic-auth" => {
@@ -295,7 +295,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_basic_auth(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::BasicAuth(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::BasicAuth(v))),
                     )
                 }
                 _ => Ok(None),

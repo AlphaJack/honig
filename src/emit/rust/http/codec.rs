@@ -318,15 +318,15 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
                 Held::Borrowed => quote!(#body.to_vec()),
             };
             let typed = match (&d.stream, d.held) {
-                (Some(stream), Held::Taken) => quote!(::honig::Blob::received(#body, &#stream)),
-                (Some(stream), Held::Moved) => quote!(::honig::Blob::arrived(#body, #stream)),
-                (Some(stream), Held::Borrowed) => quote!(::honig::Blob::arrived(#body.clone(), #stream)),
+                (Some(stream), Held::Taken) => quote!(::honig::Blob::from_request(#body, &#stream)),
+                (Some(stream), Held::Moved) => quote!(::honig::Blob::from_response(#body, #stream)),
+                (Some(stream), Held::Borrowed) => quote!(::honig::Blob::from_response(#body.clone(), #stream)),
                 // The collected `Bytes` become the blob as they are.
                 (_, Held::Moved) => quote!(::honig::Blob::from(#body)),
                 _ => quote!(::honig::Blob::from(#bytes)),
             };
             // A range (`image/*`) says less than the `Content-Type` that came: the blob keeps that.
-            let typed = if c.media.contains('*') { quote!(#typed.received_as(#ct)) } else { typed };
+            let typed = if c.media.contains('*') { quote!(#typed.with_content_type(#ct)) } else { typed };
             (if blob(c) { typed } else { bytes }, false)
         }
         MediaKind::Form if !form_types(c).is_empty() => {
@@ -365,8 +365,8 @@ fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, 
         // Each item has the text of its library formats checked first.
         let checked = if let Ty::Vec(item) = &c.ty { holds(space, item) } else { None };
         let received = match checked {
-            Some(h) => quote!(::honig::Items::received_validated::<#h>(&#body, &#stream, #framing)),
-            None => quote!(::honig::Items::received(&#body, &#stream, #framing)),
+            Some(h) => quote!(::honig::Items::from_request_validated::<#h>(&#body, &#stream, #framing)),
+            None => quote!(::honig::Items::from_request(&#body, &#stream, #framing)),
         };
         // `minItems`, `maxItems` and `uniqueItems` apply to the items as they arrive.
         return match item_limits(c.item_limits) {

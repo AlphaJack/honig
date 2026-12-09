@@ -156,7 +156,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<()>>, ::honig::ApiError>,
+            Result<__private::Verdict<()>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
@@ -295,10 +295,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
