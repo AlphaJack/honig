@@ -143,9 +143,6 @@ jobs:
         run: |
           mdbook-mermaid install docs/book
           mdbook build docs/book
-      # The playground is a workspace of its own, so no other step builds it for the host.
-      - name: Test the playground
-        run: cargo test --manifest-path docs/playground/Cargo.toml --locked
 
   # The page of the playground: its format, lint and types, its editor in two browsers and its build with the module.
   playground:
@@ -167,7 +164,6 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: docs/playground
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install wasm-bindgen
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
@@ -177,8 +173,8 @@ jobs:
       # The page imports the module and its types: the type check needs it too.
       - name: Build the module
         run: |
-          cargo build --release --target wasm32-unknown-unknown --locked
-          wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/honig_playground.wasm
+          cargo build -p honig-playground --profile wasm --target wasm32-unknown-unknown --locked
+          wasm-bindgen --target web --out-dir pkg ../../target/wasm32-unknown-unknown/wasm/honig_playground.wasm
       - name: Install pnpm
         # The version of "packageManager" in package.json.
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
