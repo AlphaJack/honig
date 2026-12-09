@@ -622,3 +622,14 @@ fn a_binary_of_schemes_without_a_value_builds_without_warnings() {
         assert_eq!(binary_warnings(&format!("binary-mega-{version}"), &spec), None, "{version}");
     }
 }
+
+/// A field whose enum the binary keeps private builds without a `private_interfaces` warning.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_binary_of_a_private_nested_enum_builds_without_warnings() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("v32");
+    for name in ["spec-examples", "validation"] {
+        let spec = fixtures.join(format!("{name}.yaml"));
+        assert_eq!(binary_warnings(&format!("binary-{name}"), &spec), None, "{name}");
+    }
+}

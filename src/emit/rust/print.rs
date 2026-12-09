@@ -183,7 +183,7 @@ fn short_private(tokens: TokenStream, used: &mut bool) -> TokenStream {
     out.into_iter().collect()
 }
 
-/// Every `pub` becomes `pub(crate)`.
+/// Every `pub` becomes `pub(crate)`, in the arguments of macros too, such as the struct and fields of `object!`.
 struct CrateOnly;
 
 impl syn::visit_mut::VisitMut for CrateOnly {
@@ -197,6 +197,40 @@ impl syn::visit_mut::VisitMut for CrateOnly {
             });
         }
     }
+
+    fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
+        crate_only(&mut m.tokens);
+    }
+}
+
+/// Makes each bare `pub` of `tokens` `pub(crate)`, as [`CrateOnly`] does in a syntax tree.
+fn crate_only(tokens: &mut TokenStream) {
+    let mut out = Vec::new();
+    let mut iter = std::mem::take(tokens).into_iter().peekable();
+    while let Some(tt) = iter.next() {
+        match tt {
+            TokenTree::Group(g) => {
+                let mut stream = g.stream();
+                crate_only(&mut stream);
+                let mut ng = proc_macro2::Group::new(g.delimiter(), stream);
+                ng.set_span(g.span());
+                out.push(TokenTree::Group(ng));
+            }
+            TokenTree::Ident(i) if i == "pub" => {
+                let restricted =
+                    matches!(iter.peek(), Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis);
+                out.push(TokenTree::Ident(i));
+                if !restricted {
+                    out.push(TokenTree::Group(proc_macro2::Group::new(
+                        Delimiter::Parenthesis,
+                        TokenStream::from(TokenTree::Ident(Ident::new("crate", Span::call_site()))),
+                    )));
+                }
+            }
+            other @ (TokenTree::Ident(_) | TokenTree::Punct(_) | TokenTree::Literal(_)) => out.push(other),
+        }
+    }
+    *tokens = out.into_iter().collect();
 }
 
 /// Groups the digits of number literals in threes (`clippy::unreadable_literal`), in the arguments of macros and
