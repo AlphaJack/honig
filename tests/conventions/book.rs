@@ -697,3 +697,30 @@ fn the_features_of_a_cargo_add_line_are_found() {
                 prints the `cargo add honig --features ...` line\ncargo add honig --features gloo-net\n";
     assert_eq!(added_features(page), ["client", "pattern", "gloo-net"]);
 }
+
+/// The first two `##` headings of a page that shows a whole program of `examples/shop/examples`, unless they are
+/// `Run it` and `The program`: each example page starts with what the program prints and then the program.
+fn misshapen(text: &str) -> Option<Vec<&str>> {
+    let headings: Vec<&str> = text.lines().filter(|line| line.starts_with("## ")).take(2).collect();
+    let program = "{{#include ../../../examples/shop/examples/";
+    let shows_program = text.lines().any(|line| line.strip_prefix(program).is_some_and(|rest| !rest.contains(':')));
+    (shows_program && headings != ["## Run it", "## The program"]).then_some(headings)
+}
+
+#[test]
+fn an_example_page_starts_with_its_run_and_its_program() {
+    let found: Vec<String> = book_pages()
+        .iter()
+        .filter_map(|(file, text)| misshapen(text).map(|headings| format!("{file}: {headings:?}")))
+        .collect();
+    assert!(found.is_empty(), "example pages that do not start with `Run it` and `The program`:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_program_after_other_headings_is_found() {
+    let program = "{{#include ../../../examples/shop/examples/a.rs}}";
+    assert_eq!(misshapen(&format!("## Run it\n## The program\n{program}\n## More\n")), None);
+    let late = format!("## Describe it\n## Run it\n## The program\n{program}\n");
+    assert_eq!(misshapen(&late), Some(vec!["## Describe it", "## Run it"]));
+    assert_eq!(misshapen("## Reference\n## More\n{{#include ../../../examples/shop/examples/a.rs:main}}\n"), None);
+}

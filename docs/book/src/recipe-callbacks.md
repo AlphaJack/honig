@@ -29,6 +29,14 @@ The partner serves `exportReady` on its own port and asks the shop for an export
 {{#include generated/run/callbacks.console}}
 ```
 
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/callbacks.rs}}
+```
+
+`serve` comes from the shop's [`demo`](server.md#the-program) module.
+
 ## Find the URL
 
 A callback's URL comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response.
@@ -48,13 +56,5 @@ The shop sends with `sender`. It signs each callback as [Verify a signature over
 A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(Arc::new(Inbox), api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on.
 
 The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The description's `security` applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
-
-## The program
-
-```rust
-{{#include ../../../examples/shop/examples/callbacks.rs}}
-```
-
-`serve` comes from the shop's [`demo`](server.md#the-program) module.
 
 Next: [run the client in the browser](recipe-browser.md).

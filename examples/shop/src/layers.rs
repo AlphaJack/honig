@@ -1,3 +1,4 @@
+// ANCHOR: router
 //! The layers of the shop: one router of the internal API, built from named layers.
 //!
 //! Inside the server a timeout and a rate limit. Outside CORS, a limit on every request and the address of the client behind a proxy.
@@ -70,6 +71,8 @@ impl Default for Settings {
         Self { store: Arc::new(Memory::default()), per_minute: 600, in_flight: 512, proxies: vec![] }
     }
 }
+// ANCHOR_END: router
+// ANCHOR: rate-limit
 /// At most `per_minute` of cost per sender and minute. Past it the answer is `429` in the error schema.
 pub fn rate_limit(
     store: Arc<dyn Store>,
@@ -151,6 +154,8 @@ impl Store for Memory {
         *total
     }
 }
+// ANCHOR_END: rate-limit
+// ANCHOR: outer-error
 /// Answers the error of a layer outside the server, such as a full queue, in the error schema of the description, so
 /// that a client decodes it as its typed error. It is `503`: the server itself did not answer.
 fn outer_error(
@@ -158,7 +163,9 @@ fn outer_error(
 ) -> impl Fn(tower::BoxError) -> std::future::Ready<api::Response> + Clone {
     move |e| std::future::ready(errors.response(StatusCode::SERVICE_UNAVAILABLE, e.to_string()))
 }
+// ANCHOR_END: outer-error
 
+// ANCHOR: client-addr
 /// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`.
 ///
 /// `proxies` are their addresses. The header counts only on a connection from one of them. The client is the last hop of
@@ -180,7 +187,9 @@ pub fn client_addr(
         req
     })
 }
+// ANCHOR_END: client-addr
 
+// ANCHOR: count-by-operation
 /// The requests of each operation, by its name.
 pub type Counts = Arc<Mutex<BTreeMap<&'static str, u32>>>;
 
@@ -196,3 +205,4 @@ pub fn count_by_operation<O: honig::Operation, V>(
         req
     })
 }
+// ANCHOR_END: count-by-operation
