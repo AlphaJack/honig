@@ -32,16 +32,16 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn submit_form(
         &self,
-        req: ops::submit_form::Request<Self>,
+        req: ops::submit_form::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::submit_form::Response, ApiError>> + Send;
     fn put_blob(
         &self,
-        req: ops::put_blob::Request<Self>,
+        req: ops::put_blob::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ApiError>> + Send;
     /// List products
     fn list_products(
         &self,
-        req: ops::list_products::Request<Self>,
+        req: ops::list_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     /// Products collection
     ///
@@ -50,112 +50,112 @@ pub trait Api: Send + Sync + Sized + 'static {
     /// See also: <https://example.com/create>
     fn create_product(
         &self,
-        req: ops::create_product::Request<Self>,
+        req: ops::create_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_product::Response, ApiError>> + Send;
     /// Products collection
     ///
     /// All products
     fn search_products(
         &self,
-        req: ops::search_products::Request<Self>,
+        req: ops::search_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search_products::Response, ApiError>> + Send;
     /// Products collection
     ///
     /// All products
     fn copy_products(
         &self,
-        req: ops::copy_products::Request<Self>,
+        req: ops::copy_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::copy_products::Response, ApiError>> + Send;
     fn get_product(
         &self,
-        req: ops::get_product::Request<Self>,
+        req: ops::get_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_product::Response, ApiError>> + Send;
     fn put_product(
         &self,
-        req: ops::put_product::Request<Self>,
+        req: ops::put_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_product::Response, ApiError>> + Send;
     fn delete_product(
         &self,
-        req: ops::delete_product::Request<Self>,
+        req: ops::delete_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::delete_product::Response, ApiError>> + Send;
     fn options_product(
         &self,
-        req: ops::options_product::Request<Self>,
+        req: ops::options_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::options_product::Response, ApiError>> + Send;
     fn head_product(
         &self,
-        req: ops::head_product::Request<Self>,
+        req: ops::head_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::head_product::Response, ApiError>> + Send;
     fn patch_product(
         &self,
-        req: ops::patch_product::Request<Self>,
+        req: ops::patch_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::patch_product::Response, ApiError>> + Send;
     fn trace_product(
         &self,
-        req: ops::trace_product::Request<Self>,
+        req: ops::trace_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::trace_product::Response, ApiError>> + Send;
     fn search(
         &self,
-        req: ops::search::Request<Self>,
+        req: ops::search::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search::Response, ApiError>> + Send;
     fn search_jars(
         &self,
-        req: ops::search_jars::Request<Self>,
+        req: ops::search_jars::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search_jars::Response, ApiError>> + Send;
     /// Records a receipt of the shop.
     fn create_receipt(
         &self,
-        req: ops::create_receipt::Request<Self>,
+        req: ops::create_receipt::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_receipt::Response, ApiError>> + Send;
     fn create_tasting(
         &self,
-        req: ops::create_tasting::Request<Self>,
+        req: ops::create_tasting::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_tasting::Response, ApiError>> + Send;
     fn move_(
         &self,
-        req: ops::move_::Request<Self>,
+        req: ops::move_::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::move_::Response, ApiError>> + Send;
     fn match_(
         &self,
-        req: ops::match_::Request<Self>,
+        req: ops::match_::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::match_::Response, ApiError>> + Send;
     fn get_stock(
         &self,
-        req: ops::get_stock::Request<Self>,
+        req: ops::get_stock::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_stock::Response, ApiError>> + Send;
     fn get_report(
         &self,
-        req: ops::get_report::Request<Self>,
+        req: ops::get_report::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_report::Response, ApiError>> + Send;
     fn get_catalog(
         &self,
-        req: ops::get_catalog::Request<Self>,
+        req: ops::get_catalog::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_catalog::Response, ApiError>> + Send;
     fn get_catalog_params(
         &self,
-        req: ops::get_catalog_params::Request<Self>,
+        req: ops::get_catalog_params::HandlerRequest<Self>,
     ) -> impl Future<
         Output = Result<ops::get_catalog_params::Response, ApiError>,
     > + Send;
     fn ping(
         &self,
-        req: ops::ping::Request<Self>,
+        req: ops::ping::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::ping::Response, ApiError>> + Send;
     fn archive(
         &self,
-        req: ops::archive::Request<Self>,
+        req: ops::archive::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::archive::Response, ApiError>> + Send;
     fn unarchive(
         &self,
-        req: ops::unarchive::Request<Self>,
+        req: ops::unarchive::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::unarchive::Response, ApiError>> + Send;
     fn add_note(
         &self,
-        req: ops::add_note::Request<Self>,
+        req: ops::add_note::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::add_note::Response, ApiError>> + Send;
     fn find_box(
         &self,
-        req: ops::find_box::Request<Self>,
+        req: ops::find_box::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::find_box::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -358,15 +358,15 @@ pub mod webhooks {
         > + Send;
         fn new_product(
             &self,
-            req: ops::new_product::Request<Self>,
+            req: ops::new_product::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::new_product::Response, ApiError>> + Send;
         fn on_sold(
             &self,
-            req: ops::on_sold::Request<Self>,
+            req: ops::on_sold::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::on_sold::Response, ApiError>> + Send;
         fn shared(
             &self,
-            req: ops::shared::Request<Self>,
+            req: ops::shared::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::shared::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -456,7 +456,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = SchemeValue<A>;
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -747,7 +747,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

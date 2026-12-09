@@ -13,7 +13,7 @@ use honig::http::StatusCode;
 struct Server;
 
 impl api::Api for Server {
-    async fn put_file(&self, req: ops::put_file::Request) -> Result<ops::put_file::Response, api::ApiError> {
+    async fn put_file(&self, req: ops::put_file::HandlerRequest) -> Result<ops::put_file::Response, api::ApiError> {
         let mut body = req.params.body;
         if !body.is_streamed() {
             let problem = Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "the body was buffered before the handler");

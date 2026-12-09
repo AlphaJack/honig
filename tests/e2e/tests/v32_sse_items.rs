@@ -81,24 +81,33 @@ impl Hives {
 }
 
 impl api::Api for Hives {
-    async fn hive_stream(&self, _: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
+    async fn hive_stream(
+        &self,
+        _: ops::hive_stream::HandlerRequest,
+    ) -> Result<ops::hive_stream::Response, api::ApiError> {
         Ok(ops::hive_stream::Response::Ok(self.one_then_held()))
     }
-    async fn hive_lines(&self, _: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
+    async fn hive_lines(&self, _: ops::hive_lines::HandlerRequest) -> Result<ops::hive_lines::Response, api::ApiError> {
         Ok(ops::hive_lines::Response::Ok(self.one_then_held()))
     }
-    async fn hive_updates(&self, _: ops::hive_updates::Request) -> Result<ops::hive_updates::Response, api::ApiError> {
+    async fn hive_updates(
+        &self,
+        _: ops::hive_updates::HandlerRequest,
+    ) -> Result<ops::hive_updates::Response, api::ApiError> {
         Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     async fn support_stream(
         &self,
-        _: ops::support_stream::Request,
+        _: ops::support_stream::HandlerRequest,
     ) -> Result<ops::support_stream::Response, api::ApiError> {
         Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.
-    async fn hive_batch(&self, mut req: ops::hive_batch::Request) -> Result<ops::hive_batch::Response, api::ApiError> {
+    async fn hive_batch(
+        &self,
+        mut req: ops::hive_batch::HandlerRequest,
+    ) -> Result<ops::hive_batch::Response, api::ApiError> {
         use futures_util::StreamExt as _;
         let mut jars = 0;
         while let Some(hive) = req.params.body.next().await {
@@ -107,7 +116,7 @@ impl api::Api for Hives {
         tracing::debug!(jars, "hives received");
         Ok(ops::hive_batch::Response::NoContent)
     }
-    async fn hive_top(&self, _: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
+    async fn hive_top(&self, _: ops::hive_top::HandlerRequest) -> Result<ops::hive_top::Response, api::ApiError> {
         // Three hives where the description allows two: the server sends what its code produces.
         Ok(ops::hive_top::Response::Ok(api::Items::from(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
     }
@@ -184,7 +193,10 @@ async fn a_declared_error_on_a_reconnection_is_typed() {
         panic!("the 409 of the reconnection")
     };
     assert_eq!(status, StatusCode::CONFLICT);
-    assert!(matches!(response.downcast_ref::<ops::hive_stream::Error>(), Some(ops::hive_stream::Error::Conflict)));
+    assert!(matches!(
+        response.downcast_ref::<ops::hive_stream::ErrorResponse>(),
+        Some(ops::hive_stream::ErrorResponse::Conflict)
+    ));
     assert!(items.next().await.is_none(), "a declared error ends the stream");
 }
 

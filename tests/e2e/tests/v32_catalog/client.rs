@@ -321,7 +321,7 @@ async fn follow(
         match event {
             Ok(event) => on_event(event),
             Err(api::ClientError::ErrorResponse { response, .. })
-                if matches!(response.downcast_ref(), Some(ops::stream_product_events::Error::Conflict)) =>
+                if matches!(response.downcast_ref(), Some(ops::stream_product_events::ErrorResponse::Conflict)) =>
             {
                 return Ok(Followed::Lost);
             }
@@ -391,7 +391,7 @@ async fn into_result_gives_the_success_and_errs_with_the_rest() -> Result<(), ap
 async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError> {
     match client.delete_product(ops::delete_product::Params::new(id)).await?.into_result() {
         Ok(()) => Ok(true),
-        Err(ops::delete_product::Error::NotFound(_)) => Ok(false),
+        Err(ops::delete_product::ErrorResponse::NotFound(_)) => Ok(false),
     }
 }
 

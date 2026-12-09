@@ -14,43 +14,43 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn search_orders(
         &self,
-        req: ops::search_orders::Request,
+        req: ops::search_orders::HandlerRequest,
     ) -> impl Future<Output = Result<ops::search_orders::Response, ApiError>> + Send;
     fn update_order(
         &self,
-        req: ops::update_order::Request,
+        req: ops::update_order::HandlerRequest,
     ) -> impl Future<Output = Result<ops::update_order::Response, ApiError>> + Send;
     fn status_at(
         &self,
-        req: ops::status_at::Request,
+        req: ops::status_at::HandlerRequest,
     ) -> impl Future<Output = Result<ops::status_at::Response, ApiError>> + Send;
     fn status_by_key(
         &self,
-        req: ops::status_by_key::Request,
+        req: ops::status_by_key::HandlerRequest,
     ) -> impl Future<Output = Result<ops::status_by_key::Response, ApiError>> + Send;
     fn latest_meta(
         &self,
-        req: ops::latest_meta::Request,
+        req: ops::latest_meta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::latest_meta::Response, ApiError>> + Send;
     fn file_raw(
         &self,
-        req: ops::file_raw::Request,
+        req: ops::file_raw::HandlerRequest,
     ) -> impl Future<Output = Result<ops::file_raw::Response, ApiError>> + Send;
     fn file_ext(
         &self,
-        req: ops::file_ext::Request,
+        req: ops::file_ext::HandlerRequest,
     ) -> impl Future<Output = Result<ops::file_ext::Response, ApiError>> + Send;
     fn mix_literal_tail(
         &self,
-        req: ops::mix_literal_tail::Request,
+        req: ops::mix_literal_tail::HandlerRequest,
     ) -> impl Future<Output = Result<ops::mix_literal_tail::Response, ApiError>> + Send;
     fn mix_mixed_tail(
         &self,
-        req: ops::mix_mixed_tail::Request,
+        req: ops::mix_mixed_tail::HandlerRequest,
     ) -> impl Future<Output = Result<ops::mix_mixed_tail::Response, ApiError>> + Send;
     fn mix_var_tail(
         &self,
-        req: ops::mix_var_tail::Request,
+        req: ops::mix_var_tail::HandlerRequest,
     ) -> impl Future<Output = Result<ops::mix_var_tail::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -178,7 +178,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

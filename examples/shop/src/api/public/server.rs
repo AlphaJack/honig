@@ -32,59 +32,59 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_products(
         &self,
-        req: ops::list_products::Request,
+        req: ops::list_products::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn get_product(
         &self,
-        req: ops::get_product::Request,
+        req: ops::get_product::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_product::Response, ApiError>> + Send;
     fn authorize(
         &self,
-        req: ops::authorize::Request,
+        req: ops::authorize::HandlerRequest,
     ) -> impl Future<Output = Result<ops::authorize::Response, ApiError>> + Send;
     fn token(
         &self,
-        req: ops::token::Request,
+        req: ops::token::HandlerRequest,
     ) -> impl Future<Output = Result<ops::token::Response, ApiError>> + Send;
     fn authorize_device(
         &self,
-        req: ops::authorize_device::Request,
+        req: ops::authorize_device::HandlerRequest,
     ) -> impl Future<Output = Result<ops::authorize_device::Response, ApiError>> + Send;
     fn create_account(
         &self,
-        req: ops::create_account::Request,
+        req: ops::create_account::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_account::Response, ApiError>> + Send;
     fn sign_in(
         &self,
-        req: ops::sign_in::Request,
+        req: ops::sign_in::HandlerRequest,
     ) -> impl Future<Output = Result<ops::sign_in::Response, ApiError>> + Send;
     fn sign_out(
         &self,
-        req: ops::sign_out::Request<Self>,
+        req: ops::sign_out::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::sign_out::Response, ApiError>> + Send;
     fn list_deals(
         &self,
-        req: ops::list_deals::Request<Self>,
+        req: ops::list_deals::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_deals::Response, ApiError>> + Send;
     fn checkout(
         &self,
-        req: ops::checkout::Request<Self>,
+        req: ops::checkout::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::checkout::Response, ApiError>> + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::Request<Self>,
+        req: ops::list_orders::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn order_events(
         &self,
-        req: ops::order_events::Request<Self>,
+        req: ops::order_events::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::order_events::Response, ApiError>> + Send;
     fn cancel_order(
         &self,
-        req: ops::cancel_order::Request<Self>,
+        req: ops::cancel_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cancel_order::Response, ApiError>> + Send;
     fn set_gift_note(
         &self,
-        req: ops::set_gift_note::Request<Self>,
+        req: ops::set_gift_note::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::set_gift_note::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -279,7 +279,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

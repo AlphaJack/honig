@@ -12,31 +12,31 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response;
     fn get_mode(
         &self,
-        req: ops::get_mode::Request,
+        req: ops::get_mode::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_mode::Response, ApiError>> + Send;
     fn create_customer(
         &self,
-        req: ops::create_customer::Request,
+        req: ops::create_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_customer::Response, ApiError>> + Send;
     fn create_shipment(
         &self,
-        req: ops::create_shipment::Request,
+        req: ops::create_shipment::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, ApiError>> + Send;
     fn login(
         &self,
-        req: ops::login::Request,
+        req: ops::login::HandlerRequest,
     ) -> impl Future<Output = Result<ops::login::Response, ApiError>> + Send;
     fn add_customer(
         &self,
-        req: ops::add_customer::Request,
+        req: ops::add_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_customer::Response, ApiError>> + Send;
     fn add_closed(
         &self,
-        req: ops::add_closed::Request,
+        req: ops::add_closed::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_closed::Response, ApiError>> + Send;
     fn add_badge(
         &self,
-        req: ops::add_badge::Request,
+        req: ops::add_badge::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_badge::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -137,7 +137,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

@@ -163,7 +163,7 @@ impl api::Api for Customers {
 
     fn login(
         &self,
-        req: ops::login::Request,
+        req: ops::login::HandlerRequest,
     ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = req.params.body;
@@ -172,19 +172,19 @@ impl api::Api for Customers {
     }
     fn get_mode(
         &self,
-        _: ops::get_mode::Request,
+        _: ops::get_mode::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
     }
     fn create_shipment(
         &self,
-        _: ops::create_shipment::Request,
+        _: ops::create_shipment::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::create_shipment::Response::Created))
     }
     fn create_customer(
         &self,
-        req: ops::create_customer::Request,
+        req: ops::create_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
         tracing::info!(tenant = "acme");
         std::future::ready(if req.params.body.name.as_str() == "Taken" {
@@ -196,7 +196,7 @@ impl api::Api for Customers {
     }
     fn add_customer(
         &self,
-        req: ops::add_customer::Request,
+        req: ops::add_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
         if let Ok(mut imported) = self.imported.lock() {
             imported.push(req.params.body);
@@ -205,13 +205,13 @@ impl api::Api for Customers {
     }
     fn add_badge(
         &self,
-        _: ops::add_badge::Request,
+        _: ops::add_badge::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_badge::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_badge::Response::Created))
     }
     fn add_closed(
         &self,
-        _: ops::add_closed::Request,
+        _: ops::add_closed::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_closed::Response::Created))
     }

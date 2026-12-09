@@ -48,24 +48,30 @@ impl api::Api for Shipments {
 
     async fn create_shipment(
         &self,
-        req: ops::create_shipment::Request,
+        req: ops::create_shipment::HandlerRequest,
     ) -> Result<ops::create_shipment::Response, api::ApiError> {
         *self.0.lock().unwrap() = Some(req.params.media);
         Ok(ops::create_shipment::Response::Created(req.params.body))
     }
 
-    async fn list_parcels(&self, _: ops::list_parcels::Request) -> Result<ops::list_parcels::Response, api::ApiError> {
+    async fn list_parcels(
+        &self,
+        _: ops::list_parcels::HandlerRequest,
+    ) -> Result<ops::list_parcels::Response, api::ApiError> {
         Ok(ops::list_parcels::Response::Ok(parcels()))
     }
 
     async fn label_parcels(
         &self,
-        req: ops::label_parcels::Request,
+        req: ops::label_parcels::HandlerRequest,
     ) -> Result<ops::label_parcels::Response, api::ApiError> {
         Ok(ops::label_parcels::Response::Ok(i64::try_from(req.params.body.len()).expect("a few labels")))
     }
 
-    async fn get_shipment(&self, _: ops::get_shipment::Request) -> Result<ops::get_shipment::Response, api::ApiError> {
+    async fn get_shipment(
+        &self,
+        _: ops::get_shipment::HandlerRequest,
+    ) -> Result<ops::get_shipment::Response, api::ApiError> {
         Ok(ops::get_shipment::Response::NotFound(types::Problem::new("no such shipment")))
     }
 }

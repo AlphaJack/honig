@@ -14,7 +14,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn subscribe(
         &self,
-        req: ops::subscribe::Request,
+        req: ops::subscribe::HandlerRequest,
     ) -> impl Future<Output = Result<ops::subscribe::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -69,11 +69,11 @@ pub mod webhooks {
         }
         fn new_product(
             &self,
-            req: ops::new_product::Request,
+            req: ops::new_product::HandlerRequest,
         ) -> impl Future<Output = Result<ops::new_product::Response, ApiError>> + Send;
         fn on_event(
             &self,
-            req: ops::on_event::Request,
+            req: ops::on_event::HandlerRequest,
         ) -> impl Future<Output = Result<ops::on_event::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -113,7 +113,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = ();
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -263,7 +263,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

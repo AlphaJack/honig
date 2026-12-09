@@ -33,54 +33,54 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Warehouse>, ApiError>> + Send;
     fn list_products(
         &self,
-        req: ops::list_products::Request<Self>,
+        req: ops::list_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn create_product(
         &self,
-        req: ops::create_product::Request<Self>,
+        req: ops::create_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_product::Response, ApiError>> + Send;
     /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
     fn create_export(
         &self,
-        req: ops::create_export::Request<Self>,
+        req: ops::create_export::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_export::Response, ApiError>> + Send;
     fn export_products(
         &self,
-        req: ops::export_products::Request<Self>,
+        req: ops::export_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::export_products::Response, ApiError>> + Send;
     fn stream_product_events(
         &self,
-        req: ops::stream_product_events::Request<Self>,
+        req: ops::stream_product_events::HandlerRequest<Self>,
     ) -> impl Future<
         Output = Result<ops::stream_product_events::Response, ApiError>,
     > + Send;
     fn get_product(
         &self,
-        req: ops::get_product::Request<Self>,
+        req: ops::get_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_product::Response, ApiError>> + Send;
     fn delete_product(
         &self,
-        req: ops::delete_product::Request<Self>,
+        req: ops::delete_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::delete_product::Response, ApiError>> + Send;
     fn get_product_photo(
         &self,
-        req: ops::get_product_photo::Request<Self>,
+        req: ops::get_product_photo::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_product_photo::Response, ApiError>> + Send;
     fn put_product_photo(
         &self,
-        req: ops::put_product_photo::Request<Self>,
+        req: ops::put_product_photo::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_product_photo::Response, ApiError>> + Send;
     fn import_products(
         &self,
-        req: ops::import_products::Request<Self>,
+        req: ops::import_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::import_products::Response, ApiError>> + Send;
     fn put_label(
         &self,
-        req: ops::put_label::Request<Self>,
+        req: ops::put_label::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_label::Response, ApiError>> + Send;
     fn report_stock(
         &self,
-        req: ops::report_stock::Request<Self>,
+        req: ops::report_stock::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::report_stock::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -222,7 +222,7 @@ pub mod webhooks {
         > + Send;
         fn export_ready(
             &self,
-            req: ops::export_ready::Request<Self>,
+            req: ops::export_ready::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::export_ready::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -287,7 +287,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = SchemeValue<A>;
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -453,7 +453,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

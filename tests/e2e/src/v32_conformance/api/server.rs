@@ -24,43 +24,43 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::Request,
+        req: ops::open::HandlerRequest,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
     fn inherits(
         &self,
-        req: ops::inherits::Request<Self>,
+        req: ops::inherits::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::inherits::Response, ApiError>> + Send;
     fn ping(
         &self,
-        req: ops::ping::Request,
+        req: ops::ping::HandlerRequest,
     ) -> impl Future<Output = Result<ops::ping::Response, ApiError>> + Send;
     fn get_item(
         &self,
-        req: ops::get_item::Request<Self>,
+        req: ops::get_item::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, ApiError>> + Send;
     fn post_closed(
         &self,
-        req: ops::post_closed::Request<Self>,
+        req: ops::post_closed::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_closed::Response, ApiError>> + Send;
     fn optional_body(
         &self,
-        req: ops::optional_body::Request<Self>,
+        req: ops::optional_body::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::optional_body::Response, ApiError>> + Send;
     fn post_product(
         &self,
-        req: ops::post_product::Request<Self>,
+        req: ops::post_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_product::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::Request<Self>,
+        req: ops::upload::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn cookies(
         &self,
-        req: ops::cookies::Request<Self>,
+        req: ops::cookies::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cookies::Response, ApiError>> + Send;
     fn filter(
         &self,
-        req: ops::filter::Request<Self>,
+        req: ops::filter::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::filter::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -219,7 +219,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

@@ -1238,7 +1238,7 @@ fn fields_of(r: &Resp) -> Vec<proc_macro2::Ident> {
     status.into_iter().chain(body).chain(r.headers.iter().map(|h| snake_ident(h.name()))).collect()
 }
 
-/// Returns the `Error` of `op` and its conversion into a `ClientError`: an enum of its `failures`, `Infallible` when it
+/// Returns the `ErrorResponse` of `op` and its conversion into a `ClientError`: an enum of its `failures`, `Infallible` when it
 /// declares none, nothing when it declares no success either.
 fn error_type(
     op: &Operation,
@@ -1248,7 +1248,7 @@ fn error_type(
     if op.responses.iter().all(Resp::is_success) {
         return Some(quote! {
             /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-            pub type Error = std::convert::Infallible;
+            pub type ErrorResponse = std::convert::Infallible;
         });
     }
     let into_client = error_into_client(op);
@@ -1257,7 +1257,7 @@ fn error_type(
             /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
             /// a `ClientError::ErrorResponse`.
             #[derive(Debug, Clone, PartialEq, #eq)]
-            pub enum Error {
+            pub enum ErrorResponse {
                 #(#failures)*
             }
             #into_client
@@ -1265,7 +1265,7 @@ fn error_type(
     })
 }
 
-/// Returns `From<Error> for ClientError`: `ErrorResponse` with the status and the boxed answer.
+/// Returns `From<ErrorResponse> for ClientError`: `ErrorResponse` with the status and the boxed answer.
 fn error_into_client(op: &Operation) -> TokenStream {
     let arms = op.responses.iter().filter(|r| !r.is_success()).map(|r| match status_code(r) {
         Some(code) => {
@@ -1277,10 +1277,10 @@ fn error_into_client(op: &Operation) -> TokenStream {
             quote!(Self::#variant { status, .. } => status.as_u16(),)
         }
     });
-    let display = response_error(op, "Error", |r| !r.is_success());
+    let display = response_error(op, "ErrorResponse", |r| !r.is_success());
     quote! {
         #display
-        ::honig::error_status!(Error { #(#arms)* });
+        ::honig::error_status!(ErrorResponse { #(#arms)* });
     }
 }
 
@@ -1296,11 +1296,11 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
     let failed = failures.iter().map(|(_, r)| {
         let variant = pascal_ident(&r.variant);
         match variant_shape(r) {
-            VariantShape::Unit => quote!(Self::#variant => Err(Error::#variant),),
-            VariantShape::Tuple => quote!(Self::#variant(body) => Err(Error::#variant(body)),),
+            VariantShape::Unit => quote!(Self::#variant => Err(ErrorResponse::#variant),),
+            VariantShape::Tuple => quote!(Self::#variant(body) => Err(ErrorResponse::#variant(body)),),
             VariantShape::Struct => {
                 let fields = fields_of(r);
-                quote!(Self::#variant { #(#fields),* } => Err(Error::#variant { #(#fields),* }),)
+                quote!(Self::#variant { #(#fields),* } => Err(ErrorResponse::#variant { #(#fields),* }),)
             }
         }
     });
@@ -1320,10 +1320,10 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
     Some(quote! {
         #item
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`Error`].
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             #several
             #must_use
-            pub fn into_result(self) -> Result<#success, Error> {
+            pub fn into_result(self) -> Result<#success, ErrorResponse> {
                 match self { #arm #(#failed)* }
             }
         }

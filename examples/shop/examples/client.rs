@@ -53,7 +53,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("delete product {}:          done", delete.product_id);
     match client.delete_product(&delete).await?.into_result() {
         Ok(()) => println!("delete it again:           done"),
-        Err(ops::delete_product::Error::NotFound(error)) => {
+        Err(ops::delete_product::ErrorResponse::NotFound(error)) => {
             println!("delete it again:           404 {}", error.message);
         }
     }

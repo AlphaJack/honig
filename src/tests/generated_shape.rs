@@ -429,7 +429,7 @@ fn into_result_names_each_value() {
         same.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<String>"),
         "{same}"
     );
-    assert!(same.contains("pub fn into_result(self) -> Result<Success, Error>"), "{same}");
+    assert!(same.contains("pub fn into_result(self) -> Result<Success, ErrorResponse>"), "{same}");
     let different = ops(json!({"type": "integer"}));
     assert!(
         different.contains("pub struct Success {\n        pub etag: Option<String>,\n        pub rev: Option<i64>"),
@@ -1121,14 +1121,14 @@ fn params_new_and_one_name_per_type() {
     assert!(op_module(ops, "sorted").contains("    pub fn new() -> Self"), "{ops}");
     assert!(!ops.contains("Params as "), "no short aliases: {ops}");
     let server = common::file(&files, "server.rs");
-    assert!(server.contains("req: ops::get_repo::Request"), "{server}");
+    assert!(server.contains("req: ops::get_repo::HandlerRequest"), "{server}");
     // One import keeps each signature short enough to stay on one line.
     assert!(
         server.contains(") -> impl Future<Output = Result<ops::get_repo::Response, ApiError>> + Send;"),
         "{server}"
     );
     // `list` has no parameter and no body: its handler gets `()` as `req.params`.
-    assert!(ops.contains("pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;"), "{ops}");
+    assert!(ops.contains("pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;"), "{ops}");
 }
 
 /// `new` accepts exactly the required properties without a spec default; the rest start empty or at that default.
@@ -3106,7 +3106,7 @@ fn into_result_says_what_it_returns() {
     let get = json!({"get": {"operationId": "a", "responses": {"200": ok("a"), "201": ok("b"), "404": ok("c")}}});
     let ops = common::generated(&common::spec("3.2.0", &json!({"/a": get}), &json!({})), "operations.rs");
     for line in [
-        "/// Returns the success as `Ok` and any other declared answer as [`Error`].",
+        "/// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].",
         "/// Several answers are a success",
     ] {
         assert!(ops.contains(line), "{line} in {ops}");

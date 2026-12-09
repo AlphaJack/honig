@@ -14,73 +14,73 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn no_xml_object(
         &self,
-        req: ops::no_xml_object::Request,
+        req: ops::no_xml_object::HandlerRequest,
     ) -> impl Future<Output = Result<ops::no_xml_object::Response, ApiError>> + Send;
     fn no_xml_object_array(
         &self,
-        req: ops::no_xml_object_array::Request,
+        req: ops::no_xml_object_array::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::no_xml_object_array::Response, ApiError>,
     > + Send;
     fn xml_attribute_prefix_and_namespace(
         &self,
-        req: ops::xml_attribute_prefix_and_namespace::Request,
+        req: ops::xml_attribute_prefix_and_namespace::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_attribute_prefix_and_namespace::Response, ApiError>,
     > + Send;
     fn xml_array_item_names(
         &self,
-        req: ops::xml_array_item_names::Request,
+        req: ops::xml_array_item_names::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_item_names::Response, ApiError>,
     > + Send;
     fn xml_array_name_without_wrapper(
         &self,
-        req: ops::xml_array_name_without_wrapper::Request,
+        req: ops::xml_array_name_without_wrapper::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_name_without_wrapper::Response, ApiError>,
     > + Send;
     fn xml_array_wrapped(
         &self,
-        req: ops::xml_array_wrapped::Request,
+        req: ops::xml_array_wrapped::HandlerRequest,
     ) -> impl Future<Output = Result<ops::xml_array_wrapped::Response, ApiError>> + Send;
     fn xml_array_wrapped_item_names(
         &self,
-        req: ops::xml_array_wrapped_item_names::Request,
+        req: ops::xml_array_wrapped_item_names::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_item_names::Response, ApiError>,
     > + Send;
     fn xml_array_wrapped_renamed(
         &self,
-        req: ops::xml_array_wrapped_renamed::Request,
+        req: ops::xml_array_wrapped_renamed::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_renamed::Response, ApiError>,
     > + Send;
     fn elements_with_attributes_and_text(
         &self,
-        req: ops::elements_with_attributes_and_text::Request,
+        req: ops::elements_with_attributes_and_text::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::elements_with_attributes_and_text::Response, ApiError>,
     > + Send;
     fn referenced_element_with_cdata(
         &self,
-        req: ops::referenced_element_with_cdata::Request,
+        req: ops::referenced_element_with_cdata::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::referenced_element_with_cdata::Response, ApiError>,
     > + Send;
     fn ordered_elements(
         &self,
-        req: ops::ordered_elements::Request,
+        req: ops::ordered_elements::HandlerRequest,
     ) -> impl Future<Output = Result<ops::ordered_elements::Response, ApiError>> + Send;
     fn ordered_elements_and_text(
         &self,
-        req: ops::ordered_elements_and_text::Request,
+        req: ops::ordered_elements_and_text::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::ordered_elements_and_text::Response, ApiError>,
     > + Send;
     fn xml_with_null_values(
         &self,
-        req: ops::xml_with_null_values::Request,
+        req: ops::xml_with_null_values::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_with_null_values::Response, ApiError>,
     > + Send;
@@ -212,7 +212,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

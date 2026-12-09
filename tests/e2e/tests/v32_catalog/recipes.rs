@@ -111,7 +111,7 @@ struct OnDisk;
 impl api::Api for OnDisk {
     async fn get_product(
         &self,
-        _: ops::get_product::Request<Self>,
+        _: ops::get_product::HandlerRequest<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         let row = r#"{"id": 7, "name": "#;
         let jar: types::Jar = serde_json::from_str(row)?;

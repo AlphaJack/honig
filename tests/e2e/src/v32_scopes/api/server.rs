@@ -22,23 +22,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::Request<Self>,
+        req: ops::list_orders::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn create_order(
         &self,
-        req: ops::create_order::Request<Self>,
+        req: ops::create_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, ApiError>> + Send;
     fn list_refunds(
         &self,
-        req: ops::list_refunds::Request<Self>,
+        req: ops::list_refunds::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_refunds::Response, ApiError>> + Send;
     fn create_refund(
         &self,
-        req: ops::create_refund::Request<Self>,
+        req: ops::create_refund::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_refund::Response, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::Request,
+        req: ops::open::HandlerRequest,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -169,7 +169,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

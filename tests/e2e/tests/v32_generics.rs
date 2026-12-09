@@ -50,20 +50,20 @@ fn any() -> types::Page {
 impl api::Api for Fixed {
     async fn list_products(
         &self,
-        _: ops::list_products::Request,
+        _: ops::list_products::HandlerRequest,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         Ok(ops::list_products::Response::Ok(page()))
     }
 
-    async fn tag_tree(&self, _: ops::tag_tree::Request) -> Result<ops::tag_tree::Response, api::ApiError> {
+    async fn tag_tree(&self, _: ops::tag_tree::HandlerRequest) -> Result<ops::tag_tree::Response, api::ApiError> {
         Ok(ops::tag_tree::Response::Ok(tree()))
     }
 
-    async fn any_page(&self, _: ops::any_page::Request) -> Result<ops::any_page::Response, api::ApiError> {
+    async fn any_page(&self, _: ops::any_page::HandlerRequest) -> Result<ops::any_page::Response, api::ApiError> {
         Ok(ops::any_page::Response::Ok(any()))
     }
 
-    async fn order_page(&self, _: ops::order_page::Request) -> Result<ops::order_page::Response, api::ApiError> {
+    async fn order_page(&self, _: ops::order_page::HandlerRequest) -> Result<ops::order_page::Response, api::ApiError> {
         Ok(ops::order_page::Response::Ok(orders()))
     }
 }

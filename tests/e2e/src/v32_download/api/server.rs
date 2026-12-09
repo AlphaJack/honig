@@ -14,23 +14,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_export(
         &self,
-        req: ops::get_export::Request,
+        req: ops::get_export::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_export::Response, ApiError>> + Send;
     fn get_thumbnail(
         &self,
-        req: ops::get_thumbnail::Request,
+        req: ops::get_thumbnail::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, ApiError>> + Send;
     fn count_sections(
         &self,
-        req: ops::count_sections::Request,
+        req: ops::count_sections::HandlerRequest,
     ) -> impl Future<Output = Result<ops::count_sections::Response, ApiError>> + Send;
     fn get_manifest(
         &self,
-        req: ops::get_manifest::Request,
+        req: ops::get_manifest::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_manifest::Response, ApiError>> + Send;
     fn replace_manifest(
         &self,
-        req: ops::replace_manifest::Request,
+        req: ops::replace_manifest::HandlerRequest,
     ) -> impl Future<Output = Result<ops::replace_manifest::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -117,7 +117,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
