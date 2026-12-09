@@ -101,17 +101,21 @@ async fn report(headers: &[(&'static str, &'static str)], body: &'static str) ->
     }
     req.headers_mut().append("content-type", HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(body.as_bytes().to_vec());
-    api::Server::new(Shop::default()).into_service().handle(req).await.status().as_u16()
+    let shop = Shop::default().with_proxy_secret("proxy-secret".to_owned());
+    api::Server::new(shop).into_service().handle(req).await.status().as_u16()
 }
 
 #[tokio::test]
 async fn only_a_verified_certificate_reports_the_stock() {
     let line = r#"{"sku": "ACA-0500", "jars": 7}"#;
-    let verified = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=warehouse")];
-    assert_eq!(report(&verified, line).await, 204);
+    let vouched = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=warehouse")];
+    let verified = |secret| [("x-proxy-secret", secret), vouched[0], vouched[1]];
+    assert_eq!(report(&verified("proxy-secret"), line).await, 204);
+    assert_eq!(report(&vouched, line).await, 401, "a client vouched for itself, without the secret of the proxy");
+    assert_eq!(report(&verified("guess"), line).await, 401, "a client guessed the secret of the proxy");
     assert_eq!(report(&[("x-client-subject", "CN=warehouse")], line).await, 401, "the terminator did not vouch for it");
     assert_eq!(report(&[("authorization", "Bearer write")], line).await, 401, "a token of the staff is no certificate");
-    assert_eq!(report(&verified, r#"{"sku": "ACA-0500", "jars": -1}"#).await, 400);
+    assert_eq!(report(&verified("proxy-secret"), r#"{"sku": "ACA-0500", "jars": -1}"#).await, 400);
 }
 
 #[tokio::test]

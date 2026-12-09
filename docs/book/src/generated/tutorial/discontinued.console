@@ -2,7 +2,7 @@ $ cargo honig generate internal
 generated src/api/internal (14 operations, 22 types)
 $ cargo check
 error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_product::ErrorResponse::Gone)` not covered
-   --> examples/shop/src/cli.rs:186:11
+   --> examples/shop/src/cli.rs:193:11
     |
-186 |     match client.get_product(id).await?.into_result() {
+193 |     match client.get_product(id).await?.into_result() {
     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::ErrorResponse::Gone)` not covered

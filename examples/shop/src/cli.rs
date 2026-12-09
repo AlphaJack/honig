@@ -29,6 +29,10 @@ enum Command {
         /// The bearer token of a service of the shop, which may read and not write. Without it no service passes
         #[arg(long, env = "SHOP_SERVICE_TOKEN")]
         service_token: Option<String>,
+        /// The secret that the TLS terminator in front sends with the client certificate it verified. Without it no
+        /// certificate passes
+        #[arg(long, env = "SHOP_PROXY_SECRET")]
+        proxy_secret: Option<String>,
     },
     /// List the products
     List {
@@ -78,7 +82,7 @@ pub async fn run(
     let token = cli.token;
     let client = connect(&cli.addr, token.as_deref().unwrap_or(crate::TOKEN))?;
     match cli.command {
-        Command::Serve { service_token } => {
+        Command::Serve { service_token, proxy_secret } => {
             let token = match token {
                 Some(token) => token,
                 None => {
@@ -91,6 +95,9 @@ pub async fn run(
             let mut shop = Shop::default().with_token(token);
             if let Some(service_token) = service_token {
                 shop = shop.with_service_token(service_token);
+            }
+            if let Some(secret) = proxy_secret {
+                shop = shop.with_proxy_secret(secret);
             }
             // One JSON line per request, and the metrics of the requests on `/metrics`.
             let metrics = Metrics::default();

@@ -22,7 +22,8 @@ type Request = api::OperationRequest<Shop>;
 
 /// The router with `settings`, over an empty catalog.
 pub(super) fn shop(settings: Settings) -> axum::Router {
-    router(Arc::new(Shop::default().with_service_token("service".to_owned())), settings)
+    let shop = Shop::default().with_service_token("service".to_owned()).with_proxy_secret("proxy-secret".to_owned());
+    router(Arc::new(shop), settings)
 }
 
 /// Sends `req` from `from` to the router, as `into_make_service_with_connect_info` would.
@@ -92,6 +93,7 @@ async fn clients_behind_a_proxy_have_their_own_counts() {
     let router = shop(Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() });
     let stock = |client: &str| {
         http::Request::post("/api/internal/v1/stock")
+            .header("x-proxy-secret", "proxy-secret")
             .header("x-client-verify", "SUCCESS")
             .header("x-client-subject", "warehouse")
             .header("x-forwarded-for", client)

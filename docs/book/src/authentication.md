@@ -74,7 +74,7 @@ In a client, sign in the transport, where the request is final and includes the 
 
 ## Verify a client certificate
 
-With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` method has no credential argument and inspects what the terminator reported, such as a header:
+With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` method has no credential argument and inspects what the terminator reported, such as a header. A client can send those headers too, so the shop believes them only beside a secret that the terminator adds:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify-cert}}

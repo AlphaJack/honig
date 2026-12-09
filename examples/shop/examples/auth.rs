@@ -50,11 +50,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{label:<29} {}", shown(public.handle(orders)).await);
     }
 
-    // The warehouse reports the stock with a client certificate. The TLS terminator verified it and says so in headers.
-    let internal = internal::Server::new(Shop::default()).into_service();
+    // The warehouse reports the stock with a client certificate. The TLS terminator verified it and says so in headers,
+    // with the secret that only it and the shop know.
+    let internal = internal::Server::new(Shop::default().with_proxy_secret("proxy-secret".to_owned())).into_service();
     for (label, verified) in [("stock, verified certificate:", "SUCCESS"), ("stock, failed certificate:", "FAILED")] {
-        let headers =
-            [("x-client-verify", verified), ("x-client-subject", "CN=warehouse"), ("content-type", "application/json")];
+        let headers = [
+            ("x-proxy-secret", "proxy-secret"),
+            ("x-client-verify", verified),
+            ("x-client-subject", "CN=warehouse"),
+            ("content-type", "application/json"),
+        ];
         let stock = request(Method::POST, "/stock", &headers, r#"{"sku": "ACA-0500", "jars": 7}"#)?;
         println!("{label:<29} {}", shown(internal.handle(stock)).await);
     }

@@ -24,7 +24,7 @@ The program sends a browser's preflight from two sites, then two uploads compres
 
 ## Client certificates through the proxy
 
-For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Authentication](authentication.md#verify-a-client-certificate) reads. The proxy replaces any copy of those headers that the client sent, so a client cannot vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
+For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Authentication](authentication.md#verify-a-client-certificate) reads. The proxy also adds a secret that only it and the server know, such as `X-Proxy-Secret`, and removes any copy of these headers that the client sent. Without the secret a client that reaches the server another way could vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
 
 ## A web app on another site
 
