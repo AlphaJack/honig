@@ -43,12 +43,14 @@ pub mod get_export {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// No such export.
         NotFound,
     }
-    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
-    ::honig::error_status!(Error { Self::NotFound => 404u16, });
+    ::honig::response_error!(
+        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
+    );
+    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -62,15 +64,15 @@ pub mod get_export {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
-        pub fn into_result(self) -> Result<::honig::Blob, Error> {
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+        pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
-                Self::NotFound => Err(Error::NotFound),
+                Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -180,7 +182,7 @@ pub mod get_thumbnail {
         Ok(::honig::Blob),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -189,15 +191,15 @@ pub mod get_thumbnail {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<::honig::Blob, Error> {
+        pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -305,18 +307,18 @@ pub mod count_sections {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -431,12 +433,14 @@ pub mod get_manifest {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// No such export.
         NotFound,
     }
-    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
-    ::honig::error_status!(Error { Self::NotFound => 404u16, });
+    ::honig::response_error!(
+        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
+    );
+    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
     ::honig::response_error!(
         Response {
             Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -451,8 +455,8 @@ pub mod get_manifest {
         pub last_modified: Option<String>,
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
-        pub fn into_result(self) -> Result<Success, Error> {
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+        pub fn into_result(self) -> Result<Success, ErrorResponse> {
             match self {
                 Self::Ok { body, etag, last_modified } => {
                     Ok(Success {
@@ -461,11 +465,11 @@ pub mod get_manifest {
                         last_modified,
                     })
                 }
-                Self::NotFound => Err(Error::NotFound),
+                Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -646,14 +650,14 @@ pub mod replace_manifest {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// The manifest changed since the client read it.
         PreconditionFailed,
     }
     ::honig::response_error!(
-        Error { Self::PreconditionFailed => "status 412 (PreconditionFailed)", }
+        ErrorResponse { Self::PreconditionFailed => "status 412 (PreconditionFailed)", }
     );
-    ::honig::error_status!(Error { Self::PreconditionFailed => 412u16, });
+    ::honig::error_status!(ErrorResponse { Self::PreconditionFailed => 412u16, });
     ::honig::response_error!(
         Response {
             Self::NoContent => "status 204 (NoContent)",
@@ -661,15 +665,15 @@ pub mod replace_manifest {
         }
     );
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
-        pub fn into_result(self) -> Result<(), Error> {
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
-                Self::PreconditionFailed => Err(Error::PreconditionFailed),
+                Self::PreconditionFailed => Err(ErrorResponse::PreconditionFailed),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

@@ -68,20 +68,20 @@ pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStre
     }
 }
 
-/// Returns `Request<A>`: what a handler of `op` receives, its parameters, who sent it and its context in one value.
+/// Returns `HandlerRequest<A>`: what a handler of `op` receives, its parameters, who sent it and its context in one value.
 pub(crate) fn request_alias(op: &Operation) -> TokenStream {
     let params = if takes_nothing(op) { quote!(()) } else { quote!(Params) };
     let id = if is_path(op) { quote!(super::Operation) } else { quote!(super::WebhookOperation) };
     if op.security.is_empty() {
-        return quote!(pub type Request = ::honig::HandlerRequest<#params, (), #id>;);
+        return quote!(pub type HandlerRequest = ::honig::HandlerRequest<#params, (), #id>;);
     }
-    quote!(pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, #id>;)
+    quote!(pub type HandlerRequest<A> = ::honig::HandlerRequest<#params, Security<A>, #id>;)
 }
 
-/// Returns the type of the `req` argument of a handler of `op`: `Request<Self>`, without `Self` for an operation
+/// Returns the type of the `req` argument of a handler of `op`: `HandlerRequest<Self>`, without `Self` for an operation
 /// without `security`.
 fn request_ty(op: &Operation, m: &TokenStream) -> TokenStream {
-    if op.security.is_empty() { quote!(#m::Request) } else { quote!(#m::Request<Self>) }
+    if op.security.is_empty() { quote!(#m::HandlerRequest) } else { quote!(#m::HandlerRequest<Self>) }
 }
 
 /// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. It refers

@@ -26,27 +26,27 @@ struct Store {
 impl api::Api for Store {
     fn upload(
         &self,
-        req: ops::upload::Request,
+        req: ops::upload::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
         *self.upload.lock().unwrap() = Some(req.params);
         std::future::ready(Ok(ops::upload::Response::Created))
     }
     fn deploy(
         &self,
-        req: ops::deploy::Request,
+        req: ops::deploy::HandlerRequest,
     ) -> impl Future<Output = Result<ops::deploy::Response, api::ApiError>> + Send {
         *self.deploy.lock().unwrap() = Some(req.params);
         std::future::ready(Ok(ops::deploy::Response::NoContent))
     }
     fn upload_scan(
         &self,
-        req: ops::upload_scan::Request,
+        req: ops::upload_scan::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload_scan::Response, api::ApiError>> + Send {
         *self.scan.lock().unwrap() = Some(req.params);
         std::future::ready(Ok(ops::upload_scan::Response::NoContent))
     }
     /// Every part is decoded before the handler runs: `params.body.name` is the text and `params.body.icon` the bytes.
-    async fn put_icon(&self, req: ops::put_icon::Request) -> Result<ops::put_icon::Response, api::ApiError> {
+    async fn put_icon(&self, req: ops::put_icon::HandlerRequest) -> Result<ops::put_icon::Response, api::ApiError> {
         *self.icon.lock().unwrap() = Some(req.params);
         Ok(ops::put_icon::Response::NoContent)
     }

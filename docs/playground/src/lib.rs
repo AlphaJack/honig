@@ -801,7 +801,7 @@ mod tests {
         assert_eq!(diagnostic["line"], 8);
     }
 
-    /// A path that the page searches for, such as `ops::get_product::Request`, ends in one of these.
+    /// A path that the page searches for, such as `ops::get_product::HandlerRequest`, ends in one of these.
     #[test]
     fn a_file_lists_the_paths_it_defines() {
         let code = "pub mod get_product {\n    pub type Request<A> = ();\n}\nimpl Client {\n    pub fn get_product(&self) {}\n}\n";
@@ -863,7 +863,7 @@ impl Api for MyApi {
     }
     async fn retrieve(
         &self,
-        req: ops::retrieve::Request,
+        req: ops::retrieve::HandlerRequest,
     ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }
@@ -889,7 +889,7 @@ impl Api for MyApi {
 
     async fn retrieve(
         &self,
-        req: ops::retrieve::Request,
+        req: ops::retrieve::HandlerRequest,
     ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }

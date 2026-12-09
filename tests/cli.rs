@@ -213,7 +213,7 @@ fn generate_prints_the_handler_of_a_new_operation() {
     let handler = "hint: add the handler of the new operation `restock_product` to your `impl api::Api`:
     async fn restock_product(
         &self,
-        _req: ops::restock_product::Request<Self>,
+        _req: ops::restock_product::HandlerRequest<Self>,
     ) -> Result<ops::restock_product::Response, api::ApiError> {
         todo!()
     }

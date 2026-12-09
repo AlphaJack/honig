@@ -14,27 +14,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn hive_stream(
         &self,
-        req: ops::hive_stream::Request,
+        req: ops::hive_stream::HandlerRequest,
     ) -> impl Future<Output = Result<ops::hive_stream::Response, ApiError>> + Send;
     fn hive_lines(
         &self,
-        req: ops::hive_lines::Request,
+        req: ops::hive_lines::HandlerRequest,
     ) -> impl Future<Output = Result<ops::hive_lines::Response, ApiError>> + Send;
     fn hive_updates(
         &self,
-        req: ops::hive_updates::Request,
+        req: ops::hive_updates::HandlerRequest,
     ) -> impl Future<Output = Result<ops::hive_updates::Response, ApiError>> + Send;
     fn support_stream(
         &self,
-        req: ops::support_stream::Request,
+        req: ops::support_stream::HandlerRequest,
     ) -> impl Future<Output = Result<ops::support_stream::Response, ApiError>> + Send;
     fn hive_batch(
         &self,
-        req: ops::hive_batch::Request,
+        req: ops::hive_batch::HandlerRequest,
     ) -> impl Future<Output = Result<ops::hive_batch::Response, ApiError>> + Send;
     fn hive_top(
         &self,
-        req: ops::hive_top::Request,
+        req: ops::hive_top::HandlerRequest,
     ) -> impl Future<Output = Result<ops::hive_top::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -121,7 +121,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

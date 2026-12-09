@@ -14,19 +14,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_products(
         &self,
-        req: ops::list_products::Request,
+        req: ops::list_products::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn tag_tree(
         &self,
-        req: ops::tag_tree::Request,
+        req: ops::tag_tree::HandlerRequest,
     ) -> impl Future<Output = Result<ops::tag_tree::Response, ApiError>> + Send;
     fn order_page(
         &self,
-        req: ops::order_page::Request,
+        req: ops::order_page::HandlerRequest,
     ) -> impl Future<Output = Result<ops::order_page::Response, ApiError>> + Send;
     fn any_page(
         &self,
-        req: ops::any_page::Request,
+        req: ops::any_page::HandlerRequest,
     ) -> impl Future<Output = Result<ops::any_page::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -100,7 +100,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

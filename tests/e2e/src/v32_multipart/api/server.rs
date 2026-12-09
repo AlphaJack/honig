@@ -14,19 +14,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn upload(
         &self,
-        req: ops::upload::Request,
+        req: ops::upload::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn put_icon(
         &self,
-        req: ops::put_icon::Request,
+        req: ops::put_icon::HandlerRequest,
     ) -> impl Future<Output = Result<ops::put_icon::Response, ApiError>> + Send;
     fn upload_scan(
         &self,
-        req: ops::upload_scan::Request,
+        req: ops::upload_scan::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload_scan::Response, ApiError>> + Send;
     fn deploy(
         &self,
-        req: ops::deploy::Request,
+        req: ops::deploy::HandlerRequest,
     ) -> impl Future<Output = Result<ops::deploy::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -100,7 +100,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

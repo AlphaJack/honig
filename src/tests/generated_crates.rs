@@ -128,7 +128,7 @@ fn answer<R: From<Refusal>>(result: Result<R, Refusal>) -> Result<R, api::ApiErr
 }
 
 impl api::Api for Shop {
-    async fn subscribe(&self, _: ops::subscribe::Request) -> Result<ops::subscribe::Response, api::ApiError> {
+    async fn subscribe(&self, _: ops::subscribe::HandlerRequest) -> Result<ops::subscribe::Response, api::ApiError> {
         answer(Err(Refusal { reason: "closed".to_owned() }))
     }
 }
@@ -369,22 +369,22 @@ struct Items;
 
 impl api::Api for Items {
 
-    async fn get_item(&self, _: ops::get_item::Request) -> Result<ops::get_item::Response, honig::ApiError> {
+    async fn get_item(&self, _: ops::get_item::HandlerRequest) -> Result<ops::get_item::Response, honig::ApiError> {
         Ok(ops::get_item::Response::Ok { body: "2024-06-19T08:30:06Z".parse().unwrap(), location: None })
     }
 
-    async fn post_stamp(&self, _: ops::post_stamp::Request) -> Result<ops::post_stamp::Response, honig::ApiError> {
+    async fn post_stamp(&self, _: ops::post_stamp::HandlerRequest) -> Result<ops::post_stamp::Response, honig::ApiError> {
         Ok(ops::post_stamp::Response::NoContent)
     }
 
-    async fn post_days(&self, req: ops::post_days::Request) -> Result<ops::post_days::Response, honig::ApiError> {
+    async fn post_days(&self, req: ops::post_days::HandlerRequest) -> Result<ops::post_days::Response, honig::ApiError> {
         Ok(match req.params.body.collect().await {
             Ok(_) => ops::post_days::Response::NoContent,
             Err(_) => ops::post_days::Response::UnprocessableEntity,
         })
     }
 
-    async fn get_log(&self, _: ops::get_log::Request) -> Result<ops::get_log::Response, honig::ApiError> {
+    async fn get_log(&self, _: ops::get_log::HandlerRequest) -> Result<ops::get_log::Response, honig::ApiError> {
         Ok(ops::get_log::Response::Ok(honig::Items::from(vec![])))
     }
 }
@@ -512,7 +512,7 @@ fn declared_security_needs_a_verify_method() {
         let lib = format!(
             "pub mod api;\npub use api::*;\nstruct Shop;\nimpl api::Api for Shop {{\n    type Key = ();\n{verify}\n\
              async fn list_items(&self, \
-             _: api::operations::list_items::Request<Self>) \
+             _: api::operations::list_items::HandlerRequest<Self>) \
              -> Result<api::operations::list_items::Response, honig::ApiError> {{\n\
              Ok(api::operations::list_items::Response::NoContent)\n}}\n}}\n\
              pub fn service() -> impl Sized {{\n    api::Server::new(Shop).into_service()\n}}\n"

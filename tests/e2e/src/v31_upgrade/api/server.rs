@@ -14,11 +14,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_file(
         &self,
-        req: ops::get_file::Request,
+        req: ops::get_file::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_file::Response, ApiError>> + Send;
     fn admin(
         &self,
-        req: ops::admin::Request,
+        req: ops::admin::HandlerRequest,
     ) -> impl Future<Output = Result<ops::admin::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -87,7 +87,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

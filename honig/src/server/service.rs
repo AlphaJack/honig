@@ -60,7 +60,7 @@ pub trait Operations: Send + Sync + 'static {
     fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Rejection>;
 
     /// Returns how the API answers a request that the server refuses: the `error_response` of the generated `Api`.
-    fn error_response(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
+    fn error_renderer(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
 
     /// Checks the credential that a request presented for `scheme` with the `verify_` method of the `Api` for it.
     /// `None`: the credential is not valid.
@@ -161,7 +161,7 @@ impl<O: Operations> Server<O> {
     /// `api::Server::new` passes your `Arc<impl Api>` here.
     pub fn new(ops: impl Into<O>) -> Self {
         let ops = ops.into();
-        let config = Config { errors: ops.error_response(), ..Config::default() };
+        let config = Config { errors: ops.error_renderer(), ..Config::default() };
         Self { ops, layer: Identity::new(), config }
     }
 }

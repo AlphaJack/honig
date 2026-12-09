@@ -14,23 +14,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_items(
         &self,
-        req: ops::list_items::Request,
+        req: ops::list_items::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_items::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::Request,
+        req: ops::upload::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn tag(
         &self,
-        req: ops::tag::Request,
+        req: ops::tag::HandlerRequest,
     ) -> impl Future<Output = Result<ops::tag::Response, ApiError>> + Send;
     fn rows(
         &self,
-        req: ops::rows::Request,
+        req: ops::rows::HandlerRequest,
     ) -> impl Future<Output = Result<ops::rows::Response, ApiError>> + Send;
     fn list_keys(
         &self,
-        req: ops::list_keys::Request,
+        req: ops::list_keys::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_keys::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -111,7 +111,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

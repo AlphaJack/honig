@@ -14,119 +14,119 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn matrix_fs(
         &self,
-        req: ops::matrix_fs::Request,
+        req: ops::matrix_fs::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fs::Response, ApiError>> + Send;
     fn matrix_fa(
         &self,
-        req: ops::matrix_fa::Request,
+        req: ops::matrix_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fa::Response, ApiError>> + Send;
     fn matrix_fo(
         &self,
-        req: ops::matrix_fo::Request,
+        req: ops::matrix_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fo::Response, ApiError>> + Send;
     fn matrix_ta(
         &self,
-        req: ops::matrix_ta::Request,
+        req: ops::matrix_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_ta::Response, ApiError>> + Send;
     fn matrix_to(
         &self,
-        req: ops::matrix_to::Request,
+        req: ops::matrix_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_to::Response, ApiError>> + Send;
     fn label_fs(
         &self,
-        req: ops::label_fs::Request,
+        req: ops::label_fs::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fs::Response, ApiError>> + Send;
     fn label_fa(
         &self,
-        req: ops::label_fa::Request,
+        req: ops::label_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fa::Response, ApiError>> + Send;
     fn label_fo(
         &self,
-        req: ops::label_fo::Request,
+        req: ops::label_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fo::Response, ApiError>> + Send;
     fn label_ta(
         &self,
-        req: ops::label_ta::Request,
+        req: ops::label_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_ta::Response, ApiError>> + Send;
     fn label_to(
         &self,
-        req: ops::label_to::Request,
+        req: ops::label_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_to::Response, ApiError>> + Send;
     fn simple_fa(
         &self,
-        req: ops::simple_fa::Request,
+        req: ops::simple_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_fa::Response, ApiError>> + Send;
     fn simple_fo(
         &self,
-        req: ops::simple_fo::Request,
+        req: ops::simple_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_fo::Response, ApiError>> + Send;
     fn simple_ta(
         &self,
-        req: ops::simple_ta::Request,
+        req: ops::simple_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_ta::Response, ApiError>> + Send;
     fn simple_to(
         &self,
-        req: ops::simple_to::Request,
+        req: ops::simple_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_to::Response, ApiError>> + Send;
     fn form_fa(
         &self,
-        req: ops::form_fa::Request,
+        req: ops::form_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_fa::Response, ApiError>> + Send;
     fn form_fo(
         &self,
-        req: ops::form_fo::Request,
+        req: ops::form_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_fo::Response, ApiError>> + Send;
     fn form_ta(
         &self,
-        req: ops::form_ta::Request,
+        req: ops::form_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_ta::Response, ApiError>> + Send;
     fn form_to(
         &self,
-        req: ops::form_to::Request,
+        req: ops::form_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_to::Response, ApiError>> + Send;
     fn space_fa(
         &self,
-        req: ops::space_fa::Request,
+        req: ops::space_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::space_fa::Response, ApiError>> + Send;
     fn space_fo(
         &self,
-        req: ops::space_fo::Request,
+        req: ops::space_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::space_fo::Response, ApiError>> + Send;
     fn pipe_fa(
         &self,
-        req: ops::pipe_fa::Request,
+        req: ops::pipe_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::pipe_fa::Response, ApiError>> + Send;
     fn pipe_fo(
         &self,
-        req: ops::pipe_fo::Request,
+        req: ops::pipe_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::pipe_fo::Response, ApiError>> + Send;
     fn deep_o(
         &self,
-        req: ops::deep_o::Request,
+        req: ops::deep_o::HandlerRequest,
     ) -> impl Future<Output = Result<ops::deep_o::Response, ApiError>> + Send;
     fn header_fa(
         &self,
-        req: ops::header_fa::Request,
+        req: ops::header_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_fa::Response, ApiError>> + Send;
     fn header_fo(
         &self,
-        req: ops::header_fo::Request,
+        req: ops::header_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_fo::Response, ApiError>> + Send;
     fn header_ta(
         &self,
-        req: ops::header_ta::Request,
+        req: ops::header_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_ta::Response, ApiError>> + Send;
     fn header_to(
         &self,
-        req: ops::header_to::Request,
+        req: ops::header_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_to::Response, ApiError>> + Send;
     fn cookie_ta(
         &self,
-        req: ops::cookie_ta::Request,
+        req: ops::cookie_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_ta::Response, ApiError>> + Send;
     fn cookie_to(
         &self,
-        req: ops::cookie_to::Request,
+        req: ops::cookie_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_to::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -319,7 +319,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

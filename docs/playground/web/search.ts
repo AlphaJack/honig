@@ -14,7 +14,7 @@ export interface Definition {
 const ALIASES: Record<string, string> = { ops: "operations" };
 
 /**
- * Where a Rust path such as `ops::pokemon_list::Request` is defined: each name whose path, with the file's module in
+ * Where a Rust path such as `ops::pokemon_list::HandlerRequest` is defined: each name whose path, with the file's module in
  * front, ends with the query's. `crate::`, `super::`, `self::` and `api::` in front add nothing. A query without `::` defines
  * nothing.
  */

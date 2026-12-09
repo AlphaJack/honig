@@ -5,16 +5,16 @@ const operations = {
   name: "operations.rs",
   definitions: [
     { path: "list_products", line: 1 },
-    { path: "list_products::Request", line: 2 },
+    { path: "list_products::HandlerRequest", line: 2 },
     { path: "get_product", line: 5 },
-    { path: "get_product::Request", line: 6 },
+    { path: "get_product::HandlerRequest", line: 6 },
   ],
 };
 const client = { name: "client.rs", definitions: [{ path: "Client::get_product", line: 9 }] };
 const server = { name: "server.rs", definitions: [{ path: "Api::get_product", line: 3 }] };
 
 test("a path finds the name that it ends with", () => {
-  expect(definitions([operations, client], "ops::get_product::Request")).toEqual([
+  expect(definitions([operations, client], "ops::get_product::HandlerRequest")).toEqual([
     { file: "operations.rs", at: 5 },
   ]);
 });

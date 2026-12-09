@@ -65,39 +65,39 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Mtls>, ApiError>> + Send;
     fn public(
         &self,
-        req: ops::public::Request,
+        req: ops::public::HandlerRequest,
     ) -> impl Future<Output = Result<ops::public::Response, ApiError>> + Send;
     fn me(
         &self,
-        req: ops::me::Request<Self>,
+        req: ops::me::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::me::Response, ApiError>> + Send;
     fn list_deals(
         &self,
-        req: ops::list_deals::Request<Self>,
+        req: ops::list_deals::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_deals::Response, ApiError>> + Send;
     fn read(
         &self,
-        req: ops::read::Request<Self>,
+        req: ops::read::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::read::Response, ApiError>> + Send;
     fn write(
         &self,
-        req: ops::write::Request<Self>,
+        req: ops::write::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::write::Response, ApiError>> + Send;
     fn checkout(
         &self,
-        req: ops::checkout::Request<Self>,
+        req: ops::checkout::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::checkout::Response, ApiError>> + Send;
     fn login(
         &self,
-        req: ops::login::Request<Self>,
+        req: ops::login::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::login::Response, ApiError>> + Send;
     fn cert(
         &self,
-        req: ops::cert::Request<Self>,
+        req: ops::cert::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cert::Response, ApiError>> + Send;
     fn oidc(
         &self,
-        req: ops::oidc::Request<Self>,
+        req: ops::oidc::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::oidc::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -404,7 +404,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)

@@ -14,13 +14,16 @@ struct Receiver {
 }
 
 impl api::webhooks::Api for Receiver {
-    async fn new_product(&self, req: ops::new_product::Request) -> Result<ops::new_product::Response, api::ApiError> {
+    async fn new_product(
+        &self,
+        req: ops::new_product::HandlerRequest,
+    ) -> Result<ops::new_product::Response, api::ApiError> {
         let gone = req.params.body.name == "stop";
         self.products.lock().unwrap().push(req.params.body);
         Ok(if gone { ops::new_product::Response::Gone } else { ops::new_product::Response::Ok })
     }
 
-    async fn on_event(&self, req: ops::on_event::Request) -> Result<ops::on_event::Response, api::ApiError> {
+    async fn on_event(&self, req: ops::on_event::HandlerRequest) -> Result<ops::on_event::Response, api::ApiError> {
         self.events.lock().unwrap().push(req.params.body);
         Ok(ops::on_event::Response::NoContent)
     }

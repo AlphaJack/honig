@@ -40,7 +40,7 @@ pub mod webhooks {
         }
         fn order_shipped(
             &self,
-            req: ops::order_shipped::Request,
+            req: ops::order_shipped::HandlerRequest,
         ) -> impl Future<Output = Result<ops::order_shipped::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -78,7 +78,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = ();
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)

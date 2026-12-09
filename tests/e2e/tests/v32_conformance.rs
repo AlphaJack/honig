@@ -35,51 +35,57 @@ impl api::Api for Server {
         Ok(Some(()))
     }
 
-    fn open(&self, _: ops::open::Request) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(
+        &self,
+        _: ops::open::HandlerRequest,
+    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
         ok(ops::open::Response::NoContent)
     }
     fn inherits(
         &self,
-        _: ops::inherits::Request<Self>,
+        _: ops::inherits::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::inherits::Response, api::ApiError>> + Send {
         ok(ops::inherits::Response::NoContent)
     }
-    fn ping(&self, _: ops::ping::Request) -> impl Future<Output = Result<ops::ping::Response, api::ApiError>> + Send {
+    fn ping(
+        &self,
+        _: ops::ping::HandlerRequest,
+    ) -> impl Future<Output = Result<ops::ping::Response, api::ApiError>> + Send {
         ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED })
     }
     fn get_item(
         &self,
-        _: ops::get_item::Request<Self>,
+        _: ops::get_item::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, api::ApiError>> + Send {
         ok(ops::get_item::Response::Successful { status: ops::get_item::SuccessfulStatus::CREATED, body: "x".into() })
     }
     fn post_closed(
         &self,
-        _: ops::post_closed::Request<Self>,
+        _: ops::post_closed::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_closed::Response, api::ApiError>> + Send {
         ok(ops::post_closed::Response::NoContent)
     }
     fn optional_body(
         &self,
-        _: ops::optional_body::Request<Self>,
+        _: ops::optional_body::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::optional_body::Response, api::ApiError>> + Send {
         ok(ops::optional_body::Response::NoContent)
     }
     fn post_product(
         &self,
-        _: ops::post_product::Request<Self>,
+        _: ops::post_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_product::Response, api::ApiError>> + Send {
         ok(ops::post_product::Response::NoContent)
     }
     fn upload(
         &self,
-        _: ops::upload::Request<Self>,
+        _: ops::upload::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
         ok(ops::upload::Response::NoContent)
     }
     fn filter(
         &self,
-        req: ops::filter::Request<Self>,
+        req: ops::filter::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::filter::Response, api::ApiError>> + Send {
         assert_eq!(req.params.page, Some(2));
         assert_eq!(req.params.where_.map(|w| w.a), Some(Some("x".to_owned())));
@@ -87,7 +93,7 @@ impl api::Api for Server {
     }
     fn cookies(
         &self,
-        _: ops::cookies::Request<Self>,
+        _: ops::cookies::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cookies::Response, api::ApiError>> + Send {
         let cookies = api::SetCookie::new("a=1; Expires=Wed, 21 Oct 2015 07:28:00 GMT").and("b=2");
         ok(ops::cookies::Response::NoContent { set_cookie: Some(cookies) })

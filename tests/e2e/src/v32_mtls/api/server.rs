@@ -37,15 +37,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ApiError>> + Send;
     fn private(
         &self,
-        req: ops::private::Request<Self>,
+        req: ops::private::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::private::Response, ApiError>> + Send;
     fn token(
         &self,
-        req: ops::token::Request<Self>,
+        req: ops::token::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::token::Response, ApiError>> + Send;
     fn keyed(
         &self,
-        req: ops::keyed::Request<Self>,
+        req: ops::keyed::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::keyed::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -221,7 +221,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
