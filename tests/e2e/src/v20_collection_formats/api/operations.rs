@@ -136,6 +136,7 @@ pub mod list_items {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(Vec < i64 >;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -412,6 +413,7 @@ pub mod upload {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(types::UploadBody;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

@@ -163,6 +163,7 @@ pub mod submit_form {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(types::SubmitFormBody;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1234,6 +1235,7 @@ pub mod create_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(Body;);
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
@@ -1903,6 +1905,7 @@ pub mod get_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2084,6 +2087,7 @@ pub mod put_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     pub mod links {
         use super::super::super::types;
         #[must_use]
@@ -2273,6 +2277,7 @@ pub mod delete_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2431,6 +2436,7 @@ pub mod options_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2589,6 +2595,7 @@ pub mod head_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2747,6 +2754,7 @@ pub mod patch_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2905,6 +2913,7 @@ pub mod trace_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -3841,6 +3850,7 @@ pub mod move_ {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(String;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -4015,6 +4025,7 @@ pub mod match_ {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(String;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -4448,6 +4459,7 @@ pub mod get_report {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -5509,6 +5521,7 @@ pub mod add_note {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(types::Note; types::NoteTextNote, types::NoteImageNote);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

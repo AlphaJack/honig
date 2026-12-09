@@ -54,6 +54,7 @@ pub mod subscribe {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(types::SubscribeBody;);
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
@@ -187,6 +188,7 @@ pub mod new_product {
         (),
         super::WebhookOperation,
     >;
+    ::honig::value_arg!(types::Product;);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
@@ -267,6 +269,7 @@ pub mod on_event {
         (),
         super::WebhookOperation,
     >;
+    ::honig::value_arg!(types::Event;);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

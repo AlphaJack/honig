@@ -36,10 +36,7 @@ const TRAIT_METHODS: [&str; 17] = [
 /// has no property to return.
 pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bool) -> TokenStream {
     let n = type_ident(&def.name);
-    // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
-    let types: Vec<String> =
-        u.variants.iter().map(|v| ty(space, space.types.unalias(unboxed(&v.ty)), false).to_string()).collect();
-    let distinct = types.iter().collect::<BTreeSet<_>>().len() == types.len() && !types.contains(&n.to_string());
+    let distinct = has_froms(space, def, u);
     // A boxed variant takes its branch as it is and boxes it.
     let froms = u.variants.iter().filter(|_| distinct).map(|v| {
         let (variant, t) = (pascal_ident(&v.name), ty(space, unboxed(&v.ty), false));
@@ -81,6 +78,26 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         .collect();
     let getters = (!getters.is_empty()).then(|| quote!(impl #n { #(#getters)* }));
     quote!(#(#froms)* #getters)
+}
+
+/// Does the union `def` get `From<Branch>` for each branch? Only when no two branches have one Rust type.
+fn has_froms(space: &Space<'_>, def: &TypeDef, u: &Union) -> bool {
+    // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
+    let types: Vec<String> =
+        u.variants.iter().map(|v| ty(space, space.types.unalias(unboxed(&v.ty)), false).to_string()).collect();
+    types.iter().collect::<BTreeSet<_>>().len() == types.len() && !types.contains(&type_ident(&def.name).to_string())
+}
+
+/// Returns the Rust type of each branch that converts into the union `t` through `From`: none when `t` is no union or
+/// two of its branches have one Rust type.
+pub(crate) fn branch_types(space: &Space<'_>, t: &Ty) -> Vec<TokenStream> {
+    let Ty::Named(id) = space.types.unalias(t) else { return vec![] };
+    let def = space.types.get(*id);
+    let Kind::Union(u) = &def.kind else { return vec![] };
+    if !has_froms(space, def, u) {
+        return vec![];
+    }
+    u.variants.iter().map(|v| ty(space, unboxed(&v.ty), true)).collect()
 }
 
 /// Returns the type in the box of a boxed variant, or `t`.

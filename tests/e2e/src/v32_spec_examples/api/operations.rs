@@ -2505,6 +2505,10 @@ pub mod server_sent_event_streams {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(
+        ::honig::Items < types::ServerSentEventStreamsBodyItem >; Vec <
+        types::ServerSentEventStreamsBodyItem >
+    );
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

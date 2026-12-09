@@ -27,7 +27,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The setter of the scheme gives the token to a client.
     let staff = client.clone().with_staff(token.access_token);
     let stock = vec![types::StockLine::builder().sku("ACA-0500").jars(120).build()?];
-    let imported = staff.import_products(ops::import_products::Params::new(api::Items::from(stock))).await?;
+    let imported = staff.import_products(stock).await?;
     println!("imported: {} line as ann", imported.into_result()?.lines);
 
     // A token source gets the operation before each request, so each operation can send its own token.

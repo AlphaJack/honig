@@ -67,7 +67,7 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
 /// Creates a jar and asks for one that does not exist: two requests of one trace.
 async fn checkout(client: &api::Client) -> Result<(), api::ClientError> {
     let jar = types::JarRequest::new("Acacia honey");
-    let created = client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
+    let created = client.create_product(jar).await?.into_result()?;
     client.get_product(ops::get_product::Params::new(created.id() + 1)).await?.into_result().ok();
     Ok(())
 }

@@ -53,6 +53,7 @@ pub mod order_shipped {
         (),
         super::WebhookOperation,
     >;
+    ::honig::value_arg!(types::Shipment;);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

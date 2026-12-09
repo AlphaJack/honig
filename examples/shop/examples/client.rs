@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = api::Client::new("", server)?.with_bearer(shop::TOKEN);
     for name in ["Acacia honey", "Clover honey"] {
         let jar = types::JarRequest::new(name);
-        client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
+        client.create_product(jar).await?.into_result()?;
     }
 
     // `Params::new` accepts the required values. Each optional parameter has a method of its own name.
@@ -28,8 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("first page, limit 1:       {} (next cursor: {})", body[0].name(), x_next.as_deref().unwrap_or("none"));
 
     // A method returns the `Response` enum of its operation: one variant per declared answer.
-    let ops::get_product::Response::Ok { body, etag } = client.get_product(ops::get_product::Params::new(0)).await?
-    else {
+    let ops::get_product::Response::Ok { body, etag } = client.get_product(0).await? else {
         return Err("no product 0".into());
     };
     println!("product 0:                 {} (ETag {})", body.name(), etag.as_deref().unwrap_or("none"));

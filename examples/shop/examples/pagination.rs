@@ -10,7 +10,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = api::Client::new("", server)?.with_bearer(shop::TOKEN);
     for name in ["Acacia", "Buckwheat", "Chestnut", "Clover", "Heather"] {
         let jar = types::JarRequest::new(format!("{name} honey"));
-        client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
+        client.create_product(jar).await?.into_result()?;
     }
 
     // Two products a page. The link `next` builds the parameters of the next call from this call and its `X-Next`.

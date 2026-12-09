@@ -167,13 +167,13 @@ async fn list(
 
 /// Adds `product` to the catalog and returns it as the server stored it, with its ID.
 async fn add(client: &api::Client, product: types::ProductRequest) -> Result<types::Product, api::ClientError> {
-    Ok(client.create_product(ops::create_product::Params::new(product)).await?.into_result()?)
+    Ok(client.create_product(product).await?.into_result()?)
 }
 
 // ANCHOR: get
 /// Returns the product with this ID, `None` when there is none.
 async fn get(client: &api::Client, id: i64) -> Result<Option<types::Product>, api::ClientError> {
-    match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
+    match client.get_product(id).await?.into_result() {
         Ok(found) => Ok(Some(found.body)),
         Err(ops::get_product::ErrorResponse::NotFound(_)) => Ok(None),
         Err(not_modified @ ops::get_product::ErrorResponse::NotModified { .. }) => Err(not_modified.into()),

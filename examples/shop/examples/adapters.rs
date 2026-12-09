@@ -52,7 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let client = client(&base_url)?;
     let jar = types::JarRequest::new("Acacia honey");
-    let created = client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
+    let created = client.create_product(jar).await?.into_result()?;
     println!("created:  {} has the id {}", created.name(), created.id());
 
     // ureq blocks, so it runs on a thread of its own. `block_on` waits for the call with no async runtime.

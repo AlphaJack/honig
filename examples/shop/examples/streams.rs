@@ -19,7 +19,7 @@ async fn main() -> Result<(), api::ClientError> {
     let mut feed = feed.no_reconnect();
 
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
-    let product = client.create_product(ops::create_product::Params::new(honey.into())).await?.into_result()?;
+    let product = client.create_product(honey).await?.into_result()?;
     let id = product.id();
 
     // A binary body is an `api::Blob`. This one streams two chunks, so the request goes out chunked. The description
@@ -30,9 +30,7 @@ async fn main() -> Result<(), api::ClientError> {
     println!("uploaded:   the photo of product {id}");
 
     // `_stream` returns before the body arrives. A `Blob` is a `Stream` of its chunks.
-    let ops::get_product_photo::Response::Ok { body, .. } =
-        client.get_product_photo_stream(ops::get_product_photo::Params::new(id)).await?
-    else {
+    let ops::get_product_photo::Response::Ok { body, .. } = client.get_product_photo_stream(id).await? else {
         return Ok(());
     };
     let media = body.media().unwrap_or("unknown").to_owned();
@@ -54,7 +52,7 @@ async fn main() -> Result<(), api::ClientError> {
         types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
         types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
     ];
-    let imported = client.import_products(ops::import_products::Params::new(api::Items::from(lines))).await?;
+    let imported = client.import_products(lines).await?;
     println!("imported:   {} lines", imported.into_result()?.lines);
 
     // The feed sent the product we created as a server-sent event.

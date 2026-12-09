@@ -201,6 +201,7 @@ pub(crate) fn operation_mod(
     response_enum(&mut items, api, space, op, &bx);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
+    items.extend((client && conveniences).then(|| one_value_arg(space, op)).flatten());
     items.extend(links_mod(api, space, op));
     items.extend(callbacks_mod(api, op));
     // Imports follow from the types used and not from a scan of the text.
@@ -229,6 +230,27 @@ pub(crate) fn operation_mod(
             #server_codec
         }
     }
+}
+
+/// Returns `IntoArg` of the one required value of `op`, so that its client call accepts the value itself, and of each
+/// branch of a union body. `None` when `Params::new` takes no value or several.
+fn one_value_arg(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
+    let args = new_args(space, op);
+    let body = op.body.as_ref().filter(|b| b.required);
+    let (t, branches) = match (args.as_slice(), body) {
+        ([p], None) => (p.rust_ty(space), vec![]),
+        ([], Some(b)) => {
+            let branches = match &b.contents[..] {
+                // A sequence is `Items`, which a `Vec` of its items converts into.
+                [c] if c.streams() && matches!(c.ty, Ty::Vec(_)) => vec![ty(space, &c.ty, true)],
+                [c] if !blob(c) => crate::emit::rust::types::access::branch_types(space, &c.ty),
+                _ => vec![],
+            };
+            (body_ty(space, &b.contents, "Body"), branches)
+        }
+        _ => return None,
+    };
+    params_new_is_safe(space, op).then(|| quote!(::honig::value_arg!(#t; #(#branches),*);))
 }
 
 /// Returns the operation a link points at.

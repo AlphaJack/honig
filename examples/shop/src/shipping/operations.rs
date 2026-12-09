@@ -89,6 +89,7 @@ pub mod create_shipment {
             }
         }
     }
+    ::honig::value_arg!(types::Shipment;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -307,6 +308,7 @@ pub mod label_parcels {
             }
         }
     }
+    ::honig::value_arg!(Vec < String >;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -498,6 +500,7 @@ pub mod get_shipment {
         Xml(types::Shipment),
         Plain(String),
     }
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
