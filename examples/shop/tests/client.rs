@@ -172,8 +172,8 @@ async fn a_photo_comes_back_as_it_went_up() {
 /// A service reads the catalog and cannot add to it.
 #[tokio::test]
 async fn a_service_reads_and_cannot_add() {
-    let base_url = serve(Shop::default()).await.unwrap();
-    let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer(shop::SERVICE_TOKEN);
+    let base_url = serve(Shop::default().with_service_token("service".to_owned())).await.unwrap();
+    let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer("service");
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let refused = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
@@ -183,7 +183,8 @@ async fn a_service_reads_and_cannot_add() {
     assert_eq!(error, types::Error::new("no such product".to_owned()));
 }
 
-/// The shop accepts the bearer token of the staff that it is given and no longer the token of the example.
+/// The shop accepts the bearer token of the staff that it is given, and neither the token of the example nor the token of
+/// a service that it was not given.
 #[tokio::test]
 async fn the_shop_accepts_the_token_it_is_given() {
     let base_url = serve(Shop::default().with_token("s3cret".to_owned())).await.unwrap();
@@ -193,6 +194,7 @@ async fn the_shop_accepts_the_token_it_is_given() {
     };
     assert!(matches!(get("s3cret").await, Ok(ops::get_product::Response::NotFound(_))));
     assert!(matches!(get(shop::TOKEN).await, Err(api::ClientError::UnexpectedStatus { .. })));
+    assert!(matches!(get("service").await, Err(api::ClientError::UnexpectedStatus { .. })));
 }
 
 /// The first line that `serve` prints, with `SHOP_TOKEN` set to `token` or not set.
@@ -218,10 +220,12 @@ fn first_line_of_serve(token: Option<&str>) -> std::io::Result<String> {
     Ok(line)
 }
 
-/// Without `SHOP_TOKEN` the server says the token that it accepts. With it the server does not print the token.
+/// Without `SHOP_TOKEN` the server makes a token of its own and says it. With it the server does not print the token.
 #[test]
 fn serve_prints_the_token_only_when_none_is_set() {
-    assert_eq!(first_line_of_serve(None).unwrap(), "token is 'secret'\n");
+    let made = |line: String| line.strip_prefix("token is '")?.strip_suffix("'\n").map(str::to_owned);
+    let (first, second) = (made(first_line_of_serve(None).unwrap()), made(first_line_of_serve(None).unwrap()));
+    assert!(first.as_ref().is_some_and(|token| token.len() == 43 && Some(token) != second.as_ref()), "{first:?}");
     assert!(first_line_of_serve(Some("s3cret")).unwrap().starts_with("serving the honey shop on "));
 }
 

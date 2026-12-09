@@ -75,7 +75,7 @@ The split of work is simple. Honig finds the token in the request. You say what 
 {{#include ../../../examples/shop/internal.yaml:staff}}
 ```
 
-So the method returns an `api::Granted` with the token's roles, one `ops::BearerScope` each. `TOKEN` is the staff token and `SERVICE_TOKEN` the token of another shop service. `self.token` replaces `TOKEN` when you start the shop with `SHOP_TOKEN`, as we will below:
+So the method returns an `api::Granted` with the token's roles, one `ops::BearerScope` each. `self.token` is the staff token: `SHOP_TOKEN` when you start the shop, as we will below, and `TOKEN` when an example builds the shop in memory. `self.service_token` is the token of another shop service. Without one no service passes:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify}}

@@ -22,7 +22,7 @@ type Request = api::OperationRequest<Shop>;
 
 /// The router with `settings`, over an empty catalog.
 pub(super) fn shop(settings: Settings) -> axum::Router {
-    router(Arc::new(Shop::default()), settings)
+    router(Arc::new(Shop::default().with_service_token("service".to_owned())), settings)
 }
 
 /// Sends `req` from `from` to the router, as `into_make_service_with_connect_info` would.

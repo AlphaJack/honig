@@ -2,7 +2,8 @@
 //!
 //! 1. `cargo run --package shop -- serve` serves the public API on `http://127.0.0.1:3000/api/v1` and the internal one on
 //!    `http://127.0.0.1:3000/api/internal/v1`. It prints one wide event per request. The bearer token of the staff is
-//!    `SHOP_TOKEN` or `--token`. Without one the server prints the token that it accepts.
+//!    `SHOP_TOKEN` or `--token`. Without one the server makes one and prints it. The token of a service of the shop,
+//!    which may read and not write, is `SHOP_SERVICE_TOKEN` or `serve --service-token`. Without one no service passes.
 //! 2. In another terminal the other commands call it with the generated client:
 //!    `cargo run --package shop -- add "Acacia honey" --kind jar --sku ACA-0001 --raw`,
 //!    `cargo run --package shop -- list --limit 10` and `cargo run --package shop -- get 0`.

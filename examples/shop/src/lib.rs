@@ -27,14 +27,14 @@ use std::sync::PoisonError;
 
 /// The bearer token of the staff when the shop is given no other: see [`Shop::with_token`].
 pub const TOKEN: &str = "secret";
-/// The bearer token of a service that the shop deploys.
-pub const SERVICE_TOKEN: &str = "service";
 
 // ANCHOR: shop
 /// The shop in memory. Each credential is stored as its SHA-256.
 pub struct Shop {
     catalog: internal::Catalog,
     token: Option<String>,
+    /// The bearer token of a service of the shop. Without it no service token passes.
+    service_token: Option<String>,
     /// The tokens of the staff, from the device flow.
     staff: Mutex<BTreeMap<[u8; 32], Granted<StaffScope>>>,
     /// The jars in stock of each SKU.
@@ -83,6 +83,7 @@ impl Default for Shop {
         Self {
             catalog: internal::Catalog::default(),
             token: None,
+            service_token: None,
             staff: Mutex::default(),
             stock: Mutex::default(),
             labels: Mutex::default(),
@@ -104,6 +105,13 @@ impl Shop {
     #[must_use]
     pub fn with_token(mut self, token: String) -> Self {
         self.token = Some(token);
+        self
+    }
+
+    /// Sets the bearer token of a service of the shop: it may read and not write.
+    #[must_use]
+    pub fn with_service_token(mut self, token: String) -> Self {
+        self.service_token = Some(token);
         self
     }
 
