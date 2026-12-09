@@ -16,7 +16,7 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf`
 
 ## What a union has
 
-A union gets `From` for each branch only when no two branches have the same Rust type. It gets a method for a property only when every branch has it, required, with the same Rust type. The discriminator has none: the variant already tells it. A branch far larger than the others is stored in a `Box`, so the enum stays as small as its other branches. `From` still takes the branch itself.
+The program uses both shortcuts of a union. `into` wraps a branch, so `honey.into()` is a product. A method such as `name()` reads a property that every branch requires with the same Rust type. Any other property, such as `raw` of a jar, takes a `match`. `From` exists only when no two branches have the same Rust type, since it couldn't tell which variant a value belongs to.
 
 ## Know which branch a value selects
 

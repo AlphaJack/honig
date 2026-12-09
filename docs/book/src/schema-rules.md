@@ -2,11 +2,6 @@
 
 What Honig does with a schema's less common keywords. Come here when a generated type or a warning surprises you.
 
-## What Honig is tested against
-
-- The JSON Schema Test Suite: each case becomes a property of a generated type, and the type must decode every valid instance and refuse every invalid one. Generated types pass 549 of the 555 tests of every 4th case for 2020-12. `tests/fixtures/json-schema-test-suite.known` lists each test that fails with its reason, and the run fails when that list is no longer true.
-- The OpenAPI test suites of 3.1 and 3.2: every valid description loads without an error, and every invalid one fails with an error.
-
 ## Defaults
 
 A description's `default` is already a checked value in the field that starts at it.
@@ -21,6 +16,7 @@ A description's `default` is already a checked value in the field that starts at
 - `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
 - A `format` with its own type, such as `uuid` or `date-time`: the same three keywords apply to the text that the value encodes to.
 - `x-rust-type`: a constraint applies to the JSON value before [your type](types-custom.md) parses it.
+- `pattern` is an ECMA-262 regular expression, read in Unicode mode as JSON Schema asks. A needless escape such as `\_` still works. A pattern that means something else in Unicode mode, such as `\p{Print}`, `{1-20}` or `\A`, fails generation in OAS 3.1 and later. OAS 2.0 and 3.0 ask for ECMA-262 5.1, which has no Unicode mode: there it is checked without, with a warning that says what differs.
 
 ## Whole schemas
 
