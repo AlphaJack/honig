@@ -7,6 +7,8 @@ pub enum Operation {
 }
 pub mod add_note {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "add_note";
     pub const METHOD: &str = "POST";
@@ -41,7 +43,7 @@ pub mod add_note {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The note in capitals.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok {
                 body: types::AddNoteOk,
@@ -68,33 +70,30 @@ pub mod add_note {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/notes");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
-            .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("text/plain"),
-            );
+            .append(http::header::ACCEPT, http::HeaderValue::from_static("text/plain"));
         __private::Message::set_body(
             &mut req,
             "text/plain",
             __private::text_encode_as(p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["text/plain"])?;
             Ok(Response::Ok {
                 body: __private::text_decode_as(Some(status), &body)?,
@@ -131,7 +130,7 @@ pub mod add_note {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok { body, x_count } = &self;
             Ok({
-                let mut r = __private::new_response(::honig::http::StatusCode::OK);
+                let mut r = __private::new_response(http::StatusCode::OK);
                 if let Some(h) = __private::encode_json_header(
                     &__private::to_value(&x_count)?,
                 ) {
@@ -149,6 +148,8 @@ pub mod add_note {
 }
 pub mod set_grade {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "set_grade";
     pub const METHOD: &str = "PUT";
@@ -179,7 +180,7 @@ pub mod set_grade {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Set.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -197,8 +198,8 @@ pub mod set_grade {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/grades");
@@ -209,15 +210,15 @@ pub mod set_grade {
             "text/plain",
             __private::text_encode_as(p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -243,7 +244,7 @@ pub mod set_grade {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

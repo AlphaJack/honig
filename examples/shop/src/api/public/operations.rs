@@ -83,24 +83,17 @@ pub enum Operation {
 }
 pub mod list_products {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Every product
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(Vec<types::Product>),
         }
@@ -130,27 +123,27 @@ pub mod list_products {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/products");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -173,7 +166,7 @@ pub mod list_products {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -192,6 +185,8 @@ pub mod list_products {
 }
 pub mod get_product {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "get_product";
     pub const METHOD: &str = "GET";
@@ -223,14 +218,14 @@ pub mod get_product {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A product
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::Product),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Not found
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             #[show_body]
             NotFound(types::Error),
             /// Error
@@ -268,8 +263,8 @@ pub mod get_product {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/");
@@ -284,24 +279,24 @@ pub mod get_product {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            ::honig::http::StatusCode::NOT_FOUND => {
+            http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -341,14 +336,14 @@ pub mod get_product {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::NOT_FOUND,
+                            http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -367,6 +362,8 @@ pub mod get_product {
 }
 pub mod authorize {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "authorize";
     pub const METHOD: &str = "GET";
@@ -403,7 +400,7 @@ pub mod authorize {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The page where the shopper signs in and grants the app its scopes
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(String),
         }
@@ -439,8 +436,8 @@ pub mod authorize {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/oauth/authorize");
@@ -490,19 +487,19 @@ pub mod authorize {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("text/html, application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("text/html, application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["text/html"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -574,7 +571,7 @@ pub mod authorize {
                 match self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "text/html",
                             String::into_bytes(body),
                         )
@@ -593,6 +590,8 @@ pub mod authorize {
 }
 pub mod token {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "token";
     pub const METHOD: &str = "POST";
@@ -623,14 +622,14 @@ pub mod token {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A token
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::Token),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The grant is wrong, expired or still pending
-            #[status(::honig::http::StatusCode::BAD_REQUEST)]
+            #[status(http::StatusCode::BAD_REQUEST)]
             #[show_body]
             BadRequest(types::TokenError),
             /// Error
@@ -668,8 +667,8 @@ pub mod token {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/oauth/token");
@@ -677,29 +676,29 @@ pub mod token {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/x-www-form-urlencoded",
             __private::form_encode(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
-            ::honig::http::StatusCode::BAD_REQUEST => {
+            http::StatusCode::BAD_REQUEST => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::BadRequest)
             }
@@ -738,14 +737,14 @@ pub mod token {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::BadRequest(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::BAD_REQUEST,
+                            http::StatusCode::BAD_REQUEST,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -764,6 +763,8 @@ pub mod token {
 }
 pub mod authorize_device {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "authorize_device";
     pub const METHOD: &str = "POST";
@@ -794,7 +795,7 @@ pub mod authorize_device {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The code that the user types on another device
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::DeviceCode),
         }
@@ -826,8 +827,8 @@ pub mod authorize_device {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/oauth/device");
@@ -835,24 +836,24 @@ pub mod authorize_device {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/x-www-form-urlencoded",
             __private::form_encode(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -889,7 +890,7 @@ pub mod authorize_device {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -908,6 +909,8 @@ pub mod authorize_device {
 }
 pub mod create_account {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "create_account";
     pub const METHOD: &str = "POST";
@@ -938,14 +941,14 @@ pub mod create_account {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The new account
-            #[status(::honig::http::StatusCode::CREATED)]
+            #[status(http::StatusCode::CREATED)]
             #[show_body]
             Created(types::Account),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// An account has this email already
-            #[status(::honig::http::StatusCode::CONFLICT)]
+            #[status(http::StatusCode::CONFLICT)]
             Conflict,
             /// Error
             #[show_body]
@@ -978,8 +981,8 @@ pub mod create_account {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/accounts");
@@ -987,29 +990,29 @@ pub mod create_account {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::CREATED => {
+            http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            ::honig::http::StatusCode::CONFLICT => Ok(Response::Conflict),
+            http::StatusCode::CONFLICT => Ok(Response::Conflict),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -1045,14 +1048,12 @@ pub mod create_account {
                 match &self {
                     Self::Created(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::CREATED,
+                            http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
-                    Self::Conflict => {
-                        __private::new_response(::honig::http::StatusCode::CONFLICT)
-                    }
+                    Self::Conflict => __private::new_response(http::StatusCode::CONFLICT),
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
@@ -1067,6 +1068,8 @@ pub mod create_account {
 }
 pub mod sign_in {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "sign_in";
     pub const METHOD: &str = "POST";
@@ -1102,7 +1105,7 @@ pub mod sign_in {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Signed in. The cookie is the session
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent {
                 set_cookie: ::honig::SetCookie,
                 /// Send it back in the `X-CSRF-Token` header of each request that changes something
@@ -1112,7 +1115,7 @@ pub mod sign_in {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Wrong email or password
-            #[status(::honig::http::StatusCode::UNAUTHORIZED)]
+            #[status(http::StatusCode::UNAUTHORIZED)]
             Unauthorized,
             /// Error
             #[show_body]
@@ -1146,8 +1149,8 @@ pub mod sign_in {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/session");
@@ -1155,25 +1158,25 @@ pub mod sign_in {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => {
+            http::StatusCode::NO_CONTENT => {
                 Ok(Response::NoContent {
                     set_cookie: __private::set_cookie(&head.headers, &head.extensions)
                         .ok_or_else(|| __private::header_error(
@@ -1200,7 +1203,7 @@ pub mod sign_in {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::UNAUTHORIZED => Ok(Response::Unauthorized),
+            http::StatusCode::UNAUTHORIZED => Ok(Response::Unauthorized),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -1236,7 +1239,7 @@ pub mod sign_in {
                 match &self {
                     Self::NoContent { set_cookie, x_csrf_token } => {
                         let mut r = __private::new_response(
-                            ::honig::http::StatusCode::NO_CONTENT,
+                            http::StatusCode::NO_CONTENT,
                         );
                         for h in __private::encode_header_lines(&set_cookie)? {
                             __private::Message::set_header(&mut r, "Set-Cookie", h)?;
@@ -1250,7 +1253,7 @@ pub mod sign_in {
                         r
                     }
                     Self::Unauthorized => {
-                        __private::new_response(::honig::http::StatusCode::UNAUTHORIZED)
+                        __private::new_response(http::StatusCode::UNAUTHORIZED)
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
@@ -1266,24 +1269,18 @@ pub mod sign_in {
 }
 pub mod sign_out {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "sign_out";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/session";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Signed out. The cookie is cleared
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent { set_cookie: ::honig::SetCookie },
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1314,10 +1311,10 @@ pub mod sign_out {
         const DECLARED: &'static [u16] = &[204];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::CsrfAndSession(v0, v1) => {
@@ -1326,7 +1323,7 @@ pub mod sign_out {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -1342,27 +1339,27 @@ pub mod sign_out {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/session");
         let query = Vec::new();
         let mut req = __private::new_request("DELETE", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent {
                 set_cookie: __private::set_cookie(&head.headers, &head.extensions)
                     .ok_or_else(|| __private::header_error(
@@ -1383,8 +1380,8 @@ pub mod sign_out {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1409,7 +1406,7 @@ pub mod sign_out {
                 match &self {
                     Self::NoContent { set_cookie } => {
                         let mut r = __private::new_response(
-                            ::honig::http::StatusCode::NO_CONTENT,
+                            http::StatusCode::NO_CONTENT,
                         );
                         for h in __private::encode_header_lines(&set_cookie)? {
                             __private::Message::set_header(&mut r, "Set-Cookie", h)?;
@@ -1430,24 +1427,18 @@ pub mod sign_out {
 }
 pub mod list_deals {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "list_deals";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/deals";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The deals of today
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(Vec<types::Deal>),
         }
@@ -1474,11 +1465,11 @@ pub mod list_deals {
         }
     }
     pub use super::authorize::DefaultStatus;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         Anonymous,
         Session(A::Session),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
@@ -1486,7 +1477,7 @@ pub mod list_deals {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -1503,27 +1494,27 @@ pub mod list_deals {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/deals");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1538,8 +1529,8 @@ pub mod list_deals {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1557,7 +1548,7 @@ pub mod list_deals {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1576,6 +1567,9 @@ pub mod list_deals {
 }
 pub mod checkout {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "checkout";
     pub const METHOD: &str = "POST";
@@ -1606,14 +1600,14 @@ pub mod checkout {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The order of the shopper
-            #[status(::honig::http::StatusCode::CREATED)]
+            #[status(http::StatusCode::CREATED)]
             #[show_body]
             Created(types::Order),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The promo code is unknown or has expired
-            #[status(::honig::http::StatusCode::UNPROCESSABLE_ENTITY)]
+            #[status(http::StatusCode::UNPROCESSABLE_ENTITY)]
             #[show_body]
             UnprocessableEntity(types::Error),
             /// Error
@@ -1646,10 +1640,10 @@ pub mod checkout {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::CsrfAndSession(v0, v1) => {
@@ -1658,7 +1652,7 @@ pub mod checkout {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -1676,8 +1670,8 @@ pub mod checkout {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/checkout");
@@ -1685,29 +1679,29 @@ pub mod checkout {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::CREATED => {
+            http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            ::honig::http::StatusCode::UNPROCESSABLE_ENTITY => {
+            http::StatusCode::UNPROCESSABLE_ENTITY => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body)
                     .map(Response::UnprocessableEntity)
@@ -1725,8 +1719,8 @@ pub mod checkout {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1765,14 +1759,14 @@ pub mod checkout {
                 match &self {
                     Self::Created(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::CREATED,
+                            http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::UnprocessableEntity(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::UNPROCESSABLE_ENTITY,
+                            http::StatusCode::UNPROCESSABLE_ENTITY,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1791,24 +1785,18 @@ pub mod checkout {
 }
 pub mod list_orders {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The orders of the account
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(Vec<types::Order>),
         }
@@ -1835,11 +1823,11 @@ pub mod list_orders {
         }
     }
     pub use super::authorize::DefaultStatus;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         Session(A::Session),
         Account(A::Account),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Session(v0) => Self::Session(v0.clone()),
@@ -1847,7 +1835,7 @@ pub mod list_orders {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -1864,27 +1852,27 @@ pub mod list_orders {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -1899,8 +1887,8 @@ pub mod list_orders {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1919,7 +1907,7 @@ pub mod list_orders {
                 match &self {
                     Self::Ok(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::OK,
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1938,24 +1926,18 @@ pub mod list_orders {
 }
 pub mod order_events {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "order_events";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/events";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// One event each time an order of the account changes status
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Items<types::OrderEventsOkItem>),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1983,11 +1965,11 @@ pub mod order_events {
         }
     }
     pub use super::authorize::DefaultStatus;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         Session(A::Session),
         Account(A::Account),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Session(v0) => Self::Session(v0.clone()),
@@ -1995,7 +1977,7 @@ pub mod order_events {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -2012,26 +1994,24 @@ pub mod order_events {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders/events");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static(
-                    "text/event-stream, application/json",
-                ),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("text/event-stream, application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2049,9 +2029,7 @@ pub mod order_events {
             Ok(
                 match self {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         __private::set_items(
                             &mut r,
                             "text/event-stream",
@@ -2074,6 +2052,9 @@ pub mod order_events {
 }
 pub mod cancel_order {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "cancel_order";
     pub const METHOD: &str = "DELETE";
@@ -2103,13 +2084,13 @@ pub mod cancel_order {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Cancelled
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The account has no such order
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
             /// Error
             #[show_body]
@@ -2133,11 +2114,11 @@ pub mod cancel_order {
         const DECLARED: &'static [u16] = &[204, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::CsrfAndSession(v0, v1) => {
@@ -2147,7 +2128,7 @@ pub mod cancel_order {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -2166,8 +2147,8 @@ pub mod cancel_order {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/");
@@ -2182,21 +2163,21 @@ pub mod cancel_order {
         let mut req = __private::new_request("DELETE", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_4, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -2210,8 +2191,8 @@ pub mod cancel_order {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2251,10 +2232,10 @@ pub mod cancel_order {
             Ok(
                 match &self {
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
@@ -2270,6 +2251,9 @@ pub mod cancel_order {
 }
 pub mod set_gift_note {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "set_gift_note";
     pub const METHOD: &str = "PUT";
@@ -2304,13 +2288,13 @@ pub mod set_gift_note {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Stored
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The account has no such order
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
             /// Error
             #[show_body]
@@ -2329,11 +2313,11 @@ pub mod set_gift_note {
         }
     }
     pub use super::cancel_order::DefaultStatus;
-    pub enum Security<A: super::super::server::Api> {
+    pub enum Security<A: server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),
     }
-    impl<A: super::super::server::Api> Clone for Security<A> {
+    impl<A: server::Api> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::CsrfAndSession(v0, v1) => {
@@ -2343,7 +2327,7 @@ pub mod set_gift_note {
             }
         }
     }
-    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -2361,8 +2345,8 @@ pub mod set_gift_note {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/orders/");
@@ -2378,26 +2362,26 @@ pub mod set_gift_note {
         let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "text/plain",
             __private::text_encode_as(p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_4, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
@@ -2411,8 +2395,8 @@ pub mod set_gift_note {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2457,10 +2441,10 @@ pub mod set_gift_note {
             Ok(
                 match &self {
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                     Self::Default { status, body } => {
                         __private::body_response(

@@ -1006,6 +1006,9 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
     let name = lit(&snake(&op.name));
     let consts = (conveniences || serves)
         .then(|| quote!(pub const NAME: &str = #name; pub const METHOD: &str = #method; pub const PATH: &str = #path;));
+    if op.params.is_empty() && op.body.is_none() && part_types_field.is_none() && media_field.is_none() {
+        return quote!(#consts #servers #server_enum);
+    }
     quote! {
         #consts
         #servers

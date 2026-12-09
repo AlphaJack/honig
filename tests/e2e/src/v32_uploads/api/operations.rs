@@ -6,6 +6,7 @@ pub enum Operation {
 }
 pub mod put_file {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "put_file";
     pub const METHOD: &str = "PUT";
@@ -41,7 +42,7 @@ pub mod put_file {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// What arrived.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::PutFileOk),
         }
@@ -88,7 +89,7 @@ pub mod put_file {
             let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
-                    ::honig::http::StatusCode::OK,
+                    http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),

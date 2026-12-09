@@ -9,6 +9,8 @@ pub enum Operation {
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "get_certificate";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/certificates/{batch}";
@@ -49,16 +51,16 @@ pub mod get_certificate {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The whole certificate
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Blob),
             /// The bytes of the requested range
-            #[status(::honig::http::StatusCode::PARTIAL_CONTENT)]
+            #[status(http::StatusCode::PARTIAL_CONTENT)]
             PartialContent { body: ::honig::Blob, content_range: String },
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No certificate for this batch
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
         }
         impl Response {
@@ -84,8 +86,8 @@ pub mod get_certificate {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/certificates/");
@@ -96,8 +98,8 @@ pub mod get_certificate {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/pdf"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/pdf"),
             );
         if let Some(h) = __private::encode_header(
             &p.range,
@@ -105,20 +107,20 @@ pub mod get_certificate {
         )? {
             __private::Message::set_header(&mut req, "Range", h)?;
         }
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
-            ::honig::http::StatusCode::PARTIAL_CONTENT => {
+            http::StatusCode::PARTIAL_CONTENT => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::PartialContent {
                     body: ::honig::Blob::from_response(body.clone(), stream),
@@ -141,7 +143,7 @@ pub mod get_certificate {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }

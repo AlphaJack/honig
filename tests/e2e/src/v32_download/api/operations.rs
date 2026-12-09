@@ -10,6 +10,8 @@ pub enum Operation {
 }
 pub mod get_export {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "get_export";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}";
@@ -38,13 +40,13 @@ pub mod get_export {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The export as a zip archive.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Blob),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No such export.
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
         }
         impl Response {
@@ -64,8 +66,8 @@ pub mod get_export {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
@@ -76,23 +78,23 @@ pub mod get_export {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/zip"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/zip"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/zip"])?;
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -119,14 +121,12 @@ pub mod get_export {
             Ok(
                 match self {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         __private::set_blob(&mut r, "application/zip", body);
                         r
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                 },
             )
@@ -135,6 +135,8 @@ pub mod get_export {
 }
 pub mod get_thumbnail {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "get_thumbnail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/thumbnail";
@@ -163,7 +165,7 @@ pub mod get_thumbnail {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A preview in whatever image format the export has.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Blob),
         }
     }
@@ -185,8 +187,8 @@ pub mod get_thumbnail {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
@@ -197,20 +199,17 @@ pub mod get_thumbnail {
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
-            .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("image/*"),
-            );
-        let with = super::super::client::Credentials::WITH;
+            .append(http::header::ACCEPT, http::HeaderValue::from_static("image/*"));
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         let ct = __private::content_type_of(&head.headers);
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["image/*"])?;
             Ok(
                 Response::Ok(
@@ -243,7 +242,7 @@ pub mod get_thumbnail {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(::honig::http::StatusCode::OK);
+                let mut r = __private::new_response(http::StatusCode::OK);
                 __private::set_blob_in(&mut r, "image/*", body);
                 r
             })
@@ -252,6 +251,8 @@ pub mod get_thumbnail {
 }
 pub mod count_sections {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "count_sections";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/sections";
@@ -276,7 +277,7 @@ pub mod count_sections {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Counted.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -293,8 +294,8 @@ pub mod count_sections {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
@@ -314,15 +315,15 @@ pub mod count_sections {
             },
         )?;
         let mut req = __private::new_request("GET", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -359,12 +360,14 @@ pub mod count_sections {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod get_manifest {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "get_manifest";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/manifest";
@@ -399,14 +402,14 @@ pub mod get_manifest {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The files the export contains.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok { body: Vec<String>, etag: Option<String>, last_modified: Option<String> },
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No such export.
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
         }
         impl Response {
@@ -428,8 +431,8 @@ pub mod get_manifest {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
@@ -441,20 +444,20 @@ pub mod get_manifest {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Ok {
                     body: __private::json_decode(Some(status), &body)?,
@@ -493,7 +496,7 @@ pub mod get_manifest {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -520,9 +523,7 @@ pub mod get_manifest {
             Ok(
                 match &self {
                     Self::Ok { body, etag, last_modified } => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Serialization::SIMPLE,
@@ -543,7 +544,7 @@ pub mod get_manifest {
                         r
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                 },
             )
@@ -552,6 +553,8 @@ pub mod get_manifest {
 }
 pub mod replace_manifest {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "replace_manifest";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/exports/{id}/manifest";
@@ -594,13 +597,13 @@ pub mod replace_manifest {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Replaced.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The manifest changed since the client read it.
-            #[status(::honig::http::StatusCode::PRECONDITION_FAILED)]
+            #[status(http::StatusCode::PRECONDITION_FAILED)]
             PreconditionFailed,
         }
         impl Response {
@@ -615,8 +618,8 @@ pub mod replace_manifest {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
@@ -637,19 +640,17 @@ pub mod replace_manifest {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
-            ::honig::http::StatusCode::PRECONDITION_FAILED => {
-                Ok(Response::PreconditionFailed)
-            }
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::PRECONDITION_FAILED => Ok(Response::PreconditionFailed),
             _ => __private::unexpected_status(head.status, body),
         }
     }
@@ -686,12 +687,10 @@ pub mod replace_manifest {
             Ok(
                 match &self {
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
                     Self::PreconditionFailed => {
-                        __private::new_response(
-                            ::honig::http::StatusCode::PRECONDITION_FAILED,
-                        )
+                        __private::new_response(http::StatusCode::PRECONDITION_FAILED)
                     }
                 },
             )

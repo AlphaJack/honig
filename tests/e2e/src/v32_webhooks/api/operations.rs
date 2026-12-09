@@ -11,6 +11,8 @@ pub enum WebhookOperation {
 }
 pub mod subscribe {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "subscribe";
     pub const METHOD: &str = "POST";
@@ -41,7 +43,7 @@ pub mod subscribe {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Subscribed.
-            #[status(::honig::http::StatusCode::CREATED)]
+            #[status(http::StatusCode::CREATED)]
             Created,
         }
     }
@@ -73,8 +75,8 @@ pub mod subscribe {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/subscriptions");
@@ -85,15 +87,15 @@ pub mod subscribe {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::CREATED {
+        if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
             __private::unexpected_status(head.status, body)
@@ -119,12 +121,13 @@ pub mod subscribe {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Created = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::CREATED))
+            Ok(__private::new_response(http::StatusCode::CREATED))
         }
     }
 }
 pub mod new_product {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "new_product";
     pub const METHOD: &str = "POST";
@@ -155,13 +158,13 @@ pub mod new_product {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Accepted.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Gone, stop sending.
-            #[status(::honig::http::StatusCode::GONE)]
+            #[status(http::StatusCode::GONE)]
             Gone,
         }
         impl Response {
@@ -199,10 +202,8 @@ pub mod new_product {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             Ok(
                 match &self {
-                    Self::Ok => __private::new_response(::honig::http::StatusCode::OK),
-                    Self::Gone => {
-                        __private::new_response(::honig::http::StatusCode::GONE)
-                    }
+                    Self::Ok => __private::new_response(http::StatusCode::OK),
+                    Self::Gone => __private::new_response(http::StatusCode::GONE),
                 },
             )
         }
@@ -210,6 +211,7 @@ pub mod new_product {
 }
 pub mod on_event {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "on_event";
     pub const METHOD: &str = "POST";
@@ -240,7 +242,7 @@ pub mod on_event {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Received.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -279,7 +281,7 @@ pub mod on_event {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

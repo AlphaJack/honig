@@ -16,6 +16,7 @@ impl From<Problem> for ::honig::ApiError {
 }
 pub mod webhooks {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
     use ::honig::ApiError;
@@ -123,9 +124,7 @@ pub mod webhooks {
                     (Webhook::OrderShipped, "POST") => {
                         order_shipped(api, routed, call).await
                     }
-                    _ => {
-                        Ok(__private::new_response(::honig::http::StatusCode::NOT_FOUND))
-                    }
+                    _ => Ok(__private::new_response(http::StatusCode::NOT_FOUND)),
                 };
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
