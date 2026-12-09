@@ -4949,7 +4949,7 @@ impl TryFrom<serde_json::Value> for TwoElsesAllOf1Then {
 ::honig::checked_impls!(TwoElsesAllOf1Then, serde_json::Value);
 pub mod builders {
     use ::honig::__private;
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         plain Listing => super::Listing;
         required {
