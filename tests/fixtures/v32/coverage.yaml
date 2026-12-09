@@ -57,6 +57,19 @@ paths:
         name: regional
         variables: {region: {default: eu, enum: [eu, us]}}
       - {url: 'https://archive.blobs.example.com', name: archive}
+    get:
+      operationId: getBlob
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: If-None-Match, in: header, schema: {type: string}}
+      responses:
+        '200':
+          description: The stored bytes.
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
     put:
       operationId: putBlob
       parameters:

@@ -250,6 +250,10 @@ impl api::Api for Products {
         Ok(ops::submit_form::Response::NoContent)
     }
 
+    async fn get_blob(&self, _: ops::get_blob::HandlerRequest<Self>) -> Answer<ops::get_blob::Response> {
+        Ok(ops::get_blob::Response::Ok { body: vec![1, 2, 3].into(), etag: Some("\"1\"".to_owned()) })
+    }
+
     async fn put_blob(&self, req: ops::put_blob::HandlerRequest<Self>) -> Answer<ops::put_blob::Response> {
         let bytes = req.params.body.collect().await?;
         let size = i64::try_from(bytes.len()).ok();
@@ -584,11 +588,24 @@ async fn a_blob_goes_to_its_own_server_and_back() {
     assert_eq!(got.ok(), Some(want));
 }
 
+/// `getBlob` streams its bytes and answers `304` to an `If-None-Match` that names its `ETag`.
+#[tokio::test]
+async fn a_blob_with_its_etag_is_not_modified() {
+    let client = served(&Arc::new(Products::default()));
+    let got = client.get_blob(ops::get_blob::Server::Regional, ops::get_blob::Params::new("1")).await;
+    let Ok(ops::get_blob::Response::Ok { body, etag }) = got else { panic!("the blob: {got:?}") };
+    assert_eq!((body.collect().await.ok(), etag.as_deref()), (Some(vec![1, 2, 3]), Some("\"1\"")));
+    let current = ops::get_blob::Params::new("1").if_none_match("\"1\"");
+    let got = client.get_blob(ops::get_blob::Server::Regional, current).await;
+    assert!(matches!(got, Ok(ops::get_blob::Response::NotModified { .. })), "{got:?}");
+}
+
 mod malformed;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
     routes: &[
         (ops::submit_form::METHOD, ops::submit_form::PATH),
+        (ops::get_blob::METHOD, ops::get_blob::PATH),
         (ops::put_blob::METHOD, ops::put_blob::PATH),
         (ops::list_products::METHOD, ops::list_products::PATH),
         (ops::create_product::METHOD, ops::create_product::PATH),

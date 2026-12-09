@@ -102,6 +102,140 @@ impl Client {
             )
             .await
     }
+    pub async fn get_blob(
+        &self,
+        server: ops::get_blob::Server,
+        p: impl __private::IntoArg<'_, ops::get_blob::Params>,
+    ) -> Result<ops::get_blob::Response, ::honig::ClientError> {
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::GetBlob)
+            .await?;
+        let mut req = ops::get_blob::encode_request(
+                &self.base_url,
+                server,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let conditional = req.headers().contains_key("If-None-Match");
+        let resp = ::honig::send(&self.transport, req).await?;
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    if !conditional
+                        && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
+                    {
+                        let (head, body) = resp.into_parts();
+                        return __private::unexpected_status(
+                            head.status,
+                            body.into_parts().0,
+                        );
+                    }
+                    ops::get_blob::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
+    }
+    pub async fn get_blob_stream(
+        &self,
+        server: ops::get_blob::Server,
+        p: impl __private::IntoArg<'_, ops::get_blob::Params>,
+    ) -> Result<ops::get_blob::Response, ::honig::ClientError> {
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::GetBlob)
+            .await?;
+        let mut req = ops::get_blob::encode_request(
+                &self.base_url,
+                server,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let conditional = req.headers().contains_key("If-None-Match");
+        let resp = __private::send_streaming(&self.transport, req).await?;
+        let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
+            resp
+        } else {
+            let (head, body) = resp.into_parts();
+            ::honig::Response::from_parts(
+                head,
+                ::honig::Body::new(body.collect().await?),
+            )
+        };
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, stream) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NOT_MODIFIED
+                        && !conditional
+                    {
+                        return __private::unexpected_status(head.status, body);
+                    }
+                    match head.status {
+                        ::honig::http::StatusCode::OK => {
+                            __private::check_media_of(
+                                &head,
+                                &body,
+                                &["application/octet-stream"],
+                            )?;
+                            Ok(ops::get_blob::Response::Ok {
+                                body: ::honig::Blob::from_response(body.clone(), stream),
+                                etag: __private::from_param(
+                                        __private::decode_header(
+                                                __private::joined_header(&head.headers, "ETag").as_deref(),
+                                                "/header/ETag",
+                                                __private::Style::Simple,
+                                                __private::Shape::Primitive,
+                                                false,
+                                            )
+                                            .map_err(|e| __private::header_error(
+                                                head.status,
+                                                &body,
+                                                e,
+                                            ))?,
+                                        "/header/ETag",
+                                    )
+                                    .map_err(|e| __private::header_error(
+                                        head.status,
+                                        &body,
+                                        e,
+                                    ))?,
+                            })
+                        }
+                        ::honig::http::StatusCode::NOT_MODIFIED => {
+                            Ok(ops::get_blob::Response::NotModified {
+                                etag: __private::from_param(
+                                        __private::decode_header(
+                                                __private::joined_header(&head.headers, "ETag").as_deref(),
+                                                "/header/ETag",
+                                                __private::Style::Simple,
+                                                __private::Shape::Primitive,
+                                                false,
+                                            )
+                                            .map_err(|e| __private::header_error(
+                                                head.status,
+                                                &body,
+                                                e,
+                                            ))?,
+                                        "/header/ETag",
+                                    )
+                                    .map_err(|e| __private::header_error(
+                                        head.status,
+                                        &body,
+                                        e,
+                                    ))?,
+                            })
+                        }
+                        _ => __private::unexpected_status(head.status, body),
+                    }
+                },
+            )
+            .await
+    }
     pub async fn put_blob(
         &self,
         server: ops::put_blob::Server,
