@@ -16,12 +16,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let products = get("/api/internal/v1/products", "secret").header("origin", "https://shop.example.com");
     let answer = shop.oneshot(products.body(Body::empty())?).await?;
     let origin = answer.headers()["access-control-allow-origin"].to_str()?;
-    println!("cors:      {} for {origin}", answer.status().as_u16());
+    println!("CORS, the web shop:            {} and may be read by {origin}", answer.status().as_u16());
 
     // A full server, outside: the queue refuses, and the answer has the error schema of the description.
     let full = router(Arc::new(Shop::default()), Settings { in_flight: 0, ..Settings::default() });
     let products = get("/api/internal/v1/products", "secret").body(Body::empty())?;
-    println!("full:      {}", shown(full.oneshot(products)).await?);
+    println!("no room for one more request:  {}", shown(full.oneshot(products)).await?);
 
     // The rate limit, inside: a write costs 5, a query 1. One more query is over the limit of 6.
     let limited = router(Arc::new(Shop::default()), Settings { per_minute: WRITE + 1, ..Settings::default() });
@@ -29,17 +29,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .header("authorization", "Bearer secret")
         .header("content-type", "application/json")
         .body(Body::from(r#"{"kind": "jar", "name": "Acacia honey"}"#))?;
-    println!("write:     {}", shown(limited.clone().oneshot(jar)).await?);
-    for key in ["secret", "secret", "service"] {
+    println!("staff writes, cost 5 of 6:     {}", shown(limited.clone().oneshot(jar)).await?);
+    let reads = [
+        ("staff reads, cost 6 of 6:", "secret"),
+        ("staff reads, cost 7 of 6:", "secret"),
+        ("service reads, cost 1 of 6:", "service"),
+    ];
+    for (label, key) in reads {
         let list = get("/api/internal/v1/products", key).body(Body::empty())?;
-        println!("{:<10} {}", format!("{key}:"), shown(limited.clone().oneshot(list)).await?);
+        println!("{label:<30} {}", shown(limited.clone().oneshot(list)).await?);
     }
 
     // Behind the proxy `10.0.0.1` each client has its own count, by the address that the proxy forwarded.
     let proxy = [10, 0, 0, 1];
     let settings = Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() };
     let behind = router(Arc::new(Shop::default()), settings);
-    for client in ["203.0.113.7", "203.0.113.7", "203.0.113.8"] {
+    let clients = [("203.0.113.7", "cost 5 of 5"), ("203.0.113.7", "cost 10 of 5"), ("203.0.113.8", "cost 5 of 5")];
+    for (client, cost) in clients {
         let mut stock = Request::post("/api/internal/v1/stock")
             .header("x-client-verify", "SUCCESS")
             .header("x-client-subject", "warehouse")
@@ -47,7 +53,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .header("content-type", "application/json")
             .body(Body::from(r#"{"sku": "ACA-0500", "jars": 3}"#))?;
         stock.extensions_mut().insert(ConnectInfo(SocketAddr::from((proxy, 4000))));
-        println!("{client:<10} {}", shown(behind.clone().oneshot(stock)).await?);
+        println!("{:<30} {}", format!("{client}, {cost}:"), shown(behind.clone().oneshot(stock)).await?);
     }
     Ok(())
 }

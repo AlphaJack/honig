@@ -1,10 +1,10 @@
 $ cargo run --package shop --example layers
-cors:      200 for https://shop.example.com
-full:      503 {"message":"service overloaded"}
-write:     201 {"id":0,"kind":"jar","name":"Acacia honey"}
-secret:    200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
-secret:    429 (Retry-After: 60) {"message":"rate limit exceeded"}
-service:   200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
-203.0.113.7 204
-203.0.113.7 429 (Retry-After: 60) {"message":"rate limit exceeded"}
-203.0.113.8 204
+CORS, the web shop:            200 and may be read by https://shop.example.com
+no room for one more request:  503 {"message":"service overloaded"}
+staff writes, cost 5 of 6:     201 {"id":0,"kind":"jar","name":"Acacia honey"}
+staff reads, cost 6 of 6:      200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
+staff reads, cost 7 of 6:      429 (Retry-After: 60) {"message":"rate limit exceeded"}
+service reads, cost 1 of 6:    200 [{"id":0,"kind":"jar","name":"Acacia honey"}]
+203.0.113.7, cost 5 of 5:      204
+203.0.113.7, cost 10 of 5:     429 (Retry-After: 60) {"message":"rate limit exceeded"}
+203.0.113.8, cost 5 of 5:      204

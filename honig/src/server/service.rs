@@ -176,8 +176,8 @@ impl<O: Operations> Server<O> {
 impl<O: Operations, L> Server<O, L> {
     /// Adds a tower layer between routing and the operations.
     ///
-    /// The layer goes inside the layers added before. The first one added is the outermost, as with the
-    /// `ServiceBuilder` of tower. Pass one `ServiceBuilder` to see the order top to bottom.
+    /// Each layer runs inside the ones added before it, so the first one added runs first, as with the
+    /// `ServiceBuilder` of tower. Pass one `ServiceBuilder` to read the order top to bottom.
     ///
     /// A layer added here and a layer on the axum `Router` that serves the server differ:
     ///
