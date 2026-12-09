@@ -3016,6 +3016,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "shop-browser"
+version = "0.0.0"
+dependencies = [
+ "honig",
+ "serde",
+]
+
+[[package]]
 name = "signal-hook-registry"
 version = "1.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

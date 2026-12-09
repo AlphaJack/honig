@@ -1,0 +1,21 @@
+[package]
+name = "shop-browser"
+description = "The client of the shop's public API in a browser, where it sends through fetch"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+# `GlooTransport` exists on wasm32 only, so on any other target the crate is empty.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+honig = { path = "../../../honig", version = "=0.0.3", features = ["client", "gloo-net", "base64", "idn", "pkce", "pattern"] }
+serde = { version = "1", features = ["derive"] }
+
+# The client of the browser, with the operations of a session alone.
+[package.metadata.honig.api]
+descriptions = ["../public.yaml"]
+mod_rs = false
+server = false
+operations = ["signIn", "checkout", "signOut"]
