@@ -131,6 +131,7 @@ pub use status::Undeclared;
 pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;
+pub use trace_context::trace_id;
 pub use transport::browser;
 pub use transport::{MaybeSend, Pending, block_on};
 #[cfg(feature = "url")]

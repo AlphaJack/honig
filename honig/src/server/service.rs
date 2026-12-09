@@ -446,7 +446,9 @@ where
         let conditions = Conditions::of(&head);
         let ranges = Ranges::of(&head, op.ranges);
         let req = Request::from_parts(head, body);
-        let (passed, alternative) = match authorize(&*shared.ops, &req, op.security, &satisfied.auth).await {
+        // The checks run in the span of the request, as the layers and the handler do.
+        let checks = authorize(&*shared.ops, &req, op.security, &satisfied.auth);
+        let (passed, alternative) = match tracing::Instrument::instrument(checks, event.span().clone()).await {
             Ok(passed) => passed,
             Err(rejection) => return refused(config, operation, &method, &event, rejection, accept),
         };

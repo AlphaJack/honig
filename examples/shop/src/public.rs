@@ -224,7 +224,7 @@ impl api::Api for Shop {
             return own;
         }
         let mut problem = rejection.problem();
-        problem.instance = rejection.trace_id().map(|trace| format!("urn:trace:{trace}"));
+        problem.instance = honig::trace_id().map(|trace| format!("urn:trace:{trace}"));
         problem.into_response()
     }
     // ANCHOR_END: problem-instance
