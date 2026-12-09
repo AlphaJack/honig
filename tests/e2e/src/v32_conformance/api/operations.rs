@@ -275,6 +275,7 @@ pub mod get_item {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -469,6 +470,7 @@ pub mod post_closed {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Closed);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -591,6 +593,7 @@ pub mod optional_body {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -713,6 +716,7 @@ pub mod post_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Product);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -828,6 +832,7 @@ pub mod upload {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::UploadBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1056,6 +1061,7 @@ pub mod filter {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

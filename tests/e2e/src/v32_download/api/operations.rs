@@ -33,6 +33,7 @@ pub mod get_export {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -159,6 +160,7 @@ pub mod get_thumbnail {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -262,12 +264,6 @@ pub mod count_sections {
         pub id: String,
         pub names: Vec<String>,
     }
-    impl Params {
-        #[must_use]
-        pub fn new(id: impl Into<String>, names: Vec<String>) -> Self {
-            Self { id: id.into(), names }
-        }
-    }
     pub mod builders {
         ::honig::typestate_builder! {
             plain Params => super::Params;
@@ -279,6 +275,7 @@ pub mod count_sections {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -395,6 +392,7 @@ pub mod get_manifest {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<String>,
@@ -595,6 +593,7 @@ pub mod replace_manifest {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

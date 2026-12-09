@@ -59,6 +59,7 @@ pub mod matrix_fs {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Str);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -165,6 +166,7 @@ pub mod matrix_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -278,6 +280,7 @@ pub mod matrix_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -391,6 +394,7 @@ pub mod matrix_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -504,6 +508,7 @@ pub mod matrix_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -617,6 +622,7 @@ pub mod label_fs {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Str);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -723,6 +729,7 @@ pub mod label_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -836,6 +843,7 @@ pub mod label_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -949,6 +957,7 @@ pub mod label_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1062,6 +1071,7 @@ pub mod label_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1175,6 +1185,7 @@ pub mod simple_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1280,6 +1291,7 @@ pub mod simple_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1385,6 +1397,7 @@ pub mod simple_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1498,6 +1511,7 @@ pub mod simple_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1605,6 +1619,7 @@ pub mod form_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1707,6 +1722,7 @@ pub mod form_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1810,6 +1826,7 @@ pub mod form_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1908,6 +1925,7 @@ pub mod form_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2010,6 +2028,7 @@ pub mod space_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2112,6 +2131,7 @@ pub mod space_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2215,6 +2235,7 @@ pub mod pipe_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2317,6 +2338,7 @@ pub mod pipe_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2420,6 +2442,7 @@ pub mod deep_o {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2523,6 +2546,7 @@ pub mod header_fa {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2621,6 +2645,7 @@ pub mod header_fo {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2719,6 +2744,7 @@ pub mod header_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2821,6 +2847,7 @@ pub mod header_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2923,6 +2950,7 @@ pub mod cookie_ta {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Arr);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3028,6 +3056,7 @@ pub mod cookie_to {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Obj);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

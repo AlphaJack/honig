@@ -361,6 +361,7 @@ pub mod create_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::ProductRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -992,6 +993,7 @@ pub mod get_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: types::Product,
@@ -1254,6 +1256,7 @@ pub mod delete_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1404,6 +1407,7 @@ pub mod get_product_photo {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -1596,6 +1600,7 @@ pub mod put_product_photo {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64, ::honig::Blob);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1710,6 +1715,7 @@ pub mod import_products {
             fixed {}
         }
     }
+    ::honig::built_arg!(::honig::Items<types::StockLine>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1740,7 +1746,7 @@ pub mod import_products {
         Security<A>,
         super::Operation,
     >;
-    ::honig::value_arg!(::honig::Items < types::StockLine >; Vec < types::StockLine >);
+    ::honig::value_arg!(::honig::Items<types::StockLine>; Vec<types::StockLine>);
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1956,6 +1962,7 @@ pub mod report_stock {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::StockLine);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2071,6 +2078,7 @@ pub mod export_ready {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::ExportReady);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

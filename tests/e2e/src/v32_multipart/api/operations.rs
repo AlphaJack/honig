@@ -19,24 +19,6 @@ pub mod upload {
         pub meta_x_revision: Option<i64>,
         pub body: types::UploadBody,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(
-            image_x_checksum: types::UploadImageXChecksum,
-            body: types::UploadBody,
-        ) -> Self {
-            Self {
-                image_x_checksum,
-                meta_x_revision: None,
-                body,
-            }
-        }
-        #[must_use]
-        pub fn meta_x_revision(mut self, value: impl Into<i64>) -> Self {
-            self.meta_x_revision = Some(value.into());
-            self
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -220,6 +202,7 @@ pub mod put_icon {
             }
         }
     }
+    ::honig::built_arg!(types::PutIconBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -325,6 +308,7 @@ pub mod upload_scan {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::UploadScanBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -437,6 +421,7 @@ pub mod deploy {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

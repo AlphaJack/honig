@@ -176,6 +176,7 @@ pub mod set_grade {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::SetGradeBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

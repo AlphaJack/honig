@@ -31,6 +31,7 @@ pub mod order_shipped {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Shipment);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

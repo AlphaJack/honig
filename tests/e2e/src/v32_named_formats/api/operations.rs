@@ -31,6 +31,7 @@ pub mod put_stamp {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Stamp);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

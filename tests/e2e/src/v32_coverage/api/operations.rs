@@ -115,6 +115,7 @@ pub mod submit_form {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::SubmitFormBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -363,6 +364,7 @@ pub mod get_blob {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -672,6 +674,7 @@ pub mod put_blob {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, ::honig::Blob);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -2060,6 +2063,7 @@ pub mod get_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -2233,6 +2237,7 @@ pub mod put_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2424,6 +2429,7 @@ pub mod delete_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2576,6 +2582,7 @@ pub mod options_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2728,6 +2735,7 @@ pub mod head_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2880,6 +2888,7 @@ pub mod patch_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3032,6 +3041,7 @@ pub mod trace_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3190,6 +3200,7 @@ pub mod search {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -3343,6 +3354,7 @@ pub mod search_jars {
             fixed {}
         }
     }
+    ::honig::built_arg!(bool, bool, bool, bool);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3561,6 +3573,7 @@ pub mod create_receipt {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3743,6 +3756,7 @@ pub mod create_tasting {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3917,6 +3931,7 @@ pub mod move_ {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4081,6 +4096,7 @@ pub mod match_ {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -4481,6 +4497,7 @@ pub mod get_report {
             }
         }
     }
+    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4725,6 +4742,7 @@ pub mod get_catalog {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4889,6 +4907,7 @@ pub mod get_catalog_params {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -5443,6 +5462,7 @@ pub mod add_note {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Note);
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: types::Note,
@@ -5702,6 +5722,7 @@ pub mod find_box {
             fixed {}
         }
     }
+    ::honig::built_arg!(i64, i64, i64, i64, i64, i64, i64, i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

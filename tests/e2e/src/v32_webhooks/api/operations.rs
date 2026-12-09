@@ -36,6 +36,7 @@ pub mod subscribe {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::SubscribeBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -149,6 +150,7 @@ pub mod new_product {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Product);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -233,6 +235,7 @@ pub mod on_event {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Event);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

@@ -15,6 +15,9 @@ const LISTS: [&str; 7] = [
     "union_serialize",
 ];
 
+/// The Honig macros whose body is a list of types, printed on the line of the call.
+const TYPE_LISTS: [&str; 2] = ["built_arg", "value_arg"];
+
 /// The longest body that stays on the line of its call, as `prettyplease` prints it.
 const INLINE: usize = 80;
 
@@ -57,7 +60,9 @@ fn mark(items: &mut [syn::Item], bodies: &mut Vec<(String, String)>) {
             continue;
         }
         let syn::Item::Macro(m) = item else { continue };
-        let Some(text) = items_macro_text(m).or_else(|| list_macro_text(m)) else { continue };
+        let Some(text) = items_macro_text(m).or_else(|| list_macro_text(m)).or_else(|| types_macro_text(m)) else {
+            continue;
+        };
         let marker = quote::format_ident!("__HONIG_MACRO_{}", bodies.len());
         let attrs = &m.attrs;
         let Ok(placeholder) = syn::parse2::<syn::Item>(quote::quote!(#(#attrs)* const #marker: () = ();)) else {
@@ -106,6 +111,14 @@ fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
         syn::MacroDelimiter::Paren(_) => format!("::honig::{name}!(\n{body});\n"),
         syn::MacroDelimiter::Brace(_) | syn::MacroDelimiter::Bracket(_) => format!("::honig::{name}! {{\n{body}}}\n"),
     })
+}
+
+/// Returns a call of a Honig macro whose body is a list of types on one line, `::honig::value_arg!(Vec<String>;);`.
+/// `None` for another macro.
+fn types_macro_text(m: &syn::ItemMacro) -> Option<String> {
+    let name = m.mac.path.segments.last()?.ident.to_string();
+    (honig_macro(&m.mac.path) && TYPE_LISTS.contains(&name.as_str()))
+        .then(|| format!("::honig::{name}!({});\n", inline(m.mac.tokens.clone())))
 }
 
 /// Returns the lines of a list macro's body: a header up to `;` on its own line, and each braced list as a block of one

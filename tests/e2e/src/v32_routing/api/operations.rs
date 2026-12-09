@@ -109,6 +109,7 @@ pub mod update_order {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -269,6 +270,7 @@ pub mod status_by_key {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -449,6 +451,7 @@ pub mod file_raw {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -562,6 +565,7 @@ pub mod file_ext {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -687,6 +691,7 @@ pub mod mix_literal_tail {
             fixed {}
         }
     }
+    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -782,6 +787,7 @@ pub mod mix_mixed_tail {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, String, String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -913,6 +919,7 @@ pub mod mix_var_tail {
             fixed {}
         }
     }
+    ::honig::built_arg!(String, String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

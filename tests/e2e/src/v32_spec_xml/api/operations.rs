@@ -219,6 +219,7 @@ pub mod xml_attribute_prefix_and_namespace {
             fixed {}
         }
     }
+    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {

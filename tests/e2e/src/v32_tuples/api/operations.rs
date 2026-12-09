@@ -31,6 +31,7 @@ pub mod plan {
             fixed {}
         }
     }
+    ::honig::built_arg!(types::Route);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {

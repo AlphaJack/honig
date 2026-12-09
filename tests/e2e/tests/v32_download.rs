@@ -352,3 +352,11 @@ async fn a_list_in_one_query_parameter_arrives_as_sent() {
     let got = client().count_sections(ops::count_sections::Params { id: "x".to_owned(), names }).await;
     assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
 }
+
+/// A required query value goes by name, and the client call accepts the builder once every required value is set.
+#[tokio::test]
+async fn a_required_query_value_goes_by_name() {
+    let names = ["summary", "photos"].map(str::to_owned).to_vec();
+    let got = client().count_sections(ops::count_sections::Params::builder().id("x").names(names)).await;
+    assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
+}
