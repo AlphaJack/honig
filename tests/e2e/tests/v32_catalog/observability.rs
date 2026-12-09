@@ -118,6 +118,31 @@ async fn a_response_names_its_trace_in_server_timing() {
     assert!(!timing.contains("00f067aa0ba902b7"), "the span is the server's own: {timing}");
 }
 
+/// A `verify_` check and an operation layer run in the span of the request, as the handler and `error_response` do:
+/// `honig::trace_id` returns the trace that the request's `traceparent` names in each.
+#[tokio::test]
+async fn the_checks_and_the_layers_of_a_request_see_its_trace() {
+    let trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+    let seen = Arc::new(Mutex::new(None));
+    let record = Arc::clone(&seen);
+    // The check's user is the trace it sees, and `list_products` answers it in `x-next`.
+    let service = api::Server::new(super::auth::Server(|_, _| honig::trace_id()))
+        .operation_layer(tower::filter::FilterLayer::new(move |req: api::OperationRequest<super::auth::Server>| {
+            if let Ok(mut seen) = record.lock() {
+                *seen = honig::trace_id();
+            }
+            Ok::<_, api::ApiError>(req)
+        }))
+        .into_service();
+    let mut req = new_request("GET", "/products".to_owned(), vec![]).unwrap();
+    let parent = HeaderValue::try_from(format!("00-{trace}-00f067aa0ba902b7-01")).unwrap();
+    req.headers_mut().insert("traceparent", parent);
+    req.headers_mut().insert("authorization", HeaderValue::from_static("Bearer secret"));
+    let (resp, _) = recorded(service.handle(req)).await;
+    assert_eq!(resp.headers().get("x-next").and_then(|v| v.to_str().ok()), Some(trace));
+    assert_eq!(seen.lock().unwrap().as_deref(), Some(trace));
+}
+
 /// An axum router whose every path reaches the server: an undeclared one gets its 404 in the error schema and a wide
 /// event. Routes of your own added with `.route(..)` still win over the fallback.
 fn api_as_fallback() -> axum::Router {

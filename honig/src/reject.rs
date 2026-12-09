@@ -403,20 +403,12 @@ pub struct RejectedRequest<Id = ()> {
     pub media: &'static [&'static str],
     /// The `Accept` of the request, so that an error response may follow it. No other request header is here: a layer
     /// that refused the request consumed it, and a copy of every header for every request would cost each one. To tell
-    /// which request failed, use [`RejectedRequest::trace_id`].
+    /// which request failed, `error_response` runs inside the span of the request: [`trace_id`](crate::trace_id)
+    /// returns its trace ID.
     pub accept: Option<http::HeaderValue>,
-    /// The trace of the request.
-    pub(crate) trace: Option<u128>,
 }
 
 impl<Id> RejectedRequest<Id> {
-    /// Returns the trace ID of the request in 32 lower-case hex digits, as `traceparent` writes it. `None` without the
-    /// `tracing-opentelemetry` feature or an OpenTelemetry layer that traces the request.
-    #[must_use]
-    pub fn trace_id(&self) -> Option<String> {
-        self.trace.map(|t| format!("{t:032x}"))
-    }
-
     /// Returns the response for a refused request: the body of the [`ApiError`] that your handler or a layer returned,
     /// else RFC 9457 `problem+json` ([`RejectedRequest::problem`]).
     ///
@@ -497,7 +489,7 @@ mod tests {
 
     /// A rejected request for `rejection` outside any operation.
     fn rejected(rejection: Rejection) -> RejectedRequest {
-        RejectedRequest { rejection, operation: None, media: &[], accept: None, trace: None }
+        RejectedRequest { rejection, operation: None, media: &[], accept: None }
     }
 
     /// Returns the `error.type` that the reason phrase of `status` gives: `too_many_requests` for 429.
@@ -755,15 +747,6 @@ mod tests {
         assert_eq!(answer(both, Some("application/json")).as_deref(), Some("application/json"));
         assert_eq!(answer(both, None).as_deref(), Some("application/problem+json"));
         assert_eq!(answer(&[], None).as_deref(), Some("application/json"));
-    }
-
-    /// The trace ID of a refused request reads as `traceparent` writes it. A request that nothing traces has none.
-    #[test]
-    fn a_rejection_names_the_trace_of_its_request() {
-        let untraced = rejected(Rejection::MethodNotAllowed(vec!["GET"]));
-        assert_eq!(untraced.trace_id(), None);
-        let traced = RejectedRequest { trace: Some(0x4bf9_2f35_77b3_4da6_a3ce_929d_0e0e_4736), ..untraced };
-        assert_eq!(traced.trace_id().as_deref(), Some("4bf92f3577b34da6a3ce929d0e0e4736"));
     }
 
     /// `text` answers the detail as `text/plain`, with the status and headers of the rejection.
