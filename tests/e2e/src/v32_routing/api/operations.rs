@@ -40,18 +40,18 @@ pub mod search_orders {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -121,18 +121,18 @@ pub mod update_order {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -211,18 +211,18 @@ pub mod status_at {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -292,7 +292,7 @@ pub mod status_by_key {
         Ok(String),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -305,15 +305,15 @@ pub mod status_by_key {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<String, Error> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -404,18 +404,18 @@ pub mod latest_meta {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -485,7 +485,7 @@ pub mod file_raw {
         Ok(String),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -498,15 +498,15 @@ pub mod file_raw {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<String, Error> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -605,7 +605,7 @@ pub mod file_ext {
         Ok(String),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -618,15 +618,15 @@ pub mod file_ext {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<String, Error> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -738,18 +738,18 @@ pub mod mix_literal_tail {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -838,7 +838,7 @@ pub mod mix_mixed_tail {
         Ok(String),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -851,15 +851,15 @@ pub mod mix_mixed_tail {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<String, Error> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -977,18 +977,18 @@ pub mod mix_var_tail {
         Accepted,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Accepted => "status 202 (Accepted)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::Accepted => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

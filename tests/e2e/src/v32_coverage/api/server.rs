@@ -32,16 +32,16 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn submit_form(
         &self,
-        req: ops::submit_form::Request<Self>,
+        req: ops::submit_form::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::submit_form::Response, ApiError>> + Send;
     fn put_blob(
         &self,
-        req: ops::put_blob::Request<Self>,
+        req: ops::put_blob::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ApiError>> + Send;
     /// List products
     fn list_products(
         &self,
-        req: ops::list_products::Request<Self>,
+        req: ops::list_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     /// Products collection
     ///
@@ -50,112 +50,112 @@ pub trait Api: Send + Sync + Sized + 'static {
     /// See also: <https://example.com/create>
     fn create_product(
         &self,
-        req: ops::create_product::Request<Self>,
+        req: ops::create_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_product::Response, ApiError>> + Send;
     /// Products collection
     ///
     /// All products
     fn search_products(
         &self,
-        req: ops::search_products::Request<Self>,
+        req: ops::search_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search_products::Response, ApiError>> + Send;
     /// Products collection
     ///
     /// All products
     fn copy_products(
         &self,
-        req: ops::copy_products::Request<Self>,
+        req: ops::copy_products::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::copy_products::Response, ApiError>> + Send;
     fn get_product(
         &self,
-        req: ops::get_product::Request<Self>,
+        req: ops::get_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_product::Response, ApiError>> + Send;
     fn put_product(
         &self,
-        req: ops::put_product::Request<Self>,
+        req: ops::put_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_product::Response, ApiError>> + Send;
     fn delete_product(
         &self,
-        req: ops::delete_product::Request<Self>,
+        req: ops::delete_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::delete_product::Response, ApiError>> + Send;
     fn options_product(
         &self,
-        req: ops::options_product::Request<Self>,
+        req: ops::options_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::options_product::Response, ApiError>> + Send;
     fn head_product(
         &self,
-        req: ops::head_product::Request<Self>,
+        req: ops::head_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::head_product::Response, ApiError>> + Send;
     fn patch_product(
         &self,
-        req: ops::patch_product::Request<Self>,
+        req: ops::patch_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::patch_product::Response, ApiError>> + Send;
     fn trace_product(
         &self,
-        req: ops::trace_product::Request<Self>,
+        req: ops::trace_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::trace_product::Response, ApiError>> + Send;
     fn search(
         &self,
-        req: ops::search::Request<Self>,
+        req: ops::search::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search::Response, ApiError>> + Send;
     fn search_jars(
         &self,
-        req: ops::search_jars::Request<Self>,
+        req: ops::search_jars::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::search_jars::Response, ApiError>> + Send;
     /// Records a receipt of the shop.
     fn create_receipt(
         &self,
-        req: ops::create_receipt::Request<Self>,
+        req: ops::create_receipt::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_receipt::Response, ApiError>> + Send;
     fn create_tasting(
         &self,
-        req: ops::create_tasting::Request<Self>,
+        req: ops::create_tasting::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_tasting::Response, ApiError>> + Send;
     fn move_(
         &self,
-        req: ops::move_::Request<Self>,
+        req: ops::move_::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::move_::Response, ApiError>> + Send;
     fn match_(
         &self,
-        req: ops::match_::Request<Self>,
+        req: ops::match_::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::match_::Response, ApiError>> + Send;
     fn get_stock(
         &self,
-        req: ops::get_stock::Request<Self>,
+        req: ops::get_stock::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_stock::Response, ApiError>> + Send;
     fn get_report(
         &self,
-        req: ops::get_report::Request<Self>,
+        req: ops::get_report::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_report::Response, ApiError>> + Send;
     fn get_catalog(
         &self,
-        req: ops::get_catalog::Request<Self>,
+        req: ops::get_catalog::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_catalog::Response, ApiError>> + Send;
     fn get_catalog_params(
         &self,
-        req: ops::get_catalog_params::Request<Self>,
+        req: ops::get_catalog_params::HandlerRequest<Self>,
     ) -> impl Future<
         Output = Result<ops::get_catalog_params::Response, ApiError>,
     > + Send;
     fn ping(
         &self,
-        req: ops::ping::Request<Self>,
+        req: ops::ping::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::ping::Response, ApiError>> + Send;
     fn archive(
         &self,
-        req: ops::archive::Request<Self>,
+        req: ops::archive::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::archive::Response, ApiError>> + Send;
     fn unarchive(
         &self,
-        req: ops::unarchive::Request<Self>,
+        req: ops::unarchive::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::unarchive::Response, ApiError>> + Send;
     fn add_note(
         &self,
-        req: ops::add_note::Request<Self>,
+        req: ops::add_note::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::add_note::Response, ApiError>> + Send;
     fn find_box(
         &self,
-        req: ops::find_box::Request<Self>,
+        req: ops::find_box::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::find_box::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -297,23 +297,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::Oauth2Scope;
-const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema::new("application/problem+json", &[], true),
-);
-fn error_schema(
-    operation: Option<&str>,
-    status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    match operation {
-        Some("archive" | "unarchive") => {
-            match status {
-                409 => None,
-                _ => ERROR_SCHEMA_0,
-            }
-        }
-        _ => ERROR_SCHEMA_0,
-    }
-}
 impl __private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
 impl __private::Sealed for super::types::ArchiveConflict {}
@@ -322,7 +305,6 @@ pub mod webhooks {
     use ::honig::__private;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
-    use super::error_schema;
     use ::honig::ApiError;
     use std::future::Future;
     use super::super::operations::Oauth2Scope;
@@ -358,15 +340,15 @@ pub mod webhooks {
         > + Send;
         fn new_product(
             &self,
-            req: ops::new_product::Request<Self>,
+            req: ops::new_product::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::new_product::Response, ApiError>> + Send;
         fn on_sold(
             &self,
-            req: ops::on_sold::Request<Self>,
+            req: ops::on_sold::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::on_sold::Response, ApiError>> + Send;
         fn shared(
             &self,
-            req: ops::shared::Request<Self>,
+            req: ops::shared::HandlerRequest<Self>,
         ) -> impl Future<Output = Result<ops::shared::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -456,7 +438,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = SchemeValue<A>;
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -492,9 +474,6 @@ pub mod webhooks {
                 }
             }
         }
-        fn errors(&self) -> __private::ProblemSchemas {
-            error_schema
-        }
         fn verify<'r>(
             &'r self,
             scheme: &'static str,
@@ -502,7 +481,7 @@ pub mod webhooks {
             request: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+            Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
         > {
             let api = &*self.api;
             Box::pin(async move {
@@ -512,7 +491,7 @@ pub mod webhooks {
                             api
                                 .verify_bearer(credential, request)
                                 .await?
-                                .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                                .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                         )
                     }
                     "api_key" => {
@@ -520,7 +499,7 @@ pub mod webhooks {
                             api
                                 .verify_api_key(credential, request)
                                 .await?
-                                .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                                .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                         )
                     }
                     "oauth2" => {
@@ -528,14 +507,10 @@ pub mod webhooks {
                             api
                                 .verify_oauth2(credential, request)
                                 .await?
-                                .map(|g| __private::Verified {
-                                    value: SchemeValue::Oauth2(g.value),
-                                    scopes: g
-                                        .scopes
-                                        .into_iter()
-                                        .map(Oauth2Scope::as_str)
-                                        .collect(),
-                                }),
+                                .map(|g| ::honig::Granted::new(
+                                    SchemeValue::Oauth2(g.value),
+                                    g.scopes.into_iter().map(Oauth2Scope::as_str).collect(),
+                                )),
                         )
                     }
                     _ => Ok(None),
@@ -585,7 +560,6 @@ pub mod webhooks {
             "POST",
             "newProduct",
             "POST newProduct",
-            error_schema,
         )
     };
     async fn new_product<A: Api>(
@@ -602,13 +576,7 @@ pub mod webhooks {
     }
     static ON_SOLD_OP: __private::OperationSpec = __private::OperationSpec {
         security: ops::SECURITY_0,
-        ..__private::OperationSpec::new(
-            "on_sold",
-            "POST",
-            "onSold",
-            "POST onSold",
-            error_schema,
-        )
+        ..__private::OperationSpec::new("on_sold", "POST", "onSold", "POST onSold")
     };
     async fn on_sold<A: Api>(
         api: &A,
@@ -624,13 +592,7 @@ pub mod webhooks {
     }
     static SHARED_OP: __private::OperationSpec = __private::OperationSpec {
         security: ops::SECURITY_0,
-        ..__private::OperationSpec::new(
-            "shared",
-            "POST",
-            "shared",
-            "POST shared",
-            error_schema,
-        )
+        ..__private::OperationSpec::new("shared", "POST", "shared", "POST shared")
     };
     async fn shared<A: Api>(
         api: &A,
@@ -751,7 +713,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -784,9 +746,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -794,7 +753,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -804,7 +763,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "api_key" => {
@@ -812,7 +771,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                     )
                 }
                 "oauth2" => {
@@ -820,14 +779,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_oauth2(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Oauth2(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(Oauth2Scope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Oauth2(g.value),
+                                g.scopes.into_iter().map(Oauth2Scope::as_str).collect(),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -944,7 +899,7 @@ type OpCall<A> = __private::Call<
 >;
 static SUBMIT_FORM_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::submit_form, error_schema)
+    ..::honig::op!(ops::submit_form)
 };
 async fn submit_form<A: Api>(
     api: &A,
@@ -962,7 +917,7 @@ static PUT_BLOB_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     takes_body: true,
     produces: &["application/octet-stream"],
-    ..::honig::op!(ops::put_blob, error_schema)
+    ..::honig::op!(ops::put_blob)
 };
 async fn put_blob<A: Api>(
     api: &A,
@@ -979,7 +934,7 @@ static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/jsonl"],
     error_media: |_| &["application/problem+json"],
-    ..::honig::op!(ops::list_products, error_schema)
+    ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
     api: &A,
@@ -995,7 +950,7 @@ async fn list_products<A: Api>(
 }
 static CREATE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::create_product, error_schema)
+    ..::honig::op!(ops::create_product)
 };
 async fn create_product<A: Api>(
     api: &A,
@@ -1012,7 +967,7 @@ async fn create_product<A: Api>(
 static SEARCH_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::search_products, error_schema)
+    ..::honig::op!(ops::search_products)
 };
 async fn search_products<A: Api>(
     api: &A,
@@ -1028,7 +983,7 @@ async fn search_products<A: Api>(
 }
 static COPY_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::copy_products, error_schema)
+    ..::honig::op!(ops::copy_products)
 };
 async fn copy_products<A: Api>(
     api: &A,
@@ -1045,7 +1000,7 @@ async fn copy_products<A: Api>(
 static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::get_product, error_schema)
+    ..::honig::op!(ops::get_product)
 };
 async fn get_product<A: Api>(
     api: &A,
@@ -1062,7 +1017,7 @@ async fn get_product<A: Api>(
 static PUT_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::put_product, error_schema)
+    ..::honig::op!(ops::put_product)
 };
 async fn put_product<A: Api>(
     api: &A,
@@ -1078,7 +1033,7 @@ async fn put_product<A: Api>(
 }
 static DELETE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::delete_product, error_schema)
+    ..::honig::op!(ops::delete_product)
 };
 async fn delete_product<A: Api>(
     api: &A,
@@ -1094,7 +1049,7 @@ async fn delete_product<A: Api>(
 }
 static OPTIONS_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::options_product, error_schema)
+    ..::honig::op!(ops::options_product)
 };
 async fn options_product<A: Api>(
     api: &A,
@@ -1110,7 +1065,7 @@ async fn options_product<A: Api>(
 }
 static HEAD_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::head_product, error_schema)
+    ..::honig::op!(ops::head_product)
 };
 async fn head_product<A: Api>(
     api: &A,
@@ -1126,7 +1081,7 @@ async fn head_product<A: Api>(
 }
 static PATCH_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::patch_product, error_schema)
+    ..::honig::op!(ops::patch_product)
 };
 async fn patch_product<A: Api>(
     api: &A,
@@ -1142,7 +1097,7 @@ async fn patch_product<A: Api>(
 }
 static TRACE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::trace_product, error_schema)
+    ..::honig::op!(ops::trace_product)
 };
 async fn trace_product<A: Api>(
     api: &A,
@@ -1159,7 +1114,7 @@ async fn trace_product<A: Api>(
 static SEARCH_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
-    ..::honig::op!(ops::search, error_schema)
+    ..::honig::op!(ops::search)
 };
 async fn search<A: Api>(
     api: &A,
@@ -1175,7 +1130,7 @@ async fn search<A: Api>(
 static SEARCH_JARS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::search_jars, error_schema)
+    ..::honig::op!(ops::search_jars)
 };
 async fn search_jars<A: Api>(
     api: &A,
@@ -1192,7 +1147,7 @@ async fn search_jars<A: Api>(
 static CREATE_RECEIPT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::create_receipt, error_schema)
+    ..::honig::op!(ops::create_receipt)
 };
 async fn create_receipt<A: Api>(
     api: &A,
@@ -1209,7 +1164,7 @@ async fn create_receipt<A: Api>(
 static CREATE_TASTING_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::create_tasting, error_schema)
+    ..::honig::op!(ops::create_tasting)
 };
 async fn create_tasting<A: Api>(
     api: &A,
@@ -1226,7 +1181,7 @@ async fn create_tasting<A: Api>(
 static MOVE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/zip"],
-    ..::honig::op!(ops::move_, error_schema)
+    ..::honig::op!(ops::move_)
 };
 async fn move_<A: Api>(
     api: &A,
@@ -1242,7 +1197,7 @@ async fn move_<A: Api>(
 static MATCH_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::match_, error_schema)
+    ..::honig::op!(ops::match_)
 };
 async fn match_<A: Api>(
     api: &A,
@@ -1258,7 +1213,7 @@ async fn match_<A: Api>(
 static GET_STOCK_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "text/json"],
-    ..::honig::op!(ops::get_stock, error_schema)
+    ..::honig::op!(ops::get_stock)
 };
 async fn get_stock<A: Api>(
     api: &A,
@@ -1274,7 +1229,7 @@ async fn get_stock<A: Api>(
 static GET_REPORT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/hal+json"],
-    ..::honig::op!(ops::get_report, error_schema)
+    ..::honig::op!(ops::get_report)
 };
 async fn get_report<A: Api>(
     api: &A,
@@ -1290,7 +1245,7 @@ async fn get_report<A: Api>(
 }
 static GET_CATALOG_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::get_catalog, error_schema)
+    ..::honig::op!(ops::get_catalog)
 };
 async fn get_catalog<A: Api>(
     api: &A,
@@ -1306,7 +1261,7 @@ async fn get_catalog<A: Api>(
 }
 static GET_CATALOG_PARAMS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::get_catalog_params, error_schema)
+    ..::honig::op!(ops::get_catalog_params)
 };
 async fn get_catalog_params<A: Api>(
     api: &A,
@@ -1322,7 +1277,7 @@ async fn get_catalog_params<A: Api>(
 }
 static PING_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::ping, error_schema)
+    ..::honig::op!(ops::ping)
 };
 async fn ping<A: Api>(
     api: &A,
@@ -1341,7 +1296,7 @@ static ARCHIVE_OP: __private::OperationSpec = __private::OperationSpec {
         409 => &["application/json"],
         _ => &[],
     },
-    ..::honig::op!(ops::archive, error_schema)
+    ..::honig::op!(ops::archive)
 };
 async fn archive<A: Api>(
     api: &A,
@@ -1360,7 +1315,7 @@ static UNARCHIVE_OP: __private::OperationSpec = __private::OperationSpec {
         409 => &["application/json"],
         _ => &[],
     },
-    ..::honig::op!(ops::unarchive, error_schema)
+    ..::honig::op!(ops::unarchive)
 };
 async fn unarchive<A: Api>(
     api: &A,
@@ -1376,7 +1331,7 @@ async fn unarchive<A: Api>(
 static ADD_NOTE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::add_note, error_schema)
+    ..::honig::op!(ops::add_note)
 };
 async fn add_note<A: Api>(
     api: &A,
@@ -1392,7 +1347,7 @@ async fn add_note<A: Api>(
 static FIND_BOX_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
-    ..::honig::op!(ops::find_box, error_schema)
+    ..::honig::op!(ops::find_box)
 };
 async fn find_box<A: Api>(
     api: &A,

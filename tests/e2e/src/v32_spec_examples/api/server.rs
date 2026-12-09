@@ -14,107 +14,107 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn form_with_xml(
         &self,
-        req: ops::form_with_xml::Request,
+        req: ops::form_with_xml::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_with_xml::Response, ApiError>> + Send;
     fn parameter_examples(
         &self,
-        req: ops::parameter_examples::Request,
+        req: ops::parameter_examples::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::parameter_examples::Response, ApiError>,
     > + Send;
     fn querystring_form(
         &self,
-        req: ops::querystring_form::Request,
+        req: ops::querystring_form::HandlerRequest,
     ) -> impl Future<Output = Result<ops::querystring_form::Response, ApiError>> + Send;
     fn querystring_json(
         &self,
-        req: ops::querystring_json::Request,
+        req: ops::querystring_json::HandlerRequest,
     ) -> impl Future<Output = Result<ops::querystring_json::Response, ApiError>> + Send;
     fn basic_multipart_form(
         &self,
-        req: ops::basic_multipart_form::Request,
+        req: ops::basic_multipart_form::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::basic_multipart_form::Response, ApiError>,
     > + Send;
     fn multipart_form_with_encoding_objects(
         &self,
-        req: ops::multipart_form_with_encoding_objects::Request,
+        req: ops::multipart_form_with_encoding_objects::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::multipart_form_with_encoding_objects::Response, ApiError>,
     > + Send;
     fn multipart_form_with_multiple_files(
         &self,
-        req: ops::multipart_form_with_multiple_files::Request,
+        req: ops::multipart_form_with_multiple_files::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::multipart_form_with_multiple_files::Response, ApiError>,
     > + Send;
     fn ordered_unnamed_multipart(
         &self,
-        req: ops::ordered_unnamed_multipart::Request,
+        req: ops::ordered_unnamed_multipart::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::ordered_unnamed_multipart::Response, ApiError>,
     > + Send;
     fn ordered_multipart_with_required_header(
         &self,
-        req: ops::ordered_multipart_with_required_header::Request,
+        req: ops::ordered_multipart_with_required_header::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::ordered_multipart_with_required_header::Response, ApiError>,
     > + Send;
     fn nested_multipart_mixed(
         &self,
-        req: ops::nested_multipart_mixed::Request,
+        req: ops::nested_multipart_mixed::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::nested_multipart_mixed::Response, ApiError>,
     > + Send;
     fn streaming_multipart(
         &self,
-        req: ops::streaming_multipart::Request,
+        req: ops::streaming_multipart::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::streaming_multipart::Response, ApiError>,
     > + Send;
     fn streaming_byte_ranges(
         &self,
-        req: ops::streaming_byte_ranges::Request,
+        req: ops::streaming_byte_ranges::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::streaming_byte_ranges::Response, ApiError>,
     > + Send;
     fn querystring_jsonpath(
         &self,
-        req: ops::querystring_jsonpath::Request,
+        req: ops::querystring_jsonpath::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::querystring_jsonpath::Response, ApiError>,
     > + Send;
     fn collection_with_links(
         &self,
-        req: ops::collection_with_links::Request,
+        req: ops::collection_with_links::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::collection_with_links::Response, ApiError>,
     > + Send;
     fn standalone_json_linkset(
         &self,
-        req: ops::standalone_json_linkset::Request,
+        req: ops::standalone_json_linkset::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::standalone_json_linkset::Response, ApiError>,
     > + Send;
     fn linkset_body(
         &self,
-        req: ops::linkset_body::Request,
+        req: ops::linkset_body::HandlerRequest,
     ) -> impl Future<Output = Result<ops::linkset_body::Response, ApiError>> + Send;
     fn media_type_json(
         &self,
-        req: ops::media_type_json::Request,
+        req: ops::media_type_json::HandlerRequest,
     ) -> impl Future<Output = Result<ops::media_type_json::Response, ApiError>> + Send;
     fn log_stream(
         &self,
-        req: ops::log_stream::Request,
+        req: ops::log_stream::HandlerRequest,
     ) -> impl Future<Output = Result<ops::log_stream::Response, ApiError>> + Send;
     fn log_excerpt(
         &self,
-        req: ops::log_excerpt::Request,
+        req: ops::log_excerpt::HandlerRequest,
     ) -> impl Future<Output = Result<ops::log_excerpt::Response, ApiError>> + Send;
     fn server_sent_event_streams(
         &self,
-        req: ops::server_sent_event_streams::Request,
+        req: ops::server_sent_event_streams::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::server_sent_event_streams::Response, ApiError>,
     > + Send;
@@ -155,12 +155,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -292,7 +286,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -316,18 +310,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -410,9 +398,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static FORM_WITH_XML_OP: __private::OperationSpec = ::honig::op!(
-    ops::form_with_xml, error_schema
-);
+static FORM_WITH_XML_OP: __private::OperationSpec = ::honig::op!(ops::form_with_xml);
 async fn form_with_xml<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -425,7 +411,7 @@ async fn form_with_xml<A: Api>(
     done.encode()
 }
 static PARAMETER_EXAMPLES_OP: __private::OperationSpec = ::honig::op!(
-    ops::parameter_examples, error_schema
+    ops::parameter_examples
 );
 async fn parameter_examples<A: Api>(
     api: &A,
@@ -439,7 +425,7 @@ async fn parameter_examples<A: Api>(
     done.encode()
 }
 static QUERYSTRING_FORM_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_form, error_schema
+    ops::querystring_form
 );
 async fn querystring_form<A: Api>(
     api: &A,
@@ -453,7 +439,7 @@ async fn querystring_form<A: Api>(
     done.encode()
 }
 static QUERYSTRING_JSON_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_json, error_schema
+    ops::querystring_json
 );
 async fn querystring_json<A: Api>(
     api: &A,
@@ -467,7 +453,7 @@ async fn querystring_json<A: Api>(
     done.encode()
 }
 static BASIC_MULTIPART_FORM_OP: __private::OperationSpec = ::honig::op!(
-    ops::basic_multipart_form, error_schema
+    ops::basic_multipart_form
 );
 async fn basic_multipart_form<A: Api>(
     api: &A,
@@ -481,7 +467,7 @@ async fn basic_multipart_form<A: Api>(
     done.encode()
 }
 static MULTIPART_FORM_WITH_ENCODING_OBJECTS_OP: __private::OperationSpec = ::honig::op!(
-    ops::multipart_form_with_encoding_objects, error_schema
+    ops::multipart_form_with_encoding_objects
 );
 async fn multipart_form_with_encoding_objects<A: Api>(
     api: &A,
@@ -495,7 +481,7 @@ async fn multipart_form_with_encoding_objects<A: Api>(
     done.encode()
 }
 static MULTIPART_FORM_WITH_MULTIPLE_FILES_OP: __private::OperationSpec = ::honig::op!(
-    ops::multipart_form_with_multiple_files, error_schema
+    ops::multipart_form_with_multiple_files
 );
 async fn multipart_form_with_multiple_files<A: Api>(
     api: &A,
@@ -509,7 +495,7 @@ async fn multipart_form_with_multiple_files<A: Api>(
     done.encode()
 }
 static ORDERED_UNNAMED_MULTIPART_OP: __private::OperationSpec = ::honig::op!(
-    ops::ordered_unnamed_multipart, error_schema
+    ops::ordered_unnamed_multipart
 );
 async fn ordered_unnamed_multipart<A: Api>(
     api: &A,
@@ -523,7 +509,7 @@ async fn ordered_unnamed_multipart<A: Api>(
     done.encode()
 }
 static ORDERED_MULTIPART_WITH_REQUIRED_HEADER_OP: __private::OperationSpec = ::honig::op!(
-    ops::ordered_multipart_with_required_header, error_schema
+    ops::ordered_multipart_with_required_header
 );
 async fn ordered_multipart_with_required_header<A: Api>(
     api: &A,
@@ -537,7 +523,7 @@ async fn ordered_multipart_with_required_header<A: Api>(
     done.encode()
 }
 static NESTED_MULTIPART_MIXED_OP: __private::OperationSpec = ::honig::op!(
-    ops::nested_multipart_mixed, error_schema
+    ops::nested_multipart_mixed
 );
 async fn nested_multipart_mixed<A: Api>(
     api: &A,
@@ -552,7 +538,7 @@ async fn nested_multipart_mixed<A: Api>(
 }
 static STREAMING_MULTIPART_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["multipart/mixed"],
-    ..::honig::op!(ops::streaming_multipart, error_schema)
+    ..::honig::op!(ops::streaming_multipart)
 };
 async fn streaming_multipart<A: Api>(
     api: &A,
@@ -567,7 +553,7 @@ async fn streaming_multipart<A: Api>(
 }
 static STREAMING_BYTE_RANGES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["multipart/byteranges"],
-    ..::honig::op!(ops::streaming_byte_ranges, error_schema)
+    ..::honig::op!(ops::streaming_byte_ranges)
 };
 async fn streaming_byte_ranges<A: Api>(
     api: &A,
@@ -581,7 +567,7 @@ async fn streaming_byte_ranges<A: Api>(
     done.encode()
 }
 static QUERYSTRING_JSONPATH_OP: __private::OperationSpec = ::honig::op!(
-    ops::querystring_jsonpath, error_schema
+    ops::querystring_jsonpath
 );
 async fn querystring_jsonpath<A: Api>(
     api: &A,
@@ -596,7 +582,7 @@ async fn querystring_jsonpath<A: Api>(
 }
 static COLLECTION_WITH_LINKS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::collection_with_links, error_schema)
+    ..::honig::op!(ops::collection_with_links)
 };
 async fn collection_with_links<A: Api>(
     api: &A,
@@ -611,7 +597,7 @@ async fn collection_with_links<A: Api>(
 }
 static STANDALONE_JSON_LINKSET_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/linkset+json"],
-    ..::honig::op!(ops::standalone_json_linkset, error_schema)
+    ..::honig::op!(ops::standalone_json_linkset)
 };
 async fn standalone_json_linkset<A: Api>(
     api: &A,
@@ -626,7 +612,7 @@ async fn standalone_json_linkset<A: Api>(
 }
 static LINKSET_BODY_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/linkset"],
-    ..::honig::op!(ops::linkset_body, error_schema)
+    ..::honig::op!(ops::linkset_body)
 };
 async fn linkset_body<A: Api>(
     api: &A,
@@ -641,7 +627,7 @@ async fn linkset_body<A: Api>(
 }
 static MEDIA_TYPE_JSON_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::media_type_json, error_schema)
+    ..::honig::op!(ops::media_type_json)
 };
 async fn media_type_json<A: Api>(
     api: &A,
@@ -656,7 +642,7 @@ async fn media_type_json<A: Api>(
 }
 static LOG_STREAM_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..::honig::op!(ops::log_stream, error_schema)
+    ..::honig::op!(ops::log_stream)
 };
 async fn log_stream<A: Api>(
     api: &A,
@@ -671,7 +657,7 @@ async fn log_stream<A: Api>(
 }
 static LOG_EXCERPT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json-seq", "application/jsonl", "application/x-ndjson"],
-    ..::honig::op!(ops::log_excerpt, error_schema)
+    ..::honig::op!(ops::log_excerpt)
 };
 async fn log_excerpt<A: Api>(
     api: &A,
@@ -686,7 +672,7 @@ async fn log_excerpt<A: Api>(
 }
 static SERVER_SENT_EVENT_STREAMS_OP: __private::OperationSpec = __private::OperationSpec {
     takes_body: true,
-    ..::honig::op!(ops::server_sent_event_streams, error_schema)
+    ..::honig::op!(ops::server_sent_event_streams)
 };
 async fn server_sent_event_streams<A: Api>(
     api: &A,

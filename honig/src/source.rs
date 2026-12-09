@@ -359,7 +359,7 @@ impl Blob {
 
     /// Returns the same body with the media type of a `Content-Type` that was received. An empty one gives none.
     #[must_use]
-    pub fn received_as(self, content_type: &str) -> Self {
+    pub fn with_content_type(self, content_type: &str) -> Self {
         let media = content_type.trim();
         if media.is_empty() { self } else { self.with_media(media.to_owned()) }
     }
@@ -412,7 +412,7 @@ impl Blob {
     /// Returns a binary response body as the client received it: still arriving when `stream` has its source, else
     /// `bytes`.
     #[doc(hidden)]
-    pub fn arrived(bytes: bytes::Bytes, stream: ByteStream) -> Self {
+    pub fn from_response(bytes: bytes::Bytes, stream: ByteStream) -> Self {
         if !stream.is_some() {
             return Self::of(BlobBody::Bytes(bytes));
         }
@@ -427,7 +427,7 @@ impl Blob {
 
     /// Returns a binary request body as the server received it: arriving when the adapter left it unread in `stream`,
     /// else `body`.
-    pub fn received(body: bytes::Bytes, stream: &ByteStream) -> Self {
+    pub fn from_request(body: bytes::Bytes, stream: &ByteStream) -> Self {
         match stream.take_source() {
             Some(source) => Self::of(BlobBody::Stream(ByteStream::pinned(source))),
             None => Self::of(BlobBody::Bytes(body)),
@@ -938,21 +938,25 @@ mod tests {
     fn an_arrived_body_puts_its_first_bytes_first() {
         let first = || bytes::Bytes::from_static(b"ab");
         let sized = || ByteStream::chunks(futures_util::stream::iter([Ok(bytes::Bytes::from_static(b"c"))]), Some(1));
-        let blob = Blob::arrived(first(), sized());
+        let blob = Blob::from_response(first(), sized());
         assert_eq!(blob.clone().into_body().chunks().size(), Some(3));
         assert_eq!(crate::block_on(blob.collect()).unwrap(), b"abc");
-        assert_eq!(Blob::arrived(first(), ByteStream::default()).into_bytes(), Some(b"ab".to_vec()), "all arrived");
-        assert!(Blob::arrived(bytes::Bytes::new(), sized()).is_streamed());
+        assert_eq!(
+            Blob::from_response(first(), ByteStream::default()).into_bytes(),
+            Some(b"ab".to_vec()),
+            "all arrived"
+        );
+        assert!(Blob::from_response(bytes::Bytes::new(), sized()).is_streamed());
     }
 
     /// A request body that the adapter left unread arrives as a stream. Otherwise it is the bytes.
     #[test]
     fn a_received_body_streams_only_what_is_unread() {
         let unread = pieces(&["a", "b"]);
-        let blob = Blob::received(bytes::Bytes::new(), &unread);
+        let blob = Blob::from_request(bytes::Bytes::new(), &unread);
         assert_eq!(crate::block_on(blob.collect()).unwrap(), b"ab");
         assert!(!unread.is_some(), "the source moved to the blob");
-        let read = Blob::received(bytes::Bytes::from_static(b"ab"), &ByteStream::default());
+        let read = Blob::from_request(bytes::Bytes::from_static(b"ab"), &ByteStream::default());
         assert_eq!(read.into_bytes(), Some(b"ab".to_vec()));
     }
 }

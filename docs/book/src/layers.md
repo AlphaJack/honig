@@ -53,7 +53,7 @@ A layer outside the server finds none of these: it runs before routing.
 
 | Layer | Where | Its failure |
 |---|---|---|
-| `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` in the error schema of the description. |
+| `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` through `error_response`. |
 | A layer that returns `Err(api::ApiError)`, such as `rate_limit` | `operation_layer` | Its status and body, in the error schema. It runs before the body is consumed. |
 | A layer that fails nothing, such as CORS, compression or a request ID | `Router::layer` | None. It wraps every answer of the server, also a `401` or a `404`. |
 | A layer outside that writes its own answer, such as a fallback, a body limit or an IP guard | `Router::layer` | Build the answer with `errors().response(status, detail)`, as `outer_error` does. |

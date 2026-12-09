@@ -41,25 +41,31 @@ fn unused() -> api::ApiError {
 }
 
 impl api::Api for Hives {
-    async fn hive_stream(&self, _: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
+    async fn hive_stream(
+        &self,
+        _: ops::hive_stream::HandlerRequest,
+    ) -> Result<ops::hive_stream::Response, api::ApiError> {
         Ok(ops::hive_stream::Response::Ok(api::Items::stream(events(&self.0))))
     }
-    async fn hive_lines(&self, _: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
+    async fn hive_lines(&self, _: ops::hive_lines::HandlerRequest) -> Result<ops::hive_lines::Response, api::ApiError> {
         Ok(ops::hive_lines::Response::Ok(api::Items::stream(events(&self.0))))
     }
-    async fn hive_updates(&self, _: ops::hive_updates::Request) -> Result<ops::hive_updates::Response, api::ApiError> {
+    async fn hive_updates(
+        &self,
+        _: ops::hive_updates::HandlerRequest,
+    ) -> Result<ops::hive_updates::Response, api::ApiError> {
         Err(unused())
     }
     async fn support_stream(
         &self,
-        _: ops::support_stream::Request,
+        _: ops::support_stream::HandlerRequest,
     ) -> Result<ops::support_stream::Response, api::ApiError> {
         Err(unused())
     }
-    async fn hive_batch(&self, _: ops::hive_batch::Request) -> Result<ops::hive_batch::Response, api::ApiError> {
+    async fn hive_batch(&self, _: ops::hive_batch::HandlerRequest) -> Result<ops::hive_batch::Response, api::ApiError> {
         Err(unused())
     }
-    async fn hive_top(&self, _: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
+    async fn hive_top(&self, _: ops::hive_top::HandlerRequest) -> Result<ops::hive_top::Response, api::ApiError> {
         Err(unused())
     }
 }

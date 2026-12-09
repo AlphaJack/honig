@@ -14,73 +14,73 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn no_xml_object(
         &self,
-        req: ops::no_xml_object::Request,
+        req: ops::no_xml_object::HandlerRequest,
     ) -> impl Future<Output = Result<ops::no_xml_object::Response, ApiError>> + Send;
     fn no_xml_object_array(
         &self,
-        req: ops::no_xml_object_array::Request,
+        req: ops::no_xml_object_array::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::no_xml_object_array::Response, ApiError>,
     > + Send;
     fn xml_attribute_prefix_and_namespace(
         &self,
-        req: ops::xml_attribute_prefix_and_namespace::Request,
+        req: ops::xml_attribute_prefix_and_namespace::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_attribute_prefix_and_namespace::Response, ApiError>,
     > + Send;
     fn xml_array_item_names(
         &self,
-        req: ops::xml_array_item_names::Request,
+        req: ops::xml_array_item_names::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_item_names::Response, ApiError>,
     > + Send;
     fn xml_array_name_without_wrapper(
         &self,
-        req: ops::xml_array_name_without_wrapper::Request,
+        req: ops::xml_array_name_without_wrapper::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_name_without_wrapper::Response, ApiError>,
     > + Send;
     fn xml_array_wrapped(
         &self,
-        req: ops::xml_array_wrapped::Request,
+        req: ops::xml_array_wrapped::HandlerRequest,
     ) -> impl Future<Output = Result<ops::xml_array_wrapped::Response, ApiError>> + Send;
     fn xml_array_wrapped_item_names(
         &self,
-        req: ops::xml_array_wrapped_item_names::Request,
+        req: ops::xml_array_wrapped_item_names::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_item_names::Response, ApiError>,
     > + Send;
     fn xml_array_wrapped_renamed(
         &self,
-        req: ops::xml_array_wrapped_renamed::Request,
+        req: ops::xml_array_wrapped_renamed::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_array_wrapped_renamed::Response, ApiError>,
     > + Send;
     fn elements_with_attributes_and_text(
         &self,
-        req: ops::elements_with_attributes_and_text::Request,
+        req: ops::elements_with_attributes_and_text::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::elements_with_attributes_and_text::Response, ApiError>,
     > + Send;
     fn referenced_element_with_cdata(
         &self,
-        req: ops::referenced_element_with_cdata::Request,
+        req: ops::referenced_element_with_cdata::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::referenced_element_with_cdata::Response, ApiError>,
     > + Send;
     fn ordered_elements(
         &self,
-        req: ops::ordered_elements::Request,
+        req: ops::ordered_elements::HandlerRequest,
     ) -> impl Future<Output = Result<ops::ordered_elements::Response, ApiError>> + Send;
     fn ordered_elements_and_text(
         &self,
-        req: ops::ordered_elements_and_text::Request,
+        req: ops::ordered_elements_and_text::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::ordered_elements_and_text::Response, ApiError>,
     > + Send;
     fn xml_with_null_values(
         &self,
-        req: ops::xml_with_null_values::Request,
+        req: ops::xml_with_null_values::HandlerRequest,
     ) -> impl Future<
         Output = Result<ops::xml_with_null_values::Response, ApiError>,
     > + Send;
@@ -110,12 +110,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,7 +206,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -236,18 +230,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -321,7 +309,7 @@ type OpCall<A> = __private::Call<
 >;
 static NO_XML_OBJECT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::no_xml_object, error_schema)
+    ..::honig::op!(ops::no_xml_object)
 };
 async fn no_xml_object<A: Api>(
     api: &A,
@@ -336,7 +324,7 @@ async fn no_xml_object<A: Api>(
 }
 static NO_XML_OBJECT_ARRAY_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::no_xml_object_array, error_schema)
+    ..::honig::op!(ops::no_xml_object_array)
 };
 async fn no_xml_object_array<A: Api>(
     api: &A,
@@ -350,7 +338,7 @@ async fn no_xml_object_array<A: Api>(
     done.encode()
 }
 static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::OperationSpec = ::honig::op!(
-    ops::xml_attribute_prefix_and_namespace, error_schema
+    ops::xml_attribute_prefix_and_namespace
 );
 async fn xml_attribute_prefix_and_namespace<A: Api>(
     api: &A,
@@ -365,7 +353,7 @@ async fn xml_attribute_prefix_and_namespace<A: Api>(
 }
 static XML_ARRAY_ITEM_NAMES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_array_item_names, error_schema)
+    ..::honig::op!(ops::xml_array_item_names)
 };
 async fn xml_array_item_names<A: Api>(
     api: &A,
@@ -380,7 +368,7 @@ async fn xml_array_item_names<A: Api>(
 }
 static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_array_name_without_wrapper, error_schema)
+    ..::honig::op!(ops::xml_array_name_without_wrapper)
 };
 async fn xml_array_name_without_wrapper<A: Api>(
     api: &A,
@@ -395,7 +383,7 @@ async fn xml_array_name_without_wrapper<A: Api>(
 }
 static XML_ARRAY_WRAPPED_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_array_wrapped, error_schema)
+    ..::honig::op!(ops::xml_array_wrapped)
 };
 async fn xml_array_wrapped<A: Api>(
     api: &A,
@@ -410,7 +398,7 @@ async fn xml_array_wrapped<A: Api>(
 }
 static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_array_wrapped_item_names, error_schema)
+    ..::honig::op!(ops::xml_array_wrapped_item_names)
 };
 async fn xml_array_wrapped_item_names<A: Api>(
     api: &A,
@@ -425,7 +413,7 @@ async fn xml_array_wrapped_item_names<A: Api>(
 }
 static XML_ARRAY_WRAPPED_RENAMED_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_array_wrapped_renamed, error_schema)
+    ..::honig::op!(ops::xml_array_wrapped_renamed)
 };
 async fn xml_array_wrapped_renamed<A: Api>(
     api: &A,
@@ -440,7 +428,7 @@ async fn xml_array_wrapped_renamed<A: Api>(
 }
 static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::elements_with_attributes_and_text, error_schema)
+    ..::honig::op!(ops::elements_with_attributes_and_text)
 };
 async fn elements_with_attributes_and_text<A: Api>(
     api: &A,
@@ -455,7 +443,7 @@ async fn elements_with_attributes_and_text<A: Api>(
 }
 static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::referenced_element_with_cdata, error_schema)
+    ..::honig::op!(ops::referenced_element_with_cdata)
 };
 async fn referenced_element_with_cdata<A: Api>(
     api: &A,
@@ -470,7 +458,7 @@ async fn referenced_element_with_cdata<A: Api>(
 }
 static ORDERED_ELEMENTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::ordered_elements, error_schema)
+    ..::honig::op!(ops::ordered_elements)
 };
 async fn ordered_elements<A: Api>(
     api: &A,
@@ -485,7 +473,7 @@ async fn ordered_elements<A: Api>(
 }
 static ORDERED_ELEMENTS_AND_TEXT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::ordered_elements_and_text, error_schema)
+    ..::honig::op!(ops::ordered_elements_and_text)
 };
 async fn ordered_elements_and_text<A: Api>(
     api: &A,
@@ -500,7 +488,7 @@ async fn ordered_elements_and_text<A: Api>(
 }
 static XML_WITH_NULL_VALUES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::xml_with_null_values, error_schema)
+    ..::honig::op!(ops::xml_with_null_values)
 };
 async fn xml_with_null_values<A: Api>(
     api: &A,

@@ -42,18 +42,18 @@ pub mod subscribe {
         Created,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::Created => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
@@ -164,25 +164,29 @@ pub mod new_product {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// Gone, stop sending.
         Gone,
     }
-    ::honig::response_error!(Error { Self::Gone => "status 410 (Gone)", });
-    ::honig::error_status!(Error { Self::Gone => 410u16, });
+    ::honig::response_error!(ErrorResponse { Self::Gone => "status 410 (Gone)", });
+    ::honig::error_status!(ErrorResponse { Self::Gone => 410u16, });
     ::honig::response_error!(
         Response { Self::Ok => "status 200 (Ok)", Self::Gone => "status 410 (Gone)", }
     );
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
-        pub fn into_result(self) -> Result<(), Error> {
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::Ok => Ok(()),
-                Self::Gone => Err(Error::Gone),
+                Self::Gone => Err(ErrorResponse::Gone),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<
+        Params,
+        (),
+        super::WebhookOperation,
+    >;
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
@@ -247,18 +251,22 @@ pub mod on_event {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<
+        Params,
+        (),
+        super::WebhookOperation,
+    >;
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

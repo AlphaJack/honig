@@ -14,23 +14,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_items(
         &self,
-        req: ops::list_items::Request,
+        req: ops::list_items::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_items::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::Request,
+        req: ops::upload::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn tag(
         &self,
-        req: ops::tag::Request,
+        req: ops::tag::HandlerRequest,
     ) -> impl Future<Output = Result<ops::tag::Response, ApiError>> + Send;
     fn rows(
         &self,
-        req: ops::rows::Request,
+        req: ops::rows::HandlerRequest,
     ) -> impl Future<Output = Result<ops::rows::Response, ApiError>> + Send;
     fn list_keys(
         &self,
-        req: ops::list_keys::Request,
+        req: ops::list_keys::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_keys::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -48,12 +48,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -117,7 +111,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -141,18 +135,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -196,7 +184,7 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_ITEMS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::list_items, error_schema)
+    ..::honig::op!(ops::list_items)
 };
 async fn list_items<A: Api>(
     api: &A,
@@ -209,7 +197,7 @@ async fn list_items<A: Api>(
     let done = req.call(api, A::list_items).await?;
     done.encode()
 }
-static UPLOAD_OP: __private::OperationSpec = ::honig::op!(ops::upload, error_schema);
+static UPLOAD_OP: __private::OperationSpec = ::honig::op!(ops::upload);
 async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -221,7 +209,7 @@ async fn upload<A: Api>(
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static TAG_OP: __private::OperationSpec = ::honig::op!(ops::tag, error_schema);
+static TAG_OP: __private::OperationSpec = ::honig::op!(ops::tag);
 async fn tag<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -233,7 +221,7 @@ async fn tag<A: Api>(
     let done = req.call(api, A::tag).await?;
     done.encode()
 }
-static ROWS_OP: __private::OperationSpec = ::honig::op!(ops::rows, error_schema);
+static ROWS_OP: __private::OperationSpec = ::honig::op!(ops::rows);
 async fn rows<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -247,7 +235,7 @@ async fn rows<A: Api>(
 }
 static LIST_KEYS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::list_keys, error_schema)
+    ..::honig::op!(ops::list_keys)
 };
 async fn list_keys<A: Api>(
     api: &A,

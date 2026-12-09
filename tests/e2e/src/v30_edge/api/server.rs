@@ -32,27 +32,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Tenant>, ApiError>> + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::Request<Self>,
+        req: ops::list_orders::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn create_order(
         &self,
-        req: ops::create_order::Request<Self>,
+        req: ops::create_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, ApiError>> + Send;
     fn get_order(
         &self,
-        req: ops::get_order::Request<Self>,
+        req: ops::get_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_order::Response, ApiError>> + Send;
     fn upload_document(
         &self,
-        req: ops::upload_document::Request<Self>,
+        req: ops::upload_document::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, ApiError>> + Send;
     fn cookie_form_fa(
         &self,
-        req: ops::cookie_form_fa::Request,
+        req: ops::cookie_form_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_form_fa::Response, ApiError>> + Send;
     fn cookie_form_fo(
         &self,
-        req: ops::cookie_form_fo::Request,
+        req: ops::cookie_form_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_form_fo::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -148,24 +148,6 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const ERROR_SCHEMA_0: Option<&::honig::ProblemSchema> = Some(
-    &::honig::ProblemSchema::new(
-        "application/problem+json",
-        &[
-            ("type", __private::ProblemMember::Type),
-            ("title", __private::ProblemMember::Title),
-            ("status", __private::ProblemMember::Status),
-            ("detail", __private::ProblemMember::Detail),
-        ],
-        true,
-    ),
-);
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    ERROR_SCHEMA_0
-}
 impl __private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -210,7 +192,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -234,9 +216,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -244,7 +223,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -254,7 +233,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "api_key" => {
@@ -262,7 +241,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                     )
                 }
                 "tenant" => {
@@ -270,7 +249,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_tenant(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Tenant(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Tenant(v))),
                     )
                 }
                 _ => Ok(None),
@@ -324,7 +303,7 @@ static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
         400..=499 => &["application/problem+json"],
         _ => &[],
     },
-    ..::honig::op!(ops::list_orders, error_schema)
+    ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
     api: &A,
@@ -342,7 +321,7 @@ static CREATE_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/problem+json"],
-    ..::honig::op!(ops::create_order, error_schema)
+    ..::honig::op!(ops::create_order)
 };
 async fn create_order<A: Api>(
     api: &A,
@@ -360,7 +339,7 @@ static GET_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/problem+json"],
-    ..::honig::op!(ops::get_order, error_schema)
+    ..::honig::op!(ops::get_order)
 };
 async fn get_order<A: Api>(
     api: &A,
@@ -375,7 +354,7 @@ async fn get_order<A: Api>(
 }
 static UPLOAD_DOCUMENT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::upload_document, error_schema)
+    ..::honig::op!(ops::upload_document)
 };
 async fn upload_document<A: Api>(
     api: &A,
@@ -389,9 +368,7 @@ async fn upload_document<A: Api>(
     let done = req.call(api, A::upload_document).await?;
     done.encode()
 }
-static COOKIE_FORM_FA_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_form_fa, error_schema
-);
+static COOKIE_FORM_FA_OP: __private::OperationSpec = ::honig::op!(ops::cookie_form_fa);
 async fn cookie_form_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -403,9 +380,7 @@ async fn cookie_form_fa<A: Api>(
     let done = req.call(api, A::cookie_form_fa).await?;
     done.encode()
 }
-static COOKIE_FORM_FO_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_form_fo, error_schema
-);
+static COOKIE_FORM_FO_OP: __private::OperationSpec = ::honig::op!(ops::cookie_form_fo);
 async fn cookie_form_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

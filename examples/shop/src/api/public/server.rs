@@ -32,59 +32,59 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_products(
         &self,
-        req: ops::list_products::Request,
+        req: ops::list_products::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn get_product(
         &self,
-        req: ops::get_product::Request,
+        req: ops::get_product::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_product::Response, ApiError>> + Send;
     fn authorize(
         &self,
-        req: ops::authorize::Request,
+        req: ops::authorize::HandlerRequest,
     ) -> impl Future<Output = Result<ops::authorize::Response, ApiError>> + Send;
     fn token(
         &self,
-        req: ops::token::Request,
+        req: ops::token::HandlerRequest,
     ) -> impl Future<Output = Result<ops::token::Response, ApiError>> + Send;
     fn authorize_device(
         &self,
-        req: ops::authorize_device::Request,
+        req: ops::authorize_device::HandlerRequest,
     ) -> impl Future<Output = Result<ops::authorize_device::Response, ApiError>> + Send;
     fn create_account(
         &self,
-        req: ops::create_account::Request,
+        req: ops::create_account::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_account::Response, ApiError>> + Send;
     fn sign_in(
         &self,
-        req: ops::sign_in::Request,
+        req: ops::sign_in::HandlerRequest,
     ) -> impl Future<Output = Result<ops::sign_in::Response, ApiError>> + Send;
     fn sign_out(
         &self,
-        req: ops::sign_out::Request<Self>,
+        req: ops::sign_out::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::sign_out::Response, ApiError>> + Send;
     fn list_deals(
         &self,
-        req: ops::list_deals::Request<Self>,
+        req: ops::list_deals::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_deals::Response, ApiError>> + Send;
     fn checkout(
         &self,
-        req: ops::checkout::Request<Self>,
+        req: ops::checkout::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::checkout::Response, ApiError>> + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::Request<Self>,
+        req: ops::list_orders::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn order_events(
         &self,
-        req: ops::order_events::Request<Self>,
+        req: ops::order_events::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::order_events::Response, ApiError>> + Send;
     fn cancel_order(
         &self,
-        req: ops::cancel_order::Request<Self>,
+        req: ops::cancel_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cancel_order::Response, ApiError>> + Send;
     fn set_gift_note(
         &self,
-        req: ops::set_gift_note::Request<Self>,
+        req: ops::set_gift_note::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::set_gift_note::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -196,12 +196,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::AccountScope;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 impl __private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
 impl __private::Sealed for super::types::TokenError {}
@@ -279,7 +273,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -312,9 +306,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -322,7 +313,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -332,7 +323,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_session(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Session(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Session(v))),
                     )
                 }
                 "csrf" => {
@@ -340,7 +331,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_csrf(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Csrf(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Csrf(v))),
                     )
                 }
                 "account" => {
@@ -348,14 +339,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_account(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Account(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(AccountScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Account(g.value),
+                                g.scopes.into_iter().map(AccountScope::as_str).collect(),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -413,7 +400,7 @@ type OpCall<A> = __private::Call<
 static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::list_products, error_schema)
+    ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
     api: &A,
@@ -429,7 +416,7 @@ async fn list_products<A: Api>(
 static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::get_product, error_schema)
+    ..::honig::op!(ops::get_product)
 };
 async fn get_product<A: Api>(
     api: &A,
@@ -445,7 +432,7 @@ async fn get_product<A: Api>(
 static AUTHORIZE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["text/html"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::authorize, error_schema)
+    ..::honig::op!(ops::authorize)
 };
 async fn authorize<A: Api>(
     api: &A,
@@ -461,7 +448,7 @@ async fn authorize<A: Api>(
 static TOKEN_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::token, error_schema)
+    ..::honig::op!(ops::token)
 };
 async fn token<A: Api>(
     api: &A,
@@ -477,7 +464,7 @@ async fn token<A: Api>(
 static AUTHORIZE_DEVICE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::authorize_device, error_schema)
+    ..::honig::op!(ops::authorize_device)
 };
 async fn authorize_device<A: Api>(
     api: &A,
@@ -493,7 +480,7 @@ async fn authorize_device<A: Api>(
 static CREATE_ACCOUNT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::create_account, error_schema)
+    ..::honig::op!(ops::create_account)
 };
 async fn create_account<A: Api>(
     api: &A,
@@ -508,7 +495,7 @@ async fn create_account<A: Api>(
 }
 static SIGN_IN_OP: __private::OperationSpec = __private::OperationSpec {
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::sign_in, error_schema)
+    ..::honig::op!(ops::sign_in)
 };
 async fn sign_in<A: Api>(
     api: &A,
@@ -524,7 +511,7 @@ async fn sign_in<A: Api>(
 static SIGN_OUT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::sign_out, error_schema)
+    ..::honig::op!(ops::sign_out)
 };
 async fn sign_out<A: Api>(
     api: &A,
@@ -541,7 +528,7 @@ static LIST_DEALS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::list_deals, error_schema)
+    ..::honig::op!(ops::list_deals)
 };
 async fn list_deals<A: Api>(
     api: &A,
@@ -559,7 +546,7 @@ static CHECKOUT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::checkout, error_schema)
+    ..::honig::op!(ops::checkout)
 };
 async fn checkout<A: Api>(
     api: &A,
@@ -576,7 +563,7 @@ static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::list_orders, error_schema)
+    ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
     api: &A,
@@ -594,7 +581,7 @@ static ORDER_EVENTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
     produces: &["text/event-stream"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::order_events, error_schema)
+    ..::honig::op!(ops::order_events)
 };
 async fn order_events<A: Api>(
     api: &A,
@@ -611,7 +598,7 @@ async fn order_events<A: Api>(
 static CANCEL_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_4,
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::cancel_order, error_schema)
+    ..::honig::op!(ops::cancel_order)
 };
 async fn cancel_order<A: Api>(
     api: &A,
@@ -628,7 +615,7 @@ async fn cancel_order<A: Api>(
 static SET_GIFT_NOTE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_4,
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::set_gift_note, error_schema)
+    ..::honig::op!(ops::set_gift_note)
 };
 async fn set_gift_note<A: Api>(
     api: &A,

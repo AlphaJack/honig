@@ -14,7 +14,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn subscribe(
         &self,
-        req: ops::subscribe::Request,
+        req: ops::subscribe::HandlerRequest,
     ) -> impl Future<Output = Result<ops::subscribe::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -28,12 +28,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +49,6 @@ pub mod webhooks {
     use ::honig::__private;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
-    use super::error_schema;
     use ::honig::ApiError;
     use std::future::Future;
     /// The handlers of the API, one method per operation.
@@ -69,11 +62,11 @@ pub mod webhooks {
         }
         fn new_product(
             &self,
-            req: ops::new_product::Request,
+            req: ops::new_product::HandlerRequest,
         ) -> impl Future<Output = Result<ops::new_product::Response, ApiError>> + Send;
         fn on_event(
             &self,
-            req: ops::on_event::Request,
+            req: ops::on_event::HandlerRequest,
         ) -> impl Future<Output = Result<ops::on_event::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -113,7 +106,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = ();
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -146,9 +139,6 @@ pub mod webhooks {
                 }
             }
         }
-        fn errors(&self) -> __private::ProblemSchemas {
-            error_schema
-        }
         fn verify<'r>(
             &'r self,
             _: &'static str,
@@ -156,7 +146,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<()>>, ::honig::ApiError>,
+            Result<__private::Verdict<()>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
@@ -199,7 +189,6 @@ pub mod webhooks {
         "POST",
         "newProduct",
         "POST newProduct",
-        error_schema,
     );
     async fn new_product<A: Api>(
         api: &A,
@@ -217,7 +206,6 @@ pub mod webhooks {
         "POST",
         "onEvent",
         "POST onEvent",
-        error_schema,
     );
     async fn on_event<A: Api>(
         api: &A,
@@ -263,7 +251,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -287,18 +275,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -336,9 +318,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SUBSCRIBE_OP: __private::OperationSpec = ::honig::op!(
-    ops::subscribe, error_schema
-);
+static SUBSCRIBE_OP: __private::OperationSpec = ::honig::op!(ops::subscribe);
 async fn subscribe<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

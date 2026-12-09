@@ -24,43 +24,43 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::Request,
+        req: ops::open::HandlerRequest,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
     fn inherits(
         &self,
-        req: ops::inherits::Request<Self>,
+        req: ops::inherits::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::inherits::Response, ApiError>> + Send;
     fn ping(
         &self,
-        req: ops::ping::Request,
+        req: ops::ping::HandlerRequest,
     ) -> impl Future<Output = Result<ops::ping::Response, ApiError>> + Send;
     fn get_item(
         &self,
-        req: ops::get_item::Request<Self>,
+        req: ops::get_item::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, ApiError>> + Send;
     fn post_closed(
         &self,
-        req: ops::post_closed::Request<Self>,
+        req: ops::post_closed::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_closed::Response, ApiError>> + Send;
     fn optional_body(
         &self,
-        req: ops::optional_body::Request<Self>,
+        req: ops::optional_body::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::optional_body::Response, ApiError>> + Send;
     fn post_product(
         &self,
-        req: ops::post_product::Request<Self>,
+        req: ops::post_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::post_product::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::Request<Self>,
+        req: ops::upload::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn cookies(
         &self,
-        req: ops::cookies::Request<Self>,
+        req: ops::cookies::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cookies::Response, ApiError>> + Send;
     fn filter(
         &self,
-        req: ops::filter::Request<Self>,
+        req: ops::filter::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::filter::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -149,12 +149,6 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::Open)],
     &[("GET", Operation::Inherits)],
@@ -219,7 +213,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -243,9 +237,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -253,7 +244,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -263,7 +254,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "cookie_key" => {
@@ -271,7 +262,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::CookieKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::CookieKey(v))),
                     )
                 }
                 _ => Ok(None),
@@ -322,7 +313,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open, error_schema);
+static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open);
 async fn open<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -336,7 +327,7 @@ async fn open<A: Api>(
 }
 static INHERITS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::inherits, error_schema)
+    ..::honig::op!(ops::inherits)
 };
 async fn inherits<A: Api>(
     api: &A,
@@ -349,7 +340,7 @@ async fn inherits<A: Api>(
     let done = req.call(api, A::inherits).await?;
     done.encode()
 }
-static PING_OP: __private::OperationSpec = ::honig::op!(ops::ping, error_schema);
+static PING_OP: __private::OperationSpec = ::honig::op!(ops::ping);
 async fn ping<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -365,7 +356,7 @@ static GET_ITEM_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::get_item, error_schema)
+    ..::honig::op!(ops::get_item)
 };
 async fn get_item<A: Api>(
     api: &A,
@@ -380,7 +371,7 @@ async fn get_item<A: Api>(
 }
 static POST_CLOSED_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::post_closed, error_schema)
+    ..::honig::op!(ops::post_closed)
 };
 async fn post_closed<A: Api>(
     api: &A,
@@ -396,7 +387,7 @@ async fn post_closed<A: Api>(
 }
 static OPTIONAL_BODY_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::optional_body, error_schema)
+    ..::honig::op!(ops::optional_body)
 };
 async fn optional_body<A: Api>(
     api: &A,
@@ -412,7 +403,7 @@ async fn optional_body<A: Api>(
 }
 static POST_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::post_product, error_schema)
+    ..::honig::op!(ops::post_product)
 };
 async fn post_product<A: Api>(
     api: &A,
@@ -428,7 +419,7 @@ async fn post_product<A: Api>(
 }
 static UPLOAD_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::upload, error_schema)
+    ..::honig::op!(ops::upload)
 };
 async fn upload<A: Api>(
     api: &A,
@@ -443,7 +434,7 @@ async fn upload<A: Api>(
 }
 static COOKIES_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::cookies, error_schema)
+    ..::honig::op!(ops::cookies)
 };
 async fn cookies<A: Api>(
     api: &A,
@@ -458,7 +449,7 @@ async fn cookies<A: Api>(
 }
 static FILTER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::filter, error_schema)
+    ..::honig::op!(ops::filter)
 };
 async fn filter<A: Api>(
     api: &A,

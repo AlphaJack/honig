@@ -462,7 +462,7 @@ function renderSearch(q: string) {
       });
     }
   }
-  // A path such as `ops::pokemon_list::Request` finds where it is defined first.
+  // A path such as `ops::pokemon_list::HandlerRequest` finds where it is defined first.
   const files = out!.files as Required<File>[];
   for (const d of definitions(files, q)) {
     const f = files.find((file) => file.name === d.file)!;

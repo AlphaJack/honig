@@ -20,7 +20,7 @@ struct Notes;
 impl api::Api for Notes {
     fn add_note(
         &self,
-        req: ops::add_note::Request,
+        req: ops::add_note::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_note::Response, api::ApiError>> + Send {
         assert_ne!(req.params.body.as_ref(), "panic", "the note store is gone");
         let loud =
@@ -29,7 +29,7 @@ impl api::Api for Notes {
     }
     fn set_grade(
         &self,
-        _: ops::set_grade::Request,
+        _: ops::set_grade::HandlerRequest,
     ) -> impl Future<Output = Result<ops::set_grade::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::set_grade::Response::NoContent))
     }

@@ -65,39 +65,39 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Mtls>, ApiError>> + Send;
     fn public(
         &self,
-        req: ops::public::Request,
+        req: ops::public::HandlerRequest,
     ) -> impl Future<Output = Result<ops::public::Response, ApiError>> + Send;
     fn me(
         &self,
-        req: ops::me::Request<Self>,
+        req: ops::me::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::me::Response, ApiError>> + Send;
     fn list_deals(
         &self,
-        req: ops::list_deals::Request<Self>,
+        req: ops::list_deals::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_deals::Response, ApiError>> + Send;
     fn read(
         &self,
-        req: ops::read::Request<Self>,
+        req: ops::read::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::read::Response, ApiError>> + Send;
     fn write(
         &self,
-        req: ops::write::Request<Self>,
+        req: ops::write::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::write::Response, ApiError>> + Send;
     fn checkout(
         &self,
-        req: ops::checkout::Request<Self>,
+        req: ops::checkout::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::checkout::Response, ApiError>> + Send;
     fn login(
         &self,
-        req: ops::login::Request<Self>,
+        req: ops::login::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::login::Response, ApiError>> + Send;
     fn cert(
         &self,
-        req: ops::cert::Request<Self>,
+        req: ops::cert::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::cert::Response, ApiError>> + Send;
     fn oidc(
         &self,
-        req: ops::oidc::Request<Self>,
+        req: ops::oidc::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::oidc::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -327,12 +327,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::{Oauth2Scope, OidcScope};
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -410,7 +404,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -434,9 +428,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -444,7 +435,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -454,7 +445,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "oauth2" => {
@@ -462,14 +453,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_oauth2(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Oauth2(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(Oauth2Scope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Oauth2(g.value),
+                                g.scopes.into_iter().map(Oauth2Scope::as_str).collect(),
+                            )),
                     )
                 }
                 "oidc" => {
@@ -477,14 +464,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_oidc(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Oidc(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(OidcScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Oidc(g.value),
+                                g.scopes.into_iter().map(OidcScope::as_str).collect(),
+                            )),
                     )
                 }
                 "api_key" => {
@@ -492,7 +475,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                     )
                 }
                 "query_key" => {
@@ -500,7 +483,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_query_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::QueryKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::QueryKey(v))),
                     )
                 }
                 "cookie_key" => {
@@ -508,7 +491,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::CookieKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::CookieKey(v))),
                     )
                 }
                 "basic" => {
@@ -516,7 +499,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_basic(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Basic(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Basic(v))),
                     )
                 }
                 "mtls" => {
@@ -524,7 +507,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_mtls(request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Mtls(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Mtls(v))),
                     )
                 }
                 _ => Ok(None),
@@ -574,7 +557,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static PUBLIC_OP: __private::OperationSpec = ::honig::op!(ops::public, error_schema);
+static PUBLIC_OP: __private::OperationSpec = ::honig::op!(ops::public);
 async fn public<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -588,7 +571,7 @@ async fn public<A: Api>(
 }
 static ME_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::me, error_schema)
+    ..::honig::op!(ops::me)
 };
 async fn me<A: Api>(
     api: &A,
@@ -603,7 +586,7 @@ async fn me<A: Api>(
 }
 static LIST_DEALS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::list_deals, error_schema)
+    ..::honig::op!(ops::list_deals)
 };
 async fn list_deals<A: Api>(
     api: &A,
@@ -619,7 +602,7 @@ async fn list_deals<A: Api>(
 }
 static READ_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::read, error_schema)
+    ..::honig::op!(ops::read)
 };
 async fn read<A: Api>(
     api: &A,
@@ -634,7 +617,7 @@ async fn read<A: Api>(
 }
 static WRITE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
-    ..::honig::op!(ops::write, error_schema)
+    ..::honig::op!(ops::write)
 };
 async fn write<A: Api>(
     api: &A,
@@ -649,7 +632,7 @@ async fn write<A: Api>(
 }
 static CHECKOUT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_4,
-    ..::honig::op!(ops::checkout, error_schema)
+    ..::honig::op!(ops::checkout)
 };
 async fn checkout<A: Api>(
     api: &A,
@@ -664,7 +647,7 @@ async fn checkout<A: Api>(
 }
 static LOGIN_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_5,
-    ..::honig::op!(ops::login, error_schema)
+    ..::honig::op!(ops::login)
 };
 async fn login<A: Api>(
     api: &A,
@@ -679,7 +662,7 @@ async fn login<A: Api>(
 }
 static CERT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_6,
-    ..::honig::op!(ops::cert, error_schema)
+    ..::honig::op!(ops::cert)
 };
 async fn cert<A: Api>(
     api: &A,
@@ -694,7 +677,7 @@ async fn cert<A: Api>(
 }
 static OIDC_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_7,
-    ..::honig::op!(ops::oidc, error_schema)
+    ..::honig::op!(ops::oidc)
 };
 async fn oidc<A: Api>(
     api: &A,

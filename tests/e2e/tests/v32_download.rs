@@ -38,7 +38,7 @@ const LAST_MODIFIED: &str = "Sun, 06 Nov 2026 08:49:37 GMT";
 impl api::Api for Server {
     fn get_export(
         &self,
-        req: ops::get_export::Request,
+        req: ops::get_export::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_export::Response, api::ApiError>> + Send {
         let r = match req.params.id.as_str() {
             "big" => {
@@ -62,7 +62,7 @@ impl api::Api for Server {
 
     fn count_sections(
         &self,
-        req: ops::count_sections::Request,
+        req: ops::count_sections::HandlerRequest,
     ) -> impl Future<Output = Result<ops::count_sections::Response, api::ApiError>> + Send {
         let listed = req.params.names == ["summary", "photos"];
         std::future::ready(if listed {
@@ -74,7 +74,7 @@ impl api::Api for Server {
 
     fn get_thumbnail(
         &self,
-        req: ops::get_thumbnail::Request,
+        req: ops::get_thumbnail::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, api::ApiError>> + Send {
         // `image/*` declares a range: the blob says which image it is.
         let preview = api::Blob::from(PNG.to_vec());
@@ -88,7 +88,7 @@ impl api::Api for Server {
 
     fn get_manifest(
         &self,
-        req: ops::get_manifest::Request,
+        req: ops::get_manifest::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_manifest::Response, api::ApiError>> + Send {
         let found = (req.params.id == "small").then(|| self.manifest.lock().map(|m| m.clone()));
         std::future::ready(match found {
@@ -106,14 +106,14 @@ impl api::Api for Server {
 
     async fn replace_manifest(
         &self,
-        req: ops::replace_manifest::Request,
+        req: ops::replace_manifest::HandlerRequest,
     ) -> Result<ops::replace_manifest::Response, api::ApiError> {
         let mut manifest = self.manifest.lock().map_err(|_poisoned| {
             api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned"))
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
-        req.ctx.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
+        req.context.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
         *manifest = (manifest.0 + 1, req.params.body);
         Ok(ops::replace_manifest::Response::NoContent)
     }

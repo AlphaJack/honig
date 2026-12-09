@@ -14,19 +14,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn upload(
         &self,
-        req: ops::upload::Request,
+        req: ops::upload::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn put_icon(
         &self,
-        req: ops::put_icon::Request,
+        req: ops::put_icon::HandlerRequest,
     ) -> impl Future<Output = Result<ops::put_icon::Response, ApiError>> + Send;
     fn upload_scan(
         &self,
-        req: ops::upload_scan::Request,
+        req: ops::upload_scan::HandlerRequest,
     ) -> impl Future<Output = Result<ops::upload_scan::Response, ApiError>> + Send;
     fn deploy(
         &self,
-        req: ops::deploy::Request,
+        req: ops::deploy::HandlerRequest,
     ) -> impl Future<Output = Result<ops::deploy::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -43,12 +43,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,7 +100,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -130,18 +124,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -182,7 +170,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static UPLOAD_OP: __private::OperationSpec = ::honig::op!(ops::upload, error_schema);
+static UPLOAD_OP: __private::OperationSpec = ::honig::op!(ops::upload);
 async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -194,7 +182,7 @@ async fn upload<A: Api>(
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static PUT_ICON_OP: __private::OperationSpec = ::honig::op!(ops::put_icon, error_schema);
+static PUT_ICON_OP: __private::OperationSpec = ::honig::op!(ops::put_icon);
 async fn put_icon<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -206,9 +194,7 @@ async fn put_icon<A: Api>(
     let done = req.call(api, A::put_icon).await?;
     done.encode()
 }
-static UPLOAD_SCAN_OP: __private::OperationSpec = ::honig::op!(
-    ops::upload_scan, error_schema
-);
+static UPLOAD_SCAN_OP: __private::OperationSpec = ::honig::op!(ops::upload_scan);
 async fn upload_scan<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -220,7 +206,7 @@ async fn upload_scan<A: Api>(
     let done = req.call(api, A::upload_scan).await?;
     done.encode()
 }
-static DEPLOY_OP: __private::OperationSpec = ::honig::op!(ops::deploy, error_schema);
+static DEPLOY_OP: __private::OperationSpec = ::honig::op!(ops::deploy);
 async fn deploy<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

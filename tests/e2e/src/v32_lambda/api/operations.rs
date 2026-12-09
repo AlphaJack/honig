@@ -67,7 +67,7 @@ pub mod get_item {
         Ok(types::GetItemOk),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(
         Response {
             Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
@@ -80,15 +80,15 @@ pub mod get_item {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<types::GetItemOk, Error> {
+        pub fn into_result(self) -> Result<types::GetItemOk, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -239,7 +239,7 @@ pub mod put_blob {
         Ok(::honig::Blob),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -248,15 +248,15 @@ pub mod put_blob {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<::honig::Blob, Error> {
+        pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
@@ -273,7 +273,7 @@ pub mod put_blob {
                     __private::Style::Simple,
                     "/path/id",
                 )?,
-                body: ::honig::Blob::received(body, &stream),
+                body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }

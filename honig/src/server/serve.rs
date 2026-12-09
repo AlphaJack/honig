@@ -7,9 +7,9 @@ use std::future::Future;
 use std::sync::Arc;
 
 use super::event::Event;
+use super::operation::Operation;
 #[cfg(any(test, doc))]
 use super::operation::OperationSpec;
-use super::operation::{Operation, ProblemSchemas};
 use crate::{
     ApiError, Body, Context, RejectedRequest, Rejection, Request, Response, auth::Requirement, auth::Scheme,
     params::Query, reject::BODY_LIMIT, server::auth::PresentedCredentials, server::route::Spans,
@@ -46,23 +46,17 @@ impl<Id: Operation> Config<Id> {
     /// Returns the response to `rejection` through the error renderer.
     pub(crate) fn reject(
         &self,
-        errors: ProblemSchemas,
         operation: Option<Id>,
         rejection: Rejection,
         accept: Option<http::HeaderValue>,
     ) -> Response {
-        (self.errors)(rejected_request(errors, operation, rejection, accept))
+        (self.errors)(rejected_request(operation, rejection, accept))
     }
 
     /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
     /// of a path that declares no `options` gets `204` with the methods of the path in `Allow` (RFC 9110 section
     /// 9.3.7).
-    pub(crate) fn unrouted(
-        &self,
-        errors: ProblemSchemas,
-        head: &http::request::Parts,
-        rejection: Rejection,
-    ) -> Response {
+    pub(crate) fn unrouted(&self, head: &http::request::Parts, rejection: Rejection) -> Response {
         let event = Event::new(None, &head.method);
         if let (true, Rejection::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &rejection) {
             let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
@@ -72,22 +66,19 @@ impl<Id: Operation> Config<Id> {
             return event.finish(resp);
         }
         event.fail(&rejection);
-        let resp = event.span().in_scope(|| self.reject(errors, None, rejection, accept_of(&head.headers)));
+        let resp = event.span().in_scope(|| self.reject(None, rejection, accept_of(&head.headers)));
         event.finish(for_method(&head.method, resp))
     }
 }
 
-/// Returns the rejected request of `rejection` with the error schema and media types of `operation` for its status.
+/// Returns the rejected request of `rejection` with the error media types of `operation` for its status.
 fn rejected_request<Id: Operation>(
-    errors: ProblemSchemas,
     operation: Option<Id>,
     rejection: Rejection,
     accept: Option<http::HeaderValue>,
 ) -> RejectedRequest<Id> {
-    let status = rejection.status().as_u16();
-    let schema = errors(operation.map(Operation::name), status);
-    let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
-    RejectedRequest { rejection, operation, schema, media, accept }
+    let media = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status().as_u16()));
+    RejectedRequest { rejection, operation, media, accept }
 }
 
 /// A routed request.
@@ -221,7 +212,7 @@ impl<Id: Operation> Exit<Id> {
     /// Returns the rejected request of `rejection` and records it in the event of the request.
     fn fail(&self, rejection: Rejection) -> Box<RejectedRequest<Id>> {
         self.event.fail(&rejection);
-        Box::new(rejected_request(self.operation.op().errors, Some(self.operation), rejection, self.accept.clone()))
+        Box::new(rejected_request(Some(self.operation), rejection, self.accept.clone()))
     }
 }
 
@@ -297,8 +288,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
         // Before the body may move into the parameters; a streamed one counts as 0.
         exit.event.received(request.body().len());
         let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
-        let ctx = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
-        Ok(Collected { captures, raw_query, query, taken, media, security, ctx, exit })
+        let context = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
+        Ok(Collected { captures, raw_query, query, taken, media, security, context, exit })
     }
 }
 
@@ -361,7 +352,7 @@ pub struct Collected<'r, C, Id> {
     taken: Option<Body>,
     media: usize,
     security: C,
-    ctx: Context<Id>,
+    context: Context<Id>,
     exit: Exit<Id>,
 }
 
@@ -371,15 +362,15 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
     /// # Errors
     /// The rejected request, which the error renderer of the server answers.
     pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<RejectedRequest<Id>>> {
-        let Self { captures, raw_query, query, taken, media, security, ctx, exit } = self;
-        let request = &ctx.request;
+        let Self { captures, raw_query, query, taken, media, security, context, exit } = self;
+        let request = &context.request;
         let (body, stream) = match taken {
             Some(taken) => taken.into_parts(),
             None => (request.body().shared(), crate::ByteStream::default()),
         };
         let incoming = DecoderInput { request, captures, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
-            Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
+            Ok(params) => Ok(Decoded { params, security, context, media, exit }),
             Err(rejection) => Err(exit.fail(rejection)),
         }
     }
@@ -390,7 +381,7 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
 pub struct Decoded<P, C, Id> {
     params: P,
     security: C,
-    ctx: Context<Id>,
+    context: Context<Id>,
     media: usize,
     exit: Exit<Id>,
 }
@@ -408,8 +399,8 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     where
         F: Future<Output = Result<R, ApiError>>,
     {
-        let Self { params, security, ctx, media, exit } = self;
-        match handle(api, HandlerRequest { params, security, ctx }).await {
+        let Self { params, security, context, media, exit } = self;
+        match handle(api, HandlerRequest { params, security, context }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Rejection::Handler(e))),
         }
@@ -444,7 +435,7 @@ pub struct HandlerRequest<P, S, Id> {
     /// What your `verify_` methods returned for the sender: `()` for an operation without `security`.
     pub security: S,
     /// The method, the headers and the rest of the request.
-    pub ctx: Context<Id>,
+    pub context: Context<Id>,
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that
@@ -489,7 +480,6 @@ impl Operation for TestOp {
             span: "PUT /products/{id}",
             security: &[],
             takes_body: false,
-            errors: |_, _| None,
             error_media: |_| &[],
             produces: &[],
             ranges: false,

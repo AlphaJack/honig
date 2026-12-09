@@ -262,7 +262,7 @@ impl<T: DeserializeOwned> Items<T> {
     ///
     /// # Errors
     /// `body` does not decode.
-    pub fn received(body: &[u8], stream: &ByteStream, framing: Framing) -> Result<Self, ClientError> {
+    pub fn from_request(body: &[u8], stream: &ByteStream, framing: Framing) -> Result<Self, ClientError> {
         if let Some(source) = stream.take_source() {
             return Ok(Self(Held::Stream(ItemStream::new(REQUEST, ByteStream::pinned(source), framing))));
         }
@@ -286,12 +286,12 @@ impl<T: DeserializeOwned> Items<T> {
         }))
     }
 
-    /// Returns [`Items::received`] with the text of the library formats of each item checked first, as `H` says
+    /// Returns [`Items::from_request`] with the text of the library formats of each item checked first, as `H` says
     /// (`__private::formats`).
     ///
     /// # Errors
     /// `body` does not decode.
-    pub fn received_validated<H: for<'de> crate::formats::Holds<'de, T>>(
+    pub fn from_request_validated<H: for<'de> crate::formats::Holds<'de, T>>(
         body: &[u8],
         stream: &ByteStream,
         framing: Framing,
@@ -954,7 +954,7 @@ mod tests {
     #[test]
     fn a_streamed_event_has_its_formats_checked() {
         let stream = body("data: \"not-a-date\"\n\n");
-        let items = Items::<String>::received_validated::<crate::formats::Text<crate::formats::format::Date>>(
+        let items = Items::<String>::from_request_validated::<crate::formats::Text<crate::formats::format::Date>>(
             b"",
             &stream,
             Framing::Sse,

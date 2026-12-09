@@ -38,7 +38,7 @@ It exists only when no two required values have the same Rust type, for the reas
 
 ## Handle the response
 
-`into_result` makes the success the `Ok` value and every other declared answer the `Err` value, the operation's `Error` enum. `?` turns that into `ClientError::ErrorResponse`. Its signature and doc comment say what `Ok` holds.
+`into_result` makes the success the `Ok` value and every other declared answer the `Err` value, the operation's `ErrorResponse` enum. `?` turns that into `ClientError::ErrorResponse`. Its signature and doc comment say what `Ok` holds.
 
 A call returns `Err(api::ClientError)` when no declared response arrived:
 

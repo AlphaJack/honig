@@ -1,5 +1,5 @@
 //! A request passes these steps in order. A step that refuses the request ends it. From step 2 on, a refusal goes
-//! out in the error schema of the description:
+//! out through `error_response`:
 //!
 //! 1. Outer layers. The layers that you add around the server run on every request, also for an unknown path.
 //!    A refusal of such a layer has the body that the layer writes.
@@ -32,7 +32,6 @@ use tower_service::Service;
 use crate::server::adapter::unread;
 use crate::server::conditional::Conditions;
 use crate::server::event::Event;
-use crate::server::operation::ProblemSchemas;
 use crate::server::operation_request::OperationRequest;
 use crate::server::range::Ranges;
 use crate::server::route::Spans;
@@ -40,7 +39,7 @@ use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge,
 use crate::trace_context::Remote;
 use crate::{
     ApiError, Body, RejectedRequest, Rejection, Request, Response, SatisfiedSecurity, auth::Requirement, auth::Scheme,
-    message::split_uri, server::auth::Verified,
+    message::split_uri, server::auth::Verdict,
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
@@ -60,11 +59,8 @@ pub trait Operations: Send + Sync + 'static {
     /// No operation matches the request.
     fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Rejection>;
 
-    /// Returns the error schemas that the description declares for a request that no operation matches.
-    fn errors(&self) -> ProblemSchemas;
-
     /// Returns how the API answers a request that the server refuses: the `error_response` of the generated `Api`.
-    fn error_response(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
+    fn error_renderer(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
 
     /// Checks the credential that a request presented for `scheme` with the `verify_` method of the `Api` for it.
     /// `None`: the credential is not valid.
@@ -73,7 +69,7 @@ pub trait Operations: Send + Sync + 'static {
         scheme: &'static str,
         credential: &'r str,
         request: &'r Request,
-    ) -> BoxFuture<'r, Result<Option<Verified<Self::Value>>, ApiError>>;
+    ) -> BoxFuture<'r, Result<Verdict<Self::Value>, ApiError>>;
 
     /// Serves a request that [`Operations::route`] found an operation for. `call` carries the alternative that passed
     /// and what the `verify_` methods found if one did. Each operation gets what its `security` asks for.
@@ -165,7 +161,7 @@ impl<O: Operations> Server<O> {
     /// `api::Server::new` passes your `Arc<impl Api>` here.
     pub fn new(ops: impl Into<O>) -> Self {
         let ops = ops.into();
-        let config = Config { errors: ops.error_response(), ..Config::default() };
+        let config = Config { errors: ops.error_renderer(), ..Config::default() };
         Self { ops, layer: Identity::new(), config }
     }
 }
@@ -182,7 +178,7 @@ impl<O: Operations, L> Server<O, L> {
     /// |---|---|---|
     /// | Runs | After routing found the operation and its credentials passed | On every request, also to unknown paths |
     /// | Knows | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | No operation yet |
-    /// | Its errors | Go out in the error schema of the description | Go out with the body that the layer writes |
+    /// | Its errors | Go out through `error_response` | Go out with the body that the layer writes |
     /// | Fits | Limits per sender, permissions, signatures and timeouts | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
         let Self { ops, layer: outer, config } = self;
@@ -197,7 +193,7 @@ impl<O: Operations, L> Server<O, L> {
     /// - The server buffers the body itself to decode it. It keeps the body in memory. So it needs a limit even with
     ///   no layer around it.
     /// - A streamed [`Blob`](crate::Blob) fails the chunk that goes past the limit. The handler gets that error, and
-    ///   `?` answers `413` in the error schema of the description.
+    ///   `?` answers `413` through `error_response`.
     /// - [`read_body`] in a layer buffers up to the same limit. A layer that verifies a signature over the body and the
     ///   operation that decodes it agree on one number.
     ///
@@ -216,7 +212,7 @@ impl<O: Operations, L> Server<O, L> {
     /// or an IP flood guard. Such a layer then answers in the same error schema as the operations.
     #[must_use]
     pub fn errors(&self) -> ErrorResponses<O::Operation> {
-        ErrorResponses { config: self.config.clone(), schemas: self.ops.errors() }
+        ErrorResponses { config: self.config.clone() }
     }
 
     /// Returns the server as a tower `Service` over `http` requests. It routes a path with or without the base path of
@@ -238,7 +234,7 @@ impl<O: Operations, L> Server<O, L> {
     }
 }
 
-/// The error responses that the description declares. They render as the server renders its own.
+/// The error responses of the server: they go through `error_response` as the server's own refusals do.
 /// [`Server::errors`] returns this.
 ///
 /// A layer outside the server answers with a status and its own body. Examples are `TimeoutLayer` and
@@ -247,16 +243,14 @@ impl<O: Operations, L> Server<O, L> {
 #[derive(Clone, Debug)]
 pub struct ErrorResponses<Id> {
     config: Config<Id>,
-    schemas: ProblemSchemas,
 }
 
 impl<Id: crate::Operation> ErrorResponses<Id> {
-    /// Returns the response for `status` in the error schema of the description for a request that no operation
-    /// matched. That is its `default` or `4XX` response. Otherwise it is RFC 9457 `problem+json`. It goes through your
-    /// `error_response` option.
+    /// Returns the response for `status` through your `error_response`, as for a request that no operation matched.
+    /// Without one it is RFC 9457 `problem+json`.
     #[must_use]
     pub fn response(&self, status: http::StatusCode, detail: impl Into<String>) -> Response {
-        self.config.reject(self.schemas, None, Rejection::Layer(ApiError::detailed(status, detail)), None)
+        self.config.reject(None, Rejection::Layer(ApiError::detailed(status, detail)), None)
     }
 }
 
@@ -424,7 +418,7 @@ where
         let (path, raw_query) = split_uri(&head.uri);
         let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
             Ok(routed) => routed,
-            Err(rejection) => return config.unrouted(shared.ops.errors(), &head, rejection),
+            Err(rejection) => return config.unrouted(&head, rejection),
         };
         let op = crate::Operation::op(operation);
         let method = head.method.clone();
@@ -474,7 +468,7 @@ fn refused<Id: crate::Operation>(
 ) -> Response {
     let op = operation.op();
     event.fail(&rejection);
-    let mut resp = event.span().in_scope(|| config.reject(op.errors, Some(operation), rejection, accept));
+    let mut resp = event.span().in_scope(|| config.reject(Some(operation), rejection, accept));
     challenge(&mut resp, op.security);
     event.finish(for_method(method, resp))
 }
@@ -496,7 +490,7 @@ async fn authorize<'r, O: Operations>(
     if requirements.is_empty() {
         return Ok((None, &[]));
     }
-    let mut verified: Vec<(&'static str, Option<Verified<O::Value>>)> = Vec::new();
+    let mut verified: Vec<(&'static str, Verdict<O::Value>)> = Vec::new();
     // The scopes of the first alternative whose credentials pass but lack one: a 403 names them.
     let (mut refused, mut lacking) = (false, None::<(Scheme, &[&'static str], Vec<&'static str>)>);
     'alternative: for (alternative, alt) in requirements.iter().enumerate().filter(|(_, alt)| !alt.is_empty()) {

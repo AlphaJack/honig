@@ -150,11 +150,25 @@ async fn not_and_max_contains_reject() {
     assert!(v.contains("contains 3 matching items, more than allowed"), "{v}");
 }
 
+/// The `Refusal` that `createShipment` declares, with the `errors` of the problem: the schema accepts other members.
+#[derive(serde::Serialize)]
+struct ShipmentRefusal {
+    #[serde(flatten)]
+    refusal: types::Refusal,
+    errors: Vec<honig::ProblemError>,
+}
+
 impl api::Api for Customers {
-    /// Answers with the problem of the rejection, and names the keyword that the value broke in `x-keyword`.
+    /// Answers in the `Refusal` that `createShipment` declares, else with the problem of the rejection. Names the
+    /// keyword that the value broke in `x-keyword`.
     fn error_response(rejected: api::RejectedRequest) -> api::Response {
         let keyword = if let Rejection::Invalid(v) = &rejected.rejection { Some(v.keyword.as_str()) } else { None };
-        let mut r = rejected.response();
+        let mut r = if rejected.operation == Some(ops::Operation::CreateShipment) {
+            let refusal = types::Refusal::new(rejected.message());
+            rejected.json(&ShipmentRefusal { refusal, errors: rejected.problem().errors })
+        } else {
+            rejected.response()
+        };
         if let Some(keyword) = keyword {
             r.headers_mut().insert("x-keyword", HeaderValue::from_static(keyword));
         }
@@ -163,7 +177,7 @@ impl api::Api for Customers {
 
     fn login(
         &self,
-        req: ops::login::Request,
+        req: ops::login::HandlerRequest,
     ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = req.params.body;
@@ -172,19 +186,19 @@ impl api::Api for Customers {
     }
     fn get_mode(
         &self,
-        _: ops::get_mode::Request,
+        _: ops::get_mode::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
     }
     fn create_shipment(
         &self,
-        _: ops::create_shipment::Request,
+        _: ops::create_shipment::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::create_shipment::Response::Created))
     }
     fn create_customer(
         &self,
-        req: ops::create_customer::Request,
+        req: ops::create_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
         tracing::info!(tenant = "acme");
         std::future::ready(if req.params.body.name.as_str() == "Taken" {
@@ -196,7 +210,7 @@ impl api::Api for Customers {
     }
     fn add_customer(
         &self,
-        req: ops::add_customer::Request,
+        req: ops::add_customer::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
         if let Ok(mut imported) = self.imported.lock() {
             imported.push(req.params.body);
@@ -205,13 +219,13 @@ impl api::Api for Customers {
     }
     fn add_badge(
         &self,
-        _: ops::add_badge::Request,
+        _: ops::add_badge::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_badge::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_badge::Response::Created))
     }
     fn add_closed(
         &self,
-        _: ops::add_closed::Request,
+        _: ops::add_closed::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_closed::Response::Created))
     }
@@ -524,9 +538,10 @@ fn a_decimal_multiple_passes_although_its_float_is_inexact() {
     assert_eq!(price(0.015).err(), Some("is not a multiple of 0.01".to_owned()));
 }
 
-/// A refusal of the server goes out in the schema that its operation declares, its `const` at its value.
+/// `error_response` maps a refusal to the schema that its operation declares, its `const` at its value, in the media
+/// type that the operation declares.
 #[tokio::test]
-async fn a_refusal_fills_the_declared_schema() {
+async fn a_refusal_maps_to_the_declared_schema() {
     let r = shipment(&json!({"kind": "domestic", "parcels": "none"})).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),

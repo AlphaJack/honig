@@ -14,119 +14,119 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn matrix_fs(
         &self,
-        req: ops::matrix_fs::Request,
+        req: ops::matrix_fs::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fs::Response, ApiError>> + Send;
     fn matrix_fa(
         &self,
-        req: ops::matrix_fa::Request,
+        req: ops::matrix_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fa::Response, ApiError>> + Send;
     fn matrix_fo(
         &self,
-        req: ops::matrix_fo::Request,
+        req: ops::matrix_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_fo::Response, ApiError>> + Send;
     fn matrix_ta(
         &self,
-        req: ops::matrix_ta::Request,
+        req: ops::matrix_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_ta::Response, ApiError>> + Send;
     fn matrix_to(
         &self,
-        req: ops::matrix_to::Request,
+        req: ops::matrix_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::matrix_to::Response, ApiError>> + Send;
     fn label_fs(
         &self,
-        req: ops::label_fs::Request,
+        req: ops::label_fs::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fs::Response, ApiError>> + Send;
     fn label_fa(
         &self,
-        req: ops::label_fa::Request,
+        req: ops::label_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fa::Response, ApiError>> + Send;
     fn label_fo(
         &self,
-        req: ops::label_fo::Request,
+        req: ops::label_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_fo::Response, ApiError>> + Send;
     fn label_ta(
         &self,
-        req: ops::label_ta::Request,
+        req: ops::label_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_ta::Response, ApiError>> + Send;
     fn label_to(
         &self,
-        req: ops::label_to::Request,
+        req: ops::label_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_to::Response, ApiError>> + Send;
     fn simple_fa(
         &self,
-        req: ops::simple_fa::Request,
+        req: ops::simple_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_fa::Response, ApiError>> + Send;
     fn simple_fo(
         &self,
-        req: ops::simple_fo::Request,
+        req: ops::simple_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_fo::Response, ApiError>> + Send;
     fn simple_ta(
         &self,
-        req: ops::simple_ta::Request,
+        req: ops::simple_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_ta::Response, ApiError>> + Send;
     fn simple_to(
         &self,
-        req: ops::simple_to::Request,
+        req: ops::simple_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::simple_to::Response, ApiError>> + Send;
     fn form_fa(
         &self,
-        req: ops::form_fa::Request,
+        req: ops::form_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_fa::Response, ApiError>> + Send;
     fn form_fo(
         &self,
-        req: ops::form_fo::Request,
+        req: ops::form_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_fo::Response, ApiError>> + Send;
     fn form_ta(
         &self,
-        req: ops::form_ta::Request,
+        req: ops::form_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_ta::Response, ApiError>> + Send;
     fn form_to(
         &self,
-        req: ops::form_to::Request,
+        req: ops::form_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::form_to::Response, ApiError>> + Send;
     fn space_fa(
         &self,
-        req: ops::space_fa::Request,
+        req: ops::space_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::space_fa::Response, ApiError>> + Send;
     fn space_fo(
         &self,
-        req: ops::space_fo::Request,
+        req: ops::space_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::space_fo::Response, ApiError>> + Send;
     fn pipe_fa(
         &self,
-        req: ops::pipe_fa::Request,
+        req: ops::pipe_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::pipe_fa::Response, ApiError>> + Send;
     fn pipe_fo(
         &self,
-        req: ops::pipe_fo::Request,
+        req: ops::pipe_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::pipe_fo::Response, ApiError>> + Send;
     fn deep_o(
         &self,
-        req: ops::deep_o::Request,
+        req: ops::deep_o::HandlerRequest,
     ) -> impl Future<Output = Result<ops::deep_o::Response, ApiError>> + Send;
     fn header_fa(
         &self,
-        req: ops::header_fa::Request,
+        req: ops::header_fa::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_fa::Response, ApiError>> + Send;
     fn header_fo(
         &self,
-        req: ops::header_fo::Request,
+        req: ops::header_fo::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_fo::Response, ApiError>> + Send;
     fn header_ta(
         &self,
-        req: ops::header_ta::Request,
+        req: ops::header_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_ta::Response, ApiError>> + Send;
     fn header_to(
         &self,
-        req: ops::header_to::Request,
+        req: ops::header_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::header_to::Response, ApiError>> + Send;
     fn cookie_ta(
         &self,
-        req: ops::cookie_ta::Request,
+        req: ops::cookie_ta::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_ta::Response, ApiError>> + Send;
     fn cookie_to(
         &self,
-        req: ops::cookie_to::Request,
+        req: ops::cookie_to::HandlerRequest,
     ) -> impl Future<Output = Result<ops::cookie_to::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -168,12 +168,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -325,7 +319,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -349,18 +343,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -473,9 +461,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static MATRIX_FS_OP: __private::OperationSpec = ::honig::op!(
-    ops::matrix_fs, error_schema
-);
+static MATRIX_FS_OP: __private::OperationSpec = ::honig::op!(ops::matrix_fs);
 async fn matrix_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -487,9 +473,7 @@ async fn matrix_fs<A: Api>(
     let done = req.call(api, A::matrix_fs).await?;
     done.encode()
 }
-static MATRIX_FA_OP: __private::OperationSpec = ::honig::op!(
-    ops::matrix_fa, error_schema
-);
+static MATRIX_FA_OP: __private::OperationSpec = ::honig::op!(ops::matrix_fa);
 async fn matrix_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -501,9 +485,7 @@ async fn matrix_fa<A: Api>(
     let done = req.call(api, A::matrix_fa).await?;
     done.encode()
 }
-static MATRIX_FO_OP: __private::OperationSpec = ::honig::op!(
-    ops::matrix_fo, error_schema
-);
+static MATRIX_FO_OP: __private::OperationSpec = ::honig::op!(ops::matrix_fo);
 async fn matrix_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -515,9 +497,7 @@ async fn matrix_fo<A: Api>(
     let done = req.call(api, A::matrix_fo).await?;
     done.encode()
 }
-static MATRIX_TA_OP: __private::OperationSpec = ::honig::op!(
-    ops::matrix_ta, error_schema
-);
+static MATRIX_TA_OP: __private::OperationSpec = ::honig::op!(ops::matrix_ta);
 async fn matrix_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -529,9 +509,7 @@ async fn matrix_ta<A: Api>(
     let done = req.call(api, A::matrix_ta).await?;
     done.encode()
 }
-static MATRIX_TO_OP: __private::OperationSpec = ::honig::op!(
-    ops::matrix_to, error_schema
-);
+static MATRIX_TO_OP: __private::OperationSpec = ::honig::op!(ops::matrix_to);
 async fn matrix_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -543,7 +521,7 @@ async fn matrix_to<A: Api>(
     let done = req.call(api, A::matrix_to).await?;
     done.encode()
 }
-static LABEL_FS_OP: __private::OperationSpec = ::honig::op!(ops::label_fs, error_schema);
+static LABEL_FS_OP: __private::OperationSpec = ::honig::op!(ops::label_fs);
 async fn label_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -555,7 +533,7 @@ async fn label_fs<A: Api>(
     let done = req.call(api, A::label_fs).await?;
     done.encode()
 }
-static LABEL_FA_OP: __private::OperationSpec = ::honig::op!(ops::label_fa, error_schema);
+static LABEL_FA_OP: __private::OperationSpec = ::honig::op!(ops::label_fa);
 async fn label_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -567,7 +545,7 @@ async fn label_fa<A: Api>(
     let done = req.call(api, A::label_fa).await?;
     done.encode()
 }
-static LABEL_FO_OP: __private::OperationSpec = ::honig::op!(ops::label_fo, error_schema);
+static LABEL_FO_OP: __private::OperationSpec = ::honig::op!(ops::label_fo);
 async fn label_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -579,7 +557,7 @@ async fn label_fo<A: Api>(
     let done = req.call(api, A::label_fo).await?;
     done.encode()
 }
-static LABEL_TA_OP: __private::OperationSpec = ::honig::op!(ops::label_ta, error_schema);
+static LABEL_TA_OP: __private::OperationSpec = ::honig::op!(ops::label_ta);
 async fn label_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -591,7 +569,7 @@ async fn label_ta<A: Api>(
     let done = req.call(api, A::label_ta).await?;
     done.encode()
 }
-static LABEL_TO_OP: __private::OperationSpec = ::honig::op!(ops::label_to, error_schema);
+static LABEL_TO_OP: __private::OperationSpec = ::honig::op!(ops::label_to);
 async fn label_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -603,9 +581,7 @@ async fn label_to<A: Api>(
     let done = req.call(api, A::label_to).await?;
     done.encode()
 }
-static SIMPLE_FA_OP: __private::OperationSpec = ::honig::op!(
-    ops::simple_fa, error_schema
-);
+static SIMPLE_FA_OP: __private::OperationSpec = ::honig::op!(ops::simple_fa);
 async fn simple_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -617,9 +593,7 @@ async fn simple_fa<A: Api>(
     let done = req.call(api, A::simple_fa).await?;
     done.encode()
 }
-static SIMPLE_FO_OP: __private::OperationSpec = ::honig::op!(
-    ops::simple_fo, error_schema
-);
+static SIMPLE_FO_OP: __private::OperationSpec = ::honig::op!(ops::simple_fo);
 async fn simple_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -631,9 +605,7 @@ async fn simple_fo<A: Api>(
     let done = req.call(api, A::simple_fo).await?;
     done.encode()
 }
-static SIMPLE_TA_OP: __private::OperationSpec = ::honig::op!(
-    ops::simple_ta, error_schema
-);
+static SIMPLE_TA_OP: __private::OperationSpec = ::honig::op!(ops::simple_ta);
 async fn simple_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -645,9 +617,7 @@ async fn simple_ta<A: Api>(
     let done = req.call(api, A::simple_ta).await?;
     done.encode()
 }
-static SIMPLE_TO_OP: __private::OperationSpec = ::honig::op!(
-    ops::simple_to, error_schema
-);
+static SIMPLE_TO_OP: __private::OperationSpec = ::honig::op!(ops::simple_to);
 async fn simple_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -659,7 +629,7 @@ async fn simple_to<A: Api>(
     let done = req.call(api, A::simple_to).await?;
     done.encode()
 }
-static FORM_FA_OP: __private::OperationSpec = ::honig::op!(ops::form_fa, error_schema);
+static FORM_FA_OP: __private::OperationSpec = ::honig::op!(ops::form_fa);
 async fn form_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -671,7 +641,7 @@ async fn form_fa<A: Api>(
     let done = req.call(api, A::form_fa).await?;
     done.encode()
 }
-static FORM_FO_OP: __private::OperationSpec = ::honig::op!(ops::form_fo, error_schema);
+static FORM_FO_OP: __private::OperationSpec = ::honig::op!(ops::form_fo);
 async fn form_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -683,7 +653,7 @@ async fn form_fo<A: Api>(
     let done = req.call(api, A::form_fo).await?;
     done.encode()
 }
-static FORM_TA_OP: __private::OperationSpec = ::honig::op!(ops::form_ta, error_schema);
+static FORM_TA_OP: __private::OperationSpec = ::honig::op!(ops::form_ta);
 async fn form_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -695,7 +665,7 @@ async fn form_ta<A: Api>(
     let done = req.call(api, A::form_ta).await?;
     done.encode()
 }
-static FORM_TO_OP: __private::OperationSpec = ::honig::op!(ops::form_to, error_schema);
+static FORM_TO_OP: __private::OperationSpec = ::honig::op!(ops::form_to);
 async fn form_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -707,7 +677,7 @@ async fn form_to<A: Api>(
     let done = req.call(api, A::form_to).await?;
     done.encode()
 }
-static SPACE_FA_OP: __private::OperationSpec = ::honig::op!(ops::space_fa, error_schema);
+static SPACE_FA_OP: __private::OperationSpec = ::honig::op!(ops::space_fa);
 async fn space_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -719,7 +689,7 @@ async fn space_fa<A: Api>(
     let done = req.call(api, A::space_fa).await?;
     done.encode()
 }
-static SPACE_FO_OP: __private::OperationSpec = ::honig::op!(ops::space_fo, error_schema);
+static SPACE_FO_OP: __private::OperationSpec = ::honig::op!(ops::space_fo);
 async fn space_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -731,7 +701,7 @@ async fn space_fo<A: Api>(
     let done = req.call(api, A::space_fo).await?;
     done.encode()
 }
-static PIPE_FA_OP: __private::OperationSpec = ::honig::op!(ops::pipe_fa, error_schema);
+static PIPE_FA_OP: __private::OperationSpec = ::honig::op!(ops::pipe_fa);
 async fn pipe_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -743,7 +713,7 @@ async fn pipe_fa<A: Api>(
     let done = req.call(api, A::pipe_fa).await?;
     done.encode()
 }
-static PIPE_FO_OP: __private::OperationSpec = ::honig::op!(ops::pipe_fo, error_schema);
+static PIPE_FO_OP: __private::OperationSpec = ::honig::op!(ops::pipe_fo);
 async fn pipe_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -755,7 +725,7 @@ async fn pipe_fo<A: Api>(
     let done = req.call(api, A::pipe_fo).await?;
     done.encode()
 }
-static DEEP_O_OP: __private::OperationSpec = ::honig::op!(ops::deep_o, error_schema);
+static DEEP_O_OP: __private::OperationSpec = ::honig::op!(ops::deep_o);
 async fn deep_o<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -767,9 +737,7 @@ async fn deep_o<A: Api>(
     let done = req.call(api, A::deep_o).await?;
     done.encode()
 }
-static HEADER_FA_OP: __private::OperationSpec = ::honig::op!(
-    ops::header_fa, error_schema
-);
+static HEADER_FA_OP: __private::OperationSpec = ::honig::op!(ops::header_fa);
 async fn header_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -781,9 +749,7 @@ async fn header_fa<A: Api>(
     let done = req.call(api, A::header_fa).await?;
     done.encode()
 }
-static HEADER_FO_OP: __private::OperationSpec = ::honig::op!(
-    ops::header_fo, error_schema
-);
+static HEADER_FO_OP: __private::OperationSpec = ::honig::op!(ops::header_fo);
 async fn header_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -795,9 +761,7 @@ async fn header_fo<A: Api>(
     let done = req.call(api, A::header_fo).await?;
     done.encode()
 }
-static HEADER_TA_OP: __private::OperationSpec = ::honig::op!(
-    ops::header_ta, error_schema
-);
+static HEADER_TA_OP: __private::OperationSpec = ::honig::op!(ops::header_ta);
 async fn header_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -809,9 +773,7 @@ async fn header_ta<A: Api>(
     let done = req.call(api, A::header_ta).await?;
     done.encode()
 }
-static HEADER_TO_OP: __private::OperationSpec = ::honig::op!(
-    ops::header_to, error_schema
-);
+static HEADER_TO_OP: __private::OperationSpec = ::honig::op!(ops::header_to);
 async fn header_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -823,9 +785,7 @@ async fn header_to<A: Api>(
     let done = req.call(api, A::header_to).await?;
     done.encode()
 }
-static COOKIE_TA_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_ta, error_schema
-);
+static COOKIE_TA_OP: __private::OperationSpec = ::honig::op!(ops::cookie_ta);
 async fn cookie_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -837,9 +797,7 @@ async fn cookie_ta<A: Api>(
     let done = req.call(api, A::cookie_ta).await?;
     done.encode()
 }
-static COOKIE_TO_OP: __private::OperationSpec = ::honig::op!(
-    ops::cookie_to, error_schema
-);
+static COOKIE_TO_OP: __private::OperationSpec = ::honig::op!(ops::cookie_to);
 async fn cookie_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

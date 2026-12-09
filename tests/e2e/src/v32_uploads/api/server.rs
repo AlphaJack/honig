@@ -14,7 +14,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn put_file(
         &self,
-        req: ops::put_file::Request,
+        req: ops::put_file::HandlerRequest,
     ) -> impl Future<Output = Result<ops::put_file::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -28,12 +28,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,7 +73,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -103,18 +97,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -155,7 +143,7 @@ type OpCall<A> = __private::Call<
 static PUT_FILE_OP: __private::OperationSpec = __private::OperationSpec {
     takes_body: true,
     produces: &["application/json"],
-    ..::honig::op!(ops::put_file, error_schema)
+    ..::honig::op!(ops::put_file)
 };
 async fn put_file<A: Api>(
     api: &A,

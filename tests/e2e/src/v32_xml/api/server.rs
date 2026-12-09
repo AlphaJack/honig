@@ -12,19 +12,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response;
     fn create_shipment(
         &self,
-        req: ops::create_shipment::Request,
+        req: ops::create_shipment::HandlerRequest,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, ApiError>> + Send;
     fn list_parcels(
         &self,
-        req: ops::list_parcels::Request,
+        req: ops::list_parcels::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_parcels::Response, ApiError>> + Send;
     fn label_parcels(
         &self,
-        req: ops::label_parcels::Request,
+        req: ops::label_parcels::HandlerRequest,
     ) -> impl Future<Output = Result<ops::label_parcels::Response, ApiError>> + Send;
     fn get_shipment(
         &self,
-        req: ops::get_shipment::Request,
+        req: ops::get_shipment::HandlerRequest,
     ) -> impl Future<Output = Result<ops::get_shipment::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -41,12 +41,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 impl __private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
 static METHODS: &[&[(&str, Operation)]] = &[
@@ -87,7 +81,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -111,18 +105,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -165,7 +153,7 @@ type OpCall<A> = __private::Call<
 >;
 static CREATE_SHIPMENT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml", "application/json"],
-    ..::honig::op!(ops::create_shipment, error_schema)
+    ..::honig::op!(ops::create_shipment)
 };
 async fn create_shipment<A: Api>(
     api: &A,
@@ -180,7 +168,7 @@ async fn create_shipment<A: Api>(
 }
 static LIST_PARCELS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::list_parcels, error_schema)
+    ..::honig::op!(ops::list_parcels)
 };
 async fn list_parcels<A: Api>(
     api: &A,
@@ -195,7 +183,7 @@ async fn list_parcels<A: Api>(
 }
 static LABEL_PARCELS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
-    ..::honig::op!(ops::label_parcels, error_schema)
+    ..::honig::op!(ops::label_parcels)
 };
 async fn label_parcels<A: Api>(
     api: &A,
@@ -214,7 +202,7 @@ static GET_SHIPMENT_OP: __private::OperationSpec = __private::OperationSpec {
         404 => &["application/json"],
         _ => &[],
     },
-    ..::honig::op!(ops::get_shipment, error_schema)
+    ..::honig::op!(ops::get_shipment)
 };
 async fn get_shipment<A: Api>(
     api: &A,

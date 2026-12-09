@@ -57,12 +57,14 @@ pub mod get_certificate {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// No certificate for this batch
         NotFound,
     }
-    ::honig::response_error!(Error { Self::NotFound => "status 404 (NotFound)", });
-    ::honig::error_status!(Error { Self::NotFound => 404u16, });
+    ::honig::response_error!(
+        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
+    );
+    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -87,13 +89,13 @@ pub mod get_certificate {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         ///
         /// Several answers are a success, so `Ok` is the response itself.
-        pub fn into_result(self) -> Result<Self, Error> {
+        pub fn into_result(self) -> Result<Self, ErrorResponse> {
             match self {
                 success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
-                Self::NotFound => Err(Error::NotFound),
+                Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
     }
@@ -137,12 +139,12 @@ pub mod get_certificate {
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
-                Ok(Response::Ok(::honig::Blob::arrived(body, stream)))
+                Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
             206 => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::PartialContent {
-                    body: ::honig::Blob::arrived(body.clone(), stream),
+                    body: ::honig::Blob::from_response(body.clone(), stream),
                     content_range: __private::from_param(
                             __private::decode_header(
                                     __private::joined_header(&head.headers, "Content-Range")

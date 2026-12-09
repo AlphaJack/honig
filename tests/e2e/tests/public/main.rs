@@ -367,6 +367,6 @@ async fn a_refusal_of_the_shop_decodes_as_its_error() {
         code_challenge_method: None,
     };
     let refused = client.authorize(consent).await.unwrap().into_result().unwrap_err();
-    let ops::authorize::Error::Default { status, body } = refused;
+    let ops::authorize::ErrorResponse::Default { status, body } = refused;
     assert_eq!((status.as_u16(), body.message.as_str()), (400, "the response type is code"));
 }

@@ -34,12 +34,14 @@ pub mod hive_stream {
     /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
     /// a `ClientError::ErrorResponse`.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Error {
+    pub enum ErrorResponse {
         /// The Last-Event-ID of a reconnection is unknown.
         Conflict,
     }
-    ::honig::response_error!(Error { Self::Conflict => "status 409 (Conflict)", });
-    ::honig::error_status!(Error { Self::Conflict => 409u16, });
+    ::honig::response_error!(
+        ErrorResponse { Self::Conflict => "status 409 (Conflict)", }
+    );
+    ::honig::error_status!(ErrorResponse { Self::Conflict => 409u16, });
     ::honig::response_error!(
         Response {
             Self::Ok(..) => "status 200 (Ok)",
@@ -53,15 +55,17 @@ pub mod hive_stream {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
-        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
-                Self::Conflict => Err(Error::Conflict),
+                Self::Conflict => Err(ErrorResponse::Conflict),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -130,7 +134,7 @@ pub mod hive_lines {
         Ok(::honig::Items<types::HiveEvent>),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -139,15 +143,17 @@ pub mod hive_lines {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -208,7 +214,7 @@ pub mod hive_updates {
         Ok(::honig::Items<types::HiveUpdatesOkItem>),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -217,17 +223,17 @@ pub mod hive_updates {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(
             self,
-        ) -> Result<::honig::Items<types::HiveUpdatesOkItem>, Error> {
+        ) -> Result<::honig::Items<types::HiveUpdatesOkItem>, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -287,7 +293,7 @@ pub mod support_stream {
         Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -298,20 +304,20 @@ pub mod support_stream {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(
             self,
         ) -> Result<
             ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
-            Error,
+            ErrorResponse,
         > {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
@@ -384,18 +390,18 @@ pub mod hive_batch {
         NoContent,
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<(), Error> {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
@@ -406,7 +412,7 @@ pub mod hive_batch {
                 &["application/jsonl"],
             )?;
             Ok(Self {
-                body: ::honig::Items::received(
+                body: ::honig::Items::from_request(
                         &body,
                         &stream,
                         ::honig::Framing::JsonLines,
@@ -454,7 +460,7 @@ pub mod hive_top {
         Ok(::honig::Items<types::HiveEvent>),
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-    pub type Error = std::convert::Infallible;
+    pub type ErrorResponse = std::convert::Infallible;
     ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
     impl Response {
         #[must_use]
@@ -463,15 +469,17 @@ pub mod hive_top {
         }
     }
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`Error`].
+        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
-        pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, Error> {
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
             }
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(

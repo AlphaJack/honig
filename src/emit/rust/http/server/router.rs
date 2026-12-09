@@ -362,16 +362,12 @@ pub(crate) fn operations_impl(
             type Value = #value;
             type Operation = Operation;
 
-            fn error_response(&self) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
+            fn error_renderer(&self) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
                 |rejection| A::error_response(rejection)
             }
 
 
             #route
-
-            fn errors(&self) -> ::honig::__private::ProblemSchemas {
-                error_schema
-            }
 
             #verify
 

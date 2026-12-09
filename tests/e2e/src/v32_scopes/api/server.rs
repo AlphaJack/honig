@@ -22,23 +22,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::Request<Self>,
+        req: ops::list_orders::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn create_order(
         &self,
-        req: ops::create_order::Request<Self>,
+        req: ops::create_order::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, ApiError>> + Send;
     fn list_refunds(
         &self,
-        req: ops::list_refunds::Request<Self>,
+        req: ops::list_refunds::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::list_refunds::Response, ApiError>> + Send;
     fn create_refund(
         &self,
-        req: ops::create_refund::Request<Self>,
+        req: ops::create_refund::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::create_refund::Response, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::Request,
+        req: ops::open::HandlerRequest,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -108,12 +108,6 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::BearerScope;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,7 +163,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -193,9 +187,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -203,7 +194,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -213,14 +204,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Bearer(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(BearerScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Bearer(g.value),
+                                g.scopes.into_iter().map(BearerScope::as_str).collect(),
+                            )),
                     )
                 }
                 _ => Ok(None),
@@ -268,7 +255,7 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::list_orders, error_schema)
+    ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
     api: &A,
@@ -284,7 +271,7 @@ async fn list_orders<A: Api>(
 }
 static CREATE_ORDER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::create_order, error_schema)
+    ..::honig::op!(ops::create_order)
 };
 async fn create_order<A: Api>(
     api: &A,
@@ -300,7 +287,7 @@ async fn create_order<A: Api>(
 }
 static LIST_REFUNDS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::list_refunds, error_schema)
+    ..::honig::op!(ops::list_refunds)
 };
 async fn list_refunds<A: Api>(
     api: &A,
@@ -316,7 +303,7 @@ async fn list_refunds<A: Api>(
 }
 static CREATE_REFUND_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
-    ..::honig::op!(ops::create_refund, error_schema)
+    ..::honig::op!(ops::create_refund)
 };
 async fn create_refund<A: Api>(
     api: &A,
@@ -330,7 +317,7 @@ async fn create_refund<A: Api>(
     let done = req.call(api, A::create_refund).await?;
     done.encode()
 }
-static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open, error_schema);
+static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open);
 async fn open<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

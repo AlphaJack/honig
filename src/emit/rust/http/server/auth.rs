@@ -270,7 +270,7 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
 pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, values: &TokenStream) -> TokenStream {
     let value_type = if used_schemes(api, ops).is_empty() { quote!(()) } else { quote!(#values<A>) };
     let signature = |names: TokenStream| {
-        let verified = quote!(Option<::honig::__private::Verified<#value_type>>);
+        let verified = quote!(::honig::__private::Verdict<#value_type>);
         quote! {
             fn verify<'r>(
                 &'r self,
@@ -297,11 +297,11 @@ pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, valu
         };
         let v = ident(&variant);
         let verified = match scope_enum(api, scheme) {
-            None => quote!(#call.map(|v| ::honig::__private::Verified::new(#values::#v(v)))),
-            Some(scope) => quote!(#call.map(|g| ::honig::__private::Verified {
-                value: #values::#v(g.value),
-                scopes: g.scopes.into_iter().map(#scope::as_str).collect(),
-            })),
+            None => quote!(#call.map(|v| ::honig::Granted::from(#values::#v(v)))),
+            Some(scope) => quote!(#call.map(|g| ::honig::Granted::new(
+                #values::#v(g.value),
+                g.scopes.into_iter().map(#scope::as_str).collect(),
+            ))),
         };
         quote!(#key => Ok(#verified),)
     });

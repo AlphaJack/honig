@@ -124,7 +124,7 @@ impl api::Api for Shop {
     /// One page of the catalog: at most `limit` products from the cursor on, and the cursor of the next page.
     async fn list_products(
         &self,
-        req: ops::list_products::Request<Self>,
+        req: ops::list_products::HandlerRequest<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         let limit = req.params.limit.get().unsigned_abs() as usize;
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
@@ -146,7 +146,7 @@ impl api::Api for Shop {
     /// `notify` URL with this ID.
     async fn create_export(
         &self,
-        _: ops::create_export::Request<Self>,
+        _: ops::create_export::HandlerRequest<Self>,
     ) -> Result<ops::create_export::Response, api::ApiError> {
         let id = self.catalog.next_export.fetch_add(1, Ordering::Relaxed);
         Ok(ops::create_export::Response::Accepted(types::ExportStarted::new(id)))
@@ -155,7 +155,7 @@ impl api::Api for Shop {
     // ANCHOR: create-product
     async fn create_product(
         &self,
-        req: ops::create_product::Request<Self>,
+        req: ops::create_product::HandlerRequest<Self>,
     ) -> Result<ops::create_product::Response, api::ApiError> {
         let mut products = self.catalog.products();
         let id = products.next_id;
@@ -171,7 +171,7 @@ impl api::Api for Shop {
     // ANCHOR: get-product
     async fn get_product(
         &self,
-        req: ops::get_product::Request<Self>,
+        req: ops::get_product::HandlerRequest<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         // With the `ETag`, Honig answers `304` itself to a client whose `If-None-Match` names it.
         Ok(match self.catalog.product(req.params.product_id) {
@@ -183,7 +183,7 @@ impl api::Api for Shop {
 
     async fn delete_product(
         &self,
-        req: ops::delete_product::Request<Self>,
+        req: ops::delete_product::HandlerRequest<Self>,
     ) -> Result<ops::delete_product::Response, api::ApiError> {
         let Some(product) = self.catalog.products().by_id.remove(&req.params.product_id) else {
             return Ok(ops::delete_product::Response::NotFound(types::Error::new("no such product")));
@@ -196,7 +196,7 @@ impl api::Api for Shop {
     /// The catalog in the media type that the client prefers: JSON, or CSV.
     async fn export_products(
         &self,
-        req: ops::export_products::Request<Self>,
+        req: ops::export_products::HandlerRequest<Self>,
     ) -> Result<ops::export_products::Response, api::ApiError> {
         use ops::export_products::{Media, OkBody, Response};
         let products: Vec<types::Product> = self.catalog.products().by_id.values().cloned().collect();
@@ -212,7 +212,7 @@ impl api::Api for Shop {
     /// The photo in the image format it was uploaded in. `image/*` declares a range: the blob says which image it is.
     async fn get_product_photo(
         &self,
-        req: ops::get_product_photo::Request<Self>,
+        req: ops::get_product_photo::HandlerRequest<Self>,
     ) -> Result<ops::get_product_photo::Response, api::ApiError> {
         let photos = self.catalog.photos();
         let Some(photo) = photos.get(&req.params.product_id) else {
@@ -226,7 +226,7 @@ impl api::Api for Shop {
     /// Stores a new version of the photo. A client that sends `If-Match` replaces only the version it read.
     async fn put_product_photo(
         &self,
-        req: ops::put_product_photo::Request<Self>,
+        req: ops::put_product_photo::HandlerRequest<Self>,
     ) -> Result<ops::put_product_photo::Response, api::ApiError> {
         let id = req.params.product_id;
         if self.catalog.product(id).is_none() {
@@ -234,7 +234,7 @@ impl api::Api for Shop {
         }
         // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
         let check = |photos: &BTreeMap<i64, Photo>| {
-            req.ctx.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
+            req.context.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
         };
         // Before a byte of the upload arrives: a stale client sends no photo for nothing.
         check(&self.catalog.photos())?;
@@ -256,7 +256,7 @@ impl api::Api for Shop {
     /// leaves.
     async fn stream_product_events(
         &self,
-        _: ops::stream_product_events::Request<Self>,
+        _: ops::stream_product_events::HandlerRequest<Self>,
     ) -> Result<ops::stream_product_events::Response, api::ApiError> {
         use broadcast::error::RecvError;
         let mut changes = self.catalog.changes.subscribe();
@@ -297,7 +297,7 @@ impl api::Api for Shop {
     /// request.
     async fn import_products(
         &self,
-        mut req: ops::import_products::Request<Self>,
+        mut req: ops::import_products::HandlerRequest<Self>,
     ) -> Result<ops::import_products::Response, api::ApiError> {
         let mut lines = 0;
         while let Some(line) = req.params.body.recv().await {
@@ -312,7 +312,10 @@ impl api::Api for Shop {
     // ANCHOR: receive-form
     /// Every part is decoded before the handler runs: `params.body.title` is the text and `params.body.image` the
     /// bytes with their media type.
-    async fn put_label(&self, req: ops::put_label::Request<Self>) -> Result<ops::put_label::Response, api::ApiError> {
+    async fn put_label(
+        &self,
+        req: ops::put_label::HandlerRequest<Self>,
+    ) -> Result<ops::put_label::Response, api::ApiError> {
         let types::PutLabelBody { title, image } = req.params.body;
         lock(&self.labels)?.insert(req.params.sku.into_inner(), Label { title, media: image.media });
         Ok(ops::put_label::Response::NoContent)
@@ -321,7 +324,7 @@ impl api::Api for Shop {
 
     async fn report_stock(
         &self,
-        req: ops::report_stock::Request<Self>,
+        req: ops::report_stock::HandlerRequest<Self>,
     ) -> Result<ops::report_stock::Response, api::ApiError> {
         lock(&self.stock)?.insert(req.params.body.sku.into_inner(), req.params.body.jars.get());
         Ok(ops::report_stock::Response::NoContent)

@@ -12,9 +12,9 @@ use tower::Service;
 struct Server;
 
 impl api::Api for Server {
-    async fn get_item(&self, req: ops::get_item::Request) -> Result<ops::get_item::Response, api::ApiError> {
+    async fn get_item(&self, req: ops::get_item::HandlerRequest) -> Result<ops::get_item::Response, api::ApiError> {
         // API Gateway knows who sent the request and not a socket. `lambda_http` puts its request context in the extensions.
-        let source_ip = match req.ctx.extension::<RequestContext>() {
+        let source_ip = match req.context.extension::<RequestContext>() {
             Some(RequestContext::ApiGatewayV2(c)) => c.http.source_ip.clone(),
             Some(RequestContext::ApiGatewayV1(c)) => c.identity.source_ip.clone(),
             _ => None,
@@ -28,7 +28,7 @@ impl api::Api for Server {
         }))
     }
 
-    async fn put_blob(&self, req: ops::put_blob::Request) -> Result<ops::put_blob::Response, api::ApiError> {
+    async fn put_blob(&self, req: ops::put_blob::HandlerRequest) -> Result<ops::put_blob::Response, api::ApiError> {
         let body = req.params.body.collect().await?;
         Ok(ops::put_blob::Response::Ok(api::Blob::from(body)))
     }

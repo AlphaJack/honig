@@ -1,8 +1,8 @@
 $ cargo run --package shop --example auth
 deals, anonymous:             200 [{"name":"Chestnut honey","price":"7.50","percentOff":10}]
 deals, ann's session:         200 [{"name":"Chestnut honey","price":"7.50","percentOff":15}]
-deals, forged session:        401 {"type":"about:blank","title":"Unauthorized","status":401}
-checkout, no CSRF token:      401 {"type":"about:blank","title":"Unauthorized","status":401}
+deals, forged session:        401 {"type":"about:blank","title":"Unauthorized","status":401,"detail":"Unauthorized"}
+checkout, no CSRF token:      401 {"type":"about:blank","title":"Unauthorized","status":401,"detail":"Unauthorized"}
 checkout, bob's CSRF token:   403 {"message":"the CSRF token is not the one of the session"}
 checkout, ann's CSRF token:   201 {"id":0,"status":"paid","jars":2,"total":"17.80"}
 orders, app with orders:read: 200 [{"id":0,"status":"paid","jars":2,"total":"17.80"}]

@@ -1376,41 +1376,35 @@ fn no_scopes_means_no_scope_enum() {
     assert!(server.contains("Option<Self::Local>"), "a scheme without scopes returns its value alone");
 }
 
-/// JSON Schema 2020-12 section 6.1.3: a `const` property is valid only at its value. The error body that the server
-/// writes for its own refusals gives each required `const` its value, also one named like a field it fills (`type`).
-/// An optional one stays out.
+/// The server's own refusals go out as one documented problem. An error body that requires a member the problem lacks
+/// (a `const` of its own), declares its own `errors`, or is closed under a status that sends `errors` does not accept
+/// it: the generated `Api` requires `error_response`, which maps each refusal to that body.
 #[test]
-fn a_required_const_of_an_error_schema_gets_its_value() {
-    let d = doc(
-        &json!({"/orders": {"post": {
-            "operationId": "createOrder",
-            "responses": {
-                "201": {"description": "Created"},
-                "4XX": {"description": "Refused", "content": {"application/problem+json": {
-                    "schema": {"$ref": "#/components/schemas/Refusal"}}}}
-            }
-        }}}),
-        &json!({"schemas": {"Refusal": {
-            "type": "object",
-            "required": ["detail", "object", "type"],
-            "properties": {
-                "detail": {"type": "string"},
-                "object": {"type": "string", "const": "error"},
-                "type": {"type": "string", "const": "https://shop.example.com/errors/refused"},
-                "version": {"type": "integer", "const": 2}
-            }
-        }}}),
-    );
-    let server = common::squash(&server_of(&d));
-    let fields = server
-        .split_once("ProblemSchema::new(\"application/problem+json\",&[")
-        .and_then(|(_, rest)| rest.split_once(']'))
-        .expect("fields")
-        .0;
-    assert_eq!(
-        fields,
-        "(\"detail\",__private::ProblemMember::Detail),(\"object\",__private::ProblemMember::Const(r#\"\"error\"\"#)),(\"type\",__private::ProblemMember::Const(r#\"\"https://shop.example.com/errors/refused\"\"#))",
-    );
+fn an_error_body_that_refuses_the_default_problem_requires_error_response() {
+    let server = |schema: Value| {
+        let d = doc(
+            &json!({"/orders": {"post": {
+                "operationId": "createOrder",
+                "responses": {
+                    "201": {"description": "Created"},
+                    "4XX": {"description": "Refused", "content": {"application/problem+json": {"schema": schema}}}
+                }
+            }}}),
+            &json!({}),
+        );
+        common::squash(&server_of(&d))
+    };
+    let required = "fnerror_response(rejection:RejectedRequest)->::honig::Response;";
+    let rfc = json!({"title": {"type": "string"}, "status": {"type": "integer"}, "detail": {"type": "string"}, "type": {"type": "string"}});
+    for schema in [
+        json!({"type": "object", "required": ["detail", "object"],
+            "properties": {"detail": {"type": "string"}, "object": {"type": "string", "const": "error"}}}),
+        json!({"type": "object", "properties": {"errors": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "properties": {"field": {"type": "string"}}}}}}),
+        json!({"type": "object", "additionalProperties": false, "properties": rfc}),
+    ] {
+        assert!(server(schema.clone()).contains(required), "{schema}");
+    }
 }
 
 /// An error body whose fields no standard names (a token endpoint's `{error, error_description}` with a required enum)

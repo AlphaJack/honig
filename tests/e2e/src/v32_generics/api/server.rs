@@ -14,19 +14,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_products(
         &self,
-        req: ops::list_products::Request,
+        req: ops::list_products::HandlerRequest,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn tag_tree(
         &self,
-        req: ops::tag_tree::Request,
+        req: ops::tag_tree::HandlerRequest,
     ) -> impl Future<Output = Result<ops::tag_tree::Response, ApiError>> + Send;
     fn order_page(
         &self,
-        req: ops::order_page::Request,
+        req: ops::order_page::HandlerRequest,
     ) -> impl Future<Output = Result<ops::order_page::Response, ApiError>> + Send;
     fn any_page(
         &self,
-        req: ops::any_page::Request,
+        req: ops::any_page::HandlerRequest,
     ) -> impl Future<Output = Result<ops::any_page::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -43,12 +43,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,7 +100,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -130,18 +124,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -184,7 +172,7 @@ type OpCall<A> = __private::Call<
 >;
 static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::list_products, error_schema)
+    ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
     api: &A,
@@ -199,7 +187,7 @@ async fn list_products<A: Api>(
 }
 static TAG_TREE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::tag_tree, error_schema)
+    ..::honig::op!(ops::tag_tree)
 };
 async fn tag_tree<A: Api>(
     api: &A,
@@ -214,7 +202,7 @@ async fn tag_tree<A: Api>(
 }
 static ORDER_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::order_page, error_schema)
+    ..::honig::op!(ops::order_page)
 };
 async fn order_page<A: Api>(
     api: &A,
@@ -229,7 +217,7 @@ async fn order_page<A: Api>(
 }
 static ANY_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::any_page, error_schema)
+    ..::honig::op!(ops::any_page)
 };
 async fn any_page<A: Api>(
     api: &A,

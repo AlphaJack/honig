@@ -6,12 +6,6 @@ use ::honig::__private;
 /// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
 /// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {}
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,7 +27,6 @@ pub mod webhooks {
     use ::honig::__private;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
-    use super::error_schema;
     use ::honig::ApiError;
     use std::future::Future;
     /// The handlers of the API, one method per operation.
@@ -47,7 +40,7 @@ pub mod webhooks {
         }
         fn order_shipped(
             &self,
-            req: ops::order_shipped::Request,
+            req: ops::order_shipped::HandlerRequest,
         ) -> impl Future<Output = Result<ops::order_shipped::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -85,7 +78,7 @@ pub mod webhooks {
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = ();
         type Operation = Operation;
-        fn error_response(
+        fn error_renderer(
             &self,
         ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
@@ -115,9 +108,6 @@ pub mod webhooks {
                 }
             }
         }
-        fn errors(&self) -> __private::ProblemSchemas {
-            error_schema
-        }
         fn verify<'r>(
             &'r self,
             _: &'static str,
@@ -125,7 +115,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<()>>, ::honig::ApiError>,
+            Result<__private::Verdict<()>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }
@@ -166,7 +156,6 @@ pub mod webhooks {
         "POST",
         "orderShipped",
         "POST orderShipped",
-        error_schema,
     );
     async fn order_shipped<A: Api>(
         api: &A,

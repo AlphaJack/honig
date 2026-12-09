@@ -37,15 +37,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ApiError>> + Send;
     fn private(
         &self,
-        req: ops::private::Request<Self>,
+        req: ops::private::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::private::Response, ApiError>> + Send;
     fn token(
         &self,
-        req: ops::token::Request<Self>,
+        req: ops::token::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::token::Response, ApiError>> + Send;
     fn keyed(
         &self,
-        req: ops::keyed::Request<Self>,
+        req: ops::keyed::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::keyed::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -166,12 +166,6 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -227,7 +221,7 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -251,9 +245,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         scheme: &'static str,
@@ -261,7 +252,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -271,7 +262,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_mtls(request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Mtls(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Mtls(v))),
                     )
                 }
                 "bearer" => {
@@ -279,7 +270,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "query_key" => {
@@ -287,7 +278,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_query_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::QueryKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::QueryKey(v))),
                     )
                 }
                 "basic-auth" => {
@@ -295,7 +286,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_basic_auth(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::BasicAuth(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::BasicAuth(v))),
                     )
                 }
                 _ => Ok(None),
@@ -341,7 +332,7 @@ type OpCall<A> = __private::Call<
 >;
 static PRIVATE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::private, error_schema)
+    ..::honig::op!(ops::private)
 };
 async fn private<A: Api>(
     api: &A,
@@ -356,7 +347,7 @@ async fn private<A: Api>(
 }
 static TOKEN_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::token, error_schema)
+    ..::honig::op!(ops::token)
 };
 async fn token<A: Api>(
     api: &A,
@@ -371,7 +362,7 @@ async fn token<A: Api>(
 }
 static KEYED_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::keyed, error_schema)
+    ..::honig::op!(ops::keyed)
 };
 async fn keyed<A: Api>(
     api: &A,

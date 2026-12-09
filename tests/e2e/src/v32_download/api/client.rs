@@ -74,7 +74,11 @@ impl Client {
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/zip"])?;
-                Ok(ops::get_export::Response::Ok(::honig::Blob::arrived(body, stream)))
+                Ok(
+                    ops::get_export::Response::Ok(
+                        ::honig::Blob::from_response(body, stream),
+                    ),
+                )
             }
             404 => Ok(ops::get_export::Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
@@ -130,7 +134,7 @@ impl Client {
             __private::check_media_of(&head, &body, &["image/*"])?;
             Ok(
                 ops::get_thumbnail::Response::Ok(
-                    ::honig::Blob::arrived(body, stream).received_as(ct),
+                    ::honig::Blob::from_response(body, stream).with_content_type(ct),
                 ),
             )
         } else {

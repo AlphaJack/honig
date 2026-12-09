@@ -14,15 +14,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn a(
         &self,
-        req: ops::a::Request,
+        req: ops::a::HandlerRequest,
     ) -> impl Future<Output = Result<ops::a::Response, ApiError>> + Send;
     fn b(
         &self,
-        req: ops::b::Request,
+        req: ops::b::HandlerRequest,
     ) -> impl Future<Output = Result<ops::b::Response, ApiError>> + Send;
     fn c(
         &self,
-        req: ops::c::Request,
+        req: ops::c::HandlerRequest,
     ) -> impl Future<Output = Result<ops::c::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -38,12 +38,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +93,7 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(
+    fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
@@ -123,18 +117,12 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
         _: &'r str,
         _: &'r ::honig::Request,
-    ) -> __private::BoxFuture<
-        'r,
-        Result<Option<__private::Verified<()>>, ::honig::ApiError>,
-    > {
+    ) -> __private::BoxFuture<'r, Result<__private::Verdict<()>, ::honig::ApiError>> {
         Box::pin(std::future::ready(Ok(None)))
     }
     fn call(
@@ -174,7 +162,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static A_OP: __private::OperationSpec = ::honig::op!(ops::a, error_schema);
+static A_OP: __private::OperationSpec = ::honig::op!(ops::a);
 async fn a<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -186,7 +174,7 @@ async fn a<A: Api>(
     let done = req.call(api, A::a).await?;
     done.encode()
 }
-static B_OP: __private::OperationSpec = ::honig::op!(ops::b, error_schema);
+static B_OP: __private::OperationSpec = ::honig::op!(ops::b);
 async fn b<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -198,7 +186,7 @@ async fn b<A: Api>(
     let done = req.call(api, A::b).await?;
     done.encode()
 }
-static C_OP: __private::OperationSpec = ::honig::op!(ops::c, error_schema);
+static C_OP: __private::OperationSpec = ::honig::op!(ops::c);
 async fn c<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

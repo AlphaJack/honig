@@ -26,7 +26,7 @@ Each of these answers goes out before or without your handler:
 | `404` | No operation has this path. |
 | `405` | The path exists but the method does not. `Allow` lists the methods. |
 | `406` | `Accept` matches no media type that the response declares. |
-| `412` | A handler called `ctx.preconditions` and a condition of the request, such as `If-Match`, did not hold. |
+| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold. |
 | `413` | The body is larger than `max_body_bytes`. |
 | `415` | The `Content-Type` of the body is none that the operation declares. |
 | `500` | A handler panicked, or its response could not be encoded. |
@@ -39,16 +39,16 @@ Each of these answers goes out before or without your handler:
 | Error bodies of the description | `error_response` |
 |---|---|
 | None | Default. Refusals go out as RFC 9457 `problem+json`. |
-| Only `problem+json` and text bodies | Default. |
-| Any other body, such as `{message}` | You write it. The crate doesn't compile without it. |
+| `problem+json` bodies that accept that problem | Default. |
+| Any other body, such as `{message}`, a text body or a `problem+json` with members of its own | You write it. The crate doesn't compile without it. |
 
-Honig fills only the bodies whose members a standard defines. The members of `problem+json` under `application/json` count as "any other body".
+The default body is always the same: `type` (`about:blank`), `title` (the reason phrase), `status`, `detail`, and `errors` for an invalid value. A `problem+json` schema accepts it when it requires no other member, declares no `errors` of its own, and, under a status that covers `400`, accepts members that it does not declare.
 
 ## Write `error_response`
 
 The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
-`rejection.json(&body)` sends the body as `application/json`. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection` and the error body's `honig::ProblemSchema`.
+`rejection.json(&body)` sends the body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
 
 ## Return an error from a handler
 

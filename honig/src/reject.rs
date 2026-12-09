@@ -2,8 +2,6 @@
 
 use std::fmt;
 
-use serde_json::{Map, Value};
-
 use crate::{ApiError, ClientError, Response, checks::Violation, message::Message};
 
 /// Request bodies larger than this get `413` from the server adapters
@@ -70,7 +68,7 @@ fn reason_phrase(status: u16) -> &'static str {
 impl Rejection {
     /// Returns a response with the status and the headers that the rejection carries. That is `Allow` for 405 and the
     /// headers of the [`ApiError`] that a layer or your handler returned.
-    pub fn head(&self) -> Response {
+    pub fn response_head(&self) -> Response {
         let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
@@ -103,10 +101,10 @@ impl Rejection {
     }
 
     /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
-    pub fn own(&self, media: &'static str) -> Option<Response> {
+    pub fn own_response(&self, media: &'static str) -> Option<Response> {
         let (Self::Layer(e) | Self::Handler(e)) = self else { return None };
         let bytes = e.body.clone()?;
-        let mut r = self.head();
+        let mut r = self.response_head();
         r.set_body(media, bytes);
         Some(r)
     }
@@ -149,23 +147,24 @@ impl Rejection {
         }
     }
 
-    /// Returns human-readable detail if there is any.
+    /// Returns human-readable detail if there is any. A response that does not encode has none for the client: the
+    /// encoder's error is the server's own (RFC 9457 section 5), and the event of the request records it.
     pub fn detail(&self) -> Option<String> {
         match self {
-            Self::NotFound | Self::Unauthorized | Self::MethodNotAllowed(_) => None,
+            Self::NotFound | Self::Unauthorized | Self::MethodNotAllowed(_) | Self::Encode(_) => None,
             Self::Layer(e) | Self::Handler(e) => e.text(),
             Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
             | Self::Decode(_)
             | Self::Unreadable(_)
-            | Self::Invalid(_)
-            | Self::Encode(_) => Some(self.to_string()),
+            | Self::Invalid(_) => Some(self.to_string()),
         }
     }
 
-    /// Returns RFC 9457 problem details: `type`, `title`, `status` and `detail`. Also `errors` for
-    /// [`Rejection::Invalid`]. The headers of the rejection (`Allow` for 405) go with it.
+    /// Returns RFC 9457 problem details: `type`, `title`, `status` and `detail`, which is the reason phrase when the
+    /// rejection has no detail. Also `errors` for [`Rejection::Invalid`]. The headers of the rejection (`Allow` for 405)
+    /// go with it.
     #[must_use]
     pub fn problem(&self) -> Problem {
         let status = self.status().as_u16();
@@ -173,10 +172,10 @@ impl Rejection {
             r#type: "about:blank".to_owned(),
             title: reason_phrase(status).to_owned(),
             status,
-            detail: self.detail(),
+            detail: Some(self.detail().unwrap_or_else(|| reason_phrase(status).to_owned())),
             instance: None,
             errors: self.violations().iter().map(ProblemError::of).collect(),
-            headers: self.head().headers().clone(),
+            headers: self.response_head().headers().clone(),
         }
     }
 }
@@ -261,22 +260,6 @@ impl Problem {
     }
 }
 
-/// What a member of the description's error body receives from a [`Rejection`]: a member of RFC 9457 `problem+json`
-/// by its name in the RFC, or a required `const`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProblemMember {
-    /// `status`: the HTTP status.
-    Status,
-    /// `title`: the reason phrase.
-    Title,
-    /// `detail`: what went wrong.
-    Detail,
-    /// `type`: `about:blank`.
-    Type,
-    /// A required `const`: its one value, as JSON text.
-    Const(&'static str),
-}
-
 /// Returns the error whose body is the problem, with its status and headers. A status that is no HTTP status is `500`.
 /// The generated `Problem` of an API whose description declares no error schema calls it.
 #[must_use]
@@ -284,60 +267,6 @@ pub fn problem_error(problem: Problem) -> ApiError {
     let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
     let body = serde_json::to_vec(&problem).ok().map(Into::into);
     ApiError { status, headers: Box::new(problem.headers), body, detail: None, cause: None }
-}
-
-/// The error schema of the description as [`Rejection::in_schema`] fills it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ProblemSchema {
-    /// Media type of the error response.
-    pub media: &'static str,
-    /// (property, what it receives). None: a `text/*` string body that contains the detail and nothing else.
-    pub fields: &'static [(&'static str, ProblemMember)],
-    /// The schema accepts properties it does not declare: validation details go in `violations` when no field
-    /// lists them.
-    pub open: bool,
-}
-
-impl ProblemSchema {
-    /// Creates the error schema that a description declares. Generated code builds it.
-    #[doc(hidden)]
-    #[must_use]
-    pub const fn new(media: &'static str, fields: &'static [(&'static str, ProblemMember)], open: bool) -> Self {
-        Self { media, fields, open }
-    }
-}
-
-impl Rejection {
-    /// Returns the rejection in the description's own error schema.
-    pub fn in_schema(&self, schema: &ProblemSchema) -> Response {
-        let status = self.status().as_u16();
-        let detail = self.detail().unwrap_or_else(|| reason_phrase(status).to_owned());
-        if schema.fields.is_empty() {
-            let mut r = self.head();
-            r.set_body(schema.media, detail.into_bytes());
-            return r;
-        }
-        let violations = self.violations();
-        let mut o = Map::new();
-        for (name, field) in schema.fields {
-            let v = match field {
-                ProblemMember::Status => Value::from(status),
-                ProblemMember::Title => Value::String(reason_phrase(status).into()),
-                ProblemMember::Detail => Value::String(detail.clone()),
-                ProblemMember::Type => Value::String("about:blank".into()),
-                ProblemMember::Const(json) => serde_json::from_slice(json.as_bytes()).unwrap_or_default(),
-            };
-            o.insert((*name).to_owned(), v);
-        }
-        // An extension member of RFC 9457, where the body accepts members that it does not declare.
-        if schema.open && !violations.is_empty() {
-            o.insert("errors".into(), errors_member(violations));
-        }
-        let mut r = self.head();
-        r.set_body(schema.media, serde_json::to_vec(&Value::Object(o)).unwrap_or_default());
-        r
-    }
 }
 
 /// Returns the violation of a request body that does not decode at `pointer`, which is relative to the body. A missing
@@ -353,11 +282,6 @@ fn decode_violation(pointer: &str, why: &str) -> Violation {
         return Violation::new(at(field), keyword, "is not allowed (additionalProperties)");
     }
     Violation::new(format!("/body{pointer}"), keyword, why)
-}
-
-/// Returns the `errors` extension member of a problem.
-fn errors_member(violations: &[Violation]) -> Value {
-    serde_json::to_value(violations.iter().map(ProblemError::of).collect::<Vec<_>>()).unwrap_or_default()
 }
 
 impl Rejection {
@@ -471,8 +395,6 @@ pub struct RejectedRequest<Id = ()> {
     pub rejection: Rejection,
     /// The operation the request reached; `None` when no route matched.
     pub operation: Option<Id>,
-    /// The error schema that the description declares for this operation and status when the generator can fill it.
-    pub schema: Option<&'static ProblemSchema>,
     /// The JSON media types that the description declares for the error body of this operation and status. A body
     /// that your handler or a layer set goes out in one of them.
     pub media: &'static [&'static str],
@@ -483,31 +405,25 @@ pub struct RejectedRequest<Id = ()> {
 }
 
 impl<Id> RejectedRequest<Id> {
-    /// Returns the response for a refused request. Its body is the first of these that applies:
+    /// Returns the response for a refused request: the body of the [`ApiError`] that your handler or a layer returned,
+    /// else RFC 9457 `problem+json` ([`RejectedRequest::problem`]).
     ///
-    /// 1. The body of the [`ApiError`] that your handler or a layer returned.
-    /// 2. The error body of the description, when the server can fill it by the names of its properties
-    ///    ([`RejectedRequest::schema`]).
-    /// 3. RFC 9457 `problem+json`.
-    ///
-    /// It is the default `error_response` of an `Api` whose error bodies the server can all fill.
+    /// It is the default `error_response` of an `Api` whose description accepts that problem for each error response.
     pub fn response(&self) -> Response {
-        self.own().unwrap_or_else(|| {
-            self.schema.map_or_else(|| self.rejection.problem().into_response(), |s| self.rejection.in_schema(s))
-        })
+        self.own_response().unwrap_or_else(|| self.rejection.problem().into_response())
     }
 
-    /// Returns `body` as the JSON error body of the rejection, with its status and headers. A body that your handler or a
-    /// layer returned in its [`ApiError`] goes out instead. A `body` that does not encode gives
-    /// [`RejectedRequest::response`].
+    /// Returns `body` as the JSON error body of the rejection, with its status and headers, in the media type of
+    /// [`RejectedRequest::own_response`]. A body that your handler or a layer returned in its [`ApiError`] goes out instead. A
+    /// `body` that does not encode gives [`RejectedRequest::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
-        if let Some(own) = self.own() {
+        if let Some(own) = self.own_response() {
             return own;
         }
         match serde_json::to_vec(body) {
             Ok(bytes) => {
-                let mut r = self.rejection.head();
-                r.set_body("application/json", bytes);
+                let mut r = self.rejection.response_head();
+                r.set_body(self.json_media(), bytes);
                 r
             }
             Err(_) => self.response(),
@@ -517,10 +433,10 @@ impl<Id> RejectedRequest<Id> {
     /// Returns `text` as the `text/plain` error body of the rejection, with its status and headers. A body that your
     /// handler or a layer returned in its [`ApiError`] goes out instead.
     pub fn text(&self, text: impl Into<String>) -> Response {
-        if let Some(own) = self.own() {
+        if let Some(own) = self.own_response() {
             return own;
         }
-        let mut r = self.rejection.head();
+        let mut r = self.rejection.response_head();
         r.set_body("text/plain; charset=utf-8", text.into());
         r
     }
@@ -529,11 +445,17 @@ impl<Id> RejectedRequest<Id> {
     /// operation and status: the one that `Accept` prefers, else the first, else `application/json`. `None` when the
     /// server made the error itself.
     #[must_use]
-    pub fn own(&self) -> Option<Response> {
+    pub fn own_response(&self) -> Option<Response> {
+        self.rejection.own_response(self.json_media())
+    }
+
+    /// Returns the JSON media type that the description declares for the error body of this operation and status: the
+    /// one that `Accept` prefers, else the first, else `application/json`.
+    fn json_media(&self) -> &'static str {
         let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
         let media =
             crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
-        self.rejection.own(media.copied().unwrap_or("application/json"))
+        media.copied().unwrap_or("application/json")
     }
 
     /// Returns what went wrong: the detail of the rejection, or the reason phrase of its status.
@@ -559,10 +481,11 @@ impl<Id> RejectedRequest<Id> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     /// A rejected request for `rejection` outside any operation.
     fn rejected(rejection: Rejection) -> RejectedRequest {
-        RejectedRequest { rejection, operation: None, schema: None, media: &[], accept: None }
+        RejectedRequest { rejection, operation: None, media: &[], accept: None }
     }
 
     /// Returns the `error.type` that the reason phrase of `status` gives: `too_many_requests` for 429.
@@ -698,27 +621,14 @@ mod tests {
     }
 
     #[test]
-    fn a_const_field_gets_its_value() {
-        let schema = ProblemSchema {
-            media: "application/json",
-            fields: &[
-                ("detail", ProblemMember::Detail),
-                ("object", ProblemMember::Const("\"error\"")),
-                ("version", ProblemMember::Const("2")),
-            ],
-            open: false,
-        };
-        let r = Rejection::invalid("/query/limit", "is required").in_schema(&schema);
-        let body: Value = serde_json::from_slice(r.body().bytes()).unwrap();
-        assert_eq!(body, serde_json::json!({"detail": "/query/limit: is required", "object": "error", "version": 2}));
-    }
-
-    #[test]
-    fn a_text_error_body_is_the_detail() {
-        let schema = ProblemSchema { media: "text/plain", fields: &[], open: false };
-        let r = Rejection::invalid("/query/limit", "is required").in_schema(&schema);
-        assert_eq!(r.body().bytes(), b"/query/limit: is required");
-        assert_eq!(r.headers().get("content-type").map(|v| v.to_str().unwrap()), Some("text/plain"));
+    fn a_response_that_does_not_encode_shows_the_client_no_encoder_text() {
+        let body: Value =
+            serde_json::from_slice(Rejection::Encode("no text".to_owned()).problem().into_response().body().bytes())
+                .unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({"type": "about:blank", "title": "Internal Server Error", "status": 500, "detail": "Internal Server Error"})
+        );
     }
 
     /// A request body that the server fails to decode, as `json_decode(None, body)` reports it.
@@ -746,12 +656,7 @@ mod tests {
     fn a_missing_field_is_required_at_its_own_path() {
         let r = undecoded("", "missing field `name`");
         assert_eq!(r.to_string(), "/body/name: is required");
-        let schema = ProblemSchema {
-            media: "application/json",
-            fields: &[("status", ProblemMember::Status), ("detail", ProblemMember::Detail)],
-            open: true,
-        };
-        let body: Value = serde_json::from_slice(r.in_schema(&schema).body().bytes()).unwrap();
+        let body: Value = serde_json::from_slice(r.problem().into_response().body().bytes()).unwrap();
         assert_eq!(body["errors"], serde_json::json!([{"detail": "is required", "pointer": "#/name"}]));
         let nested = undecoded("/items/0", "missing field `id`");
         assert_eq!(nested.violations()[0].instance_location, "/body/items/0/id");
@@ -788,7 +693,7 @@ mod tests {
         let body: Value = serde_json::from_slice(r.body().bytes()).unwrap();
         assert_eq!(
             body,
-            serde_json::json!({"type": "about:blank", "title": "Method Not Allowed", "status": 405, "instance": "urn:request:7"})
+            serde_json::json!({"type": "about:blank", "title": "Method Not Allowed", "status": 405, "detail": "Method Not Allowed", "instance": "urn:request:7"})
         );
     }
 
