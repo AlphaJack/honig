@@ -616,3 +616,36 @@ fn a_measurement_is_found() {
     let page = "cuts about 20%\n```text\n50%\n```\nabout 4 times as much\ntakes 17 seconds\na second runtime\n";
     assert_eq!(measured("p.md", page), ["p.md:1", "p.md:5", "p.md:6"]);
 }
+
+/// Each feature that a `cargo add honig` line of `text` turns on, such as `axum` in
+/// `cargo add honig --features axum,reqwest`.
+fn added_features(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter_map(|line| line.trim_start().strip_prefix("cargo add honig"))
+        .filter_map(|rest| rest.split_once("--features ").map(|(_, features)| features))
+        .flat_map(|features| features.split_whitespace().next().unwrap_or_default().split(','))
+        .collect()
+}
+
+/// A `cargo add honig` line that a reader pastes turns on features that `honig` has.
+#[test]
+fn the_features_that_the_docs_add_exist() {
+    let manifest = source("honig/Cargo.toml");
+    let section = manifest.split("\n[features]\n").nth(1).unwrap().split("\n[").next().unwrap();
+    let features: BTreeSet<&str> =
+        section.lines().filter_map(|line| line.split_once(" = ")).map(|(name, _)| name).collect();
+    let missing: Vec<String> = written_pages()
+        .iter()
+        .flat_map(|(page, text)| {
+            added_features(text).into_iter().filter(|f| !features.contains(f)).map(move |f| format!("{page}: `{f}`"))
+        })
+        .collect();
+    assert!(missing.is_empty(), "features that `honig` does not have:\n{}", missing.join("\n"));
+}
+
+#[test]
+fn the_features_of_a_cargo_add_line_are_found() {
+    let page = "   cargo add honig@=x.y.z --features client,pattern\ncargo add serde --features derive\n\
+                prints the `cargo add honig --features ...` line\ncargo add honig --features gloo-net\n";
+    assert_eq!(added_features(page), ["client", "pattern", "gloo-net"]);
+}

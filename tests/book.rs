@@ -341,6 +341,8 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let fresh = cli_crate("init", "");
     let init = honig(&fresh, &["init", "openapi.yaml"]);
     let again = honig(&fresh, &["init", "openapi.yaml"]);
+    std::fs::copy(fresh.join("openapi.yaml"), fresh.join("shipping.yaml")).unwrap();
+    let second = honig(&fresh, &["init", "shipping.yaml", "--module", "shipping"]);
     let in_use = |name: &str, dependencies: &str| {
         let dir = cli_crate(name, dependencies);
         honig(&dir, &["init", "openapi.yaml"]);
@@ -369,6 +371,7 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
     let files = [
         ("init", init),
         ("init-again", again),
+        ("init-module", second),
         ("generate-missing", missing),
         ("generate-features", features),
         ("generate-version", version),
