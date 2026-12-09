@@ -46,8 +46,8 @@ pub enum ClientError {
         /// The operation's `Error`. `downcast_ref::<ops::<operation>::Error>()` reaches it and its body.
         response: Box<dyn std::error::Error + Send + Sync>,
     },
-    /// The body of a request went past the `max_body_bytes` of a server while it arrived. Only code on the server
-    /// side gets this error: a handler that streams the body, or a layer.
+    /// A body went past this limit in bytes: a response or an item of a stream past the `max_body_bytes` of a client,
+    /// or a request past the `max_body_bytes` of a server while it arrived.
     TooLarge(usize),
     /// The client has no credentials for any alternative of the operation's `security`, so the request is not sent. The
     /// text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send.

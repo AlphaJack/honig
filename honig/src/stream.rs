@@ -580,8 +580,9 @@ pub type Connecting = Pending<'static, Reconnected>;
 
 /// Sends the request of an event stream again. It resumes after the last event that it received.
 pub trait Reconnect: crate::transport::MaybeSend {
-    /// Returns the request again with `Last-Event-ID` when `last_event_id` is not empty.
-    fn connect(&mut self, last_event_id: &str) -> Connecting;
+    /// Returns the request again with `Last-Event-ID` when `last_event_id` is not empty. An answer that is not the
+    /// stream is read up to `limit` bytes.
+    fn connect(&mut self, last_event_id: &str, limit: usize) -> Connecting;
 }
 
 /// Returns the request that a generated method that streams sent. A reconnection uses it. `None` when its body was streamed
@@ -776,6 +777,14 @@ impl<T: DeserializeOwned> ItemStream<T> {
     #[must_use]
     pub fn max_pattern_time(self, limit: Option<Duration>) -> Self {
         self.decoder(|items| items.max_pattern_time = limit);
+        self
+    }
+
+    /// Limits the bytes of one item, and of an answer that a reconnection reads instead of the stream.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn max_item_bytes(self, limit: usize) -> Self {
+        self.decoder(|items| items.max_item_bytes = limit);
         self
     }
 

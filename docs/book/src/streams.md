@@ -25,7 +25,7 @@ Bytes have two types. A field can't stream, so only a whole body is a `Blob`:
 
 Build the `Blob` that fits the body, on either side: `Blob::from(bytes)` for bytes in memory, `stream`, `sized` or `try_stream` for chunks, and `ranged` for a file that a server sends from any offset. [`Blob`](https://docs.rs/honig/latest/honig/struct.Blob.html) says which one fits which body.
 
-A binary response has two client methods: `<op>` waits for every byte, and `<op>_stream` returns before the body arrives, as above. So does a response that may be a sequence or one whole body.
+A binary response has two client methods: `<op>` waits for every byte, and `<op>_stream` returns before the body arrives, as above. So does a response that may be a sequence or one whole body. `<op>` and each item of a stream stop at the client's `max_body_bytes`, 16 MiB unless set, with `ClientError::TooLarge`.
 
 Declare a `Range` header and a `206` response to let a client resume a download. The server answers `Range` requests on a binary `GET` by itself.
 

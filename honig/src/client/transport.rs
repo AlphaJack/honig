@@ -111,15 +111,19 @@ pub fn send_streaming<T: Transport>(
     }
 }
 
-/// Sends `req` through a clone of `transport` and collects the response body whole.
+/// Sends `req` through a clone of `transport` and collects the response body whole, up to `limit` bytes.
+///
+/// # Errors
+/// [`ClientError::TooLarge`] for a response body longer than `limit` bytes.
 pub fn send<T: Transport>(
     transport: &T,
     req: Request,
+    limit: usize,
 ) -> impl Future<Output = Result<Response, ClientError>> + MaybeSend + use<T> {
     let sent = send_streaming(transport, req);
     async move {
         let (head, body) = sent.await?.into_parts();
-        let body = if body.is_streamed() { Body::new(body.collect().await?) } else { body };
+        let body = Body::new(body.collect_within(limit).await?);
         Ok(Response::from_parts(head, body))
     }
 }

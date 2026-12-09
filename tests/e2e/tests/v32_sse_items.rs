@@ -231,3 +231,49 @@ async fn first_while_held(mut items: api::ItemStream<types::HiveEvent>, release:
     release.notify_one();
     assert_eq!(items.next().await.map(Result::unwrap), Some(hive("b", 2)));
 }
+
+/// A server that answers `200` with `media` and 64 chunks of 1 KiB of spaces. `sent` counts the chunks.
+fn endless(media: &'static str, sent: &Arc<AtomicUsize>) -> api::Client {
+    let sent = Arc::clone(sent);
+    let transport = support::loopback(move |_: honig::Request| {
+        let sent = Arc::clone(&sent);
+        let spaces = futures_util::stream::repeat_with(move || {
+            sent.fetch_add(1, Ordering::Relaxed);
+            Ok(Bytes::from_static(&[b' '; 1024]))
+        })
+        .take(64);
+        let mut resp = new_response(StatusCode::OK);
+        resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(media));
+        *resp.body_mut() = Body::stream(ByteStream::chunks(spaces, None));
+        std::future::ready(resp)
+    });
+    api::Client::new("", transport).unwrap().max_body_bytes(4096)
+}
+
+#[tokio::test]
+async fn a_response_past_the_limit_of_the_client_fails_the_call() {
+    let sent = Arc::new(AtomicUsize::new(0));
+    let batch = ops::hive_batch::Params { body: api::Items::from(vec![hive("a", 1)]) };
+    let answer = endless("application/json", &sent).hive_batch(batch).await;
+    assert!(matches!(answer, Err(api::ClientError::TooLarge(4096))), "{answer:?}");
+    assert!(sent.load(Ordering::Relaxed) <= 5, "the limit and one chunk more were read");
+}
+
+/// Asserts that `items` fail once with the limit of 4 KiB and then end, after the limit and one chunk more.
+async fn ends_past_the_limit(mut items: api::ItemStream<types::HiveEvent>, sent: &AtomicUsize) {
+    let mut next = async || tokio::time::timeout(Duration::from_secs(1), items.next()).await;
+    let first = next().await;
+    assert!(matches!(first, Ok(Some(Err(api::ClientError::TooLarge(4096))))), "{first:?}");
+    assert!(matches!(next().await, Ok(None)), "the stream ends and does not reconnect");
+    assert!(sent.load(Ordering::Relaxed) <= 5, "the limit and one chunk more were read");
+}
+
+#[tokio::test]
+async fn an_item_past_the_limit_of_the_client_ends_the_stream() {
+    let sent = Arc::new(AtomicUsize::new(0));
+    let Ok(api::Streamed::Stream(events)) = endless("text/event-stream", &sent).hive_stream().await else { panic!() };
+    ends_past_the_limit(events, &sent).await;
+    let sent = Arc::new(AtomicUsize::new(0));
+    let Ok(api::Streamed::Stream(lines)) = endless("application/jsonl", &sent).hive_lines().await else { panic!() };
+    ends_past_the_limit(lines, &sent).await;
+}

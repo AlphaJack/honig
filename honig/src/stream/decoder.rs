@@ -47,6 +47,8 @@ pub(crate) struct Decoder<T> {
     pub(super) counted: Option<Box<Counted<T>>>,
     /// The time each pattern match of an item may take: `None` for no limit.
     pub(super) max_pattern_time: Option<Duration>,
+    /// The most bytes of one item.
+    pub(super) max_item_bytes: usize,
 }
 
 /// Reads one record as an item.
@@ -105,6 +107,7 @@ impl<T: DeserializeOwned> Decoder<T> {
             item: decode::<T>,
             counted: None,
             max_pattern_time: None,
+            max_item_bytes: crate::reject::BODY_LIMIT,
         }
     }
 
@@ -190,6 +193,9 @@ impl<T: DeserializeOwned> Decoder<T> {
                         self.pos = 0;
                     }
                     self.buf.extend_from_slice(&chunk);
+                    if self.buf.len().saturating_sub(self.pos) > self.max_item_bytes {
+                        return Poll::Ready(Some(Err(self.too_large())));
+                    }
                 }
                 // A stream that reconnects resumes after a break as after its end.
                 Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.link.is_some()) => self.done = true,
@@ -211,7 +217,7 @@ impl<T: DeserializeOwned> Decoder<T> {
             }
             None => {
                 let wait = crate::transport::sleep(backoff(sse.retry, link.failures));
-                let connect = link.again.connect(&sse.last_event_id);
+                let connect = link.again.connect(&sse.last_event_id, self.max_item_bytes);
                 link.connecting.insert(Box::pin(async move {
                     wait.await;
                     connect.await
@@ -273,6 +279,9 @@ impl<T: DeserializeOwned> Decoder<T> {
             }
             self.buf.extend_from_slice(rest);
             *at = frame.len();
+            if self.buf.len() > self.max_item_bytes {
+                return Poll::Ready(Some(Err(self.too_large())));
+            }
             if self.done {
                 let item = read(self.item, self.status, &self.buf);
                 self.buf.clear();
@@ -284,6 +293,16 @@ impl<T: DeserializeOwned> Decoder<T> {
                 None => self.done = true,
             }
         }
+    }
+
+    /// Ends the stream after an item longer than `max_item_bytes`, without a reconnection.
+    fn too_large(&mut self) -> ClientError {
+        if let State::Sse(sse) = &mut self.state {
+            sse.link = None;
+        }
+        self.buf.clear();
+        (self.pos, self.scanned, self.done) = (0, 0, true);
+        ClientError::TooLarge(self.max_item_bytes)
     }
 
     /// Returns a record that carries no item. It is blank or an SSE comment (a heartbeat).

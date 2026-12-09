@@ -50,7 +50,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
     let client_debug = debug_without_credentials("Client", true);
-    let pattern_time = pattern_time_setter();
+    let limit_setters = limit_setters();
     let header = binary
         .then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its setters may go unused")]));
     let (credentials, no_credentials, credentials_type) = if keeps_credentials(api) {
@@ -78,6 +78,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
             pub(super) base_url: String,
             pub(super) transport: ::honig::__private::BoxTransport,
             pub(super) max_pattern_time: Option<::std::time::Duration>,
+            pub(super) max_body_bytes: usize,
             #credentials
         }
 
@@ -92,11 +93,12 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
                     base_url: ::honig::__private::base_url(base_url, true)?,
                     transport: ::honig::__private::BoxTransport::new(transport),
                     max_pattern_time: None,
+                    max_body_bytes: ::honig::__private::BODY_LIMIT,
                     #no_credentials
                 })
             }
 
-            #pattern_time
+            #limit_setters
 
             #(#setters)*
         }
@@ -134,7 +136,7 @@ fn call_method() -> TokenStream {
             let credentials = self.credentials.resolve(security, operation).await?;
             let mut req = encode(&credentials)?.map(::honig::Body::new);
             ::honig::__private::propagate_trace(&mut req);
-            let resp = ::honig::send(&self.transport, req).await?;
+            let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
             ::honig::__private::limited(self.max_pattern_time, async { decode(resp.map(|body| body.into_parts().0)) })
                 .await
         }
@@ -158,12 +160,19 @@ fn call_body(
     }
 }
 
-/// Returns the setter of the time that each `pattern` match of a client may take.
-fn pattern_time_setter() -> TokenStream {
+/// Returns the setters of the limits of a client: the time that each `pattern` match may take, and the bytes of a
+/// response that it reads into memory.
+fn limit_setters() -> TokenStream {
     quote! {
         #[must_use]
         pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
             self.max_pattern_time = Some(limit);
+            self
+        }
+
+        #[must_use]
+        pub const fn max_body_bytes(mut self, limit: usize) -> Self {
+            self.max_body_bytes = limit;
             self
         }
     }
@@ -235,13 +244,14 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
     let setters = credential_setters(api, &quote!(ops::WebhookOperation), &quote!(self.credentials));
     let with = setter_table(api, "WebhookClient");
     let debug = debug_without_credentials("WebhookClient", false);
-    let pattern_time = pattern_time_setter();
+    let limit_setters = limit_setters();
     (!hooks.is_empty()).then(|| {
         quote! {
             #[derive(Clone)]
             pub struct WebhookClient {
                 pub(super) transport: ::honig::__private::BoxTransport,
                 pub(super) max_pattern_time: Option<::std::time::Duration>,
+                pub(super) max_body_bytes: usize,
                 pub(super) credentials: ::honig::__private::Credentials<ops::WebhookOperation>,
             }
 
@@ -252,11 +262,12 @@ pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> 
                     Self {
                         transport: ::honig::__private::BoxTransport::new(transport),
                         max_pattern_time: None,
+                        max_body_bytes: ::honig::__private::BODY_LIMIT,
                         credentials: ::honig::__private::Credentials::new(),
                     }
                 }
 
-                #pattern_time
+                #limit_setters
 
                 #with
                 #(#setters)*
@@ -529,7 +540,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     } else {
         quote! {
             #prelude
-            let resp = ::honig::send(&self.transport, req).await?;
+            let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
             ::honig::__private::limited(self.max_pattern_time, async { #finish }).await
         }
     };
@@ -685,7 +696,8 @@ pub(crate) fn stream_method(
     let branches =
         checked.iter().map(|(_, (_, f, ms, _))| quote!(if #(::honig::__private::media_matches(&ct, #ms))||* { #f }));
     let framing = if checked.is_empty() { fallback } else { quote!(#(#branches)else* else { #fallback }) };
-    let framing = quote!((#framing) #validated .max_pattern_time(self.max_pattern_time));
+    let framing =
+        quote!((#framing) #validated .max_pattern_time(self.max_pattern_time).max_item_bytes(self.max_body_bytes));
     let ct = (groups.len() > 1).then(|| quote!(let ct = ::honig::__private::Message::content_type(&resp).to_owned();));
     let media = multipart.then(|| quote!(let media = ::honig::__private::Message::content_type(&resp).to_owned();));
     let all_media = seq.iter().map(|(_, m, ..)| lit(m));
@@ -760,7 +772,8 @@ fn resend(m: &TokenStream) -> TokenStream {
 fn other_statuses(m: &TokenStream) -> TokenStream {
     quote! {
         let (head, body) = resp.into_parts();
-        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body.collect().await?));
+        let body = body.collect_within(self.max_body_bytes).await?;
+        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body));
         let other: Result<#m::Response, ::honig::ClientError> = decode(resp).await;
         Ok(::honig::Streamed::Whole(other?))
     }
@@ -805,7 +818,7 @@ pub(crate) fn blob_stream_method(
                 resp
             } else {
                 let (head, body) = resp.into_parts();
-                ::honig::Response::from_parts(head, ::honig::Body::new(body.collect().await?))
+                ::honig::Response::from_parts(head, ::honig::Body::new(body.collect_within(self.max_body_bytes).await?))
             };
             ::honig::__private::limited(self.max_pattern_time, async { #response }).await
         }
