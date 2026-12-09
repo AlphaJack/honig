@@ -68,8 +68,6 @@ pub mod get_file {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::GetFileOk) -> Self {
             Self::Ok(body)

@@ -195,14 +195,12 @@ pub mod ping {
                 success @ Self::Successful { .. } => Ok(success),
             }
         }
-    }
-    pub use super::get_item::SuccessfulStatus;
-    impl Response {
         #[must_use]
         pub const fn successful(status: SuccessfulStatus) -> Self {
             Self::Successful { status }
         }
     }
+    pub use super::get_item::SuccessfulStatus;
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
@@ -298,6 +296,17 @@ pub mod get_item {
                     success @ Self::Successful { .. } => Ok(success),
                 }
             }
+            #[must_use]
+            pub const fn successful(status: SuccessfulStatus, body: String) -> Self {
+                Self::Successful { status, body }
+            }
+            #[must_use]
+            pub const fn default(
+                status: DefaultStatus,
+                body: std::collections::BTreeMap<String, serde_json::Value>,
+            ) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -314,19 +323,6 @@ pub mod get_item {
         const DECLARED_CLASSES: &'static [u16] = &[2];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn successful(status: SuccessfulStatus, body: String) -> Self {
-            Self::Successful { status, body }
-        }
-        #[must_use]
-        pub const fn default(
-            status: DefaultStatus,
-            body: std::collections::BTreeMap<String, serde_json::Value>,
-        ) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
@@ -955,8 +951,6 @@ pub mod cookies {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn no_content(set_cookie: Option<::honig::SetCookie>) -> Self {
             Self::NoContent { set_cookie }

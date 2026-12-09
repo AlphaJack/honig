@@ -118,8 +118,6 @@ pub mod list_items {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: Vec<String>) -> Self {
             Self::Ok(body)
@@ -864,8 +862,6 @@ pub mod list_keys {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Key>) -> Self {
             Self::Ok(body)

@@ -115,6 +115,14 @@ pub mod list_orders {
                     Self::Ok { body, x_next_cursor } => Ok(Success { body, x_next_cursor }),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: types::OrderPage, x_next_cursor: Option<String>) -> Self {
+                Self::Ok { body, x_next_cursor }
+            }
+            #[must_use]
+            pub const fn client_error(status: ClientErrorStatus, body: types::Problem) -> Self {
+                Self::ClientError { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -124,19 +132,6 @@ pub mod list_orders {
         const DECLARED: &'static [u16] = &[];
     }
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::OrderPage, x_next_cursor: Option<String>) -> Self {
-            Self::Ok { body, x_next_cursor }
-        }
-        #[must_use]
-        pub const fn client_error(
-            status: ClientErrorStatus,
-            body: types::Problem,
-        ) -> Self {
-            Self::ClientError { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
@@ -429,6 +424,18 @@ pub mod create_order {
                     Self::Created(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub fn created(body: types::Order) -> Self {
+                Self::Created(Box::new(body))
+            }
+            #[must_use]
+            pub const fn unprocessable_entity(body: types::Problem) -> Self {
+                Self::UnprocessableEntity(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -437,20 +444,6 @@ pub mod create_order {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub fn created(body: types::Order) -> Self {
-            Self::Created(Box::new(body))
-        }
-        #[must_use]
-        pub const fn unprocessable_entity(body: types::Problem) -> Self {
-            Self::UnprocessableEntity(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
@@ -659,6 +652,21 @@ pub mod get_order {
                     Self::Ok { body, x_request_id } => Ok(Success { body, x_request_id }),
                 }
             }
+            #[must_use]
+            pub fn ok(body: types::Order, x_request_id: String) -> Self {
+                Self::Ok {
+                    body: Box::new(body),
+                    x_request_id,
+                }
+            }
+            #[must_use]
+            pub const fn not_found(body: types::Problem) -> Self {
+                Self::NotFound(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -667,23 +675,6 @@ pub mod get_order {
         const DECLARED: &'static [u16] = &[200, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub fn ok(body: types::Order, x_request_id: String) -> Self {
-            Self::Ok {
-                body: Box::new(body),
-                x_request_id,
-            }
-        }
-        #[must_use]
-        pub const fn not_found(body: types::Problem) -> Self {
-            Self::NotFound(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),

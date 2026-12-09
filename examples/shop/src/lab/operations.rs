@@ -67,21 +67,16 @@ pub mod get_certificate {
                     success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn partial_content(
-            body: ::honig::Blob,
-            content_range: String,
-        ) -> Self {
-            Self::PartialContent {
-                body,
-                content_range,
+            #[must_use]
+            pub const fn ok(body: ::honig::Blob) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn partial_content(body: ::honig::Blob, content_range: String) -> Self {
+                Self::PartialContent {
+                    body,
+                    content_range,
+                }
             }
         }
     }

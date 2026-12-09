@@ -7,13 +7,15 @@ use quote::ToTokens;
 /// in the generator. `binary`: the crate has no library. So every `pub` becomes `pub(crate)` (`unreachable_pub` of
 /// rustc).
 ///
-/// Each item is parsed and printed before the next: the tokens and the syntax tree of one item are alive at a time,
-/// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows.
+/// Each item is parsed and printed before the next: the tokens and the syntax trees of two items are alive at a time,
+/// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows. An
+/// inherent impl that follows one of the same type joins it ([`merge_impls`]).
 pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
     let mut out = String::new();
     // Where `use ::honig::__private;` goes when an item refers to it: after the inner attributes of the file.
     let (mut used, mut import_at) = (false, 0);
     let mut item = TokenStream::new();
+    let mut pending: Option<syn::File> = None;
     let mut tokens = tokens.into_iter().peekable();
     while let Some(token) = tokens.next() {
         let ends = match &token {
@@ -35,8 +37,21 @@ pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<Str
                 out.push_str(&rewritten(head, binary, &mut used));
                 import_at = out.len();
             }
-            out.push_str(&rewritten(parsed, binary, &mut used));
+            if let Some(last) = &mut pending
+                && let ([syn::Item::Impl(before)], [syn::Item::Impl(next)]) =
+                    (last.items.as_mut_slice(), parsed.items.as_mut_slice())
+                && same_impl(before, next)
+            {
+                before.items.append(&mut next.items);
+                continue;
+            }
+            if let Some(last) = pending.replace(parsed) {
+                out.push_str(&rewritten(last, binary, &mut used));
+            }
         }
+    }
+    if let Some(last) = pending {
+        out.push_str(&rewritten(last, binary, &mut used));
     }
     if used {
         let import = syn::parse2(import_private().into_token_stream())
@@ -49,6 +64,7 @@ pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<Str
 /// Returns `file` printed, with the rewrites that clippy asks for. Sets `used` when it refers to `__private`.
 fn rewritten(mut file: syn::File, binary: bool, used: &mut bool) -> String {
     use syn::visit_mut::VisitMut;
+    OneImpl.visit_file_mut(&mut file);
     GroupDigits.visit_file_mut(&mut file);
     FlatBlocks.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
@@ -59,6 +75,42 @@ fn rewritten(mut file: syn::File, binary: bool, used: &mut bool) -> String {
         CrateOnly.visit_file_mut(&mut file);
     }
     super::macro_text::unparse(file)
+}
+
+/// The items of each inline module with [`merge_impls`] applied.
+struct OneImpl;
+
+impl syn::visit_mut::VisitMut for OneImpl {
+    fn visit_item_mod_mut(&mut self, m: &mut syn::ItemMod) {
+        syn::visit_mut::visit_item_mod_mut(self, m);
+        if let Some((_, items)) = &mut m.content {
+            merge_impls(items);
+        }
+    }
+}
+
+/// Moves the items of an inherent impl into the one right before it of the same type: `impl T { a } impl T { b }`
+/// becomes `impl T { a b }`.
+fn merge_impls(items: &mut Vec<syn::Item>) {
+    let mut merged: Vec<syn::Item> = Vec::with_capacity(items.len());
+    for item in std::mem::take(items) {
+        match (merged.last_mut(), item) {
+            (Some(syn::Item::Impl(before)), syn::Item::Impl(mut next)) if same_impl(before, &next) => {
+                before.items.append(&mut next.items);
+            }
+            (_, item) => merged.push(item),
+        }
+    }
+    *items = merged;
+}
+
+/// Returns whether `a` and `b` are inherent impls of one type with the same generics and attributes.
+fn same_impl(a: &syn::ItemImpl, b: &syn::ItemImpl) -> bool {
+    let key = |i: &syn::ItemImpl| {
+        let (attrs, generics, ty) = (&i.attrs, &i.generics, &i.self_ty);
+        i.trait_.is_none().then(|| quote::quote!(#(#attrs)* #generics #ty).to_string())
+    };
+    key(a).is_some_and(|k| key(b).is_some_and(|other| k == other))
 }
 
 /// A block whose only statement is a plain block takes the statements of that block: `if c { { a; b } }` becomes
@@ -382,7 +434,7 @@ impl syn::visit_mut::VisitMut for OwnName<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::grouped;
+    use super::{grouped, print};
 
     #[test]
     fn long_numbers_are_grouped_in_threes_from_the_point() {
@@ -392,5 +444,24 @@ mod tests {
         assert_eq!(grouped("-1048576"), "-1_048_576");
         assert_eq!(grouped("123456.1234567"), "123_456.123_456_7");
         assert_eq!(grouped("1.5e10"), "1.5e10");
+    }
+
+    /// Inherent impls of one type in a row become one, at the top of a file and in a module. A trait impl or one of
+    /// another type between them keeps them apart.
+    #[test]
+    fn impls_of_one_type_in_a_row_are_one() {
+        let tokens = quote::quote! {
+            impl A { fn a() {} }
+            impl A { fn b() {} }
+            impl Clone for A { fn clone(&self) -> Self { Self } }
+            impl A { fn c() {} }
+            mod m {
+                impl B { fn a() {} }
+                impl B { fn b() {} }
+            }
+        };
+        let printed = print("a.rs", tokens, false).unwrap();
+        assert_eq!(printed.matches("impl A {").count(), 2, "{printed}");
+        assert_eq!(printed.matches("impl B {").count(), 1, "{printed}");
     }
 }

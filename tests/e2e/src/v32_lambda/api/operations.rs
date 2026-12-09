@@ -76,8 +76,6 @@ pub mod get_item {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::GetItemOk) -> Self {
             Self::Ok(body)
@@ -241,8 +239,6 @@ pub mod put_blob {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)

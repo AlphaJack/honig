@@ -54,8 +54,6 @@ impl Client {
         self.credentials.values.insert("cookie_key".to_owned(), None);
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],

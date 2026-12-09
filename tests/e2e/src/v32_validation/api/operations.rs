@@ -42,8 +42,6 @@ pub mod get_mode {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::GetModeOk) -> Self {
             Self::Ok(body)
@@ -161,6 +159,14 @@ pub mod create_customer {
                     Self::Created(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub fn created(body: types::Customer) -> Self {
+                Self::Created(Box::new(body))
+            }
+            #[must_use]
+            pub const fn client_error(status: ClientErrorStatus, body: types::Problem) -> Self {
+                Self::ClientError { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -170,19 +176,6 @@ pub mod create_customer {
         const DECLARED: &'static [u16] = &[];
     }
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
-    impl Response {
-        #[must_use]
-        pub fn created(body: types::Customer) -> Self {
-            Self::Created(Box::new(body))
-        }
-        #[must_use]
-        pub const fn client_error(
-            status: ClientErrorStatus,
-            body: types::Problem,
-        ) -> Self {
-            Self::ClientError { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Customer;);
     pub fn encode_request<'p>(
@@ -346,12 +339,10 @@ pub mod create_shipment {
                     Self::Created => Ok(()),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn bad_request(body: types::Refusal) -> Self {
-            Self::BadRequest(body)
+            #[must_use]
+            pub const fn bad_request(body: types::Refusal) -> Self {
+                Self::BadRequest(body)
+            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -475,8 +466,6 @@ pub mod login {
                 Self::Created(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn created(body: types::Login) -> Self {
             Self::Created(body)

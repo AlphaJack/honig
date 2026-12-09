@@ -116,19 +116,17 @@ pub mod list_products {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: Vec<types::Product>) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::authorize::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: Vec<types::Product>) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
@@ -245,6 +243,18 @@ pub mod get_product {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: types::Product) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn not_found(body: types::Error) -> Self {
+                Self::NotFound(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -253,20 +263,6 @@ pub mod get_product {
         const DECLARED: &'static [u16] = &[200, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Product) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn not_found(body: types::Error) -> Self {
-            Self::NotFound(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
     pub fn encode_request<'p>(
@@ -423,6 +419,14 @@ pub mod authorize {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: String) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -431,16 +435,6 @@ pub mod authorize {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: String) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
@@ -649,6 +643,18 @@ pub mod token {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: types::Token) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn bad_request(body: types::TokenError) -> Self {
+                Self::BadRequest(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -657,20 +663,6 @@ pub mod token {
         const DECLARED: &'static [u16] = &[200, 400];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Token) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn bad_request(body: types::TokenError) -> Self {
-            Self::BadRequest(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::TokenRequest;);
     pub fn encode_request<'p>(
@@ -818,19 +810,17 @@ pub mod authorize_device {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: types::DeviceCode) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::authorize::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::DeviceCode) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AuthorizeDeviceBody;);
     pub fn encode_request<'p>(
@@ -967,6 +957,14 @@ pub mod create_account {
                     Self::Created(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn created(body: types::Account) -> Self {
+                Self::Created(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -975,16 +973,6 @@ pub mod create_account {
         const DECLARED: &'static [u16] = &[201, 409];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn created(body: types::Account) -> Self {
-            Self::Created(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AccountRequest;);
     pub fn encode_request<'p>(
@@ -1141,6 +1129,10 @@ pub mod sign_in {
                     }
                 }
             }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1149,12 +1141,6 @@ pub mod sign_in {
         const DECLARED: &'static [u16] = &[204, 401];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Credentials;);
     pub fn encode_request<'p>(
@@ -1312,6 +1298,14 @@ pub mod sign_out {
                     Self::NoContent { set_cookie, .. } => Ok(set_cookie),
                 }
             }
+            #[must_use]
+            pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
+                Self::NoContent { set_cookie }
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1320,16 +1314,6 @@ pub mod sign_out {
         const DECLARED: &'static [u16] = &[204];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
-            Self::NoContent { set_cookie }
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
     }
@@ -1479,19 +1463,17 @@ pub mod list_deals {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: Vec<types::Deal>) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::authorize::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: Vec<types::Deal>) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Anonymous,
         Session(A::Session),
@@ -1644,6 +1626,18 @@ pub mod checkout {
                     Self::Created(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn created(body: types::Order) -> Self {
+                Self::Created(body)
+            }
+            #[must_use]
+            pub const fn unprocessable_entity(body: types::Error) -> Self {
+                Self::UnprocessableEntity(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1652,20 +1646,6 @@ pub mod checkout {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn created(body: types::Order) -> Self {
-            Self::Created(body)
-        }
-        #[must_use]
-        pub const fn unprocessable_entity(body: types::Error) -> Self {
-            Self::UnprocessableEntity(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
     }
@@ -1844,19 +1824,17 @@ pub mod list_orders {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: Vec<types::Order>) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::authorize::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: Vec<types::Order>) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Session(A::Session),
         Account(A::Account),
@@ -1994,19 +1972,17 @@ pub mod order_events {
                     Self::Ok(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
+                Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::authorize::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
-            Self::Ok(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         Session(A::Session),
         Account(A::Account),
@@ -2145,6 +2121,10 @@ pub mod cancel_order {
                     Self::NoContent => Ok(()),
                 }
             }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -2153,12 +2133,6 @@ pub mod cancel_order {
         const DECLARED: &'static [u16] = &[204, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),
@@ -2348,15 +2322,13 @@ pub mod set_gift_note {
                     Self::NoContent => Ok(()),
                 }
             }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     pub use super::cancel_order::DefaultStatus;
-    impl Response {
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub enum Security<A: super::super::server::Api> {
         CsrfAndSession(A::Csrf, A::Session),
         Account(A::Account),

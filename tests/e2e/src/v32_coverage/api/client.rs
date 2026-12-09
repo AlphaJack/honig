@@ -78,8 +78,6 @@ impl Client {
         self.credentials.values.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],
@@ -1393,8 +1391,6 @@ impl WebhookClient {
         self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
     }
-}
-impl WebhookClient {
     pub async fn new_product(
         &self,
         url: &str,

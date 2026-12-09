@@ -53,12 +53,10 @@ pub mod get_stock {
                     Self::Ok(body) => Ok(body),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Stock) -> Self {
-            Self::Ok(body)
+            #[must_use]
+            pub const fn ok(body: types::Stock) -> Self {
+                Self::Ok(body)
+            }
         }
     }
     ::honig::value_arg!(String;);

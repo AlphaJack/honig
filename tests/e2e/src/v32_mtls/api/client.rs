@@ -59,8 +59,6 @@ impl Client {
             );
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],

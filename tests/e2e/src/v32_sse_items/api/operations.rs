@@ -43,12 +43,10 @@ pub mod hive_stream {
                     Self::Ok(body) => Ok(body),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
-            Self::Ok(body)
+            #[must_use]
+            pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
+                Self::Ok(body)
+            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -129,8 +127,6 @@ pub mod hive_lines {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)
@@ -206,8 +202,6 @@ pub mod hive_updates {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveUpdatesOkItem>) -> Self {
             Self::Ok(body)
@@ -285,8 +279,6 @@ pub mod support_stream {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(
             body: ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
@@ -447,8 +439,6 @@ pub mod hive_top {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)

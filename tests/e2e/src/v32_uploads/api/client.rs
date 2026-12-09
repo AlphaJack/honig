@@ -33,8 +33,6 @@ impl Client {
         self.max_pattern_time = Some(limit);
         self
     }
-}
-impl Client {
     pub async fn put_file(
         &self,
         p: impl __private::IntoArg<'_, ops::put_file::Params>,

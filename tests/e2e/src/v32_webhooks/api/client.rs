@@ -33,8 +33,6 @@ impl Client {
         self.max_pattern_time = Some(limit);
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],
@@ -138,8 +136,6 @@ impl WebhookClient {
         self
     }
     pub(super) const WITH: &[(&str, &str)] = &[];
-}
-impl WebhookClient {
     pub async fn new_product(
         &self,
         url: &str,

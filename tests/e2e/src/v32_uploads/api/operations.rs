@@ -54,8 +54,6 @@ pub mod put_file {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::PutFileOk) -> Self {
             Self::Ok(body)

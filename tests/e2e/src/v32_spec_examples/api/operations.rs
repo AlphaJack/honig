@@ -1394,8 +1394,6 @@ pub mod streaming_multipart {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: Vec<::honig::Binary>) -> Self {
             Self::Ok(body)
@@ -1468,8 +1466,6 @@ pub mod streaming_byte_ranges {
                 Self::PartialContent(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn partial_content(body: Vec<::honig::Binary>) -> Self {
             Self::PartialContent(body)
@@ -1653,8 +1649,6 @@ pub mod collection_with_links {
                 Self::Ok { body, link } => Ok(Success { body, link }),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(
             body: Vec<serde_json::Value>,
@@ -1757,8 +1751,6 @@ pub mod standalone_json_linkset {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::CollectionLinks) -> Self {
             Self::Ok(body)
@@ -1841,8 +1833,6 @@ pub mod linkset_body {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::CollectionLinks) -> Self {
             Self::Ok(body)
@@ -1930,8 +1920,6 @@ pub mod media_type_json {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Product) -> Self {
             Self::Ok(body)
@@ -2045,8 +2033,6 @@ pub mod log_stream {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: OkBody) -> Self {
             Self::Ok(body)
@@ -2200,8 +2186,6 @@ pub mod log_excerpt {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: OkBody) -> Self {
             Self::Ok(body)

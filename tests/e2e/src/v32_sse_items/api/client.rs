@@ -34,8 +34,6 @@ impl Client {
         self.max_pattern_time = Some(limit);
         self
     }
-}
-impl Client {
     pub async fn hive_stream(
         &self,
     ) -> Result<

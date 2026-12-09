@@ -1530,8 +1530,6 @@ impl Settings {
     ) -> Result<__private::Closed, D::Error> {
         __private::no_other_entries(d, &["^x_", "_n$"])
     }
-}
-impl Settings {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4374,8 +4372,6 @@ impl LabelsProperties {
     ) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
         __private::other_entries(d, &["^x"])
     }
-}
-impl LabelsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {

@@ -32,7 +32,6 @@ impl Client {
         self
     }
 }
-impl Client {}
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: __private::BoxTransport,
@@ -60,8 +59,6 @@ impl WebhookClient {
         self
     }
     pub(super) const WITH: &[(&str, &str)] = &[];
-}
-impl WebhookClient {
     pub async fn order_shipped(
         &self,
         url: &str,

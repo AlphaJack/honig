@@ -58,8 +58,6 @@ pub mod add_note {
                 Self::Ok { body, x_count } => Ok(Success { body, x_count }),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::AddNoteOk, x_count: Option<i64>) -> Self {
             Self::Ok { body, x_count }
