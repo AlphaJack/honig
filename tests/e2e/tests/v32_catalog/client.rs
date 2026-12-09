@@ -97,13 +97,13 @@ async fn a_token_source_picks_its_token_by_the_operation() {
     assert!(client.list_products(ops::list_products::Params::new()).await.is_ok());
 }
 
-/// The product `id`, or `NotModified` when the copy tagged `etag` is still current.
-async fn product_if_changed(
+/// The photo of product `id`, or `NotModified` when the copy tagged `etag` is still current.
+async fn photo_if_changed(
     client: &api::Client,
     id: i64,
     etag: String,
-) -> Result<ops::get_product::Response, api::ClientError> {
-    client.get_product(ops::get_product::Params::new(id).if_none_match(etag)).await
+) -> Result<ops::get_product_photo::Response, api::ClientError> {
+    client.get_product_photo(ops::get_product_photo::Params::new(id).if_none_match(etag)).await
 }
 
 /// A client of the shop itself, which runs in memory.
@@ -119,17 +119,19 @@ async fn added(client: &api::Client) -> types::Product {
     product
 }
 
-/// The shop tags a product with an `ETag`. Honig answers `304` to a request whose `If-None-Match` names it.
+/// The shop tags a photo with an `ETag`. Honig answers `304` to a request whose `If-None-Match` names it.
 #[tokio::test]
 async fn a_304_says_the_held_copy_is_current() {
     let client = shop();
     let id = added(&client).await.id();
-    let read = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
-    let ops::get_product::Response::Ok { etag: Some(etag), .. } = read else { panic!("no ETag: {read:?}") };
-    let current = product_if_changed(&client, id, etag).await.unwrap();
-    assert_matches!(current, ops::get_product::Response::NotModified { .. });
-    let changed = product_if_changed(&client, id, r#""other""#.to_owned()).await.unwrap();
-    assert_matches!(changed, ops::get_product::Response::Ok { .. }, "another version");
+    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    client.put_product_photo(ops::put_product_photo::Params::new(id, png)).await.unwrap();
+    let read = client.get_product_photo(ops::get_product_photo::Params::new(id)).await.unwrap();
+    let ops::get_product_photo::Response::Ok { etag: Some(etag), .. } = read else { panic!("no ETag: {read:?}") };
+    let current = photo_if_changed(&client, id, etag).await.unwrap();
+    assert_matches!(current, ops::get_product_photo::Response::NotModified { .. });
+    let changed = photo_if_changed(&client, id, r#""other""#.to_owned()).await.unwrap();
+    assert_matches!(changed, ops::get_product_photo::Response::Ok { .. }, "another version");
 }
 
 /// At most `limit` products from `cursor` on. Each call borrows `params`, so the second attempt after a failed

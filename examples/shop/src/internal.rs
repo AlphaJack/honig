@@ -81,12 +81,6 @@ impl Catalog {
     }
 }
 
-/// The `ETag` of the product `id`. A product never changes after it is created, and IDs are never reused, so its ID
-/// names its only version.
-fn etag(id: i64) -> String {
-    format!("\"{id}\"")
-}
-
 impl api::Api for Shop {
     type Staff = String;
     type Warehouse = String;
@@ -173,9 +167,8 @@ impl api::Api for Shop {
         &self,
         req: ops::get_product::HandlerRequest<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
-        // With the `ETag`, Honig answers `304` itself to a client whose `If-None-Match` names it.
         Ok(match self.catalog.product(req.params.product_id) {
-            Some(body) => ops::get_product::Response::Ok { body, etag: Some(etag(req.params.product_id)) },
+            Some(product) => ops::get_product::Response::Ok(product),
             None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }
@@ -218,6 +211,7 @@ impl api::Api for Shop {
         let Some(photo) = photos.get(&req.params.product_id) else {
             return Ok(ops::get_product_photo::Response::NotFound);
         };
+        // With the `ETag`, Honig answers `304` itself to a client whose `If-None-Match` names it.
         Ok(ops::get_product_photo::Response::Ok { body: photo.blob.clone(), etag: Some(photo.etag()) })
     }
     // ANCHOR_END: download

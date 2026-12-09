@@ -28,15 +28,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("first page, limit 1:       {} (next cursor: {})", body[0].name(), x_next.as_deref().unwrap_or("none"));
 
     // A method returns the `Response` enum of its operation: one variant per declared answer.
-    let ops::get_product::Response::Ok { body, etag } = client.get_product(0).await? else {
+    let params = ops::get_product::Params::new(0);
+    let ops::get_product::Response::Ok(product) = client.get_product(&params).await? else {
         return Err("no product 0".into());
     };
-    println!("product 0:                 {} (ETag {})", body.name(), etag.as_deref().unwrap_or("none"));
+    println!("product 0:                 {}", product.name());
 
-    // With the `ETag` we read, the server answers `304` while our copy is current.
-    let params = ops::get_product::Params::new(0).if_none_match(etag.unwrap_or_default());
-    if let ops::get_product::Response::NotModified { .. } = client.get_product(&params).await? {
-        println!("product 0 with its ETag:   304 Not Modified");
+    // With the `ETag` of the photo we read, the server answers `304` while our copy is current.
+    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    client.put_product_photo(ops::put_product_photo::Params::new(0, png)).await?.into_result()?;
+    let ops::get_product_photo::Response::Ok { etag, .. } = client.get_product_photo(0).await? else {
+        return Err("no photo of product 0".into());
+    };
+    println!("photo of product 0:        ETag {}", etag.as_deref().unwrap_or("none"));
+    let photo = ops::get_product_photo::Params::new(0).if_none_match(etag.unwrap_or_default());
+    if let ops::get_product_photo::Response::NotModified { .. } = client.get_product_photo(photo).await? {
+        println!("photo with its ETag:       304 Not Modified");
     }
 
     // The catalog exports as JSON or CSV. `media` picks one.

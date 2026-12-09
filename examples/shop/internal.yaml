@@ -161,18 +161,9 @@ paths:
           schema:
             type: integer
             format: int64
-        - name: If-None-Match
-          in: header
-          schema:
-            type: string
       responses:
         '200':
           description: A product
-          headers:
-            ETag:
-              description: The version of the product. Send it back as `If-None-Match`
-              schema:
-                type: string
           content:
             application/json:
               schema:
@@ -216,11 +207,16 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: If-None-Match
+          in: header
+          schema:
+            type: string
       responses:
         '200':
           description: The photo of the product, in whatever image format it was uploaded
           headers:
             ETag:
+              description: The version of the photo. Send it back as `If-None-Match`
               schema:
                 type: string
           content:

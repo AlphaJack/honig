@@ -231,31 +231,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::get_product::Params>,
     ) -> Result<ops::get_product::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::GetProduct)
-            .await?;
-        let mut req = ops::get_product::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let conditional = req.headers().contains_key("If-None-Match");
-        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    if !conditional
-                        && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
-                    {
-                        let (head, body) = resp.into_parts();
-                        return __private::unexpected_status(
-                            head.status,
-                            body.into_parts().0,
-                        );
-                    }
-                    ops::get_product::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::get_product::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetProduct,
+                encode,
+                ops::get_product::decode_response,
             )
             .await
     }
@@ -280,16 +265,35 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::get_product_photo::Params>,
     ) -> Result<ops::get_product_photo::Response, ::honig::ClientError> {
-        let encode = |credentials: &Credentials| ops::get_product_photo::encode_request(
-            &self.base_url,
-            p,
-            credentials,
-        );
-        self.call(
-                ops::SECURITY_0,
-                ops::Operation::GetProductPhoto,
-                encode,
-                ops::get_product_photo::decode_response,
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::GetProductPhoto)
+            .await?;
+        let mut req = ops::get_product_photo::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let conditional = req.headers().contains_key("If-None-Match");
+        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    if !conditional
+                        && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
+                    {
+                        let (head, body) = resp.into_parts();
+                        return __private::unexpected_status(
+                            head.status,
+                            body.into_parts().0,
+                        );
+                    }
+                    ops::get_product_photo::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
             )
             .await
     }
@@ -308,6 +312,7 @@ impl Client {
             )?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
+        let conditional = req.headers().contains_key("If-None-Match");
         let resp = __private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
             resp
@@ -322,6 +327,11 @@ impl Client {
                 self.max_pattern_time,
                 async {
                     let (head, body, stream) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NOT_MODIFIED
+                        && !conditional
+                    {
+                        return __private::unexpected_status(head.status, body);
+                    }
                     let ct = __private::content_type_of(&head.headers);
                     match head.status {
                         ::honig::http::StatusCode::OK => {
@@ -329,6 +339,30 @@ impl Client {
                             Ok(ops::get_product_photo::Response::Ok {
                                 body: ::honig::Blob::from_response(body.clone(), stream)
                                     .with_content_type(ct),
+                                etag: __private::from_param(
+                                        __private::decode_header(
+                                                __private::joined_header(&head.headers, "ETag").as_deref(),
+                                                "/header/ETag",
+                                                __private::Style::Simple,
+                                                __private::Shape::Primitive,
+                                                false,
+                                            )
+                                            .map_err(|e| __private::header_error(
+                                                head.status,
+                                                &body,
+                                                e,
+                                            ))?,
+                                        "/header/ETag",
+                                    )
+                                    .map_err(|e| __private::header_error(
+                                        head.status,
+                                        &body,
+                                        e,
+                                    ))?,
+                            })
+                        }
+                        ::honig::http::StatusCode::NOT_MODIFIED => {
+                            Ok(ops::get_product_photo::Response::NotModified {
                                 etag: __private::from_param(
                                         __private::decode_header(
                                                 __private::joined_header(&head.headers, "ETag").as_deref(),

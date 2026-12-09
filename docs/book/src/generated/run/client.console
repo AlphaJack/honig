@@ -1,8 +1,9 @@
 $ cargo run --package shop --example client
 server of the description: https://shop.example.com/api/internal/v1
 first page, limit 1:       Acacia honey (next cursor: 1)
-product 0:                 Acacia honey (ETag "0")
-product 0 with its ETag:   304 Not Modified
+product 0:                 Acacia honey
+photo of product 0:        ETag "v1"
+photo with its ETag:       304 Not Modified
 export as CSV:             id,kind,name | 0,jar,"Acacia honey" | 1,jar,"Clover honey"
 delete product 0:          done
 delete it again:           404 no such product

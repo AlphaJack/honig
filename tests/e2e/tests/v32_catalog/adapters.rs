@@ -139,7 +139,7 @@ async fn a_product_is_created_read_back_and_deleted() {
     let ops::create_product::Response::Created(created) = created else { panic!("not created: {created:?}") };
     let id = created.id();
     let found = client.get_product(ops::get_product::Params::new(id)).await.unwrap();
-    assert_eq!(found, ops::get_product::Response::Ok { body: created, etag: Some(format!("\"{id}\"")) });
+    assert_eq!(found, ops::get_product::Response::Ok(created));
     let deleted = client.delete_product(ops::delete_product::Params::new(id)).await.unwrap();
     assert_eq!(deleted, ops::delete_product::Response::NoContent);
     let gone = client.get_product(ops::get_product::Params::new(id)).await.unwrap();

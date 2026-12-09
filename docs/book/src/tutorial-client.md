@@ -22,13 +22,13 @@ A client needs two things: a way to send requests and a credential.
 {{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
-`get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`. `getProduct` declares `404`, and its `If-None-Match` header adds `NotModified`. The `match` has an arm for each, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
+`get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
 
 One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
 | What arrives | The call returns |
 |---|---|
-| The `200` | `Ok(Response::Ok { body, etag })` |
+| The `200` | `Ok(Response::Ok(product))` |
 | The declared `404` | `Ok(Response::NotFound(error))` |
 | An undeclared status, or no answer | `Err(api::ClientError)` |
 
