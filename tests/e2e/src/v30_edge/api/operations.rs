@@ -1055,12 +1055,6 @@ pub mod cookie_form_fa {
     pub struct Params {
         pub color: Vec<String>,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: Vec<String>) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         ::honig::typestate_builder! {
             plain Params => super::Params;
@@ -1089,7 +1083,6 @@ pub mod cookie_form_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(Vec < String >;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1167,12 +1160,6 @@ pub mod cookie_form_fo {
     pub struct Params {
         pub color: types::CookieFormFoColor,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(color: types::CookieFormFoColor) -> Self {
-            Self { color }
-        }
-    }
     pub mod builders {
         use super::types;
         ::honig::typestate_builder! {
@@ -1202,7 +1189,6 @@ pub mod cookie_form_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::value_arg!(types::CookieFormFoColor;);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

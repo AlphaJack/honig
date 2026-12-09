@@ -34,7 +34,7 @@ When a browser, the HTTP client's cookie store or a transport layer sends a sche
 2. The other required parameters.
 3. The required body.
 
-It exists only when no two required values have the same Rust type, for the reason that [Types](types.md#new) gives. An operation without parameters or body gets a method that accepts nothing: `client.stream_product_events()`. A method accepts `Params` by value or by reference: pass a reference to send the same value again. When `Params::new` takes one value, the method accepts that value itself: `client.get_product(id)`. A union body also accepts each of its branches, and a streamed body a `Vec` of its items.
+It exists only when no two required values have the same Rust type, for the reason that [Types](types.md#new) gives. A lone required value must be a path parameter or the body: a lone query or header value goes through `Params::builder()` by name, so a description that makes another value of its type required instead fails to compile. An operation without parameters or body gets a method that accepts nothing: `client.stream_product_events()`. A method accepts `Params` by value or by reference: pass a reference to send the same value again. When `Params::new` takes one value, the method accepts that value itself: `client.get_product(id)`. A union body also accepts each of its branches, and a streamed body a `Vec` of its items.
 
 ## Handle the response
 

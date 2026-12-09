@@ -536,12 +536,6 @@ pub mod create_export {
         /// Where to send `exportReady` when the file is built
         pub notify: ::honig::UriStr,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(notify: ::honig::UriStr) -> Self {
-            Self { notify }
-        }
-    }
     pub mod builders {
         ::honig::typestate_builder! {
             Params => super::Params;
@@ -582,7 +576,6 @@ pub mod create_export {
         Security<A>,
         super::Operation,
     >;
-    ::honig::value_arg!(::honig::UriStr;);
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
