@@ -688,68 +688,64 @@ pub type TransferAmount = CardAmount;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsUuid(pub(super) ::honig::UuidStr);
-::honig::checked_deserialize!(LimitedFormatsUuid, ::honig::UuidStr);
-impl TryFrom<::honig::UuidStr> for LimitedFormatsUuid {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::UuidStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsUuid {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(LimitedFormatsUuid, ::honig::UuidStr, LimitedFormatsUuid);
 ::honig::checked_impls!(LimitedFormatsUuid, ::honig::UuidStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDateTime(pub(super) ::honig::DateTimeStr);
-::honig::checked_deserialize!(LimitedFormatsDateTime, ::honig::DateTimeStr);
-impl TryFrom<::honig::DateTimeStr> for LimitedFormatsDateTime {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::DateTimeStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDateTime {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsDateTime, ::honig::DateTimeStr, LimitedFormatsDateTime
+);
 ::honig::checked_impls!(LimitedFormatsDateTime, ::honig::DateTimeStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDate(pub(super) ::honig::DateStr);
-::honig::checked_deserialize!(LimitedFormatsDate, ::honig::DateStr);
-impl TryFrom<::honig::DateStr> for LimitedFormatsDate {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::DateStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDate {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(LimitedFormatsDate, ::honig::DateStr, LimitedFormatsDate);
 ::honig::checked_impls!(LimitedFormatsDate, ::honig::DateStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -846,46 +842,46 @@ impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDecimal(pub(super) ::honig::DecimalStr);
-::honig::checked_deserialize!(LimitedFormatsDecimal, ::honig::DecimalStr);
-impl TryFrom<::honig::DecimalStr> for LimitedFormatsDecimal {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::DecimalStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDecimal {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsDecimal, ::honig::DecimalStr, LimitedFormatsDecimal
+);
 ::honig::checked_impls!(LimitedFormatsDecimal, ::honig::DecimalStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDecimal128(pub(super) ::honig::Decimal128Str);
-::honig::checked_deserialize!(LimitedFormatsDecimal128, ::honig::Decimal128Str);
-impl TryFrom<::honig::Decimal128Str> for LimitedFormatsDecimal128 {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::Decimal128Str) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDecimal128 {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsDecimal128, ::honig::Decimal128Str, LimitedFormatsDecimal128
+);
 ::honig::checked_impls!(LimitedFormatsDecimal128, ::honig::Decimal128Str);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -913,46 +909,46 @@ impl TryFrom<char> for LimitedFormatsChar {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDateTimeLocal(pub(super) ::honig::DateTimeLocalStr);
-::honig::checked_deserialize!(LimitedFormatsDateTimeLocal, ::honig::DateTimeLocalStr);
-impl TryFrom<::honig::DateTimeLocalStr> for LimitedFormatsDateTimeLocal {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::DateTimeLocalStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDateTimeLocal {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsDateTimeLocal, ::honig::DateTimeLocalStr, LimitedFormatsDateTimeLocal
+);
 ::honig::checked_impls!(LimitedFormatsDateTimeLocal, ::honig::DateTimeLocalStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsTimeLocal(pub(super) ::honig::TimeLocalStr);
-::honig::checked_deserialize!(LimitedFormatsTimeLocal, ::honig::TimeLocalStr);
-impl TryFrom<::honig::TimeLocalStr> for LimitedFormatsTimeLocal {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::TimeLocalStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsTimeLocal {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsTimeLocal, ::honig::TimeLocalStr, LimitedFormatsTimeLocal
+);
 ::honig::checked_impls!(LimitedFormatsTimeLocal, ::honig::TimeLocalStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
@@ -1032,298 +1028,284 @@ impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsEmail(pub(super) ::honig::EmailStr);
-::honig::checked_deserialize!(LimitedFormatsEmail, ::honig::EmailStr);
-impl TryFrom<::honig::EmailStr> for LimitedFormatsEmail {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::EmailStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsEmail {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let text = __private::format_text(&value);
-                let n = (text.as_str()).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(LimitedFormatsEmail, ::honig::EmailStr, LimitedFormatsEmail);
 ::honig::checked_impls!(LimitedFormatsEmail, ::honig::EmailStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsIdnEmail(pub(super) ::honig::IdnEmailStr);
-::honig::checked_deserialize!(LimitedFormatsIdnEmail, ::honig::IdnEmailStr);
-impl TryFrom<::honig::IdnEmailStr> for LimitedFormatsIdnEmail {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::IdnEmailStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsIdnEmail {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let text = __private::format_text(&value);
-                let n = (text.as_str()).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsIdnEmail, ::honig::IdnEmailStr, LimitedFormatsIdnEmail
+);
 ::honig::checked_impls!(LimitedFormatsIdnEmail, ::honig::IdnEmailStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsHostname(pub(super) ::honig::HostnameStr);
-::honig::checked_deserialize!(LimitedFormatsHostname, ::honig::HostnameStr);
-impl TryFrom<::honig::HostnameStr> for LimitedFormatsHostname {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::HostnameStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsHostname {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let text = __private::format_text(&value);
-                let n = (text.as_str()).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsHostname, ::honig::HostnameStr, LimitedFormatsHostname
+);
 ::honig::checked_impls!(LimitedFormatsHostname, ::honig::HostnameStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsIdnHostname(pub(super) ::honig::IdnHostnameStr);
-::honig::checked_deserialize!(LimitedFormatsIdnHostname, ::honig::IdnHostnameStr);
-impl TryFrom<::honig::IdnHostnameStr> for LimitedFormatsIdnHostname {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::IdnHostnameStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsIdnHostname {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let text = __private::format_text(&value);
-                let n = (text.as_str()).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsIdnHostname, ::honig::IdnHostnameStr, LimitedFormatsIdnHostname
+);
 ::honig::checked_impls!(LimitedFormatsIdnHostname, ::honig::IdnHostnameStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsHttpDate(pub(super) ::honig::HttpDateStr);
-::honig::checked_deserialize!(LimitedFormatsHttpDate, ::honig::HttpDateStr);
-impl TryFrom<::honig::HttpDateStr> for LimitedFormatsHttpDate {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::HttpDateStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsHttpDate {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsHttpDate, ::honig::HttpDateStr, LimitedFormatsHttpDate
+);
 ::honig::checked_impls!(LimitedFormatsHttpDate, ::honig::HttpDateStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsDuration(pub(super) ::honig::DurationStr);
-::honig::checked_deserialize!(LimitedFormatsDuration, ::honig::DurationStr);
-impl TryFrom<::honig::DurationStr> for LimitedFormatsDuration {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::DurationStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsDuration {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsDuration, ::honig::DurationStr, LimitedFormatsDuration
+);
 ::honig::checked_impls!(LimitedFormatsDuration, ::honig::DurationStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsUriReference(pub(super) ::honig::UriReferenceStr);
-::honig::checked_deserialize!(LimitedFormatsUriReference, ::honig::UriReferenceStr);
-impl TryFrom<::honig::UriReferenceStr> for LimitedFormatsUriReference {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::UriReferenceStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsUriReference {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsUriReference, ::honig::UriReferenceStr, LimitedFormatsUriReference
+);
 ::honig::checked_impls!(LimitedFormatsUriReference, ::honig::UriReferenceStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsIri(pub(super) ::honig::IriStr);
-::honig::checked_deserialize!(LimitedFormatsIri, ::honig::IriStr);
-impl TryFrom<::honig::IriStr> for LimitedFormatsIri {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::IriStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsIri {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(LimitedFormatsIri, ::honig::IriStr, LimitedFormatsIri);
 ::honig::checked_impls!(LimitedFormatsIri, ::honig::IriStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsIriReference(pub(super) ::honig::IriReferenceStr);
-::honig::checked_deserialize!(LimitedFormatsIriReference, ::honig::IriReferenceStr);
-impl TryFrom<::honig::IriReferenceStr> for LimitedFormatsIriReference {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::IriReferenceStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsIriReference {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsIriReference, ::honig::IriReferenceStr, LimitedFormatsIriReference
+);
 ::honig::checked_impls!(LimitedFormatsIriReference, ::honig::IriReferenceStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsJsonPointer(pub(super) ::honig::JsonPointerStr);
-::honig::checked_deserialize!(LimitedFormatsJsonPointer, ::honig::JsonPointerStr);
-impl TryFrom<::honig::JsonPointerStr> for LimitedFormatsJsonPointer {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::JsonPointerStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsJsonPointer {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsJsonPointer, ::honig::JsonPointerStr, LimitedFormatsJsonPointer
+);
 ::honig::checked_impls!(LimitedFormatsJsonPointer, ::honig::JsonPointerStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsRelativeJsonPointer(pub(super) ::honig::RelativeJsonPointerStr);
-::honig::checked_deserialize!(
-    LimitedFormatsRelativeJsonPointer, ::honig::RelativeJsonPointerStr
-);
-impl TryFrom<::honig::RelativeJsonPointerStr> for LimitedFormatsRelativeJsonPointer {
-    type Error = ::honig::BuildError;
-    fn try_from(
-        value: ::honig::RelativeJsonPointerStr,
-    ) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsRelativeJsonPointer {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsRelativeJsonPointer, ::honig::RelativeJsonPointerStr, LimitedFormatsRelativeJsonPointer
+);
 ::honig::checked_impls!(
     LimitedFormatsRelativeJsonPointer, ::honig::RelativeJsonPointerStr
 );
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsRegex(pub(super) ::honig::RegexStr);
-::honig::checked_deserialize!(LimitedFormatsRegex, ::honig::RegexStr);
-impl TryFrom<::honig::RegexStr> for LimitedFormatsRegex {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::RegexStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsRegex {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(LimitedFormatsRegex, ::honig::RegexStr, LimitedFormatsRegex);
 ::honig::checked_impls!(LimitedFormatsRegex, ::honig::RegexStr);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LimitedFormatsUriTemplate(pub(super) ::honig::UriTemplateStr);
-::honig::checked_deserialize!(LimitedFormatsUriTemplate, ::honig::UriTemplateStr);
-impl TryFrom<::honig::UriTemplateStr> for LimitedFormatsUriTemplate {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::UriTemplateStr) -> Result<Self, ::honig::BuildError> {
+impl LimitedFormatsUriTemplate {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
-                __private::check_len(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    n,
-                    Some(1),
-                    Some(400),
-                    "characters",
-                );
-            })
-            .map(|()| Self(value))
+            let n = text.chars().count();
+            __private::check_len(
+                out,
+                &__private::InstanceLocation::Root,
+                n,
+                Some(1),
+                Some(400),
+                "characters",
+            );
+        })
     }
 }
+::honig::checked_text!(
+    LimitedFormatsUriTemplate, ::honig::UriTemplateStr, LimitedFormatsUriTemplate
+);
 ::honig::checked_impls!(LimitedFormatsUriTemplate, ::honig::UriTemplateStr);
 pub mod builders {
     use super as types;

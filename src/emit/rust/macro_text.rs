@@ -5,10 +5,11 @@
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 
 /// The Honig macros whose body is a list: each entry goes on a line of its own.
-const LISTS: [&str; 7] = [
+const LISTS: [&str; 8] = [
     "by_kind_deserialize",
     "checked_deserialize",
     "checked_impls",
+    "checked_text",
     "response_error",
     "str_enum_impls",
     "typestate_builder",

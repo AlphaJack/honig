@@ -386,6 +386,29 @@ macro_rules! tagged_deserialize {
     };
 }
 
+/// `TryFrom` and `Deserialize` of a checked text of a format (`$base`, a `Formatted`): `$checker::check_text` runs the
+/// length and the pattern. Decoding runs them on the text before the format, so a text that breaks both reports its
+/// length or pattern.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! checked_text {
+    ($n:ident, $base:ty, $checker:ident) => {
+        impl TryFrom<$base> for $n {
+            type Error = $crate::BuildError;
+            fn try_from(value: $base) -> Result<Self, $crate::BuildError> {
+                $checker::check_text(value.as_str()).map(|()| Self(value))
+            }
+        }
+        impl<'de> ::serde::Deserialize<'de> for $n {
+            fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                let text = <String as ::serde::Deserialize>::deserialize(d)?;
+                $checker::check_text(&text).map_err(::serde::de::Error::custom)?;
+                <$base>::try_from(text).map(Self).map_err(::serde::de::Error::custom)
+            }
+        }
+    };
+}
+
 /// `Deserialize` of a checked type of `$base`: the value decodes as its base, then its checks run. With `read $h`, the
 /// base decodes the text of its library formats checked through `$h`. With `once`, the JSON value is read once: the
 /// value decodes from it and the checks use it, with the members that the base does not declare.

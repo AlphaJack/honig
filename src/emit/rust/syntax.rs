@@ -230,6 +230,11 @@ pub(crate) fn untyped(libs: &FormatLibs, f: Format) -> bool {
     library_ty(libs, f).is_none()
 }
 
+/// Returns whether a value of `f` is a `::honig::Formatted`: the text as it came, once it is of the format.
+pub(crate) fn formatted(libs: &FormatLibs, f: Format) -> bool {
+    untyped(libs, f) || matches!(f, Format::Email | Format::IdnEmail | Format::Hostname | Format::IdnHostname)
+}
+
 /// Returns the type that a format gets from the standard library, Honig or the library of the target crate.
 /// `None` for its text.
 fn library_ty(libs: &FormatLibs, f: Format) -> Option<TokenStream> {
