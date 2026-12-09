@@ -59,7 +59,7 @@ Let's write the handler of `getProduct`. It returns one product:
 Look at what you didn't write: no routing, no path parsing, no status codes. Every handler has this same shape:
 
 - `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the path's `productId` as an `i64`.
-- `req.security` is what your `verify_bearer` returned, and `req.context` is the rest of the request. This handler ignores both.
+- Everything else that a handler receives, such as the sender and the headers, is in [Write a handler](server.md#write-a-handler). This one needs none of it.
 - The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
@@ -81,7 +81,7 @@ So the method returns an `api::Granted` with the token's roles, one `ops::Bearer
 {{#include ../../../examples/shop/src/internal.rs:verify}}
 ```
 
-Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. We leave them out here.
+Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. [Check who sent a request](authentication.md) shows the other kinds of scheme. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. We leave them out here.
 
 > [!TIP]
 > Compare secrets with the `subtle` crate's `ct_eq`, as we do here. It compares in constant time. With `==` the comparison's duration tells an attacker how many leading bytes of a token are right.
@@ -94,9 +94,8 @@ Return `Some` and the request goes through when the token grants every role that
 {{#include ../../../examples/shop/src/internal.rs:create-product}}
 ```
 
-Three things happen here:
+Two things happen here:
 
-- `req.security` contains what your `verify_bearer` returned. This handler doesn't need it.
 - A service without the role never reaches the handler. The server answers the `403` that the description declares, with the body that `error_response` below fills.
 - `req.params.body` is a `ProductRequest`: a product without its `id`. The `id` is `readOnly` in the description, so the server chooses it. `Product::from_request` moves the request into a product with that `id`.
 
