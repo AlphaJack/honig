@@ -9,9 +9,9 @@ Commands:
   help      Print this message or the help of the given subcommand(s)
 
 Options:
-  -m, --manifest <PATH>  Cargo.toml to use [default: Cargo.toml]
-  -q, --quiet            Only print errors
-  -h, --help             Print help
-  -V, --version          Print version
+  -m, --manifest-path <PATH>  Cargo.toml to use [default: Cargo.toml]
+  -q, --quiet                 Only print errors
+  -h, --help                  Print help
+  -V, --version               Print version
 
 Settings of a module: https://alphajack.github.io/honig/settings.html
