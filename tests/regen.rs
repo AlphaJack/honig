@@ -92,9 +92,9 @@ fn snapshot(dir: &Path) -> Vec<(PathBuf, String)> {
     out
 }
 
-/// `examples/shop` contains what `cargo honig generate` writes for the two module tables of its `Cargo.toml`. Its
-/// `shipping.yaml` is the `xml` fixture. Then `check` of every module and of one module finds nothing stale, and
-/// generating one module keeps `honig` features the other needs.
+/// `examples/shop` contains what `cargo honig generate` writes for the module tables of its `Cargo.toml` and of its
+/// browser crate. Its `shipping.yaml` is the `xml` fixture. Then `check` of every module and of one module finds
+/// nothing stale, and generating one module keeps `honig` features the other needs.
 #[test]
 fn example_is_fresh() {
     let dir = root().join("examples").join("shop");
@@ -108,6 +108,9 @@ fn example_is_fresh() {
         cargo_honig::run(args)
     };
     assert_eq!(run(&["generate"]), ExitCode::SUCCESS);
+    let browser = dir.join("browser").join("Cargo.toml").display().to_string();
+    let browser_args = ["generate", "--quiet", "--manifest-path", &browser].map(String::from);
+    assert_eq!(cargo_honig::run(browser_args), ExitCode::SUCCESS);
     let after = snapshot(&dir);
     let stale: Vec<String> = after
         .iter()

@@ -74,9 +74,11 @@ jobs:
       # The benches and the optional codecs and adapters.
       - name: Clippy with every runtime feature
         run: cargo clippy -p honig --all-targets --all-features --locked -- -D warnings
-      # The browser transport compiles only for wasm32.
+      # The browser transport compiles only for wasm32, and so does the shop's client of the browser.
       - name: Clippy for the browser
-        run: cargo clippy -p honig --target wasm32-unknown-unknown --no-default-features --features gloo-net --locked -- -D warnings
+        run: |
+          cargo clippy -p honig --target wasm32-unknown-unknown --no-default-features --features gloo-net --locked -- -D warnings
+          cargo clippy -p shop-browser --target wasm32-unknown-unknown --locked -- -D warnings
   # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
   acyclic:
     if: github.event.pull_request.draft != true
