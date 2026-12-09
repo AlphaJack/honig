@@ -45,12 +45,16 @@ impl SpanExporter for PrintSpans {
 /// Prints every record, counts every request in `metrics` and exports every span. A service keeps every failed or slow
 /// request and a sample of the others: `WideEvents::new(write, Duration::from_millis(100), 10)`.
 fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
-    // The duration changes on each run, so this program leaves it out of what it prints.
+    // A record has a dozen fields: this program prints the request, its status and our own field `tenant`.
     let records = WideEvents::new(
         |line| {
-            let mut record: Map<String, Value> = serde_json::from_str(&line).unwrap_or_default();
-            record.remove("duration_us");
-            println!("record:   {}", Value::Object(record));
+            let record: Map<String, Value> = serde_json::from_str(&line).unwrap_or_default();
+            let field = |name: &str| match record.get(name) {
+                Some(Value::String(text)) => text.clone(),
+                other => other.map_or_else(String::new, Value::to_string),
+            };
+            let (request, status, tenant) = (field("otel.name"), field("http.response.status_code"), field("tenant"));
+            println!("record:   {request} answered {status}, tenant {tenant}, {} fields", record.len());
         },
         Duration::from_millis(100),
         1,

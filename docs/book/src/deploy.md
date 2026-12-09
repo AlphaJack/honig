@@ -1,6 +1,20 @@
 # Run the server behind a proxy
 
-Put a proxy that ends TLS in front of the server and pass it plain HTTP. This page lists what the proxy must do for the server.
+Put a proxy that ends TLS in front of the server and pass it plain HTTP. In this example we serve the API for a web app on another site, with gzip both ways and a limit on the body. The rest of the page lists what the proxy must do for the server.
+
+## Run it
+
+The program sends a browser's preflight from two sites, then two uploads compressed with gzip to a server with a limit of 1 MB:
+
+```console
+{{#include generated/run/deploy.console}}
+```
+
+## The program
+
+```rust
+{{#include ../../../examples/shop/examples/deploy.rs}}
+```
 
 ## What the proxy sets
 
@@ -19,7 +33,7 @@ The proxy must replace a copy of those headers that the client sent, so a client
 A web app at `https://app.example.com` that calls the API at `https://api.example.com` signs in with the session cookie. A browser sends that cookie across sites only when both allow it:
 
 - The cookie has `SameSite=None; Secure`. `SameSite=Lax` or `Strict` keeps it to requests from the API's site.
-- The answer allows credentials for the web app's origin. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins, as [the program](#the-program) below does.
+- The answer allows credentials for the web app's origin. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins, as [the program](#the-program) does.
 
 ## Large uploads
 
@@ -38,19 +52,5 @@ The server has no timeout for a body that stops arriving: it waits as long as th
 ## Compression
 
 The server neither compresses responses nor inflates requests. tower-http's layers do both, outside the server. `max_body_bytes` counts the inflated body. A gzip body of a few KB that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the server's memory.
-
-## Run it
-
-This program serves the API for a web app on another site, with gzip both ways and a limit of 1 MB. It sends a browser's preflight from two sites, then two uploads compressed with gzip:
-
-```console
-{{#include generated/run/deploy.console}}
-```
-
-## The program
-
-```rust
-{{#include ../../../examples/shop/examples/deploy.rs}}
-```
 
 Next: [observability](observability.md).
