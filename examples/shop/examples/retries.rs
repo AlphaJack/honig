@@ -5,6 +5,7 @@ use honig::ReqwestMiddlewareTransport;
 use honig::http::StatusCode;
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
+use shop::demo;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -43,9 +44,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok(req)
         }))
         .into_service();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let base_url = format!("http://{}", listener.local_addr()?);
-    tokio::spawn(axum::serve(listener, axum::Router::new().fallback_service(server)).into_future());
+    let base_url = format!("http://{}", demo::serve(axum::Router::new().fallback_service(server)).await?);
     let client = retrying(&base_url)?;
     let count = || reached.swap(0, Ordering::Relaxed);
 

@@ -14,6 +14,8 @@ Honig finds the credential in the request and refuses a request without one. You
 {{#include ../../../examples/shop/examples/auth.rs}}
 ```
 
+`request` and `shown` come from the shop's [`demo`](server.md#the-program) module.
+
 ## Verify a credential
 
 A scheme called `account` gives your `Api` the method `verify_account` and the associated type `Account`. The type is whatever your handlers want to know about the sender. The method returns that value for a valid credential and `None` for an invalid one, which the server answers with `401`. The shop stores each token's owner and scopes by the token's SHA-256:

@@ -22,6 +22,8 @@ The program sends it requests:
 {{#include ../../../examples/shop/examples/layers.rs}}
 ```
 
+`request` and `shown` come from the shop's [`demo`](server.md#the-program) module.
+
 ## Choose where a layer goes
 
 ```mermaid

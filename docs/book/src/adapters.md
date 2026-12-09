@@ -27,6 +27,8 @@ In this example we serve the shop with axum beside a route of our own, call it w
 {{#include ../../../examples/shop/examples/adapters.rs}}
 ```
 
+`serve` comes from the shop's [`demo`](server.md#the-program) module.
+
 ## Serve with axum
 
 `into_service()` returns a tower `Service`, an `honig::ApiService`. Give it its description's base path with `nest_service`, or make it the router's fallback to serve it at the root, as the program does. Routes of your own added with `.route(..)` still win over it. [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare.

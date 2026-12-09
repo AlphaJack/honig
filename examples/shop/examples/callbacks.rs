@@ -3,6 +3,7 @@
 use honig::ReqwestTransport;
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
+use shop::demo;
 use shop::webhooks::{sender, signed, verify};
 use std::sync::Arc;
 use subtle::ConstantTimeEq as _;
@@ -44,9 +45,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let inbox = api::webhooks::serve(Arc::new(Inbox), api::webhooks::Webhook::ExportReady)
         .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
         .into_service();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let notify = format!("http://{}/hooks/exports", listener.local_addr()?);
-    tokio::spawn(axum::serve(listener, axum::Router::new().fallback_service(inbox)).into_future());
+    let partner = demo::serve(axum::Router::new().fallback_service(inbox)).await?;
+    let notify = format!("http://{partner}/hooks/exports");
 
     // The partner asks for an export. The shop answers before the file exists.
     let shop = api::Client::new("", api::Server::new(Shop::default()).into_service())?.with_bearer(shop::TOKEN);

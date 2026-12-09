@@ -16,6 +16,8 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 {{#include ../../../examples/shop/examples/retries.rs}}
 ```
 
+`serve` comes from the shop's [`demo`](server.md#the-program) module.
+
 ## The pieces of the stack
 
 | Piece | Job | Watch out |

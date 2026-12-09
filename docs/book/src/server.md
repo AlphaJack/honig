@@ -14,6 +14,12 @@ A server is your type that implements the generated `api::Api` trait, as [Write 
 {{#include ../../../examples/shop/examples/server.rs}}
 ```
 
+`request` and `shown` come from `demo`, the module of the shop that the examples share. Its `serve` runs a router on a free local port:
+
+```rust
+{{#include ../../../examples/shop/src/demo.rs}}
+```
+
 ## Start the server
 
 `api::Server::new(shop)` builds the server, and `into_service()` turns it into a tower `Service` for hyper, axum and other servers. [Adapters](adapters.md) shows how to serve it, and [Server options](server-options.md) lists its options. `handle` serves one request in the types of Honig, as the program does.
