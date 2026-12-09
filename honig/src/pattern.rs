@@ -231,7 +231,9 @@ mod tests {
     }
 
     /// Takes seconds without a limit: a backreference has no memo points.
+    #[cfg(feature = "server")]
     static SLOW: Pattern = Pattern::new(r"^(a+)+\1$");
+    #[cfg(feature = "server")]
     const SLOW_TEXT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaab";
 
     #[cfg(feature = "server")]
@@ -259,9 +261,8 @@ mod tests {
     #[test]
     fn a_name_that_a_match_stopped_on_refuses_the_object() {
         let json = format!(r#"{{"{SLOW_TEXT}": 1}}"#);
-        let closed = within_a_millisecond(|| {
-            no_other_entries(&mut serde_json::Deserializer::from_str(&json), &[r"^(a+)+\1$"])
-        });
+        let closed =
+            within_a_millisecond(|| no_other_entries(&mut serde_json::Deserializer::from_str(&json), &[r"^(a+)+\1$"]));
         assert!(closed.unwrap_err().to_string().contains("max_pattern_time"));
     }
 
