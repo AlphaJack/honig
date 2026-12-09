@@ -42,25 +42,13 @@ $ cargo honig init shipping.yaml --module shipping
 | `generate --package shop` | Writes only the modules of the workspace member `shop`. |
 | `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
 
-`generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message ends with the command to paste.
-
-```console
-{{#include generated/cli/generate-features.console}}
-```
-
-```console
-{{#include generated/cli/generate-version.console}}
-```
+`generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message ends with the command to paste, as [Troubleshooting](troubleshooting.md#the-honig-dependency-lacks-features) shows.
 
 After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line. Missing dependencies come last, as `cargo add` lines to paste.
 
 ### `generate --check`
 
-`cargo honig generate --check` fails when a module is stale: when it differs from what `generate` would write. Run it in CI, and nobody can merge a description without its code:
-
-```console
-{{#include generated/cli/check.console}}
-```
+`cargo honig generate --check` fails when a module is stale: when it differs from what `generate` would write. Run it in CI, and nobody can merge a description without its code. [Troubleshooting](troubleshooting.md#the-generated-code-is-stale) shows its message.
 
 ## `validate`
 
