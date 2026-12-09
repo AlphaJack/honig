@@ -83,6 +83,9 @@ pub enum WebhookOperation {
 }
 pub mod list_products {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
@@ -134,7 +137,7 @@ pub mod list_products {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A page of products
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok {
                 body: Vec<types::Product>,
@@ -170,7 +173,7 @@ pub mod list_products {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -191,8 +194,8 @@ pub mod list_products {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products");
@@ -215,19 +218,19 @@ pub mod list_products {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             Ok(Response::Ok {
                 body: __private::json_decode(Some(status), &body)?,
@@ -261,8 +264,8 @@ pub mod list_products {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -304,9 +307,7 @@ pub mod list_products {
             Ok(
                 match &self {
                     Self::Ok { body, x_next } => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         if let Some(h) = __private::encode_header(
                             &x_next,
                             __private::Serialization::SIMPLE,
@@ -334,6 +335,9 @@ pub mod list_products {
 }
 pub mod create_product {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "create_product";
     pub const METHOD: &str = "POST";
@@ -364,14 +368,14 @@ pub mod create_product {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Created
-            #[status(::honig::http::StatusCode::CREATED)]
+            #[status(http::StatusCode::CREATED)]
             #[show_body]
             Created(types::Product),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The token does not belong to the staff
-            #[status(::honig::http::StatusCode::FORBIDDEN)]
+            #[status(http::StatusCode::FORBIDDEN)]
             #[show_body]
             Forbidden(types::Error),
             /// Error
@@ -404,7 +408,7 @@ pub mod create_product {
         const DECLARED: &'static [u16] = &[201, 403];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -414,8 +418,8 @@ pub mod create_product {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products");
@@ -423,29 +427,29 @@ pub mod create_product {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         __private::Message::set_body(
             &mut req,
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::CREATED => {
+            http::StatusCode::CREATED => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
-            ::honig::http::StatusCode::FORBIDDEN => {
+            http::StatusCode::FORBIDDEN => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Forbidden)
             }
@@ -462,8 +466,8 @@ pub mod create_product {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -495,14 +499,14 @@ pub mod create_product {
                 match &self {
                     Self::Created(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::CREATED,
+                            http::StatusCode::CREATED,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Forbidden(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::FORBIDDEN,
+                            http::StatusCode::FORBIDDEN,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -522,6 +526,9 @@ pub mod create_product {
 /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
 pub mod create_export {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "create_export";
     pub const METHOD: &str = "POST";
@@ -545,7 +552,7 @@ pub mod create_export {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The export started
-            #[status(::honig::http::StatusCode::ACCEPTED)]
+            #[status(http::StatusCode::ACCEPTED)]
             #[show_body]
             Accepted(types::ExportStarted),
         }
@@ -563,7 +570,7 @@ pub mod create_export {
             Self::Accepted(body)
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -586,8 +593,8 @@ pub mod create_export {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports");
@@ -601,19 +608,19 @@ pub mod create_export {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::ACCEPTED {
+        if head.status == http::StatusCode::ACCEPTED {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Accepted)
         } else {
@@ -621,8 +628,8 @@ pub mod create_export {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -652,7 +659,7 @@ pub mod create_export {
             let Self::Accepted(body) = &self;
             Ok(
                 __private::body_response(
-                    ::honig::http::StatusCode::ACCEPTED,
+                    http::StatusCode::ACCEPTED,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -662,6 +669,9 @@ pub mod create_export {
 }
 pub mod export_products {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "export_products";
     pub const METHOD: &str = "GET";
@@ -708,7 +718,7 @@ pub mod export_products {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Every product, as JSON or as CSV
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(OkBody),
         }
     }
@@ -730,7 +740,7 @@ pub mod export_products {
         Json(Vec<types::Product>),
         Csv(String),
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -739,8 +749,8 @@ pub mod export_products {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/export");
@@ -748,31 +758,31 @@ pub mod export_products {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
+                http::header::ACCEPT,
                 match p.media {
                     Media::Json => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "application/json, text/csv;q=0.9",
                         )
                     }
                     Media::Csv => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "text/csv, application/json;q=0.9",
                         )
                     }
                 },
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json", "text/csv"])?;
             Ok(
                 Response::Ok(
@@ -790,8 +800,8 @@ pub mod export_products {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -817,7 +827,7 @@ pub mod export_products {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(::honig::http::StatusCode::OK);
+                let mut r = __private::new_response(http::StatusCode::OK);
                 match body {
                     OkBody::Json(b) => {
                         __private::Message::set_body(
@@ -841,33 +851,27 @@ pub mod export_products {
 }
 pub mod stream_product_events {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "stream_product_events";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/events";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Each change to the catalog as it happens
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Items<types::ProductEvent>),
             /// The feed has ended
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
-            #[status(::honig::http::StatusCode::CONFLICT)]
+            #[status(http::StatusCode::CONFLICT)]
             Conflict,
         }
         impl Response {
@@ -882,7 +886,7 @@ pub mod stream_product_events {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -890,24 +894,24 @@ pub mod stream_product_events {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/products/events");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("text/event-stream"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("text/event-stream"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -924,9 +928,7 @@ pub mod stream_product_events {
             Ok(
                 match self {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         __private::set_items(
                             &mut r,
                             "text/event-stream",
@@ -936,11 +938,9 @@ pub mod stream_product_events {
                         r
                     }
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
-                    Self::Conflict => {
-                        __private::new_response(::honig::http::StatusCode::CONFLICT)
-                    }
+                    Self::Conflict => __private::new_response(http::StatusCode::CONFLICT),
                 },
             )
         }
@@ -948,6 +948,9 @@ pub mod stream_product_events {
 }
 pub mod get_product {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "get_product";
     pub const METHOD: &str = "GET";
@@ -993,7 +996,7 @@ pub mod get_product {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A product
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok {
                 body: types::Product,
@@ -1003,13 +1006,13 @@ pub mod get_product {
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
-            #[status(::honig::http::StatusCode::NOT_MODIFIED)]
+            #[status(http::StatusCode::NOT_MODIFIED)]
             NotModified {
                 /// The version of the product. Send it back as `If-None-Match`
                 etag: Option<String>,
             },
             /// Not found
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             #[show_body]
             NotFound(types::Error),
         }
@@ -1033,7 +1036,7 @@ pub mod get_product {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1053,8 +1056,8 @@ pub mod get_product {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/");
@@ -1069,8 +1072,8 @@ pub mod get_product {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         if let Some(h) = __private::encode_header(
             &p.if_none_match,
@@ -1078,17 +1081,17 @@ pub mod get_product {
         )? {
             __private::Message::set_header(&mut req, "If-None-Match", h)?;
         }
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Ok {
                     body: __private::json_decode(Some(status), &body)?,
@@ -1110,7 +1113,7 @@ pub mod get_product {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::NOT_MODIFIED => {
+            http::StatusCode::NOT_MODIFIED => {
                 Ok(Response::NotModified {
                     etag: __private::from_param(
                             __private::decode_header(
@@ -1130,7 +1133,7 @@ pub mod get_product {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::NOT_FOUND => {
+            http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -1138,8 +1141,8 @@ pub mod get_product {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1176,9 +1179,7 @@ pub mod get_product {
             Ok(
                 match &self {
                     Self::Ok { body, etag } => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Serialization::SIMPLE,
@@ -1194,7 +1195,7 @@ pub mod get_product {
                     }
                     Self::NotModified { etag } => {
                         let mut r = __private::new_response(
-                            ::honig::http::StatusCode::NOT_MODIFIED,
+                            http::StatusCode::NOT_MODIFIED,
                         );
                         if let Some(h) = __private::encode_header(
                             &etag,
@@ -1206,7 +1207,7 @@ pub mod get_product {
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::NOT_FOUND,
+                            http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1218,6 +1219,9 @@ pub mod get_product {
 }
 pub mod delete_product {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "delete_product";
     pub const METHOD: &str = "DELETE";
@@ -1249,13 +1253,13 @@ pub mod delete_product {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Deleted
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Not found
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             #[show_body]
             NotFound(types::Error),
         }
@@ -1271,7 +1275,7 @@ pub mod delete_product {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1281,8 +1285,8 @@ pub mod delete_product {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/");
@@ -1297,21 +1301,21 @@ pub mod delete_product {
         let mut req = __private::new_request("DELETE", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
-            ::honig::http::StatusCode::NOT_FOUND => {
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
@@ -1319,8 +1323,8 @@ pub mod delete_product {
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1352,11 +1356,11 @@ pub mod delete_product {
             Ok(
                 match &self {
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
-                            ::honig::http::StatusCode::NOT_FOUND,
+                            http::StatusCode::NOT_FOUND,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
                         )
@@ -1368,6 +1372,9 @@ pub mod delete_product {
 }
 pub mod get_product_photo {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     pub const NAME: &str = "get_product_photo";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products/{productId}/photo";
@@ -1403,13 +1410,13 @@ pub mod get_product_photo {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The photo of the product, in whatever image format it was uploaded
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok { body: ::honig::Blob, etag: Option<String> },
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No photo
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
         }
         impl Response {
@@ -1424,7 +1431,7 @@ pub mod get_product_photo {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1434,8 +1441,8 @@ pub mod get_product_photo {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/");
@@ -1450,21 +1457,18 @@ pub mod get_product_photo {
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
-            .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("image/*"),
-            );
-        let with = super::super::client::Credentials::WITH;
+            .append(http::header::ACCEPT, http::HeaderValue::from_static("image/*"));
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, stream) = __private::response_parts(resp);
         let ct = __private::content_type_of(&head.headers);
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(Response::Ok {
                     body: ::honig::Blob::from_response(body.clone(), stream)
@@ -1487,13 +1491,13 @@ pub mod get_product_photo {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            ::honig::http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1525,9 +1529,7 @@ pub mod get_product_photo {
             Ok(
                 match self {
                     Self::Ok { body, etag } => {
-                        let mut r = __private::new_response(
-                            ::honig::http::StatusCode::OK,
-                        );
+                        let mut r = __private::new_response(http::StatusCode::OK);
                         if let Some(h) = __private::encode_header(
                             &etag,
                             __private::Serialization::SIMPLE,
@@ -1538,7 +1540,7 @@ pub mod get_product_photo {
                         r
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                 },
             )
@@ -1547,6 +1549,8 @@ pub mod get_product_photo {
 }
 pub mod put_product_photo {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::server;
     pub const NAME: &str = "put_product_photo";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/products/{productId}/photo";
@@ -1589,16 +1593,16 @@ pub mod put_product_photo {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Stored
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No such product
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
             /// The photo changed since the client read it
-            #[status(::honig::http::StatusCode::PRECONDITION_FAILED)]
+            #[status(http::StatusCode::PRECONDITION_FAILED)]
             PreconditionFailed,
         }
         impl Response {
@@ -1609,15 +1613,15 @@ pub mod put_product_photo {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
         super::Operation,
     >;
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1657,15 +1661,13 @@ pub mod put_product_photo {
             Ok(
                 match &self {
                     Self::NoContent => {
-                        __private::new_response(::honig::http::StatusCode::NO_CONTENT)
+                        __private::new_response(http::StatusCode::NO_CONTENT)
                     }
                     Self::NotFound => {
-                        __private::new_response(::honig::http::StatusCode::NOT_FOUND)
+                        __private::new_response(http::StatusCode::NOT_FOUND)
                     }
                     Self::PreconditionFailed => {
-                        __private::new_response(
-                            ::honig::http::StatusCode::PRECONDITION_FAILED,
-                        )
+                        __private::new_response(http::StatusCode::PRECONDITION_FAILED)
                     }
                 },
             )
@@ -1674,6 +1676,8 @@ pub mod put_product_photo {
 }
 pub mod import_products {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "import_products";
     pub const METHOD: &str = "POST";
@@ -1704,7 +1708,7 @@ pub mod import_products {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// How many lines were imported
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::Imported),
         }
@@ -1722,7 +1726,7 @@ pub mod import_products {
             Self::Ok(body)
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Staff;
+    pub type Security<A> = <A as server::Api>::Staff;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1730,8 +1734,8 @@ pub mod import_products {
     >;
     ::honig::value_arg!(::honig::Items<types::StockLine>; Vec<types::StockLine>);
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1766,7 +1770,7 @@ pub mod import_products {
             let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
-                    ::honig::http::StatusCode::OK,
+                    http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -1776,6 +1780,9 @@ pub mod import_products {
 }
 pub mod put_label {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "put_label";
     pub const METHOD: &str = "PUT";
@@ -1819,7 +1826,7 @@ pub mod put_label {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Stored
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -1832,7 +1839,7 @@ pub mod put_label {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Staff;
+    pub type Security<A> = <A as server::Api>::Staff;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1841,8 +1848,8 @@ pub mod put_label {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products/");
@@ -1857,23 +1864,23 @@ pub mod put_label {
             &p.part_types.choose(&[("image", "image/png, image/jpeg")])?,
         )?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1913,12 +1920,15 @@ pub mod put_label {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod report_stock {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "report_stock";
     pub const METHOD: &str = "POST";
@@ -1949,7 +1959,7 @@ pub mod report_stock {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Recorded
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -1962,7 +1972,7 @@ pub mod report_stock {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Warehouse;
+    pub type Security<A> = <A as server::Api>::Warehouse;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1972,8 +1982,8 @@ pub mod report_stock {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/stock");
@@ -1984,23 +1994,23 @@ pub mod report_stock {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2029,12 +2039,14 @@ pub mod report_stock {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod export_ready {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "export_ready";
     pub const METHOD: &str = "POST";
@@ -2065,7 +2077,7 @@ pub mod export_ready {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Received
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -2078,7 +2090,7 @@ pub mod export_ready {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::webhooks::Api>::Bearer;
+    pub type Security<A> = <A as server::webhooks::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -2086,10 +2098,8 @@ pub mod export_ready {
     >;
     ::honig::value_arg!(types::ExportReady;);
     #[must_use]
-    pub fn security<A: super::super::server::webhooks::Api>(
-        passed: Option<
-            ::honig::SatisfiedSecurity<super::super::server::webhooks::SchemeValue<A>>,
-        >,
+    pub fn security<A: server::webhooks::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::webhooks::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2118,7 +2128,7 @@ pub mod export_ready {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

@@ -302,6 +302,7 @@ impl __private::Sealed for super::types::ArchiveConflict {}
 impl ::honig::ErrorBody for super::types::ArchiveConflict {}
 pub mod webhooks {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
     use ::honig::ApiError;
@@ -529,9 +530,7 @@ pub mod webhooks {
                     (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
                     (Webhook::OnSold, "POST") => on_sold(api, routed, call).await,
                     (Webhook::Shared, "POST") => shared(api, routed, call).await,
-                    _ => {
-                        Ok(__private::new_response(::honig::http::StatusCode::NOT_FOUND))
-                    }
+                    _ => Ok(__private::new_response(http::StatusCode::NOT_FOUND)),
                 };
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })

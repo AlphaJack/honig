@@ -60,23 +60,17 @@ pub enum Operation {
 }
 pub mod list_orders {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Listed.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -89,7 +83,7 @@ pub mod list_orders {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -97,29 +91,29 @@ pub mod list_orders {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -134,29 +128,23 @@ pub mod list_orders {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod create_order {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     pub const NAME: &str = "create_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Created.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -169,7 +157,7 @@ pub mod create_order {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -177,29 +165,29 @@ pub mod create_order {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -214,29 +202,23 @@ pub mod create_order {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod list_refunds {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     pub const NAME: &str = "list_refunds";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/refunds";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Listed.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -249,7 +231,7 @@ pub mod list_refunds {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -257,29 +239,29 @@ pub mod list_refunds {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/refunds");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -294,29 +276,23 @@ pub mod list_refunds {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod create_refund {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::server;
     pub const NAME: &str = "create_refund";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/refunds";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Created.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -329,7 +305,7 @@ pub mod create_refund {
             }
         }
     }
-    pub type Security<A> = <A as super::super::server::Api>::Bearer;
+    pub type Security<A> = <A as server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -337,29 +313,29 @@ pub mod create_refund {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/refunds");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
         }
     }
     #[must_use]
-    pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -374,29 +350,22 @@ pub mod create_refund {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod open {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Open.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -412,21 +381,21 @@ pub mod open {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/public");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
+        if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
             __private::unexpected_status(head.status, body)
@@ -438,7 +407,7 @@ pub mod open {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

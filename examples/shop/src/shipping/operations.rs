@@ -10,6 +10,8 @@ pub enum Operation {
 }
 pub mod create_shipment {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "create_shipment";
     pub const METHOD: &str = "POST";
@@ -70,7 +72,7 @@ pub mod create_shipment {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Created.
-            #[status(::honig::http::StatusCode::CREATED)]
+            #[status(http::StatusCode::CREATED)]
             Created(types::Shipment),
         }
     }
@@ -91,8 +93,8 @@ pub mod create_shipment {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments");
@@ -100,15 +102,15 @@ pub mod create_shipment {
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
+                http::header::ACCEPT,
                 match p.media {
                     Media::Xml => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9",
                         )
                     }
                     Media::Json => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9",
                         )
                     }
@@ -119,17 +121,17 @@ pub mod create_shipment {
             "application/xml",
             __private::xml_encode(&p.body)?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
-        if head.status == ::honig::http::StatusCode::CREATED {
+        if head.status == http::StatusCode::CREATED {
             __private::check_media_of(
                 &head,
                 &body,
@@ -153,24 +155,17 @@ pub mod create_shipment {
 }
 pub mod list_parcels {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "list_parcels";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/parcels";
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Params {}
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {}
-        }
-    }
-    ::honig::default_from_new!(Params);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The parcels that wait for a label.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(Vec<types::Parcel>),
         }
@@ -190,27 +185,27 @@ pub mod list_parcels {
     }
     pub fn encode_request(
         base_url: &str,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/parcels");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/xml"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/xml"),
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode_root(
                     Some(status),
@@ -243,6 +238,8 @@ pub mod list_parcels {
 }
 pub mod label_parcels {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     pub const NAME: &str = "label_parcels";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/parcels";
@@ -271,7 +268,7 @@ pub mod label_parcels {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// How many parcels got a label.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(i64),
         }
@@ -293,8 +290,8 @@ pub mod label_parcels {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/parcels");
@@ -302,8 +299,8 @@ pub mod label_parcels {
         let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/xml"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/xml"),
             );
         __private::Message::set_body(
             &mut req,
@@ -329,16 +326,16 @@ pub mod label_parcels {
                 },
             )?,
         );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode_root(
                     Some(status),
@@ -367,6 +364,8 @@ pub mod label_parcels {
 }
 pub mod get_shipment {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "get_shipment";
     pub const METHOD: &str = "GET";
@@ -432,13 +431,13 @@ pub mod get_shipment {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Found.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(Box<OkBody>),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No such shipment.
-            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[status(http::StatusCode::NOT_FOUND)]
             NotFound(types::Problem),
         }
         impl Response {
@@ -467,8 +466,8 @@ pub mod get_shipment {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments/");
@@ -479,37 +478,37 @@ pub mod get_shipment {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
+                http::header::ACCEPT,
                 match p.media {
                     Media::Json => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9, text/plain;q=0.9",
                         )
                     }
                     Media::Xml => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9, text/plain;q=0.9",
                         )
                     }
                     Media::Plain => {
-                        ::honig::http::HeaderValue::from_static(
+                        http::HeaderValue::from_static(
                             "text/plain, application/json;q=0.9, application/xml;q=0.9",
                         )
                     }
                 },
             );
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
         let ct = __private::content_type_of(&head.headers);
         match head.status {
-            ::honig::http::StatusCode::OK => {
+            http::StatusCode::OK => {
                 __private::check_media_of(
                     &head,
                     &body,
@@ -531,7 +530,7 @@ pub mod get_shipment {
                     ),
                 )
             }
-            ::honig::http::StatusCode::NOT_FOUND => {
+            http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(
                     &head,
                     &body,

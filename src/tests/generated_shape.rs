@@ -148,8 +148,8 @@ fn one_scheme_alone_is_the_security_value() {
         .unwrap()
         .files;
     let ops = common::squash(common::file(&files, "operations.rs"));
-    assert!(ops.contains("pubtypeSecurity<A>=<Aassuper::super::server::Api>::Key;"), "{ops}");
-    assert!(ops.contains("pubenumSecurity<A:super::super::server::Api>{Key(A::Key),Token(A::Token)}"), "{ops}");
+    assert!(ops.contains("pubtypeSecurity<A>=<Aasserver::Api>::Key;"), "{ops}");
+    assert!(ops.contains("pubenumSecurity<A:server::Api>{Key(A::Key),Token(A::Token)}"), "{ops}");
 }
 
 /// A requirement of several schemes is a variant of `Security` named after them in name order, whatever the order of
@@ -1082,10 +1082,7 @@ fn responses_send_their_status_code() {
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let operations = common::squash(common::file(&files, "operations.rs"));
-    assert!(
-        operations.contains("Self::Created=>{__private::new_response(::honig::http::StatusCode::CREATED)}"),
-        "{operations}"
-    );
+    assert!(operations.contains("Self::Created=>__private::new_response(http::StatusCode::CREATED),"), "{operations}");
     assert!(operations.contains("Self::Status299=>__private::new_response(__private::status_of(299))"), "{operations}");
 }
 
@@ -2372,7 +2369,9 @@ fn twins_delegate_and_shared_impls_are_runtime_macros() {
 /// writes a macro of its own for them.
 #[test]
 fn constants_and_responses_share_runtime_macros() {
-    let op = |id: &str| json!({"get": {"operationId": id, "responses": {"204": {"description": "done"}}}});
+    let q = json!([{"name": "q", "in": "query", "schema": {"type": "string"}}]);
+    let op =
+        |id: &str| json!({"get": {"operationId": id, "parameters": q, "responses": {"204": {"description": "done"}}}});
     let doc = common::spec(
         "3.2.0",
         &json!({"/a": op("a"), "/b": op("b")}),
@@ -2644,7 +2643,7 @@ fn macro_bodies_print_one_entry_per_line() {
     let types = common::file(&files, "types.rs");
     assert!(types.contains("        optional {\n            name: String = \"name\",\n            tags: Vec<String> = \"tags\",\n        }\n"), "{types}");
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("            #[status(::honig::http::StatusCode::CREATED)]\n            Created,\n"), "{ops}");
+    assert!(ops.contains("            #[status(http::StatusCode::CREATED)]\n            Created,\n"), "{ops}");
 }
 
 /// A keyword beside a `$ref` to a checked type (`minLength` beside a `maxLength` type) is not the type's own: the field
@@ -3210,4 +3209,19 @@ fn client_methods_share_one_call() {
     let client = common::generated(&doc, "client.rs");
     assert_eq!(client.matches("::honig::send(").count(), 1, "{client}");
     assert_eq!(client.matches("self.call(").count(), 2, "{client}");
+}
+
+/// An operation's module imports `http` and `client` once and refers to `http::StatusCode` and `client::Credentials`.
+/// An operation without a value to send has no `Params`.
+#[test]
+fn operation_modules_import_then_use_short_paths() {
+    let get = json!({"get": {"operationId": "a", "responses": {"200": {"description": "a"}}}});
+    let doc = common::spec("3.2.0", &json!({"/a": get}), &json!({}));
+    let ops = common::generated(&doc, "operations.rs");
+    let module = op_module(&ops, "a");
+    assert!(module.contains("use ::honig::http;\n    use super::super::client;"), "{module}");
+    assert!(module.contains("http::StatusCode::OK"), "{module}");
+    assert!(!module.contains("::honig::http::"), "{module}");
+    assert!(!module.contains("super::super::client::"), "{module}");
+    assert!(!module.contains("struct Params"), "{module}");
 }

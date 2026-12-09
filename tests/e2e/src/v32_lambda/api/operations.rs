@@ -7,6 +7,8 @@ pub enum Operation {
 }
 pub mod get_item {
     use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "get_item";
     pub const METHOD: &str = "GET";
@@ -63,7 +65,7 @@ pub mod get_item {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Every parameter as the server decoded it, and the sender's address from API Gateway.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             #[show_body]
             Ok(types::GetItemOk),
         }
@@ -86,8 +88,8 @@ pub mod get_item {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &super::super::client::Credentials,
-    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
@@ -104,8 +106,8 @@ pub mod get_item {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
-                ::honig::http::header::ACCEPT,
-                ::honig::http::HeaderValue::from_static("application/json"),
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
             );
         if let Some(h) = __private::encode_header(
             &p.x_trace,
@@ -121,16 +123,16 @@ pub mod get_item {
             __private::Serialization::FORM,
         )?;
         __private::set_cookies(&mut req, cookies)?;
-        let with = super::super::client::Credentials::WITH;
+        let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
-        resp: ::honig::http::Response<::honig::Bytes>,
+        resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = __private::response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
+        if head.status == http::StatusCode::OK {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
@@ -184,7 +186,7 @@ pub mod get_item {
             let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
-                    ::honig::http::StatusCode::OK,
+                    http::StatusCode::OK,
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
@@ -194,6 +196,7 @@ pub mod get_item {
 }
 pub mod put_blob {
     use ::honig::__private;
+    use ::honig::http;
     pub const NAME: &str = "put_blob";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/items/{id}/blob";
@@ -227,7 +230,7 @@ pub mod put_blob {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The body, sent back as it arrived.
-            #[status(::honig::http::StatusCode::OK)]
+            #[status(http::StatusCode::OK)]
             Ok(::honig::Blob),
         }
     }
@@ -272,7 +275,7 @@ pub mod put_blob {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(::honig::http::StatusCode::OK);
+                let mut r = __private::new_response(http::StatusCode::OK);
                 __private::set_blob(&mut r, "application/octet-stream", body);
                 r
             })

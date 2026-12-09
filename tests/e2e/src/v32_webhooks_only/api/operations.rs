@@ -6,6 +6,7 @@ pub enum WebhookOperation {
 }
 pub mod order_shipped {
     use ::honig::__private;
+    use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "order_shipped";
     pub const METHOD: &str = "POST";
@@ -36,7 +37,7 @@ pub mod order_shipped {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Received.
-            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            #[status(http::StatusCode::NO_CONTENT)]
             NoContent,
         }
     }
@@ -75,7 +76,7 @@ pub mod order_shipped {
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
