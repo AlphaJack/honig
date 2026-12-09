@@ -323,8 +323,8 @@ pub struct Deal(pub(super) DealProperties);
 impl TryFrom<DealProperties> for Deal {
     type Error = ::honig::BuildError;
     fn try_from(value: DealProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.sale_price.is_none() || value.sale_ends.is_some(),
@@ -431,7 +431,7 @@ impl JarSku {
 impl TryFrom<String> for JarSku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -460,7 +460,7 @@ pub struct AccountPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AccountPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -494,7 +494,7 @@ pub struct CredentialsPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CredentialsPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -524,7 +524,7 @@ pub struct DealPercentOff(pub(super) i32);
 impl TryFrom<i32> for DealPercentOff {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -553,7 +553,7 @@ pub struct CartItemQuantity(pub(super) i32);
 impl TryFrom<i32> for CartItemQuantity {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -622,7 +622,7 @@ pub struct SetGiftNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for SetGiftNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -790,7 +790,7 @@ impl CourseRequest {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>>"
         )]
         pub sale_ends: Option<::honig::jiff::Timestamp>,
     }
@@ -802,7 +802,7 @@ pub struct CartItems(pub(super) Vec<CartItem>);
 impl TryFrom<Vec<CartItem>> for CartItems {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<CartItem>) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,

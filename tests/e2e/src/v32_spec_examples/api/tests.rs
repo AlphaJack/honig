@@ -112,7 +112,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<Vec<i64>>("[12345678,90099]")
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_header(&v, __private::Enc::SIMPLE)
+            __private::encode_header(&v, __private::Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
                 .unwrap_or_default()
         });
@@ -132,7 +132,7 @@ fn documented_examples_decode() {
                     &mut c,
                     "cookie",
                     &v,
-                    __private::Enc {
+                    __private::Serialization {
                         style: __private::Style::Cookie,
                         explode: true,
                         allow_reserved: false,
@@ -151,7 +151,12 @@ fn documented_examples_decode() {
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut c = Vec::new();
-            __private::encode_cookie(&mut c, "greeting", &v, __private::Enc::FORM)
+            __private::encode_cookie(
+                    &mut c,
+                    "greeting",
+                    &v,
+                    __private::Serialization::FORM,
+                )
                 .unwrap_or_else(|e| panic!("{e}"));
             c.join("; ")
         });
@@ -164,7 +169,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<String>(r#""edijkstra""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_path("username", &v, __private::Enc::SIMPLE)
+            __private::encode_path("username", &v, __private::Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
@@ -176,7 +181,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<String>(r#""diṅnāga""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_path("username", &v, __private::Enc::SIMPLE)
+            __private::encode_path("username", &v, __private::Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
@@ -188,7 +193,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<String>(r#""الخوارزميّ""#)
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_path("username", &v, __private::Enc::SIMPLE)
+            __private::encode_path("username", &v, __private::Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
         });
     wire(
@@ -201,7 +206,7 @@ fn documented_examples_decode() {
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
-            __private::encode_query(&mut q, "thing", &v, __private::Enc::FORM)
+            __private::encode_query(&mut q, "thing", &v, __private::Serialization::FORM)
                 .unwrap_or_else(|e| panic!("{e}"));
             q.join("&")
         });
@@ -217,7 +222,12 @@ fn documented_examples_decode() {
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
-            __private::encode_query(&mut q, "freeForm", &v, __private::Enc::FORM)
+            __private::encode_query(
+                    &mut q,
+                    "freeForm",
+                    &v,
+                    __private::Serialization::FORM,
+                )
                 .unwrap_or_else(|e| panic!("{e}"));
             q.join("&")
         });

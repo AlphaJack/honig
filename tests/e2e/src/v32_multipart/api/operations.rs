@@ -85,13 +85,13 @@ pub mod upload {
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
         if let Some(h) = __private::encode_header(
             &p.image_x_checksum,
-            __private::Enc::SIMPLE,
+            __private::Serialization::SIMPLE,
         )? {
             parts.push(("image", "X-Checksum", h));
         }
         if let Some(h) = __private::encode_header(
             &p.meta_x_revision,
-            __private::Enc::SIMPLE,
+            __private::Serialization::SIMPLE,
         )? {
             parts.push(("meta", "X-Revision", h));
         }
@@ -129,9 +129,9 @@ pub mod upload {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -282,9 +282,9 @@ pub mod put_icon {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -393,9 +393,9 @@ pub mod upload_scan {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -509,9 +509,9 @@ pub mod deploy {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],

@@ -70,7 +70,7 @@ impl Style {
 
 /// How a parameter goes on the wire: `style`, `explode` and `allowReserved`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Enc {
+pub struct Serialization {
     /// `style`.
     pub style: Style,
     /// `explode`: one pair per array item or object member.
@@ -79,7 +79,7 @@ pub struct Enc {
     pub allow_reserved: bool,
 }
 
-impl Enc {
+impl Serialization {
     /// `form` exploded. The default for query parameters and cookies.
     pub const FORM: Self = Self { style: Style::Form, explode: true, allow_reserved: false };
     /// `simple` not exploded. The default for path parameters and headers.
@@ -138,10 +138,10 @@ mod tests {
     /// `allowReserved` keeps reserved characters in a path value but never `/`, `?` or `#`.
     #[test]
     fn a_reserved_path_value_still_encodes_slash_query_and_fragment() {
-        let reserved = Enc { style: Style::Simple, explode: false, allow_reserved: true };
+        let reserved = Serialization { style: Style::Simple, explode: false, allow_reserved: true };
         assert_eq!(encode_path("p", "a/b?c#d:e@f", reserved).unwrap(), "a%2Fb%3Fc%23d:e@f");
         assert_eq!(encode_path("p", &["x/y", "z"], reserved).unwrap(), "x%2Fy,z");
-        let plain = Enc { allow_reserved: false, ..reserved };
+        let plain = Serialization { allow_reserved: false, ..reserved };
         assert_eq!(encode_path("p", "a:b", plain).unwrap(), "a%3Ab");
     }
 
@@ -150,11 +150,11 @@ mod tests {
     fn an_undefined_label_or_matrix_value_expands_to_nothing() {
         for style in [Style::Label, Style::Matrix] {
             for explode in [false, true] {
-                let enc = Enc { style, explode, allow_reserved: false };
+                let enc = Serialization { style, explode, allow_reserved: false };
                 assert_eq!(encode_path("color", &None::<String>, enc).unwrap(), "", "{style:?} explode={explode}");
             }
         }
-        let label = Enc { style: Style::Label, explode: false, allow_reserved: false };
+        let label = Serialization { style: Style::Label, explode: false, allow_reserved: false };
         assert_eq!(encode_path("color", "blue", label).unwrap(), ".blue");
     }
 }

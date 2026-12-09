@@ -43,7 +43,7 @@ pub trait BodySource: MaybeSend + 'static {
     /// Returns the rest of the body in one buffer or why not. The cause is more than `limit` bytes or a piece that
     /// failed. A source that can load its body at once overrides this, such as a server adapter that loads into a
     /// buffer sized from `Content-Length`. This default joins the pieces. It keeps a lone piece as it is.
-    fn read_all(mut self: Pin<Box<Self>>, limit: usize) -> ReadAll {
+    fn collect(mut self: Pin<Box<Self>>, limit: usize) -> CollectFuture {
         Box::pin(async move {
             let (mut first, mut out) = (None::<bytes::Bytes>, Vec::new());
             while let Some(piece) = std::future::poll_fn(|cx| self.as_mut().poll_piece(cx)).await {
@@ -80,8 +80,8 @@ pub async fn next_piece(source: &mut Pin<Box<dyn BodySource>>) -> Option<Result<
     std::future::poll_fn(|cx| source.as_mut().poll_piece(cx)).await
 }
 
-/// A whole body collected by [`BodySource::read_all`].
-pub type ReadAll = crate::transport::Pending<'static, Result<bytes::Bytes, BodyError>>;
+/// A whole body collected by [`BodySource::collect`].
+pub type CollectFuture = crate::transport::Pending<'static, Result<bytes::Bytes, BodyError>>;
 
 /// Why a request body could not be collected whole.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -654,7 +654,7 @@ impl Body {
     #[cfg(feature = "server")]
     pub(crate) async fn buffer(&mut self, limit: usize) -> Result<(), BodyError> {
         if let Some(unread) = self.stream.take_source() {
-            *self = Self::new(unread.read_all(limit).await?);
+            *self = Self::new(unread.collect(limit).await?);
         }
         Ok(())
     }
@@ -834,7 +834,7 @@ mod tests {
 
     #[test]
     fn read_all_joins_the_pieces_up_to_the_limit() {
-        let read = |limit| crate::block_on(pieces(&["abc", "de"]).take_source().unwrap().read_all(limit));
+        let read = |limit| crate::block_on(pieces(&["abc", "de"]).take_source().unwrap().collect(limit));
         assert_eq!(read(5).ok().as_deref(), Some(&b"abcde"[..]), "exactly the limit");
         assert!(matches!(read(4), Err(BodyError::TooLarge)));
         assert!(matches!(read(2), Err(BodyError::TooLarge)), "the first piece alone is too large");

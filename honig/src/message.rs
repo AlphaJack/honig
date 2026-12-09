@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn a_path_value_that_is_a_dot_segment_sends_nothing() {
         let send = |id: &str| {
-            let id = crate::params::encode_path("id", id, crate::params::Enc::SIMPLE).unwrap();
+            let id = crate::params::encode_path("id", id, crate::params::Serialization::SIMPLE).unwrap();
             new_request("GET", ["/users/", &id, "/delete"].concat(), vec![])
         };
         for dot in ["..", "."] {

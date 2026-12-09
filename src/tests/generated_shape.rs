@@ -1408,13 +1408,13 @@ fn an_xml_field_names_only_what_differs() {
     assert!(types.contains(r#",__private::XmlField::new("title")"#), "{types}");
 }
 
-/// A server operation states only what differs from `Op::new`: an operation without security, body or ranges is the
+/// A server operation states only what differs from `OperationSpec::new`: an operation without security, body or ranges is the
 /// call alone.
 #[test]
 fn a_server_operation_names_only_what_differs() {
     let files = wide_binary("op-defaults", false);
     let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("staticWIDE_OP:__private::Op=__private::Op{security:"), "{server}");
+    assert!(server.contains("staticWIDE_OP:__private::OperationSpec=__private::OperationSpec{security:"), "{server}");
     assert!(!server.contains("takes_body:false") && !server.contains("ranges:false"), "{server}");
 }
 

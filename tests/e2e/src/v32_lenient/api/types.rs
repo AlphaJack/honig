@@ -96,7 +96,7 @@ impl Delivery {
         value: DeliveryVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if !matches!(value, DeliveryVariants::Other(_)) {
                     let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
                         .into_iter()
@@ -216,7 +216,7 @@ impl DeliveryRequest {
         value: DeliveryRequestVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
                     .into_iter()
                     .filter(|hit| *hit)

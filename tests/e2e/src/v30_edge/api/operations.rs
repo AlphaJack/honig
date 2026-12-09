@@ -201,7 +201,7 @@ pub mod list_orders {
             &mut query,
             "status",
             &p.status,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -211,7 +211,7 @@ pub mod list_orders {
             &mut query,
             "createdAfter",
             &p.created_after,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         let default = types::ListOrdersLimit(20i32);
         if p.limit != default {
@@ -219,14 +219,24 @@ pub mod list_orders {
                 &mut query,
                 "limit",
                 &p.limit,
-                __private::Enc::FORM,
+                __private::Serialization::FORM,
             )?;
         }
         let default = types::ListOrdersSort::Newest;
         if p.sort != default {
-            __private::encode_query(&mut query, "sort", &p.sort, __private::Enc::FORM)?;
+            __private::encode_query(
+                &mut query,
+                "sort",
+                &p.sort,
+                __private::Serialization::FORM,
+            )?;
         }
-        __private::encode_query(&mut query, "cursor", &p.cursor, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "cursor",
+            &p.cursor,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -305,9 +315,9 @@ pub mod list_orders {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 status: __private::from_list(
                     __private::query_list(
@@ -370,7 +380,7 @@ pub mod list_orders {
                         );
                         if let Some(h) = __private::encode_header(
                             &x_next_cursor,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "X-Next-Cursor", h)?;
                         }
@@ -594,9 +604,9 @@ pub mod create_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -791,7 +801,11 @@ pub mod get_order {
         let mut path = String::from(base_url);
         path.push_str("/orders/");
         path.push_str(
-            &__private::encode_path("orderId", &p.order_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "orderId",
+                &p.order_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -875,12 +889,12 @@ pub mod get_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 order_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/orderId",
@@ -902,7 +916,7 @@ pub mod get_order {
                         );
                         if let Some(h) = __private::encode_header(
                             &x_request_id,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "X-Request-Id", h)?;
                         }
@@ -1017,7 +1031,11 @@ pub mod upload_document {
         let mut path = String::from(base_url);
         path.push_str("/orders/");
         path.push_str(
-            &__private::encode_path("orderId", &p.order_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "orderId",
+                &p.order_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         path.push_str("/documents");
         let query = Vec::new();
@@ -1063,16 +1081,16 @@ pub mod upload_document {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, body, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
             )?;
             Ok(Self {
                 order_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/orderId",
@@ -1156,7 +1174,7 @@ pub mod cookie_form_fa {
             &mut cookies,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -1182,9 +1200,9 @@ pub mod cookie_form_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_cookie(
@@ -1273,7 +1291,7 @@ pub mod cookie_form_fo {
             &mut cookies,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -1299,9 +1317,9 @@ pub mod cookie_form_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_cookie(

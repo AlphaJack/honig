@@ -73,7 +73,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
 /// A node of the route trie under construction.
 #[derive(Default)]
 pub(crate) struct TrieNode {
-    pub(crate) lits: BTreeMap<String, usize>,
+    pub(crate) literals: BTreeMap<String, usize>,
     /// Mixed segments as (pieces, child) in specificity order.
     pub(crate) mixed: Vec<(Vec<Result<String, ()>>, usize)>,
     pub(crate) var: Option<usize>,
@@ -94,7 +94,7 @@ pub(crate) fn route_trie(routes: &[&Operation]) -> (Vec<TrieNode>, Vec<Vec<Token
         for seg in template_segs(op) {
             let next = nodes.len();
             cur = match seg {
-                Seg::Lit(l) => *nodes[cur].lits.entry(l).or_insert(next),
+                Seg::Lit(l) => *nodes[cur].literals.entry(l).or_insert(next),
                 Seg::Var => *nodes[cur].var.get_or_insert(next),
                 Seg::Mixed(pieces) => match nodes[cur].mixed.iter().find(|(p, _)| *p == pieces) {
                     Some((_, c)) => *c,
@@ -133,9 +133,9 @@ pub(crate) fn trie_nodes(nodes: &[TrieNode]) -> Vec<TokenStream> {
     nodes
         .iter()
         .map(|n| {
-            let mut lits: Vec<(&String, &usize)> = n.lits.iter().collect();
-            lits.sort_by(|a, b| (a.0.len(), a.0).cmp(&(b.0.len(), b.0)));
-            let lits = lits.into_iter().map(|(l, c)| {
+            let mut literals: Vec<(&String, &usize)> = n.literals.iter().collect();
+            literals.sort_by(|a, b| (a.0.len(), a.0).cmp(&(b.0.len(), b.0)));
+            let literals = literals.into_iter().map(|(l, c)| {
                 let (l, c) = (lit(l), num(*c));
                 quote!((#l, #c))
             });
@@ -151,7 +151,7 @@ pub(crate) fn trie_nodes(nodes: &[TrieNode]) -> Vec<TokenStream> {
                 quote!((&[#(#parts),*], #c))
             });
             let (var, leaf) = (index(n.var), index(n.leaf));
-            quote!(::honig::__private::node(&[#(#lits),*], &[#(#mixed),*], #var, #leaf))
+            quote!(::honig::__private::node(&[#(#literals),*], &[#(#mixed),*], #var, #leaf))
         })
         .collect()
 }
@@ -237,11 +237,11 @@ fn route_body(strip_base: &TokenStream) -> TokenStream {
         let path = ::honig::__private::normalize_path(path);
         let path: &str = &path;
         #strip_base
-        let Some((methods, caps)) = found.and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found.and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         ::honig::__private::find_method(methods, method)
-            .map(|(_, op)| (*op, ::honig::__private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, ::honig::__private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(::honig::__private::allowed_methods(methods)))
     }
 }
@@ -254,8 +254,8 @@ fn call_body() -> TokenStream {
             let uri = call.uri().clone();
             let (path, raw_query) = ::honig::__private::split_uri(&uri);
             let path = ::honig::__private::normalize_path(path);
-            let caps = call.captures(&path);
-            let routed = ::honig::__private::Routed { request: &mut req, caps: &caps, raw_query };
+            let captures = call.captures(&path);
+            let routed = ::honig::__private::Routed { request: &mut req, captures: &captures, raw_query };
             let error_renderer = call.error_renderer();
             let served = dispatch(&*self.0, call.operation(), routed, call).await;
             served.unwrap_or_else(|rejection| error_renderer(*rejection))

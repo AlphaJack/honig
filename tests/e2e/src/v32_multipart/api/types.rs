@@ -6,7 +6,7 @@ pub struct UploadImageXChecksum(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UploadImageXChecksum {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,

@@ -1,7 +1,7 @@
 //! The span of a request and the handler's view of the request.
 
 use crate::server::auth::{PresentedCredentials, schemes};
-use crate::{Rejection, Response, message::path_and_query, server::operation::Op};
+use crate::{Rejection, Response, message::path_and_query, server::operation::OperationSpec};
 use std::net::SocketAddr;
 
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
@@ -13,7 +13,7 @@ pub(crate) struct Event(tracing::Span);
 
 /// Returns the name of `method` in the span: a method of RFC 9110 or `PATCH`, the operation's own
 /// (`additionalOperations`, such as `PROPFIND`), or `_OTHER`. So a client cannot fill the logs with names of its own.
-fn method_name<'m>(method: &'m http::Method, op: Option<&Op>) -> &'m str {
+fn method_name<'m>(method: &'m http::Method, op: Option<&OperationSpec>) -> &'m str {
     use http::Method;
     const KNOWN: [Method; 9] = [
         Method::GET,
@@ -32,7 +32,7 @@ fn method_name<'m>(method: &'m http::Method, op: Option<&Op>) -> &'m str {
 
 impl Event {
     /// Opens the span of a request for `op`, or of a request that no operation matches.
-    pub(crate) fn new(op: Option<&Op>, method: &http::Method) -> Self {
+    pub(crate) fn new(op: Option<&OperationSpec>, method: &http::Method) -> Self {
         let method = method_name(method, op);
         Self(tracing::info_span!(
             "request",

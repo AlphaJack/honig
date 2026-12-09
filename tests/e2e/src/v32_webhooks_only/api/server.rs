@@ -72,7 +72,7 @@ pub mod webhooks {
     }
     impl __private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
-        fn op(self) -> &'static __private::Op {
+        fn op(self) -> &'static __private::OperationSpec {
             match self {
                 Self::OrderShipped => &ORDER_SHIPPED_OP,
             }
@@ -140,7 +140,7 @@ pub mod webhooks {
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = __private::Routed {
                     request: &mut req,
-                    caps: &[],
+                    captures: &[],
                     raw_query,
                 };
                 let error_renderer = call.error_renderer();
@@ -161,7 +161,7 @@ pub mod webhooks {
         Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
         Operation,
     >;
-    static ORDER_SHIPPED_OP: __private::Op = __private::Op::new(
+    static ORDER_SHIPPED_OP: __private::OperationSpec = __private::OperationSpec::new(
         "order_shipped",
         "POST",
         "orderShipped",

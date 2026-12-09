@@ -79,7 +79,9 @@ pub mod get_stock {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/stock/");
-        path.push_str(&__private::encode_path("sku", &p.sku, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("sku", &p.sku, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()

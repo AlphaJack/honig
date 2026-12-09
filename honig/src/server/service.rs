@@ -283,7 +283,7 @@ impl<O: Operations> std::fmt::Debug for Endpoint<O> {
 impl<O: Operations> Service<OperationRequest<O::Operation, O::Value>> for Endpoint<O> {
     type Response = Response;
     type Error = ApiError;
-    type Future = Unwound;
+    type Future = CatchUnwind;
 
     fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> Poll<Result<(), ApiError>> {
         Poll::Ready(Ok(()))
@@ -293,24 +293,24 @@ impl<O: Operations> Service<OperationRequest<O::Operation, O::Value>> for Endpoi
         let OperationRequest { request, operation, passed: security, matched } = req;
         let event = matched.event.clone();
         let call = Call { config: Arc::clone(&self.shared.config), operation, security, event: event.clone(), matched };
-        Unwound { fut: Arc::clone(&self.shared.ops).call(request, call), event }
+        CatchUnwind { fut: Arc::clone(&self.shared.ops).call(request, call), event }
     }
 }
 
 /// The future of the endpoint at the end of your layers: the response of the operation. A handler that panics answers 500 in the error schema:
 /// the panic is an event in the span, not in the body.
-pub struct Unwound {
+pub struct CatchUnwind {
     fut: BoxFuture<'static, Response>,
     event: Event,
 }
 
-impl std::fmt::Debug for Unwound {
+impl std::fmt::Debug for CatchUnwind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Unwound")
+        f.write_str("CatchUnwind")
     }
 }
 
-impl Future for Unwound {
+impl Future for CatchUnwind {
     type Output = Result<Response, ApiError>;
 
     fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {

@@ -3,7 +3,7 @@
 use std::pin::Pin;
 use std::task::{Context, Poll, ready};
 
-use crate::{ClientError, source::BodyError, source::BodySource, source::ReadAll};
+use crate::{ClientError, source::BodyError, source::BodySource, source::CollectFuture};
 use std::fmt;
 
 /// Returns the `Content-Length` that a request declares. It sizes the buffer of its body.
@@ -108,7 +108,7 @@ where
         }
     }
 
-    fn read_all(self: Pin<Box<Self>>, limit: usize) -> ReadAll {
+    fn collect(self: Pin<Box<Self>>, limit: usize) -> CollectFuture {
         let Self { body, hint, limit: own, drain, .. } = *Pin::into_inner(self);
         Box::pin(read_body(body, hint, limit.min(own), drain))
     }

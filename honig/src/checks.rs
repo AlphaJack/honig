@@ -35,7 +35,7 @@ impl fmt::Display for InstanceLocation<'_> {
 /// # Errors
 ///
 /// `checks` records a violation.
-pub fn checked(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
+pub fn collect_violations(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
     let mut violations = Vec::new();
     checks(&mut violations);
     violations.into_iter().next().map_or(Ok(()), |v| Err(crate::BuildError::of(v)))
@@ -191,7 +191,13 @@ pub fn check_decimal128(out: &mut Vec<Violation>, location: &InstanceLocation<'_
 }
 
 /// Records `message` at `location` unless `ok`.
-pub fn check(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, ok: bool, keyword: Keyword, message: &str) {
+pub fn record_unless(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    ok: bool,
+    keyword: Keyword,
+    message: &str,
+) {
     if !ok {
         violation(out, location, keyword, message);
     }
@@ -996,16 +1002,16 @@ mod tests {
     #[test]
     fn check_records_its_message_only_when_not_ok() {
         let mut out = vec![];
-        super::check(&mut out, &super::InstanceLocation::Root, true, crate::Keyword::Pattern, "fine");
-        super::check(&mut out, &super::InstanceLocation::Root, false, crate::Keyword::Pattern, "must match ^a");
+        super::record_unless(&mut out, &super::InstanceLocation::Root, true, crate::Keyword::Pattern, "fine");
+        super::record_unless(&mut out, &super::InstanceLocation::Root, false, crate::Keyword::Pattern, "must match ^a");
         let messages: Vec<&str> = out.iter().map(|v| v.message.as_str()).collect();
         assert_eq!(messages, ["must match ^a"]);
     }
 
     #[test]
     fn the_first_violation_is_the_error_with_its_pointer_and_keyword() {
-        assert_eq!(super::checked(|_| {}), Ok(()));
-        let e = super::checked(|out| {
+        assert_eq!(super::collect_violations(|_| {}), Ok(()));
+        let e = super::collect_violations(|out| {
             super::violation(
                 out,
                 &super::InstanceLocation::Index(&super::InstanceLocation::Root, 2),

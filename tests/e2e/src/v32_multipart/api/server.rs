@@ -32,7 +32,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::Upload => &UPLOAD_OP,
             Self::PutIcon => &PUT_ICON_OP,
@@ -120,12 +120,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -153,10 +153,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -182,7 +182,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static UPLOAD_OP: __private::Op = ::honig::op!(ops::upload, error_schema);
+static UPLOAD_OP: __private::OperationSpec = ::honig::op!(ops::upload, error_schema);
 async fn upload<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -194,7 +194,7 @@ async fn upload<A: Api>(
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static PUT_ICON_OP: __private::Op = ::honig::op!(ops::put_icon, error_schema);
+static PUT_ICON_OP: __private::OperationSpec = ::honig::op!(ops::put_icon, error_schema);
 async fn put_icon<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -206,7 +206,9 @@ async fn put_icon<A: Api>(
     let done = req.call(api, A::put_icon).await?;
     done.encode()
 }
-static UPLOAD_SCAN_OP: __private::Op = ::honig::op!(ops::upload_scan, error_schema);
+static UPLOAD_SCAN_OP: __private::OperationSpec = ::honig::op!(
+    ops::upload_scan, error_schema
+);
 async fn upload_scan<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -218,7 +220,7 @@ async fn upload_scan<A: Api>(
     let done = req.call(api, A::upload_scan).await?;
     done.encode()
 }
-static DEPLOY_OP: __private::Op = ::honig::op!(ops::deploy, error_schema);
+static DEPLOY_OP: __private::OperationSpec = ::honig::op!(ops::deploy, error_schema);
 async fn deploy<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

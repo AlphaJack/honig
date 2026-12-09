@@ -554,13 +554,13 @@ pub(crate) const PATHS: &[Path] = &[
         name: "pct_encode",
         prepare: |size| {
             let text = mixed(size);
-            (text.len(), on(text, |t| runtime::pct(t, false)))
+            (text.len(), on(text, |t| runtime::percent_encode(t, false)))
         },
     },
     Path {
         name: "pct_decode",
         prepare: |size| {
-            let text = runtime::pct(&mixed(size), false);
+            let text = runtime::percent_encode(&mixed(size), false);
             (text.len(), on(text, |t| runtime::pct_decode(t)))
         },
     },
@@ -679,7 +679,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let mut out = vec![];
-            built(runtime::encode_query(&mut out, "q", &values, runtime::Enc::FORM));
+            built(runtime::encode_query(&mut out, "q", &values, runtime::Serialization::FORM));
             let query = out.join("&");
             let decode = |q: &String| {
                 let pairs = runtime::parse_query(q);
@@ -751,7 +751,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "path_encode",
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
-            (size, on(values, |v| runtime::encode_path("ids", v, runtime::Enc::SIMPLE)))
+            (size, on(values, |v| runtime::encode_path("ids", v, runtime::Serialization::SIMPLE)))
         },
     },
     Path {
@@ -760,7 +760,7 @@ pub(crate) const PATHS: &[Path] = &[
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let encode = |v: &Vec<String>| {
                 let mut out = vec![];
-                runtime::encode_query(&mut out, "q", v, runtime::Enc::FORM).map(|()| out)
+                runtime::encode_query(&mut out, "q", v, runtime::Serialization::FORM).map(|()| out)
             };
             (size, on(values, encode))
         },
@@ -769,7 +769,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "header_encode",
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
-            (size, on(values, |v| runtime::encode_header(v, runtime::Enc::SIMPLE)))
+            (size, on(values, |v| runtime::encode_header(v, runtime::Serialization::SIMPLE)))
         },
     },
     Path {
@@ -778,7 +778,7 @@ pub(crate) const PATHS: &[Path] = &[
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let encode = |v: &Vec<String>| {
                 let mut out = vec![];
-                runtime::encode_cookie(&mut out, "c", v, runtime::Enc::FORM).map(|()| out)
+                runtime::encode_cookie(&mut out, "c", v, runtime::Serialization::FORM).map(|()| out)
             };
             (size, on(values, encode))
         },
@@ -1045,14 +1045,14 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "form_encode_styled",
         prepare: |size| {
-            let styles = [("f000000", runtime::Enc::FORM)];
+            let styles = [("f000000", runtime::Serialization::FORM)];
             (size, on(fields(size), move |f| runtime::form_encode_styled(f, &styles).is_ok()))
         },
     },
     Path {
         name: "form_encode_with",
         prepare: |size| {
-            let styles = [("f000000", runtime::Enc::FORM)];
+            let styles = [("f000000", runtime::Serialization::FORM)];
             (
                 size,
                 on(fields(size), move |f| {
@@ -1206,7 +1206,7 @@ pub(crate) const PATHS: &[Path] = &[
             let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), runtime::Content::U64(1)));
             let content = runtime::Content::Map(members.collect());
             let fields: &[(&str, bool, &[runtime::Kind])] = &[("id", false, &[runtime::Kind::Integer])];
-            (size, on(content, move |c| runtime::fits(c, fields)))
+            (size, on(content, move |c| runtime::fits_fields(c, fields)))
         },
     },
     Path {
@@ -1214,7 +1214,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), runtime::Content::U64(1)));
             let content = runtime::Content::Map(members.collect());
-            (size, on(content, |c| runtime::kept(c, &["id", "name"], false)))
+            (size, on(content, |c| runtime::kept_members(c, &["id", "name"], false)))
         },
     },
     #[cfg(feature = "regress")]

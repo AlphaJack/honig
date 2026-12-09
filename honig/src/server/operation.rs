@@ -11,7 +11,7 @@ use crate::{ProblemSchema, auth::Requirement};
 pub trait Operation: crate::sealed::Sealed + Copy + Eq + std::fmt::Debug + Send + Sync + 'static {
     /// Returns how the server routes and serves the operation.
     #[doc(hidden)]
-    fn op(self) -> &'static Op;
+    fn op(self) -> &'static OperationSpec;
 
     /// Returns the operation's name in the generated code (`get_order`).
     fn name(self) -> &'static str {
@@ -37,7 +37,7 @@ const fn no_error_media(_: u16) -> &'static [&'static str] {
 
 /// One operation as the server routes and serves it.
 #[derive(Debug)]
-pub struct Op {
+pub struct OperationSpec {
     /// The operation's name in the generated code (`get_order`).
     pub name: &'static str,
     /// HTTP method in upper case.
@@ -65,15 +65,15 @@ pub struct Op {
     pub ranges: bool,
 }
 
-/// Returns the [`Op`] of the path operation of module `$m` from its `NAME`, `METHOD` and `PATH`, with the span
-/// `METHOD PATH` joined when the crate builds: `Op { security: .., ..op!(ops::create_export, error_schema) }`.
+/// Returns the [`OperationSpec`] of the path operation of module `$m` from its `NAME`, `METHOD` and `PATH`, with the span
+/// `METHOD PATH` joined when the crate builds: `OperationSpec { security: .., ..op!(ops::create_export, error_schema) }`.
 #[macro_export]
 #[doc(hidden)]
 macro_rules! op {
     ($($m:ident)::+, $errors:expr) => {{
         const LEN: usize = $($m)::+::METHOD.len() + 1 + $($m)::+::PATH.len();
         static SPAN: [u8; LEN] = $crate::__private::span_bytes($($m)::+::METHOD, $($m)::+::PATH);
-        $crate::__private::Op::new(
+        $crate::__private::OperationSpec::new(
             $($m)::+::NAME,
             $($m)::+::METHOD,
             $($m)::+::PATH,
@@ -115,9 +115,9 @@ pub const fn span_text(bytes: &'static [u8]) -> &'static str {
     }
 }
 
-impl Op {
+impl OperationSpec {
     /// Returns the operation with no security, a body buffered whole, no success body and no ranges: the start of
-    /// `Op { takes_body: true, ..Op::new(..) }`.
+    /// `OperationSpec { takes_body: true, ..OperationSpec::new(..) }`.
     #[must_use]
     pub const fn new(
         name: &'static str,

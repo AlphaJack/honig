@@ -374,8 +374,13 @@ pub fn text_decode_as<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> 
 ///
 /// # Errors
 /// The parameter is absent or does not decode as `T`.
-pub fn path_param<T: DeserializeOwned>(caps: &[&str], index: usize, style: Style, at: &str) -> Result<T, Rejection> {
-    from_text(caps.get(index).map(|c| path_text(c, style).ok_or_else(|| malformed(at))).transpose()?, at)
+pub fn path_param<T: DeserializeOwned>(
+    captures: &[&str],
+    index: usize,
+    style: Style,
+    at: &str,
+) -> Result<T, Rejection> {
+    from_text(captures.get(index).map(|c| path_text(c, style).ok_or_else(|| malformed(at))).transpose()?, at)
 }
 
 /// Returns a scalar path segment's text: `.x` (label) and `;name=x` (matrix) unwrapped,

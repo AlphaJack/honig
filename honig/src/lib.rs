@@ -151,8 +151,8 @@ pub mod __private {
     #[cfg(feature = "base64")]
     pub use crate::base64::*;
     pub use crate::binary::*;
-    pub use crate::builder::{Builder, field};
-    pub use crate::builder_typestate::put;
+    pub use crate::builder::{Builder, parse_field};
+    pub use crate::builder_typestate::parse_unless_failed;
     /// Library types of formats, decoded with their text checked.
     pub mod formats {
         pub use crate::formats::*;
@@ -191,7 +191,7 @@ pub mod __private {
     #[cfg(feature = "server")]
     pub use crate::server::serve::*;
     #[cfg(feature = "server")]
-    pub use crate::server::service::{BoxFuture, Operations, Unwound};
+    pub use crate::server::service::{BoxFuture, CatchUnwind, Operations};
     pub use crate::servers::*;
     pub use crate::source::*;
     pub use crate::status::*;

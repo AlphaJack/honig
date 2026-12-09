@@ -329,13 +329,13 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &Toke
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let v = #buffer;
-                let memo = ::honig::__private::Memo::of::<Self>(&v);
-                let decided = memo.decided();
+                let memo = ::honig::__private::Memo::open::<Self>(&v);
+                let decided = memo.recorded();
                 if let Some(Err(e)) = &decided {
                     return Err(::honig::__private::fail(#keyword, e.clone()));
                 }
                 let out = Self::decide(#arg, decided.and_then(Result::ok));
-                memo.decide(out.as_ref().map(Self::branch).map_err(ToString::to_string));
+                memo.record(out.as_ref().map(Self::branch).map_err(ToString::to_string));
                 out
             }
         }
@@ -607,7 +607,7 @@ fn kept_scores(
             .map(|m| match m {
                 Some((names, all)) => {
                     let names = names.iter().map(|n| lit(n));
-                    quote!(::honig::__private::kept(#value, &[#(#names),*], #all))
+                    quote!(::honig::__private::kept_members(#value, &[#(#names),*], #all))
                 }
                 None => quote!(0_usize),
             })
@@ -657,7 +657,7 @@ pub(super) fn counting(counts: bool) -> (TokenStream, TokenStream) {
     )
 }
 
-/// `::honig::__private::fits(v, ...)` of the value `v` (`&v` or a reference) for a struct branch: the fields that must be
+/// `::honig::__private::fits_fields(v, ...)` of the value `v` (`&v` or a reference) for a struct branch: the fields that must be
 /// present and the kinds that each may have.
 /// It never refuses a value that the branch decodes: a kind that a type decodes from more than one JSON kind (a
 /// `Decimal`, an untyped value, an open union) is not checked, an integer may come as a number, and an optional or
@@ -690,7 +690,7 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
             })
         })
         .collect();
-    (!checks.is_empty()).then(|| quote!(::honig::__private::fits(#v, &[#(#checks),*])))
+    (!checks.is_empty()).then(|| quote!(::honig::__private::fits_fields(#v, &[#(#checks),*])))
 }
 
 /// Whether `t` decodes from more JSON kinds than [`TypeSpace::kind_of`](crate::ir::types::TypeSpace::kind_of) names: a

@@ -11,7 +11,7 @@ use honig::__private::new_response;
 use honig::__private::{
     Framing, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
     form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
-    parse_query, pct, pct_decode, set_items, sse_decode, xml_decode, xml_encode,
+    parse_query, pct_decode, percent_encode, set_items, sse_decode, xml_decode, xml_encode,
 };
 use honig::ByteStream;
 use honig::Bytes;
@@ -144,8 +144,8 @@ fn mixed_parts_without_headers_are_text() {
 
 #[test]
 fn percent_encoding_keeps_unreserved_and_reserved_only_when_asked() {
-    assert_eq!(pct("a-._~ b/ü", false), "a-._~%20b%2F%C3%BC");
-    assert_eq!(pct("a/b?c", true), "a/b?c");
+    assert_eq!(percent_encode("a-._~ b/ü", false), "a-._~%20b%2F%C3%BC");
+    assert_eq!(percent_encode("a/b?c", true), "a/b?c");
 }
 
 #[test]

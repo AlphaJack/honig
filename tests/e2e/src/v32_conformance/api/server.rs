@@ -66,7 +66,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::Open => &OPEN_OP,
             Self::Inherits => &INHERITS_OP,
@@ -233,12 +233,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -287,10 +287,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -322,7 +322,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static OPEN_OP: __private::Op = ::honig::op!(ops::open, error_schema);
+static OPEN_OP: __private::OperationSpec = ::honig::op!(ops::open, error_schema);
 async fn open<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -334,7 +334,7 @@ async fn open<A: Api>(
     let done = req.call(api, A::open).await?;
     done.encode()
 }
-static INHERITS_OP: __private::Op = __private::Op {
+static INHERITS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::inherits, error_schema)
 };
@@ -349,7 +349,7 @@ async fn inherits<A: Api>(
     let done = req.call(api, A::inherits).await?;
     done.encode()
 }
-static PING_OP: __private::Op = ::honig::op!(ops::ping, error_schema);
+static PING_OP: __private::OperationSpec = ::honig::op!(ops::ping, error_schema);
 async fn ping<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -361,7 +361,7 @@ async fn ping<A: Api>(
     let done = req.call(api, A::ping).await?;
     done.encode()
 }
-static GET_ITEM_OP: __private::Op = __private::Op {
+static GET_ITEM_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -378,7 +378,7 @@ async fn get_item<A: Api>(
     let done = req.call(api, A::get_item).await?;
     done.encode()
 }
-static POST_CLOSED_OP: __private::Op = __private::Op {
+static POST_CLOSED_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::post_closed, error_schema)
 };
@@ -394,7 +394,7 @@ async fn post_closed<A: Api>(
     let done = req.call(api, A::post_closed).await?;
     done.encode()
 }
-static OPTIONAL_BODY_OP: __private::Op = __private::Op {
+static OPTIONAL_BODY_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::optional_body, error_schema)
 };
@@ -410,7 +410,7 @@ async fn optional_body<A: Api>(
     let done = req.call(api, A::optional_body).await?;
     done.encode()
 }
-static POST_PRODUCT_OP: __private::Op = __private::Op {
+static POST_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::post_product, error_schema)
 };
@@ -426,7 +426,7 @@ async fn post_product<A: Api>(
     let done = req.call(api, A::post_product).await?;
     done.encode()
 }
-static UPLOAD_OP: __private::Op = __private::Op {
+static UPLOAD_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::upload, error_schema)
 };
@@ -441,7 +441,7 @@ async fn upload<A: Api>(
     let done = req.call(api, A::upload).await?;
     done.encode()
 }
-static COOKIES_OP: __private::Op = __private::Op {
+static COOKIES_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     ..::honig::op!(ops::cookies, error_schema)
 };
@@ -456,7 +456,7 @@ async fn cookies<A: Api>(
     let done = req.call(api, A::cookies).await?;
     done.encode()
 }
-static FILTER_OP: __private::Op = __private::Op {
+static FILTER_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::filter, error_schema)
 };

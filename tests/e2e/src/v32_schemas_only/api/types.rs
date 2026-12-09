@@ -30,7 +30,7 @@ pub struct JarGrams(pub(super) i64);
 impl TryFrom<i64> for JarGrams {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,

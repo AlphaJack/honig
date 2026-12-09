@@ -187,7 +187,7 @@ fn documented_examples_decode() {
                     &mut q,
                     "tags",
                     &v,
-                    __private::Enc {
+                    __private::Serialization {
                         style: __private::Style::PipeDelimited,
                         explode: false,
                         allow_reserved: false,
@@ -212,7 +212,7 @@ fn documented_examples_decode() {
                     &mut q,
                     "filter",
                     &v,
-                    __private::Enc {
+                    __private::Serialization {
                         style: __private::Style::DeepObject,
                         explode: true,
                         allow_reserved: false,
@@ -230,7 +230,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<i64>("3")
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_header(&v, __private::Enc::SIMPLE)
+            __private::encode_header(&v, __private::Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
                 .unwrap_or_default()
         });

@@ -381,9 +381,16 @@ pub mod get_item {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "limit", &p.limit, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "limit",
+            &p.limit,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -435,15 +442,20 @@ pub mod get_item {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, query, .. } = incoming;
+            let __private::DecoderInput { captures, query, .. } = incoming;
             Ok(Self {
                 limit: __private::from_text(
                     __private::query_text(query, "limit", "/query/limit")?,
                     "/query/limit",
                 )?,
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -568,9 +580,9 @@ pub mod post_closed {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -695,9 +707,9 @@ pub mod optional_body {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -818,9 +830,9 @@ pub mod post_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -935,9 +947,9 @@ pub mod upload {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -1135,8 +1147,18 @@ pub mod filter {
         let mut path = String::from(base_url);
         path.push_str("/filter");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "where", &p.where_, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "page", &p.page, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "where",
+            &p.where_,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "page",
+            &p.page,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
@@ -1169,9 +1191,9 @@ pub mod filter {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 where_: __private::from_param(
                     __private::without_keys(

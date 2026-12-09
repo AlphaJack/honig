@@ -6,7 +6,7 @@ pub struct AddNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AddNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -39,7 +39,7 @@ impl AddNoteOk {
 impl TryFrom<String> for AddNoteOk {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,

@@ -32,7 +32,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::TagTree => &TAG_TREE_OP,
@@ -120,12 +120,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -153,10 +153,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -182,7 +182,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static LIST_PRODUCTS_OP: __private::Op = __private::Op {
+static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     ..::honig::op!(ops::list_products, error_schema)
 };
@@ -197,7 +197,7 @@ async fn list_products<A: Api>(
     let done = req.call(api, A::list_products).await?;
     done.encode()
 }
-static TAG_TREE_OP: __private::Op = __private::Op {
+static TAG_TREE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     ..::honig::op!(ops::tag_tree, error_schema)
 };
@@ -212,7 +212,7 @@ async fn tag_tree<A: Api>(
     let done = req.call(api, A::tag_tree).await?;
     done.encode()
 }
-static ORDER_PAGE_OP: __private::Op = __private::Op {
+static ORDER_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     ..::honig::op!(ops::order_page, error_schema)
 };
@@ -227,7 +227,7 @@ async fn order_page<A: Api>(
     let done = req.call(api, A::order_page).await?;
     done.encode()
 }
-static ANY_PAGE_OP: __private::Op = __private::Op {
+static ANY_PAGE_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     ..::honig::op!(ops::any_page, error_schema)
 };

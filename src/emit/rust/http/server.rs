@@ -131,7 +131,7 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
     quote! {
         impl ::honig::__private::Sealed for #name {}
         impl ::honig::Operation for #name {
-            fn op(self) -> &'static ::honig::__private::Op {
+            fn op(self) -> &'static ::honig::__private::OperationSpec {
                 match self { #(#arms)* }
             }
         }
@@ -341,7 +341,7 @@ fn webhooks(
                 let api = &*self.api;
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
-                let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query };
+                let routed = ::honig::__private::Routed { request: &mut req, captures: &[], raw_query };
                 let error_renderer = call.error_renderer();
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     #(#arms)*
@@ -467,7 +467,7 @@ fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2
         .collect()
 }
 
-/// Returns the handler of one operation: its `::honig::__private::Op` and what `::honig::__private::serve` calls to decode, run and encode
+/// Returns the handler of one operation: its `::honig::__private::OperationSpec` and what `::honig::__private::serve` calls to decode, run and encode
 /// it. Does the server answer `Range` for `op`? Yes for a `GET` whose success response is binary. Not if it declares a
 /// `206` (or `2XX`) or a `Range` parameter. Then its handler answers ranges itself.
 fn serves_ranges(op: &Operation) -> bool {
@@ -508,7 +508,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
     } else {
         quote!(::honig::__private::Arrived::new(routed, call).signed_in(#m::security)?)
     };
-    // Only what differs from `Op::new`.
+    // Only what differs from `OperationSpec::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
     let set: Vec<TokenStream> = (!op.security.is_empty())
         .then(|| quote!(security: #security,))
@@ -519,13 +519,13 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         .chain(error_media(op))
         .collect();
     let new = if op.path.is_empty() {
-        quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema))
+        quote!(::honig::__private::OperationSpec::new(#op_name, #method, #route, #span, error_schema))
     } else {
         quote!(::honig::op!(#m, error_schema))
     };
-    let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
+    let op_value = if set.is_empty() { new } else { quote!(::honig::__private::OperationSpec { #(#set)* ..#new }) };
     quote! {
-        static #info: ::honig::__private::Op = #op_value;
+        static #info: ::honig::__private::OperationSpec = #op_value;
         async fn #name<A: #tr>(
             api: &A,
             routed: ::honig::__private::Routed<'_>,

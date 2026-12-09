@@ -32,16 +32,16 @@ const RESERVED_KEPT: &AsciiSet = &COMPONENT
 const PATH_RESERVED_KEPT: &AsciiSet = &RESERVED_KEPT.add(b'/').add(b'?').add(b'#');
 
 /// Returns `s` percent-encoded. With `allow_reserved` the RFC 3986 reserved characters pass through.
-pub fn pct(s: &str, allow_reserved: bool) -> String {
+pub fn percent_encode(s: &str, allow_reserved: bool) -> String {
     utf8_percent_encode(s, if allow_reserved { RESERVED_KEPT } else { COMPONENT }).to_string()
 }
 
-/// Returns [`pct`] for a path parameter. `allow_reserved` keeps every reserved character except `/`, `?` and `#`.
+/// Returns [`percent_encode`] for a path parameter. `allow_reserved` keeps every reserved character except `/`, `?` and `#`.
 pub(crate) fn pct_path(s: &str, allow_reserved: bool) -> String {
     utf8_percent_encode(s, if allow_reserved { PATH_RESERVED_KEPT } else { COMPONENT }).to_string()
 }
 
-/// Writes [`pct`] of `s` into `out`.
+/// Writes [`percent_encode`] of `s` into `out`.
 pub(crate) fn push_pct(out: &mut String, s: &str, allow_reserved: bool) {
     out.extend(utf8_percent_encode(s, if allow_reserved { RESERVED_KEPT } else { COMPONENT }));
 }

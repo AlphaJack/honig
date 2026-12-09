@@ -1,5 +1,5 @@
-//! Serving one operation once your layers let it through, as a machine of states: [`Arrived`], [`Received`],
-//! [`Decoded`] and [`Handled`]. Generated code gives what differs per operation. That is an [`Op`], a decoder and an
+//! Serving one operation once your layers let it through, as a machine of states: [`Arrived`], [`Collected`],
+//! [`Decoded`] and [`Handled`]. Generated code gives what differs per operation. That is an [`OperationSpec`], a decoder and an
 //! encoder.
 
 use bytes::Bytes;
@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use super::event::Event;
 #[cfg(any(test, doc))]
-use super::operation::Op;
+use super::operation::OperationSpec;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
     ApiError, Body, Context, RejectedRequest, Rejection, Request, Response, auth::Requirement, auth::Scheme,
@@ -96,18 +96,18 @@ pub struct Routed<'r> {
     /// The request; an operation that consumes its body moves it out.
     pub request: &'r mut Request,
     /// The path template's variables, in order.
-    pub caps: &'r [&'r str],
+    pub captures: &'r [&'r str],
     /// The query string without `?`.
     pub raw_query: &'r str,
 }
 
 /// What an operation's parameter decoder decodes.
 #[derive(Debug)]
-pub struct Incoming<'r> {
+pub struct DecoderInput<'r> {
     /// The request; its body is empty when the operation consumes it.
     pub request: &'r Request,
     /// The path template's variables, in order.
-    pub caps: &'r [&'r str],
+    pub captures: &'r [&'r str],
     /// The query string without `?`.
     pub raw_query: &'r str,
     /// The query string's pairs, decoded.
@@ -116,7 +116,7 @@ pub struct Incoming<'r> {
     pub body: Bytes,
     /// The body still to come when the operation consumes it as it arrives. Otherwise empty.
     pub stream: crate::ByteStream,
-    /// The index in [`Op::produces`] of the media type `Accept` chose: what the handler answers in.
+    /// The index in [`OperationSpec::produces`] of the media type `Accept` chose: what the handler answers in.
     pub media: usize,
 }
 
@@ -233,7 +233,7 @@ impl<Id: Operation> Exit<Id> {
 /// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`Arrived::anonymous`]
 ///    for one without.
 /// 2. [`Arrived::read_body`]: the query, `406`, `413` and the body.
-/// 3. [`Received::decode`]: the parameters and the body, checked.
+/// 3. [`Collected::decode`]: the parameters and the body, checked.
 /// 4. [`Decoded::call`]: your handler.
 /// 5. [`Handled::encode`]: its response.
 ///
@@ -266,8 +266,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     ///
     /// # Errors
     /// The rejected request, which the error renderer of the server answers.
-    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Box<RejectedRequest<Id>>> {
-        let Self { routed: Routed { request, caps, raw_query }, security, exit, matched } = self;
+    pub async fn read_body(self) -> Result<Collected<'r, C, Id>, Box<RejectedRequest<Id>>> {
+        let Self { routed: Routed { request, captures, raw_query }, security, exit, matched } = self;
         let op = exit.operation.op();
         let query = crate::params::parse_query_strict(raw_query).map_err(|rejection| exit.fail(rejection))?;
         // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
@@ -298,7 +298,7 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
         exit.event.received(request.body().len());
         let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
         let ctx = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
-        Ok(Received { caps, raw_query, query, taken, media, security, ctx, exit })
+        Ok(Collected { captures, raw_query, query, taken, media, security, ctx, exit })
     }
 }
 
@@ -333,11 +333,11 @@ pub trait DecodeRequest: Sized {
     ///
     /// # Errors
     /// A value that breaks the description.
-    fn decode_request(incoming: Incoming<'_>) -> Result<Self, Rejection>;
+    fn decode_request(incoming: DecoderInput<'_>) -> Result<Self, Rejection>;
 }
 
 impl DecodeRequest for () {
-    fn decode_request(_: Incoming<'_>) -> Result<Self, Rejection> {
+    fn decode_request(_: DecoderInput<'_>) -> Result<Self, Rejection> {
         Ok(())
     }
 }
@@ -345,7 +345,7 @@ impl DecodeRequest for () {
 /// The response of an operation, encoded as the HTTP response that the server sends. Generated code implements it for
 /// the `Response` of each operation.
 pub trait EncodeResponse {
-    /// Returns the HTTP response in the media type that `Accept` chose: an index in [`Op::produces`].
+    /// Returns the HTTP response in the media type that `Accept` chose: an index in [`OperationSpec::produces`].
     ///
     /// # Errors
     /// A body that does not encode.
@@ -354,8 +354,8 @@ pub trait EncodeResponse {
 
 /// A request with its query parsed and its body read.
 #[derive(Debug)]
-pub struct Received<'r, C, Id> {
-    caps: &'r [&'r str],
+pub struct Collected<'r, C, Id> {
+    captures: &'r [&'r str],
     raw_query: &'r str,
     query: Vec<crate::params::Pair<'r>>,
     taken: Option<Body>,
@@ -365,19 +365,19 @@ pub struct Received<'r, C, Id> {
     exit: Exit<Id>,
 }
 
-impl<C, Id: Operation> Received<'_, C, Id> {
+impl<C, Id: Operation> Collected<'_, C, Id> {
     /// Returns the request with its parameters and body decoded: the handler gets only valid parameters.
     ///
     /// # Errors
     /// The rejected request, which the error renderer of the server answers.
     pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<RejectedRequest<Id>>> {
-        let Self { caps, raw_query, query, taken, media, security, ctx, exit } = self;
+        let Self { captures, raw_query, query, taken, media, security, ctx, exit } = self;
         let request = &ctx.request;
         let (body, stream) = match taken {
             Some(taken) => taken.into_parts(),
             None => (request.body().shared(), crate::ByteStream::default()),
         };
-        let incoming = Incoming { request, caps, raw_query, query: &query, body, stream, media };
+        let incoming = DecoderInput { request, captures, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
             Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
             Err(rejection) => Err(exit.fail(rejection)),
@@ -481,8 +481,8 @@ impl crate::sealed::Sealed for TestOp {}
 
 #[cfg(test)]
 impl Operation for TestOp {
-    fn op(self) -> &'static Op {
-        static OP: Op = Op {
+    fn op(self) -> &'static OperationSpec {
+        static OP: OperationSpec = OperationSpec {
             name: "update_product",
             method: "PUT",
             route: "/products/{id}",

@@ -14,7 +14,7 @@ pub struct StockJars(pub(super) i32);
 impl TryFrom<i32> for StockJars {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,

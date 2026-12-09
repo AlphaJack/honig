@@ -113,7 +113,7 @@ fn password_flow(dep: Option<&TokenStream>, sp: Option<&TokenStream>, sa: &Token
             password: &str,
             #sp
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            ::honig::__private::password_grant(
+            ::honig::__private::exchange_password(
                 &client.transport,
                 #url,
                 username,
@@ -187,7 +187,7 @@ fn device_flow(
             app: &::honig::OAuthClient,
             #sp
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-            ::honig::__private::device_authorization(&client.transport, #durl, app, #sa).await
+            ::honig::__private::exchange_device_code(&client.transport, #durl, app, #sa).await
         }
 
         /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
@@ -198,7 +198,7 @@ fn device_flow(
             app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            ::honig::__private::device_wait(&client.transport, #turl, app, code).await
+            ::honig::__private::exchange_device_access_token(&client.transport, #turl, app, code).await
         }
     }
 }
@@ -220,7 +220,7 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
                 app: &::honig::OAuthClient,
                 #sp
             ) -> Result<::honig::Token, ::honig::ClientError> {
-                ::honig::__private::client_credentials(&client.transport, #url, app, #sa).await
+                ::honig::__private::exchange_client_credentials(&client.transport, #url, app, #sa).await
             }
         });
     }
@@ -258,7 +258,7 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
                 app: &::honig::OAuthClient,
                 refresh_token: &str,
             ) -> Result<::honig::Token, ::honig::ClientError> {
-                ::honig::__private::refresh_token(&client.transport, #url, refresh_token, app).await
+                ::honig::__private::exchange_refresh_token(&client.transport, #url, refresh_token, app).await
             }
 
             /// Returns a source that sends `token` and renews it with its refresh token before it expires.

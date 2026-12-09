@@ -42,7 +42,9 @@ impl Client {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/files/");
-        path.push_str(&__private::encode_path("name", &p.name, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("name", &p.name, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()

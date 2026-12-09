@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{Enc, Style, pct, pct_path, push_pct, push_pct_path};
+use super::{Serialization, Style, pct_path, percent_encode, push_pct, push_pct_path};
 use crate::auth::add_cookie;
 use crate::scalar::{scalar_ref, scalar_text};
 use crate::text::push_all;
@@ -13,7 +13,7 @@ use crate::{ClientError, Request, json::to_value};
 
 /// Encodes a path parameter. Returns the percent-encoded segment text.
 /// Errors: the value does not encode.
-pub fn encode_path<T: Serialize + ?Sized>(name: &str, v: &T, enc: Enc) -> Result<String, ClientError> {
+pub fn encode_path<T: Serialize + ?Sized>(name: &str, v: &T, enc: Serialization) -> Result<String, ClientError> {
     let Some(s) = scalar_text(v) else {
         let value = to_value(v)?;
         return Ok(encode_path_value(name, &value, enc, &object_order(&value, v)));
@@ -36,7 +36,7 @@ pub fn encode_path<T: Serialize + ?Sized>(name: &str, v: &T, enc: Enc) -> Result
 ///
 /// Its style is `simple`, or for an array the delimited style of a Swagger 2.0 `collectionFormat`.
 /// Errors: the value does not encode, or an item contains the separator.
-pub fn encode_header<T: Serialize + ?Sized>(v: &T, enc: Enc) -> Result<Option<String>, ClientError> {
+pub fn encode_header<T: Serialize + ?Sized>(v: &T, enc: Serialization) -> Result<Option<String>, ClientError> {
     match scalar_text(v) {
         Some(s) => Ok(Some(s)),
         None => {
@@ -53,10 +53,10 @@ pub fn encode_query<T: Serialize + ?Sized>(
     out: &mut Vec<String>,
     name: &str,
     v: &T,
-    enc: Enc,
+    enc: Serialization,
 ) -> Result<(), ClientError> {
     match scalar_text(v) {
-        Some(s) => out.push(format!("{}={}", pct(name, false), pct(&s, enc.allow_reserved))),
+        Some(s) => out.push(format!("{}={}", percent_encode(name, false), percent_encode(&s, enc.allow_reserved))),
         None => {
             let value = to_value(v)?;
             if let Some(separator) = enc.style.separator() {
@@ -74,14 +74,14 @@ pub fn encode_cookie<T: Serialize + ?Sized>(
     out: &mut Vec<String>,
     name: &str,
     v: &T,
-    enc: Enc,
+    enc: Serialization,
 ) -> Result<(), ClientError> {
     match scalar_text(v) {
         Some(s) if enc.style == Style::Cookie => {
             reject_separator(&Value::String(s.clone()), COOKIE_RAW, name)?;
             out.push(format!("{name}={s}"));
         }
-        Some(s) => out.push(format!("{name}={}", pct(&s, false))),
+        Some(s) => out.push(format!("{name}={}", percent_encode(&s, false))),
         None => {
             let value = to_value(v)?;
             if enc.style == Style::Cookie {
@@ -169,8 +169,8 @@ fn pairs(out: &mut String, prefix: &str, members: &[(&String, &Value)], e: Write
     }
 }
 
-fn encode_path_value(name: &str, v: &Value, enc: Enc, order: &[String]) -> String {
-    let Enc { style, explode, allow_reserved } = enc;
+fn encode_path_value(name: &str, v: &Value, enc: Serialization, order: &[String]) -> String {
+    let Serialization { style, explode, allow_reserved } = enc;
     let e = |out: &mut String, s: &str| push_pct_path(out, s, allow_reserved);
     let mut out = String::new();
     match (style, v) {
@@ -215,7 +215,7 @@ fn simple(out: &mut String, v: &Value, explode: bool, e: Write<'_>, order: &[Str
     }
 }
 
-fn encode_header_value(v: &Value, enc: Enc, order: &[String]) -> Option<String> {
+fn encode_header_value(v: &Value, enc: Serialization, order: &[String]) -> Option<String> {
     let as_is = |out: &mut String, s: &str| out.push_str(s);
     let mut out = String::new();
     match v {
@@ -230,10 +230,10 @@ fn encode_header_value(v: &Value, enc: Enc, order: &[String]) -> Option<String> 
     Some(out)
 }
 
-pub(crate) fn encode_query_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Enc, order: &[String]) {
-    let Enc { style, explode, allow_reserved } = enc;
+pub(crate) fn encode_query_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Serialization, order: &[String]) {
+    let Serialization { style, explode, allow_reserved } = enc;
     let e = |out: &mut String, s: &str| push_pct(out, s, allow_reserved);
-    let key = pct(name, false);
+    let key = percent_encode(name, false);
     let start = || {
         let mut pair = String::with_capacity(key.len() + 1);
         push_all(&mut pair, &[&key, "="]);
@@ -310,8 +310,8 @@ fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: Write<'_>, order: &[S
     }
 }
 
-fn encode_cookie_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Enc, order: &[String]) {
-    let Enc { style, explode, .. } = enc;
+fn encode_cookie_value(out: &mut Vec<String>, name: &str, v: &Value, enc: Serialization, order: &[String]) {
+    let Serialization { style, explode, .. } = enc;
     let raw = style == Style::Cookie;
     let e = |out: &mut String, s: &str| if raw { out.push_str(s) } else { push_pct(out, s, false) };
     let start = |key: &str| {
@@ -369,14 +369,14 @@ mod tests {
     /// A `null` member is undefined in every location: no style writes its key.
     #[test]
     fn a_null_member_is_left_out_everywhere() {
-        use super::{Enc, Style, encode_cookie, encode_header, encode_path, encode_query};
+        use super::{Serialization, Style, encode_cookie, encode_header, encode_path, encode_query};
         let order = serde_json::json!({"discount": null, "quantity": 1});
-        let form = Enc { style: Style::Form, explode: true, allow_reserved: false };
+        let form = Serialization { style: Style::Form, explode: true, allow_reserved: false };
         let mut query = vec![];
         encode_query(&mut query, "line", &order, form).unwrap();
         assert_eq!(query, ["quantity=1"]);
-        assert_eq!(encode_path("line", &order, Enc::SIMPLE).unwrap(), "quantity,1");
-        assert_eq!(encode_header(&order, Enc::SIMPLE).unwrap().as_deref(), Some("quantity,1"));
+        assert_eq!(encode_path("line", &order, Serialization::SIMPLE).unwrap(), "quantity,1");
+        assert_eq!(encode_header(&order, Serialization::SIMPLE).unwrap().as_deref(), Some("quantity,1"));
         let mut cookie = vec![];
         encode_cookie(&mut cookie, "line", &order, form).unwrap();
         assert_eq!(cookie, ["quantity=1"]);
@@ -385,19 +385,19 @@ mod tests {
     /// An item that holds the character its style splits on would arrive as several: the encoder refuses it.
     #[test]
     fn an_item_with_its_separator_is_refused() {
-        use super::{Enc, Style, encode_cookie, encode_header, encode_query};
-        let enc = |style| Enc { style, explode: false, allow_reserved: false };
+        use super::{Serialization, Style, encode_cookie, encode_header, encode_query};
+        let enc = |style| Serialization { style, explode: false, allow_reserved: false };
         let mut out = vec![];
         assert!(encode_query(&mut out, "city", &["New York", "Paris"], enc(Style::SpaceDelimited)).is_err());
         assert!(encode_query(&mut out, "city", &["a|b", "c"], enc(Style::PipeDelimited)).is_err());
-        assert!(encode_header(&["a,b", "c"], Enc::SIMPLE).is_err());
+        assert!(encode_header(&["a,b", "c"], Serialization::SIMPLE).is_err());
         assert!(encode_cookie(&mut out, "role", "x; admin=true", enc(Style::Cookie)).is_err());
         assert!(encode_cookie(&mut out, "role", &["a b"], enc(Style::Cookie)).is_err());
         assert!(out.is_empty(), "{out:?}");
         encode_query(&mut out, "city", &["Paris", "Rome"], enc(Style::SpaceDelimited)).unwrap();
         encode_cookie(&mut out, "role", "admin", enc(Style::Cookie)).unwrap();
         encode_cookie(&mut out, "name", "a b", enc(Style::Form)).unwrap();
-        assert!(encode_header(&"a,b", Enc::SIMPLE).is_ok(), "a scalar header may hold a comma");
+        assert!(encode_header(&"a,b", Serialization::SIMPLE).is_ok(), "a scalar header may hold a comma");
         assert_eq!(out, ["city=Paris%20Rome", "role=admin", "name=a%20b"]);
     }
 
