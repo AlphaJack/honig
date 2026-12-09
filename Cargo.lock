@@ -406,6 +406,7 @@ dependencies = [
  "bench-support",
  "cargo_metadata",
  "clap",
+ "corvus-regex-ecma262",
  "honig",
  "indexmap",
  "mimalloc",
@@ -413,7 +414,6 @@ dependencies = [
  "proc-macro2",
  "proptest",
  "quote",
- "regress",
  "rustls",
  "rustls-graviola",
  "serde",
@@ -617,6 +617,16 @@ name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+
+[[package]]
+name = "corvus-regex-ecma262"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be72de82781404398482a431a88c1d03b82d474a5fad3003cac18f5893fc71ee"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+]
 
 [[package]]
 name = "cost"
@@ -1222,6 +1232,7 @@ dependencies = [
  "axum",
  "bench-support",
  "bytes",
+ "corvus-regex-ecma262",
  "divan",
  "encodify",
  "form_urlencoded",
@@ -1246,7 +1257,6 @@ dependencies = [
  "pin-project-lite",
  "proptest",
  "quick-xml",
- "regress",
  "reqwest",
  "reqwest-middleware",
  "serde",
@@ -2471,15 +2481,6 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
-
-[[package]]
-name = "regress"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32eef8b209c3c1c15dbad02c1f30f9539f00dc7253e0cbcdaae442a50a09d7c1"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "rend"

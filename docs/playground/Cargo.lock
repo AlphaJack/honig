@@ -3,6 +3,15 @@
 version = 4
 
 [[package]]
+name = "aho-corasick"
+version = "1.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "annotate-snippets"
 version = "0.12.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -102,13 +111,13 @@ version = "0.0.3"
 dependencies = [
  "cargo_metadata",
  "clap",
+ "corvus-regex-ecma262",
  "honig",
  "indexmap",
  "mimalloc",
  "prettyplease",
  "proc-macro2",
  "quote",
- "regress",
  "serde",
  "serde-saphyr",
  "serde_json",
@@ -209,6 +218,16 @@ name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+
+[[package]]
+name = "corvus-regex-ecma262"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be72de82781404398482a431a88c1d03b82d474a5fad3003cac18f5893fc71ee"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+]
 
 [[package]]
 name = "encoding_rs"
@@ -332,6 +351,7 @@ name = "honig"
 version = "0.0.3"
 dependencies = [
  "bytes",
+ "corvus-regex-ecma262",
  "form_urlencoded",
  "futures-core",
  "futures-util",
@@ -343,7 +363,6 @@ dependencies = [
  "memchr",
  "percent-encoding",
  "pin-project-lite",
- "regress",
  "serde",
  "serde_json",
  "simdutf8",
@@ -501,15 +520,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
-]
-
-[[package]]
-name = "regress"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32eef8b209c3c1c15dbad02c1f30f9539f00dc7253e0cbcdaae442a50a09d7c1"
-dependencies = [
- "memchr",
 ]
 
 [[package]]

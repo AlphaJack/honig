@@ -283,8 +283,8 @@ pub(super) fn struct_patterns(s: &Value) -> Option<&serde_json::Map<String, Valu
 
 /// Returns `pattern` compiled as JSON Schema interprets it: ECMA-262 with Unicode semantics, or without them for a
 /// pattern that only compiles so, as the run-time check does.
-pub(super) fn regex(pattern: &str) -> Option<regress::Regex> {
-    regress::Regex::with_flags(pattern, "u").or_else(|_| regress::Regex::new(pattern)).ok()
+pub(super) fn regex(pattern: &str) -> Option<corvus_regex_ecma262::Regex> {
+    corvus_regex_ecma262::Regex::new(pattern, "u").or_else(|_| corvus_regex_ecma262::Regex::new(pattern, "")).ok()
 }
 
 /// Returns `patternProperties` of `s` when generated code checks it: on an object whose `additionalProperties` is

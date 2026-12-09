@@ -242,7 +242,7 @@ jobs:
         run: cargo hack nextest run -p honig --each-feature --partition "$PARTITION" --locked
 
   # The generator with only the runtime features that it asks for itself. In `--workspace` the e2e crate turns on more
-  # (`regress`), so a check the CLI cannot run still passes there. Its own target directory keeps the unified build's
+  # (`pattern`), so a check the CLI cannot run still passes there. Its own target directory keeps the unified build's
   # artifacts out. The fuzz and coverage tests do not depend on features: the test job runs them.
   generator:
     if: github.event.pull_request.draft != true
@@ -348,7 +348,7 @@ jobs:
           - bench: scaling-runtime
             paths: honig benches tests/bench-support :!honig/tests
             valgrind: true
-            run: cargo bench -p honig --bench scaling --features base64,server,regress,xml --locked
+            run: cargo bench -p honig --bench scaling --features base64,server,pattern,xml --locked
           - bench: scaling-generator
             paths: src benches tests/bench-support :!src/tests :!src/tests.rs
             valgrind: true

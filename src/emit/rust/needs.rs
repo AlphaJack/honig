@@ -8,7 +8,7 @@ use crate::ir::http::Operation;
 use crate::ir::media::MediaKind;
 use crate::ir::security::{SchemeKind, SecurityScheme};
 use crate::ir::types::{Format, Leaf, Ty, def_types};
-use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PKCE, REGRESS, SERVER, XML};
+use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PATTERN, PKCE, SERVER, XML};
 
 /// Returns `honig` features that the description needs whatever the crate depends on. That is the halves that it
 /// generates and the codecs, checks and flows that they call. `patterns`: it has a `pattern`. [`uses_pattern`] finds
@@ -37,8 +37,8 @@ pub(crate) fn runtime_features(
     });
     features.extend(xml.then_some(XML));
     features.extend(format_checks(api, libs));
-    if uses.patterns && !features.contains(&REGRESS) {
-        features.push(REGRESS);
+    if uses.patterns && !features.contains(&PATTERN) {
+        features.push(PATTERN);
     }
     // A mail or host name `format` that no type represents (a schema without `type`) is checked at run time with `idn`.
     if uses.mail_formats && !features.contains(&IDN) {
@@ -48,7 +48,7 @@ pub(crate) fn runtime_features(
 }
 
 /// Returns `honig` features of the string formats that a description uses. `idn` is for the types of mail addresses
-/// and host names. `regress` parses `regex` without its library type.
+/// and host names. `pattern` parses `regex` without its library type.
 fn format_checks(api: &Api, libs: &FormatLibs) -> Vec<&'static str> {
     let mut used = BTreeSet::new();
     for ty in every_ty(api) {
@@ -63,7 +63,7 @@ fn format_checks(api: &Api, libs: &FormatLibs) -> Vec<&'static str> {
         // The types of mail addresses and host names are Honig's own.
         (IDN, mail.iter().any(|f| used.contains(f))),
         // The libraries that would type these formats parse them.
-        (REGRESS, checked(&[Format::Regex])),
+        (PATTERN, checked(&[Format::Regex])),
     ];
     needed.into_iter().filter_map(|(feature, on)| on.then_some(feature)).collect()
 }
@@ -117,7 +117,7 @@ pub(crate) fn uses_format(v: &serde_json::Value, names: &[&str]) -> bool {
 }
 
 /// Does any schema of the document use `pattern` or `patternProperties`? Then the generated code checks it with
-/// `regress`. Data (examples, enums, defaults) does not count.
+/// `pattern`. Data (examples, enums, defaults) does not count.
 pub(crate) fn uses_pattern(v: &serde_json::Value) -> bool {
     any_keyword(v, "", &|k, c| (k == "pattern" && c.is_string()) || (k == "patternProperties" && c.is_object()))
 }

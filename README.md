@@ -41,7 +41,7 @@ cargo binstall cargo-honig
    $ cargo honig init openapi.yaml
    added [package.metadata.honig.api] to Cargo.toml, run these commands next:
 
-   cargo add honig@=x.y.z --features client,server,base64,idn,pkce,regress
+   cargo add honig@=x.y.z --features client,server,base64,idn,pkce,pattern
    cargo add serde --features derive
    cargo add serde_json
    cargo honig generate
@@ -49,7 +49,7 @@ cargo binstall cargo-honig
 
    `x.y.z` is the version of your generator.
 
-2. Run the printed `cargo add` lines. The `honig` line already lists every feature that your description needs, such as `regress` for a `pattern`.
+2. Run the printed `cargo add` lines. The `honig` line already lists every feature that your description needs, such as `pattern` for a `pattern`.
 
 3. Generate the module:
 

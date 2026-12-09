@@ -31,7 +31,7 @@ impl Builder<'_> {
                 // A declared name that a pattern matches meets that pattern's schema too.
                 let matched: Vec<&Value> = patterns
                     .iter()
-                    .filter(|(p, _)| regex(p).is_some_and(|re| re.find(wire).is_some()))
+                    .filter(|(p, _)| regex(p).is_some_and(|re| re.is_match(wire) == Ok(true)))
                     .map(|(_, x)| x)
                     .collect();
                 let both = (!matched.is_empty())

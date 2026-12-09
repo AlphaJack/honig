@@ -344,10 +344,10 @@ fn each_message_of_the_cli_that_the_book_shows_is_written_from_its_run() {
         honig(&dir, &["init", "openapi.yaml"]);
         dir
     };
-    let without_regress = in_use("features", &(runtime(r#""client", "server", "base64", "idn", "pkce""#) + serde));
-    let features = honig(&without_regress, &["generate"]);
+    let without_pattern = in_use("features", &(runtime(r#""client", "server", "base64", "idn", "pkce""#) + serde));
+    let features = honig(&without_pattern, &["generate"]);
     let version = honig(&in_use("version", &format!("honig = \"0.0.2\"\n{serde}")), &["generate"]);
-    let renamed = in_use("stale", &(runtime(r#""client", "server", "base64", "idn", "pkce", "regress""#) + serde));
+    let renamed = in_use("stale", &(runtime(r#""client", "server", "base64", "idn", "pkce", "pattern""#) + serde));
     honig(&renamed, &["generate"]);
     let description = std::fs::read_to_string(renamed.join("openapi.yaml")).unwrap();
     std::fs::write(renamed.join("openapi.yaml"), description.replace("listProducts", "listJars")).unwrap();

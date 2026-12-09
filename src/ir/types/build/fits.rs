@@ -253,7 +253,7 @@ fn kind_keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
     let no = |why: String| Fit::No(at.to_owned(), format!("`{v}` {why}"));
     match v {
         Value::String(s) => match c.pattern.as_deref().map(|p| (p, regex(p))) {
-            Some((p, Some(re))) if re.find(s).is_none() => no(format!("does not match `{p}`")),
+            Some((p, Some(re))) if re.is_match(s) != Ok(true) => no(format!("does not match `{p}`")),
             Some((_, None)) => Fit::Unknown,
             _ => Fit::Yes,
         },

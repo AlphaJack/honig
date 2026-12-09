@@ -19,15 +19,19 @@ pub(crate) fn unicode_only(root: &Value) -> Vec<(String, String)> {
 }
 
 /// Returns why `pattern` cannot be checked as its author meant, and whether it compiles without Unicode mode. Generated
-/// code compiles it with `regress` as ECMA-262 with the `u` flag, as JSON Schema asks, or else without it. That
+/// code compiles it as ECMA-262 with the `u` flag, as JSON Schema asks, or else without it. That
 /// fallback is right when both readings agree: when all that Unicode mode refuses is an escape of punctuation that
 /// needs none, such as `\_` or `\:`. `None` when the pattern is fine.
 fn pattern_error(pattern: &str) -> Option<(String, bool)> {
-    let unicode = regress::Regex::with_flags(pattern, "u").err()?;
-    if let Err(e) = regress::Regex::new(pattern) {
-        return Some((format!("is not an ECMA-262 regular expression ({e})"), false));
+    let unicode = corvus_regex_ecma262::Regex::new(pattern, "u").err()?;
+    match corvus_regex_ecma262::Regex::new(pattern, "") {
+        Err(e @ corvus_regex_ecma262::Error::TooLarge(_)) => {
+            return Some((format!("is too large for Honig's regular expression engine: {e}"), false));
+        }
+        Err(e) => return Some((format!("is not an ECMA-262 regular expression ({e})"), false)),
+        Ok(_) => {}
     }
-    if regress::Regex::with_flags(&without_needless_escapes(pattern), "u").is_ok() {
+    if corvus_regex_ecma262::Regex::new(&without_needless_escapes(pattern), "u").is_ok() {
         return None;
     }
     let differs = differs(pattern).unwrap_or_else(|| format!("Unicode mode refuses it ({unicode})"));
@@ -69,7 +73,7 @@ fn without_needless_escapes(pattern: &str) -> String {
 /// Returns the first part of `pattern` that Unicode mode refuses and that means another thing without it: an escape
 /// of a letter that is no ECMA-262 escape, a property that ECMA-262 lacks, or a brace that starts no quantifier.
 fn differs(pattern: &str) -> Option<String> {
-    let compiles = |part: &str| regress::Regex::with_flags(part, "u").is_ok();
+    let compiles = |part: &str| corvus_regex_ecma262::Regex::new(part, "u").is_ok();
     let mut chars = pattern.char_indices();
     while let Some((i, c)) = chars.next() {
         match c {

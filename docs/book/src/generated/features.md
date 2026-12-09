@@ -15,7 +15,7 @@
 | `url` | url | `uri` as `url::Url` | Optional: you want these types |
 | `ipnet` | ipnet | `ipv4-cidr` and `ipv6-cidr` as `ipnet` networks | Optional: you want these types |
 | `idn` | idna | The formats `email`, `idn-email`, `hostname` and `idn-hostname` | The description calls for it |
-| `regress` | regress | `pattern` and `patternProperties` (ECMA-262) | The description calls for it |
+| `pattern` | corvus-regex-ecma262 | `pattern` and `patternProperties` (ECMA-262) | The description calls for it |
 | `pkce` | hmac-sha256 | `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness | The description calls for it |
 | `base64` | encodify | Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`), `http basic` credentials and `multipart/*` bodies and parts | The description calls for it |
 | `xml` | quick-xml | XML bodies and parts | The description calls for it |

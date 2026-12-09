@@ -44,7 +44,7 @@ mod nullable;
 mod object;
 mod params;
 mod path;
-#[cfg(feature = "regress")]
+#[cfg(feature = "pattern")]
 mod pattern;
 mod raw_value;
 mod reject;
@@ -177,7 +177,7 @@ pub mod __private {
     pub use crate::no_seq::NoSeq;
     pub use crate::nullable::{not_null, required_nullable};
     pub use crate::params::*;
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     pub use crate::pattern::*;
     pub use crate::reject::*;
     pub use crate::sealed::Sealed;

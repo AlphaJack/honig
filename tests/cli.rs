@@ -80,7 +80,7 @@ fn scratch_crate(name: &str) -> PathBuf {
 }
 
 /// `honig` features that the code generated from the public description of the example shop needs, in the order that `generate` prints them.
-const SHOP: &[&str] = &["client", "server", "base64", "idn", "pkce", "regress"];
+const SHOP: &[&str] = &["client", "server", "base64", "idn", "pkce", "pattern"];
 
 /// Adds Honig of this checkout to the crate in `dir` with `features`, as `cargo add` would.
 fn add_runtime(dir: &Path, features: &[&str]) {
