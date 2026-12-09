@@ -1,11 +1,12 @@
 name: Mutants
 
-# Lists the mutations of the generator, the runtime and the generated crates that no test catches. It runs weekly. It also runs on the
+# Lists the mutations of the generator, the runtime and the generated crates that no test catches. It runs weekly, on
+# Thursday at 01:00 UTC, so its shards do not queue the PRs of the evening. It also runs on the
 # changed lines of a PR with the `mutants` label at each push. The `mutants` job reports for every PR. So it can be a
 # required check. Without the label it passes at once.
 on:
   schedule:
-    - cron: "0 19 * * 3"
+    - cron: "0 1 * * 4"
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
