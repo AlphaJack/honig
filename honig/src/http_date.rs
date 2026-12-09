@@ -38,7 +38,7 @@ pub(crate) fn is_http_date(text: &str) -> bool {
         return false;
     };
     let Some([h, m, s]) = fields::<CLOCK_FIELDS>(clock) else { return false };
-    days_in_month(year, month + 1).is_some_and(|days| (1..=days).contains(&day))
+    is_day(year, month + 1, day)
         && h < DAY_HOURS
         && m < HOUR_MINUTES
         && s <= MINUTE_SECONDS
@@ -100,6 +100,16 @@ pub(crate) fn fields<const N: usize>(text: &str) -> Option<[i64; N]> {
 /// Returns `text` as a number when it is `len` ASCII digits.
 pub(crate) fn digits(text: &str, len: usize) -> Option<i64> {
     (text.len() == len && text.bytes().all(|b| b.is_ascii_digit())).then(|| text.parse().ok()).flatten()
+}
+
+/// Returns whether `day` is a day of the month `month` (1 to 12) of `year`.
+pub(crate) fn is_day(year: i64, month: i64, day: i64) -> bool {
+    days_in_month(year, month).is_some_and(|days| (1..=days).contains(&day))
+}
+
+/// Returns whether `text` is one or more ASCII digits.
+pub(crate) fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Days in `month` of `year` (proleptic Gregorian). `None` for a month outside 1 to 12.

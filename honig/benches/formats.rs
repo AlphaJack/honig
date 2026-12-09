@@ -26,8 +26,9 @@ type Check = fn(&str) -> bool;
 
 /// A format and how a value of it is checked: the text checks of Honig, those that `url` and `ipnet` add, and the
 /// types of mail addresses and host names (`idn`).
-const CASES: [(&str, Check); 8] = [
+const CASES: [(&str, Check); 9] = [
     ("uuid", |v| text("uuid", v)),
+    ("date", |v| text("date", v)),
     ("date-time", |v| text("date-time", v)),
     ("email", |v| EmailStr::try_from(v).is_ok()),
     ("idn-email", |v| IdnEmailStr::try_from(v).is_ok()),
@@ -38,8 +39,9 @@ const CASES: [(&str, Check); 8] = [
 ];
 
 /// An accepted value of each format.
-const VALUES: [&str; 8] = [
+const VALUES: [&str; 9] = [
     "6f9619ff-8b86-d011-b42d-00c04fc964ff",
+    "2026-11-12",
     "2026-11-12T10:28:00.123Z",
     "joe.bloggs@example.com",
     "실례@실례.테스트",
@@ -49,7 +51,7 @@ const VALUES: [&str; 8] = [
     "2001:db8::/32",
 ];
 
-const INDEX: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
+const INDEX: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 #[divan::bench(args = INDEX)]
 fn check(b: Bencher<'_, '_>, i: usize) {

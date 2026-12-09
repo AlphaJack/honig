@@ -1,7 +1,7 @@
 //! RFC 3339 dates and the local forms, and IP addresses, checked by their grammar with no library. A `time` with its
 //! offset is [`crate::full_time`]. JSON Schema 2020-12 section 7.2.1 lets a validator assert `format`.
 
-use crate::http_date::{YEAR_DIGITS, days_in_month};
+use crate::http_date::{YEAR_DIGITS, days_in_month, is_day};
 
 /// Digits of a month, day, hour, minute or second.
 const FIELD_DIGITS: usize = 2;
@@ -54,11 +54,48 @@ pub(crate) fn is_time_local(s: &str) -> bool {
     partial_time(s).is_some_and(|(_, _, sec, rest)| rest.is_empty() && sec <= last_minute)
 }
 
-/// Returns RFC 3339 `date-time`: a date, `T` (or `t`) and a full time.
+/// `YYYY-MM-DDTHH:MM:SS`, the part of a date-time whose shape is fixed: `0` stands for a digit.
+const STAMP: &[u8; 19] = b"0000-00-00T00:00:00";
+/// Returns whether each byte of `bytes` fits its byte of [`STAMP`]. Every byte is checked, with no early exit, so the
+/// loop compiles to vector instructions.
+fn shaped(bytes: &[u8]) -> bool {
+    bytes.len() == STAMP.len()
+        && bytes.iter().zip(STAMP).fold(true, |ok, (&b, &shape)| {
+            ok & match shape {
+                b'0' => b.is_ascii_digit(),
+                b'T' => (b | ASCII_LOWER) == b't',
+                _ => b == shape,
+            }
+        })
+}
+
+/// Returns the `len` digits at `at` of a text that [`shaped`] accepted as a number.
+fn number(bytes: &[u8], at: usize, len: usize) -> i64 {
+    bytes.get(at..at + len).map_or(0, |d| d.iter().fold(0, |n, b| n * DECIMAL + i64::from(b - b'0')))
+}
+
+/// Where the month, day, hour, minute and second of a [`STAMP`] start.
+const STAMP_FIELDS: [usize; 5] = [5, 8, 11, 14, 17];
+
+/// Returns RFC 3339 `date-time`: a date, `T` (or `t`) and a full time. The numbers of its fixed part are read from its
+/// bytes once they are [`shaped`].
 #[must_use]
 pub(crate) fn is_date_time(s: &str) -> bool {
-    s.split_once(['T', 't']).is_some_and(|(d, t)| is_date(d) && crate::full_time::is_full_time(t))
+    let Some((stamp, rest)) = s.split_at_checked(STAMP.len()) else { return false };
+    let stamp = stamp.as_bytes();
+    if !shaped(stamp) {
+        return false;
+    }
+    let year = number(stamp, 0, YEAR_DIGITS);
+    let [month, day, hour, minute, second] = STAMP_FIELDS.map(|at| number(stamp, at, FIELD_DIGITS));
+    is_day(year, month, day) && crate::full_time::completes(hour, minute, second, rest)
 }
+
+/// The base of the digits of a date.
+const DECIMAL: i64 = 10;
+
+/// The bit that makes an ASCII letter lowercase.
+const ASCII_LOWER: u8 = 0x20;
 
 /// Returns a date-time without an offset (`OpenAPI`'s `date-time-local`).
 #[must_use]
@@ -103,6 +140,27 @@ mod tests {
         );
         assert!(is_ipv4("192.168.0.1") && !is_ipv4("087.10.0.1") && !is_ipv4("256.0.0.1"));
         assert!(is_ipv6("::ffff:192.168.0.1") && !is_ipv6("12345::"));
+    }
+
+    /// The single pass over the stamp says what the date check and the time check said apart, on each byte changed.
+    #[test]
+    fn a_date_time_reads_as_its_date_and_its_time() {
+        let apart = |s: &str| s.split_once(['T', 't']).is_some_and(|(d, t)| is_date(d) && crate::full_time::is_full_time(t));
+        let seeds = ["2024-06-19T08:30:06Z", "2016-12-31t23:59:60.5z", "2016-12-31T18:59:60-05:00", "2020-02-29T00:00:00+14:00"];
+        let swaps = ["0", "9", "-", ":", "T", "t", "Z", "z", " ", ".", "+", "x", "é"];
+        for seed in seeds {
+            assert!(is_date_time(seed), "{seed}");
+            for at in 0..seed.len() {
+                let (cut, tail) = seed.split_at(at);
+                let after = tail.get(1..).unwrap_or_default();
+                for swap in swaps {
+                    let changed = format!("{cut}{swap}{after}");
+                    assert_eq!(is_date_time(&changed), apart(&changed), "{changed}");
+                }
+                assert_eq!(is_date_time(cut), apart(cut), "{cut}");
+            }
+        }
+        assert!(!is_date_time("2024-06-19 08:30Z") && !is_date_time("2021-02-29T08:30:06Z"));
     }
 
     #[test]

@@ -10,10 +10,18 @@ const DAY_MINUTES: i64 = DAY_HOURS * HOUR_MINUTES;
 /// Is `text` `HH:MM:SS`, an optional fraction and then `Z` or `+HH:MM` or `-HH:MM`? Letters may be lowercase. A
 /// second of `60` is a leap second: it is valid only where the time in UTC is `23:59:60`.
 pub(crate) fn is_full_time(text: &str) -> bool {
-    let Some((clock, offset)) = split_offset(text) else { return false };
-    let (clock, fraction) = clock.split_once('.').unwrap_or((clock, "1"));
-    let fraction_ok = !fraction.is_empty() && fraction.bytes().all(|b| b.is_ascii_digit());
-    let Some([h, m, s]) = fields::<CLOCK_FIELDS>(clock) else { return false };
+    let Some((clock, rest)) = text.split_at_checked(CLOCK_LEN) else { return false };
+    fields::<CLOCK_FIELDS>(clock).is_some_and(|[h, m, s]| completes(h, m, s, rest))
+}
+
+/// The length of `HH:MM:SS`.
+const CLOCK_LEN: usize = 8;
+
+/// Returns whether the clock `h:m:s` and `rest`, an optional fraction and then the offset, are a full time.
+pub(crate) fn completes(h: i64, m: i64, s: i64, rest: &str) -> bool {
+    let Some((fraction, offset)) = split_offset(rest) else { return false };
+    let fraction_ok = fraction.is_empty()
+        || fraction.strip_prefix('.').is_some_and(crate::http_date::is_digits);
     let clock_ok = h < DAY_HOURS && m < HOUR_MINUTES && s <= MINUTE_SECONDS;
     let leap_ok = s < MINUTE_SECONDS || (h * HOUR_MINUTES + m - offset).rem_euclid(DAY_MINUTES) == LAST_MINUTE;
     fraction_ok && clock_ok && leap_ok

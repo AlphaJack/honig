@@ -1,5 +1,7 @@
 //! `format: duration`: the ISO 8601 durations of RFC 3339 Appendix A.
 
+use crate::http_date::is_digits;
+
 /// The units of the date part, longest first: `P1Y2M3D`.
 const DATE_UNITS: [u8; 3] = *b"YMD";
 /// The units of the time part, longest first: `T4H5M6S`.
@@ -11,7 +13,7 @@ const TIME_UNITS: [u8; 3] = *b"HMS";
 pub(crate) fn is_duration(text: &str) -> bool {
     let Some(rest) = text.strip_prefix(['P', 'p']) else { return false };
     if let Some(weeks) = rest.strip_suffix(['W', 'w']) {
-        return whole(weeks);
+        return is_digits(weeks);
     }
     let (date, time) = match rest.split_once(['T', 't']) {
         Some((date, time)) => (date, Some(time)),
@@ -43,11 +45,6 @@ fn run(text: &str, units: &[u8]) -> Option<usize> {
         rest = tail.get(1..)?;
     }
     Some(count)
-}
-
-/// Returns one or more ASCII digits.
-fn whole(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
 }
 
 #[cfg(test)]
