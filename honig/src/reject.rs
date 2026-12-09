@@ -151,9 +151,12 @@ impl Rejection {
     /// encoder's error is the server's own (RFC 9457 section 5), and the event of the request records it.
     pub fn detail(&self) -> Option<String> {
         match self {
-            Self::NotFound | Self::Unauthorized | Self::MethodNotAllowed(_) | Self::Encode(_) => None,
+            Self::Encode(_) => None,
             Self::Layer(e) | Self::Handler(e) => e.text(),
-            Self::NotAcceptable(_)
+            Self::NotFound
+            | Self::Unauthorized
+            | Self::MethodNotAllowed(_)
+            | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
             | Self::Decode(_)
@@ -163,7 +166,7 @@ impl Rejection {
     }
 
     /// Returns RFC 9457 problem details: `type`, `title`, `status` and `detail`, which is the reason phrase when the
-    /// rejection has no detail. Also `errors` for [`Rejection::Invalid`]. The headers of the rejection (`Allow` for 405)
+    /// rejection has no detail (a response that does not encode). Also `errors` for [`Rejection::Invalid`]. The headers of the rejection (`Allow` for 405)
     /// go with it.
     #[must_use]
     pub fn problem(&self) -> Problem {
@@ -369,7 +372,7 @@ impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFound => f.write_str("no route matches the path"),
-            Self::MethodNotAllowed(allow) => write!(f, "method not allowed; allowed: {}", allow.join(", ")),
+            Self::MethodNotAllowed(allow) => write!(f, "method not allowed; allowed: {}", allow_header(allow)),
             Self::NotAcceptable(offered) => write!(f, "`Accept` matches none of: {}", offered.join(", ")),
             Self::PayloadTooLarge(limit) => write!(f, "request body exceeds {limit} bytes"),
             Self::UnsupportedMediaType(sent, declared) => {
@@ -603,7 +606,7 @@ mod tests {
     fn each_rejection_displays_its_cause() {
         let shown = [
             (Rejection::NotFound, "no route matches the path"),
-            (Rejection::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT"),
+            (Rejection::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT, OPTIONS"),
             (Rejection::NotAcceptable(vec!["application/json"]), "`Accept` matches none of: application/json"),
             (Rejection::PayloadTooLarge(8), "request body exceeds 8 bytes"),
             (
@@ -683,6 +686,17 @@ mod tests {
     }
 
     #[test]
+    fn a_refusal_without_a_route_or_a_credential_says_why_in_detail() {
+        let detail = |r: Rejection| r.problem().detail;
+        assert_eq!(detail(Rejection::NotFound).as_deref(), Some("no route matches the path"));
+        assert_eq!(detail(Rejection::Unauthorized).as_deref(), Some("no security requirement is satisfied"));
+        assert_eq!(
+            detail(Rejection::MethodNotAllowed(vec!["GET"])).as_deref(),
+            Some("method not allowed; allowed: GET, OPTIONS")
+        );
+    }
+
+    #[test]
     fn a_problem_takes_an_instance_and_keeps_its_headers() {
         let rejection = rejected(Rejection::MethodNotAllowed(vec!["GET"]));
         let mut problem = rejection.problem();
@@ -693,7 +707,7 @@ mod tests {
         let body: Value = serde_json::from_slice(r.body().bytes()).unwrap();
         assert_eq!(
             body,
-            serde_json::json!({"type": "about:blank", "title": "Method Not Allowed", "status": 405, "detail": "Method Not Allowed", "instance": "urn:request:7"})
+            serde_json::json!({"type": "about:blank", "title": "Method Not Allowed", "status": 405, "detail": "method not allowed; allowed: GET, OPTIONS", "instance": "urn:request:7"})
         );
     }
 
@@ -711,7 +725,7 @@ mod tests {
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
-        assert_eq!(body, serde_json::json!({"code": 405, "message": "Method Not Allowed"}));
+        assert_eq!(body, serde_json::json!({"code": 405, "message": "method not allowed; allowed: GET, OPTIONS"}));
         let own = problem_error(Problem::new(http::StatusCode::CONFLICT, "taken"));
         let resp = rejected(Rejection::Handler(own)).json(&serde_json::json!({"code": 409}));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
@@ -742,7 +756,7 @@ mod tests {
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         assert_eq!(resp.headers().get("content-type").map(|v| v.to_str().unwrap()), Some("text/plain; charset=utf-8"));
-        assert_eq!(resp.body().bytes(), b"Method Not Allowed");
+        assert_eq!(resp.body().bytes(), b"method not allowed; allowed: GET, OPTIONS");
     }
 
     /// A request is refused at its first violation: the rejection carries that one, and the body lists it.
