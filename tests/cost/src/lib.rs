@@ -220,7 +220,7 @@ impl sse::api::Api for Hives {
 struct Shipments;
 
 impl xml::api::Api for Shipments {
-    fn error_response(rejection: xml::api::Rejection) -> xml::api::Response {
+    fn error_response(rejection: xml::api::RejectedRequest) -> xml::api::Response {
         rejection.json(&xml::api::types::Problem::new(rejection.message()))
     }
 
@@ -263,7 +263,7 @@ fn not_here<T>() -> std::future::Ready<Result<T, val::api::ApiError>> {
 struct Members;
 
 impl val::api::Api for Members {
-    fn error_response(rejection: val::api::Rejection) -> val::api::Response {
+    fn error_response(rejection: val::api::RejectedRequest) -> val::api::Response {
         rejection.response()
     }
 

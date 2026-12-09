@@ -166,7 +166,7 @@ pub mod update_order {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
@@ -346,7 +346,7 @@ pub mod status_by_key {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 key: __private::path_param(
@@ -538,7 +538,7 @@ pub mod file_raw {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 dir: __private::path_param(
@@ -657,7 +657,7 @@ pub mod file_ext {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 name: __private::path_param(
@@ -769,7 +769,7 @@ pub mod mix_literal_tail {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
@@ -881,7 +881,7 @@ pub mod mix_mixed_tail {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
@@ -981,7 +981,7 @@ pub mod mix_var_tail {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,

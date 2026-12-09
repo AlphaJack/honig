@@ -7,16 +7,16 @@ use crate::params::parse_cookies;
 
 /// What the satisfied security requirements presented and require. Its `Debug` shows the schemes of the credentials.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct SatisfiedSecurity {
+pub struct PresentedCredentials {
     /// Credentials of every satisfied requirement with their scheme. Each scheme comes once.
     pub auth: Vec<(Scheme, String)>,
     /// The alternative that passed: empty until the server has verified its credentials.
     pub alternative: &'static [Requirement],
 }
 
-impl std::fmt::Debug for SatisfiedSecurity {
+impl std::fmt::Debug for PresentedCredentials {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SatisfiedSecurity")
+        f.debug_struct("PresentedCredentials")
             .field("schemes", &schemes(&self.auth))
             .field("alternative", &self.alternative)
             .finish_non_exhaustive()
@@ -28,7 +28,7 @@ pub(crate) fn schemes(auth: &[(Scheme, String)]) -> Vec<&'static str> {
     auth.iter().map(|(s, _)| s.name()).collect()
 }
 
-impl SatisfiedSecurity {
+impl PresentedCredentials {
     /// Keeps the credentials of `alternative`, the one that passed. A credential of another alternative was presented
     /// but no `verify_` method accepted it.
     pub(crate) fn keep(&mut self, alternative: &'static [Requirement]) {
@@ -115,7 +115,7 @@ impl<V, S> From<V> for Granted<V, S> {
 /// alternative (`{}`) let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct PassedSecurity<V> {
+pub struct SatisfiedSecurity<V> {
     /// The index of the alternative in the operation's `security`.
     pub alternative: usize,
     /// What the `verify_` method of each scheme of the alternative found.
@@ -154,13 +154,13 @@ pub fn check_auth(
     headers: &http::HeaderMap,
     query: &str,
     requirements: &[&[Requirement]],
-) -> Option<SatisfiedSecurity> {
+) -> Option<PresentedCredentials> {
     if requirements.is_empty() {
-        return Some(SatisfiedSecurity::default());
+        return Some(PresentedCredentials::default());
     }
     let header = |name: &str| crate::message::first_header(headers, name);
     let auth = crate::message::first_header(headers, http::header::AUTHORIZATION).unwrap_or_default();
-    let (mut g, mut satisfied) = (SatisfiedSecurity::default(), false);
+    let (mut g, mut satisfied) = (PresentedCredentials::default(), false);
     'alt: for alt in requirements {
         // Credentials of this requirement that no earlier one presented: dropped again unless every one is present.
         let kept = g.auth.len();
@@ -234,7 +234,10 @@ mod tests {
         r
     }
 
-    fn check(headers: &[(&'static str, &'static str)], requirements: &[&[Requirement]]) -> Option<SatisfiedSecurity> {
+    fn check(
+        headers: &[(&'static str, &'static str)],
+        requirements: &[&[Requirement]],
+    ) -> Option<PresentedCredentials> {
         check_auth(request(headers).headers(), "", requirements)
     }
 
@@ -267,7 +270,7 @@ mod tests {
     #[cfg(feature = "base64")]
     #[test]
     fn credentials_are_presented_by_kind() {
-        use crate::Secured as _;
+        use crate::Presents as _;
         const BASIC: Scheme = Scheme::Basic("login");
         let alts: &[&[Requirement]] = &[&[(KEY, &[])], &[(BASIC, &[])]];
         let basic = format!("Basic {}", crate::base64::base64(b"ann:open sesame"));
@@ -293,7 +296,7 @@ mod tests {
     #[test]
     fn a_context_gives_the_headers_of_its_request() {
         let req = request(&[("X-Trace", "abc")]);
-        let ctx = Context::new(req, crate::server::serve::TestOp, SatisfiedSecurity::default());
+        let ctx = Context::new(req, crate::server::serve::TestOp, PresentedCredentials::default());
         assert_eq!(ctx.headers().get("X-Trace").map(http::HeaderValue::as_bytes), Some(&b"abc"[..]));
     }
 }

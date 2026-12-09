@@ -9,7 +9,7 @@ use std::future::Future;
 /// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
 /// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
-    fn error_response(rejection: Rejection) -> ::honig::Response {
+    fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
     fn matrix_fs(
@@ -167,7 +167,7 @@ impl ::honig::Operation for Operation {
     }
 }
 pub type Context = ::honig::Context<Operation>;
-pub type Rejection = ::honig::Rejection<Operation>;
+pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -325,25 +325,27 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+    fn error_response(
+        &self,
+    ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
     }
     fn route(
         &self,
         method: &str,
         target: &str,
-    ) -> Result<(Operation, __private::Spans), ::honig::Reason> {
+    ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
         let (path, _) = __private::split_target(target);
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
         let Some((methods, caps)) = found
             .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
-            return Err(::honig::Reason::NotFound);
+            return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
             .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
-            .ok_or_else(|| ::honig::Reason::MethodNotAllowed(
+            .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
     }
@@ -387,7 +389,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     match op {
         Operation::MatrixFs => dispatch_0(api, 0, routed, call).await,
         Operation::MatrixFa => dispatch_0(api, 1, routed, call).await,
@@ -425,7 +427,7 @@ async fn dispatch_0<A: Api>(
     at: usize,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     match at {
         0 => Box::pin(matrix_fs(api, routed, call)).await,
         1 => Box::pin(matrix_fa(api, routed, call)).await,
@@ -459,7 +461,7 @@ async fn dispatch_1<A: Api>(
     at: usize,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     match at {
         0 => Box::pin(header_ta(api, routed, call)).await,
         1 => Box::pin(header_to(api, routed, call)).await,
@@ -468,7 +470,7 @@ async fn dispatch_1<A: Api>(
     }
 }
 type OpCall<A> = __private::Call<
-    Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
+    Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
 static MATRIX_FS_OP: __private::Op = ::honig::op!(ops::matrix_fs, error_schema);
@@ -476,7 +478,7 @@ async fn matrix_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -488,7 +490,7 @@ async fn matrix_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -500,7 +502,7 @@ async fn matrix_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -512,7 +514,7 @@ async fn matrix_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -524,7 +526,7 @@ async fn matrix_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -536,7 +538,7 @@ async fn label_fs<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -548,7 +550,7 @@ async fn label_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -560,7 +562,7 @@ async fn label_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -572,7 +574,7 @@ async fn label_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -584,7 +586,7 @@ async fn label_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -596,7 +598,7 @@ async fn simple_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -608,7 +610,7 @@ async fn simple_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -620,7 +622,7 @@ async fn simple_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -632,7 +634,7 @@ async fn simple_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -644,7 +646,7 @@ async fn form_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -656,7 +658,7 @@ async fn form_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -668,7 +670,7 @@ async fn form_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -680,7 +682,7 @@ async fn form_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -692,7 +694,7 @@ async fn space_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -704,7 +706,7 @@ async fn space_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -716,7 +718,7 @@ async fn pipe_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -728,7 +730,7 @@ async fn pipe_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -740,7 +742,7 @@ async fn deep_o<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -752,7 +754,7 @@ async fn header_fa<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -764,7 +766,7 @@ async fn header_fo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -776,7 +778,7 @@ async fn header_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -788,7 +790,7 @@ async fn header_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -800,7 +802,7 @@ async fn cookie_ta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
@@ -812,7 +814,7 @@ async fn cookie_to<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

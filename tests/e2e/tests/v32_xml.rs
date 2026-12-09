@@ -42,7 +42,7 @@ fn cdata_and_inline_nodes_on_the_wire() {
 struct Shipments(std::sync::Mutex<Option<ops::create_shipment::Media>>);
 
 impl api::Api for Shipments {
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.json(&types::Problem::new(rejection.message()))
     }
 

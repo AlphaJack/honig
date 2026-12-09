@@ -357,7 +357,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
         // Honig's types typed by the generated `ops::Operation`. They shadow Honig's own names that the root
         // re-exports, so `api::Context` is this API's.
         if api.http.operations.iter().any(http::is_path) {
-            names.push(quote!(Context, OperationRequest, Rejection, Server));
+            names.push(quote!(Context, OperationRequest, RejectedRequest, Server));
         }
         if http::sends_problem(api) {
             names.push(quote!(Problem));

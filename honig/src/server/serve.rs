@@ -11,8 +11,8 @@ use super::event::Event;
 use super::operation::Op;
 use super::operation::{Operation, ProblemSchemas};
 use crate::{
-    ApiError, Body, Context, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme, params::Query,
-    reject::BODY_LIMIT, server::auth::SatisfiedSecurity, server::route::Spans,
+    ApiError, Body, Context, RejectedRequest, Rejection, Request, Response, auth::Requirement, auth::Scheme,
+    params::Query, reject::BODY_LIMIT, server::auth::PresentedCredentials, server::route::Spans,
 };
 
 /// What the server does besides routing and your layers: the builder options of [`Server`](crate::Server). `Id` is
@@ -21,7 +21,7 @@ pub struct Config<Id> {
     /// The largest request body buffered, in bytes.
     pub(crate) max_body_bytes: usize,
     /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
-    pub(crate) errors: fn(Rejection<Id>) -> Response,
+    pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
 }
 
 impl<Id> Clone for Config<Id> {
@@ -43,46 +43,51 @@ impl<Id> std::fmt::Debug for Config<Id> {
 }
 
 impl<Id: Operation> Config<Id> {
-    /// Returns the response to `reason` through the error renderer.
+    /// Returns the response to `rejection` through the error renderer.
     pub(crate) fn reject(
         &self,
         errors: ProblemSchemas,
         operation: Option<Id>,
-        reason: Reason,
+        rejection: Rejection,
         accept: Option<http::HeaderValue>,
     ) -> Response {
-        (self.errors)(rejection(errors, operation, reason, accept))
+        (self.errors)(rejected_request(errors, operation, rejection, accept))
     }
 
     /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
     /// of a path that declares no `options` gets `204` with the methods of the path in `Allow` (RFC 9110 section
     /// 9.3.7).
-    pub(crate) fn unrouted(&self, errors: ProblemSchemas, head: &http::request::Parts, reason: Reason) -> Response {
+    pub(crate) fn unrouted(
+        &self,
+        errors: ProblemSchemas,
+        head: &http::request::Parts,
+        rejection: Rejection,
+    ) -> Response {
         let event = Event::new(None, &head.method);
-        if let (true, Reason::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &reason) {
+        if let (true, Rejection::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &rejection) {
             let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
             if let Ok(value) = http::HeaderValue::from_str(&crate::reject::allow_header(allow)) {
                 resp.headers_mut().insert(http::header::ALLOW, value);
             }
             return event.finish(resp);
         }
-        event.fail(&reason);
-        let resp = event.span().in_scope(|| self.reject(errors, None, reason, accept_of(&head.headers)));
+        event.fail(&rejection);
+        let resp = event.span().in_scope(|| self.reject(errors, None, rejection, accept_of(&head.headers)));
         event.finish(for_method(&head.method, resp))
     }
 }
 
-/// Returns the rejection of `reason` with the error schema and media types of `operation` for its status.
-fn rejection<Id: Operation>(
+/// Returns the rejected request of `rejection` with the error schema and media types of `operation` for its status.
+fn rejected_request<Id: Operation>(
     errors: ProblemSchemas,
     operation: Option<Id>,
-    reason: Reason,
+    rejection: Rejection,
     accept: Option<http::HeaderValue>,
-) -> Rejection<Id> {
-    let status = reason.status().as_u16();
+) -> RejectedRequest<Id> {
+    let status = rejection.status().as_u16();
     let schema = errors(operation.map(Operation::name), status);
     let media = operation.map_or(&[][..], |o| (o.op().error_media)(status));
-    Rejection { reason, operation, schema, media, accept }
+    RejectedRequest { rejection, operation, schema, media, accept }
 }
 
 /// A routed request.
@@ -116,7 +121,7 @@ pub struct Incoming<'r> {
 }
 
 /// What the server found out about a request before your layers, in its extensions: the credentials that
-/// [`Secured`](super::service::Secured) gives, the body limit of [`read_body`](super::service::read_body) and where
+/// [`Presents`](super::service::Presents) gives, the body limit of [`read_body`](super::service::read_body) and where
 /// the path variables are. A layer identifies the operation by the generated `Operation` enum, also a layer for any
 /// API through the [`Operation`] trait. A name as text would invite a `match` that is not exhaustive:
 ///
@@ -125,7 +130,7 @@ pub struct Incoming<'r> {
 /// ```
 #[derive(Debug, Clone)]
 pub(crate) struct MatchedOperation {
-    pub(crate) satisfied: SatisfiedSecurity,
+    pub(crate) satisfied: PresentedCredentials,
     pub(crate) body_limit: usize,
     /// The target that was routed and where its path variables are: the operation reads them as routed.
     pub(crate) uri: http::Uri,
@@ -154,9 +159,9 @@ impl<C, Id> Call<C, Id> {
 }
 
 impl<C, Id> Call<C, Id> {
-    /// Returns the error renderer of the server: what answers the rejection of a step of [`Arrived`].
+    /// Returns the error renderer of the server: what answers the rejected request of a step of [`Arrived`].
     #[must_use]
-    pub fn error_renderer(&self) -> fn(Rejection<Id>) -> Response {
+    pub fn error_renderer(&self) -> fn(RejectedRequest<Id>) -> Response {
         self.config.errors
     }
 }
@@ -203,7 +208,7 @@ pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
     Response::from_parts(head, Body::default())
 }
 
-/// What a step that fails reports: the rejection for the error renderer, with the `Accept` of the request.
+/// What a step that fails reports: the rejected request for the error renderer, with the `Accept` of the request.
 #[derive(Debug)]
 struct Exit<Id> {
     config: Arc<Config<Id>>,
@@ -213,16 +218,16 @@ struct Exit<Id> {
 }
 
 impl<Id: Operation> Exit<Id> {
-    /// Returns the rejection of `reason` and records it in the event of the request.
-    fn fail(&self, reason: Reason) -> Box<Rejection<Id>> {
-        self.event.fail(&reason);
-        Box::new(rejection(self.operation.op().errors, Some(self.operation), reason, self.accept.clone()))
+    /// Returns the rejected request of `rejection` and records it in the event of the request.
+    fn fail(&self, rejection: Rejection) -> Box<RejectedRequest<Id>> {
+        self.event.fail(&rejection);
+        Box::new(rejected_request(self.operation.op().errors, Some(self.operation), rejection, self.accept.clone()))
     }
 }
 
 /// A request routed to its operation: the first state of serving it. `C` is what the server verified of who sent it.
 ///
-/// Each state has one step to the next. A step that fails returns the [`Rejection`] instead, which
+/// Each state has one step to the next. A step that fails returns the [`RejectedRequest`] instead, which
 /// [`Call::error_renderer`] answers:
 ///
 /// 1. [`Arrived::signed_in`]: `401` without credentials, for an operation with `security`. [`Arrived::anonymous`]
@@ -260,17 +265,17 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     /// `Accept`, `413` past the body limit.
     ///
     /// # Errors
-    /// The rejection, which the error renderer of the server answers.
-    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Box<Rejection<Id>>> {
+    /// The rejected request, which the error renderer of the server answers.
+    pub async fn read_body(self) -> Result<Received<'r, C, Id>, Box<RejectedRequest<Id>>> {
         let Self { routed: Routed { request, caps, raw_query }, security, exit, matched } = self;
         let op = exit.operation.op();
-        let query = crate::params::parse_query_strict(raw_query).map_err(|reason| exit.fail(reason))?;
+        let query = crate::params::parse_query_strict(raw_query).map_err(|rejection| exit.fail(rejection))?;
         // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
         let media = if op.produces.is_empty() {
             0
         } else {
             crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
-                .ok_or_else(|| exit.fail(Reason::NotAcceptable(op.produces.to_vec())))?
+                .ok_or_else(|| exit.fail(Rejection::NotAcceptable(op.produces.to_vec())))?
         };
         let limit = exit.config.max_body_bytes;
         // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
@@ -281,13 +286,13 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             if !request.headers().contains_key(http::header::EXPECT) {
                 drop(request.body_mut().buffer(0).await);
             }
-            return Err(exit.fail(Reason::PayloadTooLarge(limit)));
+            return Err(exit.fail(Rejection::PayloadTooLarge(limit)));
         }
         // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
         if !op.takes_body
             && let Err(e) = request.body_mut().buffer(limit).await
         {
-            return Err(exit.fail(Reason::unread_body(e, limit)));
+            return Err(exit.fail(Rejection::unread_body(e, limit)));
         }
         // Before the body may move into the parameters; a streamed one counts as 0.
         exit.event.received(request.body().len());
@@ -302,12 +307,15 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     /// no one.
     ///
     /// # Errors
-    /// The rejection, which the error renderer of the server answers.
-    pub fn signed_in<S>(self, security: impl FnOnce(C) -> Option<S>) -> Result<Arrived<'r, S, Id>, Box<Rejection<Id>>> {
+    /// The rejected request, which the error renderer of the server answers.
+    pub fn signed_in<S>(
+        self,
+        security: impl FnOnce(C) -> Option<S>,
+    ) -> Result<Arrived<'r, S, Id>, Box<RejectedRequest<Id>>> {
         let Self { routed, security: verified, exit, matched } = self;
         match security(verified) {
             Some(security) => Ok(Arrived { routed, security, exit, matched }),
-            None => Err(exit.fail(Reason::Unauthorized)),
+            None => Err(exit.fail(Rejection::Unauthorized)),
         }
     }
 
@@ -325,11 +333,11 @@ pub trait DecodeRequest: Sized {
     ///
     /// # Errors
     /// A value that breaks the description.
-    fn decode_request(incoming: Incoming<'_>) -> Result<Self, Reason>;
+    fn decode_request(incoming: Incoming<'_>) -> Result<Self, Rejection>;
 }
 
 impl DecodeRequest for () {
-    fn decode_request(_: Incoming<'_>) -> Result<Self, Reason> {
+    fn decode_request(_: Incoming<'_>) -> Result<Self, Rejection> {
         Ok(())
     }
 }
@@ -361,8 +369,8 @@ impl<C, Id: Operation> Received<'_, C, Id> {
     /// Returns the request with its parameters and body decoded: the handler gets only valid parameters.
     ///
     /// # Errors
-    /// The rejection, which the error renderer of the server answers.
-    pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<Rejection<Id>>> {
+    /// The rejected request, which the error renderer of the server answers.
+    pub fn decode<P: DecodeRequest>(self) -> Result<Decoded<P, C, Id>, Box<RejectedRequest<Id>>> {
         let Self { caps, raw_query, query, taken, media, security, ctx, exit } = self;
         let request = &ctx.request;
         let (body, stream) = match taken {
@@ -372,7 +380,7 @@ impl<C, Id: Operation> Received<'_, C, Id> {
         let incoming = Incoming { request, caps, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
             Ok(params) => Ok(Decoded { params, security, ctx, media, exit }),
-            Err(reason) => Err(exit.fail(reason)),
+            Err(rejection) => Err(exit.fail(rejection)),
         }
     }
 }
@@ -391,19 +399,19 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     /// Returns the response of `handle`, the method of your server `api` for the operation.
     ///
     /// # Errors
-    /// The rejection of the error of the handler.
+    /// The rejected request of the error of the handler.
     pub async fn call<'a, A, R, F>(
         self,
         api: &'a A,
         handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id>) -> F,
-    ) -> Result<Handled<R, Id>, Box<Rejection<Id>>>
+    ) -> Result<Handled<R, Id>, Box<RejectedRequest<Id>>>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
         let Self { params, security, ctx, media, exit } = self;
         match handle(api, HandlerRequest { params, security, ctx }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
-            Err(e) => Err(exit.fail(Reason::Handler(e))),
+            Err(e) => Err(exit.fail(Rejection::Handler(e))),
         }
     }
 }
@@ -420,10 +428,10 @@ impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
     /// Returns the HTTP response in the media type that `Accept` chose.
     ///
     /// # Errors
-    /// The rejection when the response does not encode.
-    pub fn encode(self) -> Result<Response, Box<Rejection<Id>>> {
+    /// The rejected request when the response does not encode.
+    pub fn encode(self) -> Result<Response, Box<RejectedRequest<Id>>> {
         let Self { response, media, exit } = self;
-        response.encode_response(media).map_err(|e| exit.fail(Reason::Encode(e.to_string())))
+        response.encode_response(media).map_err(|e| exit.fail(Rejection::Encode(e.to_string())))
     }
 }
 

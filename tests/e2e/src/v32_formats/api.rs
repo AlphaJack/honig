@@ -31,12 +31,13 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials};
 pub mod server;
-pub use server::{Api, Context, OperationRequest, Rejection, Server, Problem};
+pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, Problem};
 pub use ::honig::{
     ApiError, Base64Url, Body, BuildError, Bytes, ClientError, DateStr, DateTimeLocalStr,
     DateTimeStr, Decimal, Decimal128, Decimal128Str, DecimalStr, DurationStr, EmailStr,
     FullTime, HandlerRequest, HostnameStr, HttpDateStr, IdnEmailStr, IdnHostnameStr,
-    IriReferenceStr, IriStr, JsonPointerStr, Operation, PassedSecurity, ProblemSchema,
-    Reason, RegexStr, RelativeJsonPointerStr, Request, Response, ServerUrl, TimeLocalStr,
-    Transport, UriReferenceStr, UriTemplateStr, UuidStr, http, ipnet, send, url,
+    IriReferenceStr, IriStr, JsonPointerStr, Operation, ProblemSchema, RegexStr,
+    Rejection, RelativeJsonPointerStr, Request, Response, SatisfiedSecurity, ServerUrl,
+    TimeLocalStr, Transport, UriReferenceStr, UriTemplateStr, UuidStr, http, ipnet, send,
+    url,
 };

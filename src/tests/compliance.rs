@@ -1427,7 +1427,7 @@ fn an_unfillable_error_body_requires_error_response() {
     let generated = common::generate(&d, &[], &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
     let server = common::squash(common::file(&generated.files, "server.rs"));
-    assert!(server.contains("fnerror_response(rejection:Rejection)->::honig::Response;"), "{server}");
+    assert!(server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response;"), "{server}");
 }
 
 /// `allOf: [$ref: Base, {type: object, properties: ...}]` merges into one struct that contains every member: its fields
@@ -1473,7 +1473,7 @@ fn a_problem_json_error_body_needs_no_error_response() {
     );
     let server = common::squash(&server_of(&d));
     assert!(
-        server.contains("fnerror_response(rejection:Rejection)->::honig::Response{rejection.response()}"),
+        server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response{rejection.response()}"),
         "{server}"
     );
 }

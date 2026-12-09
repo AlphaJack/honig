@@ -121,7 +121,7 @@ pub mod list_orders {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -204,7 +204,7 @@ pub mod create_order {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -287,7 +287,7 @@ pub mod list_refunds {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -370,7 +370,7 @@ pub mod create_refund {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

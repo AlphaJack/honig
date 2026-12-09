@@ -8,10 +8,10 @@
 //!    body.
 //! 3. Credentials. The server calls the `verify_` method of the `Api` for each scheme in the `security` of the
 //!    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
-//!    a scope is missing. The alternative that passed is a [`PassedSecurity`].
+//!    a scope is missing. The alternative that passed is a [`SatisfiedSecurity`].
 //! 4. Operation layers. The layers of [`Server::operation_layer`] run in the order that you add them. The first
 //!    one is the outermost. Each gets an [`OperationRequest`]: the generated `Operation`, the credentials
-//!    ([`Secured`]) and the [`PassedSecurity`] alternative. The body is not consumed yet, so a refused request never
+//!    ([`Presents`]) and the [`SatisfiedSecurity`] alternative. The body is not consumed yet, so a refused request never
 //!    consumes its body. [`read_body`] buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 //! 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
 //!    that streams its body skips this step.
@@ -39,7 +39,7 @@ use crate::server::route::Spans;
 use crate::server::serve::{Call, Config, MatchedOperation, accept_of, challenge, for_method};
 use crate::trace_context::Remote;
 use crate::{
-    ApiError, Body, PassedSecurity, Reason, Rejection, Request, Response, auth::Requirement, auth::Scheme,
+    ApiError, Body, RejectedRequest, Rejection, Request, Response, SatisfiedSecurity, auth::Requirement, auth::Scheme,
     message::split_uri, server::auth::Verified,
 };
 
@@ -58,13 +58,13 @@ pub trait Operations: Send + Sync + 'static {
     ///
     /// # Errors
     /// No operation matches the request.
-    fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Reason>;
+    fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Rejection>;
 
     /// Returns the error schemas that the description declares for a request that no operation matches.
     fn errors(&self) -> ProblemSchemas;
 
     /// Returns how the API answers a request that the server refuses: the `error_response` of the generated `Api`.
-    fn error_response(&self) -> fn(Rejection<Self::Operation>) -> Response;
+    fn error_response(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
 
     /// Checks the credential that a request presented for `scheme` with the `verify_` method of the `Api` for it.
     /// `None`: the credential is not valid.
@@ -80,7 +80,7 @@ pub trait Operations: Send + Sync + 'static {
     fn call(
         self: Arc<Self>,
         request: Request,
-        call: Call<Option<PassedSecurity<Self::Value>>, Self::Operation>,
+        call: Call<Option<SatisfiedSecurity<Self::Value>>, Self::Operation>,
     ) -> BoxFuture<'static, Response>;
 }
 
@@ -88,7 +88,7 @@ pub trait Operations: Send + Sync + 'static {
 ///
 /// A request in your layers and a handler's [`Context`](crate::Context) both carry them. The generated
 /// `server::credentials` returns them typed.
-pub trait Secured: crate::sealed::Sealed {
+pub trait Presents: crate::sealed::Sealed {
     /// Returns credentials of every satisfied security requirement with their scheme. The generated
     /// `server::credentials` returns them typed.
     #[doc(hidden)]
@@ -104,7 +104,7 @@ pub trait Secured: crate::sealed::Sealed {
 
 impl<Id> crate::sealed::Sealed for crate::Context<Id> {}
 
-impl<Id> Secured for crate::Context<Id> {
+impl<Id> Presents for crate::Context<Id> {
     fn credentials(&self) -> &[(Scheme, String)] {
         &self.auth
     }
@@ -112,7 +112,7 @@ impl<Id> Secured for crate::Context<Id> {
 
 impl<Id, V> crate::sealed::Sealed for OperationRequest<Id, V> {}
 
-impl<Id, V> Secured for OperationRequest<Id, V> {
+impl<Id, V> Presents for OperationRequest<Id, V> {
     fn credentials(&self) -> &[(Scheme, String)] {
         &self.matched.satisfied.auth
     }
@@ -129,7 +129,7 @@ impl<Id, V> Secured for OperationRequest<Id, V> {
 pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8], ApiError> {
     let limit = req.matched.body_limit;
     if let Err(e) = req.body_mut().buffer(limit).await {
-        return Err(Reason::unread_body(e, limit).into_error());
+        return Err(Rejection::unread_body(e, limit).into_error());
     }
     Ok(req.body().bytes())
 }
@@ -181,7 +181,7 @@ impl<O: Operations, L> Server<O, L> {
     /// | | `operation_layer` | `Router::layer` of axum |
     /// |---|---|---|
     /// | Runs | After routing found the operation and its credentials passed | On every request, also to unknown paths |
-    /// | Knows | The operation, the credentials and the [`PassedSecurity`] alternative, in an [`OperationRequest`] | No operation yet |
+    /// | Knows | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | No operation yet |
     /// | Its errors | Go out in the error schema of the description | Go out with the body that the layer writes |
     /// | Fits | Limits per sender, permissions, signatures and timeouts | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
@@ -256,13 +256,13 @@ impl<Id: crate::Operation> ErrorResponses<Id> {
     /// `error_response` option.
     #[must_use]
     pub fn response(&self, status: http::StatusCode, detail: impl Into<String>) -> Response {
-        self.config.reject(self.schemas, None, Reason::Denied(ApiError::detailed(status, detail)), None)
+        self.config.reject(self.schemas, None, Rejection::Layer(ApiError::detailed(status, detail)), None)
     }
 }
 
 /// The operation at the end of your layers.
 ///
-/// It buffers the body, decodes it into its types, runs your handler and encodes its response. It gets the [`PassedSecurity`]
+/// It buffers the body, decodes it into its types, runs your handler and encodes its response. It gets the [`SatisfiedSecurity`]
 /// alternative that the server put in the request's extensions.
 pub struct Endpoint<O: Operations> {
     shared: Arc<Shared<O>>,
@@ -431,7 +431,7 @@ where
         let event = Event::new(Some(op), &method);
         Remote::of(&head.headers).adopt(event.span());
         let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
-            return refused(config, operation, &method, &event, Reason::Unauthorized, accept_of(&head.headers));
+            return refused(config, operation, &method, &event, Rejection::Unauthorized, accept_of(&head.headers));
         };
         // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
         let accept = accept_of(&head.headers);
@@ -441,7 +441,7 @@ where
         let req = Request::from_parts(head, body);
         let (passed, alternative) = match authorize(&*shared.ops, &req, op.security, &satisfied.auth).await {
             Ok(passed) => passed,
-            Err(reason) => return refused(config, operation, &method, &event, reason, accept),
+            Err(rejection) => return refused(config, operation, &method, &event, rejection, accept),
         };
         let mut satisfied = satisfied;
         satisfied.keep(alternative);
@@ -455,7 +455,7 @@ where
         };
         let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
             Ok(resp) => ranges.answer(conditions.answer(resp)),
-            Err(e) => return refused(config, operation, &method, &event, Reason::Denied(e), accept),
+            Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
         };
         // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
         challenge(&mut resp, op.security);
@@ -469,12 +469,12 @@ fn refused<Id: crate::Operation>(
     operation: Id,
     method: &http::Method,
     event: &Event,
-    reason: Reason,
+    rejection: Rejection,
     accept: Option<http::HeaderValue>,
 ) -> Response {
     let op = operation.op();
-    event.fail(&reason);
-    let mut resp = event.span().in_scope(|| config.reject(op.errors, Some(operation), reason, accept));
+    event.fail(&rejection);
+    let mut resp = event.span().in_scope(|| config.reject(op.errors, Some(operation), rejection, accept));
     challenge(&mut resp, op.security);
     event.finish(for_method(method, resp))
 }
@@ -492,7 +492,7 @@ async fn authorize<'r, O: Operations>(
     req: &Request,
     requirements: &'r [&'r [Requirement]],
     presented: &[(Scheme, String)],
-) -> Result<(Option<PassedSecurity<O::Value>>, &'r [Requirement]), Reason> {
+) -> Result<(Option<SatisfiedSecurity<O::Value>>, &'r [Requirement]), Rejection> {
     if requirements.is_empty() {
         return Ok((None, &[]));
     }
@@ -509,7 +509,7 @@ async fn authorize<'r, O: Operations>(
             let at = match verified.iter().position(|(n, _)| *n == name) {
                 Some(at) => at,
                 None => {
-                    let verdict = ops.verify(name, credential, req).await.map_err(Reason::Denied)?;
+                    let verdict = ops.verify(name, credential, req).await.map_err(Rejection::Layer)?;
                     verified.push((name, verdict));
                     verified.len() - 1
                 }
@@ -527,15 +527,15 @@ async fn authorize<'r, O: Operations>(
                 Some(v) => values.push(v.value.clone()),
             }
         }
-        return Ok((Some(PassedSecurity { alternative, values }), alt));
+        return Ok((Some(SatisfiedSecurity { alternative, values }), alt));
     }
     if let Some((scheme, required, missing)) = lacking {
-        return Err(Reason::Denied(insufficient_scope(scheme, required, &missing)));
+        return Err(Rejection::Layer(insufficient_scope(scheme, required, &missing)));
     }
     if !refused && requirements.iter().any(|alt| alt.is_empty()) {
         return Ok((None, &[]));
     }
-    Err(Reason::Unauthorized)
+    Err(Rejection::Unauthorized)
 }
 
 /// Returns the `403` of credentials of `scheme` that lack the scopes `missing` of the `required` ones. For a bearer

@@ -27,7 +27,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     if path_ops.len() <= DISPATCH_CHUNK {
         let arms = path_ops.iter().map(arm);
         return quote! {
-            async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<Rejection>> {
+            async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
                 match op { #(#arms)* }
             }
         };
@@ -46,7 +46,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
         if let [op] = ops {
             let name = snake_ident(&op.name);
             return quote! {
-                async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, Box<Rejection>> {
+                async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
                     Box::pin(#name(api, routed, call)).await
                 }
             };
@@ -57,13 +57,13 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
             quote!(#at => Box::pin(#name(api, routed, call)).await,)
         });
         quote! {
-            async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, Box<Rejection>> {
+            async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
                 match at { #(#arms)* }
             }
         }
     });
     quote! {
-        async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<Rejection>> {
+        async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
             match op { #(#groups)* }
         }
         #(#parts)*
@@ -238,11 +238,11 @@ fn route_body(strip_base: &TokenStream) -> TokenStream {
         let path: &str = &path;
         #strip_base
         let Some((methods, caps)) = found.and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
-            return Err(::honig::Reason::NotFound);
+            return Err(::honig::Rejection::NotFound);
         };
         ::honig::__private::find_method(methods, method)
             .map(|(_, op)| (*op, ::honig::__private::Spans::of(path, &caps)))
-            .ok_or_else(|| ::honig::Reason::MethodNotAllowed(::honig::__private::allowed_methods(methods)))
+            .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(::honig::__private::allowed_methods(methods)))
     }
 }
 
@@ -302,7 +302,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
             &self,
             method: &str,
             target: &str,
-        ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+        ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Rejection> {
             #route
         }
     };
@@ -362,7 +362,7 @@ pub(crate) fn operations_impl(
             type Value = #value;
             type Operation = Operation;
 
-            fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+            fn error_response(&self) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
                 |rejection| A::error_response(rejection)
             }
 

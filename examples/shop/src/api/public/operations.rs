@@ -360,7 +360,7 @@ pub mod get_product {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
@@ -569,7 +569,7 @@ pub mod authorize {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 response_type: __private::from_text(
@@ -793,7 +793,7 @@ pub mod token {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -962,7 +962,7 @@ pub mod authorize_device {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1144,7 +1144,7 @@ pub mod create_account {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1363,7 +1363,7 @@ pub mod sign_in {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1550,7 +1550,7 @@ pub mod sign_out {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1722,7 +1722,7 @@ pub mod list_deals {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1931,7 +1931,7 @@ pub mod checkout {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1950,7 +1950,7 @@ pub mod checkout {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -2122,7 +2122,7 @@ pub mod list_orders {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2269,7 +2269,7 @@ pub mod order_events {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2469,7 +2469,7 @@ pub mod cancel_order {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2489,7 +2489,7 @@ pub mod cancel_order {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 order_id: __private::path_param(
@@ -2691,7 +2691,7 @@ pub mod set_gift_note {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2711,7 +2711,7 @@ pub mod set_gift_note {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, caps, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),

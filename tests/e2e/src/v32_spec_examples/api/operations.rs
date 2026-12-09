@@ -114,7 +114,7 @@ pub mod form_with_xml {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -322,7 +322,7 @@ pub mod parameter_examples {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, caps, query, .. } = incoming;
             Ok(Self {
                 x_token: __private::from_param(
@@ -499,7 +499,7 @@ pub mod querystring_form {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { raw_query, .. } = incoming;
             Ok(Self {
                 metadata: __private::from_param(
@@ -605,7 +605,7 @@ pub mod querystring_json {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { raw_query, .. } = incoming;
             Ok(Self {
                 json: __private::from_param(
@@ -714,7 +714,7 @@ pub mod basic_multipart_form {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -883,7 +883,7 @@ pub mod multipart_form_with_encoding_objects {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1025,7 +1025,7 @@ pub mod multipart_form_with_multiple_files {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1149,7 +1149,7 @@ pub mod ordered_unnamed_multipart {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1303,7 +1303,7 @@ pub mod ordered_multipart_with_required_header {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1429,7 +1429,7 @@ pub mod nested_multipart_mixed {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -1709,7 +1709,7 @@ pub mod querystring_jsonpath {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { raw_query, .. } = incoming;
             Ok(Self {
                 selector: __private::from_param(
@@ -2239,7 +2239,7 @@ pub mod log_stream {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { media, .. } = incoming;
             Ok(Self {
                 media: Media::from_index(media),
@@ -2398,7 +2398,7 @@ pub mod log_excerpt {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { media, .. } = incoming;
             Ok(Self {
                 media: Media::from_index(media),
@@ -2496,7 +2496,7 @@ pub mod server_sent_event_streams {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),

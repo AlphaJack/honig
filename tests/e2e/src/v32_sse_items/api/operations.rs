@@ -399,7 +399,7 @@ pub mod hive_batch {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),

@@ -88,7 +88,7 @@ impl api::Api for Shop {
     type ApiKey = ();
     type Oauth2 = ();
 
-    fn error_response(rejection: api::Rejection) -> honig::Response {
+    fn error_response(rejection: api::RejectedRequest) -> honig::Response {
         rejection.text(rejection.message())
     }
 }
@@ -468,7 +468,7 @@ fn the_client_reads_only_what_the_format_allows() {
         let client = api::Client::new("", Answer { content_type: "application/jsonl", location: "/", body }).unwrap();
         honig::block_on(async {
             match client.get_log().await {
-                Ok(honig::Streamed::Ok(mut items)) => {
+                Ok(honig::Streamed::Stream(mut items)) => {
                     let mut decoded = true;
                     while let Some(item) = items.recv().await {
                         decoded &= item.is_ok();

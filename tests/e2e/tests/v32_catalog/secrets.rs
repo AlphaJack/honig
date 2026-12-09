@@ -1,8 +1,8 @@
 //! A secret that a client sends or a server receives shows in no `Debug`, error, response body or wide event.
 
-use honig::__private::{Presented, SatisfiedSecurity, Scheme, new_request};
+use honig::__private::{Presented, PresentedCredentials, Scheme, new_request};
+use honig::Presents as _;
 use honig::ReqwestTransport;
-use honig::Secured as _;
 use std::sync::{Arc, Mutex};
 
 use shop::api::internal::{self as api, operations as ops};
@@ -31,8 +31,10 @@ fn no_credential_shows_its_secret() {
     let login = format!("ann:{CANARY}");
     let mut request = new_request("GET", format!("/products?key={CANARY}"), vec![]).unwrap();
     request.headers_mut().insert("authorization", format!("Bearer {CANARY}").try_into().unwrap());
-    let satisfied =
-        SatisfiedSecurity { auth: vec![(Scheme::Bearer("bearer"), CANARY.to_owned())], ..SatisfiedSecurity::default() };
+    let satisfied = PresentedCredentials {
+        auth: vec![(Scheme::Bearer("bearer"), CANARY.to_owned())],
+        ..PresentedCredentials::default()
+    };
     assert_hidden(&[
         format!("{client:?}"),
         format!("{:?}", honig::OAuthClient::new("app").with_secret(CANARY)),

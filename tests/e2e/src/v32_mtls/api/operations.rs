@@ -85,7 +85,7 @@ pub mod private {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -168,7 +168,7 @@ pub mod token {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -271,7 +271,7 @@ pub mod keyed {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

@@ -48,7 +48,7 @@ Honig fills only the bodies whose members a standard defines. The members of `pr
 
 The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
-`rejection.json(&body)` sends the body as `application/json`. [`honig::Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) also gives the refusal's `honig::Reason` and the error body's `honig::ProblemSchema`.
+`rejection.json(&body)` sends the body as `application/json`. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection` and the error body's `honig::ProblemSchema`.
 
 ## Return an error from a handler
 

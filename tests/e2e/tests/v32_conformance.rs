@@ -24,7 +24,7 @@ fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
 impl api::Api for Server {
     type Bearer = ();
     type CookieKey = ();
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.response()
     }
 

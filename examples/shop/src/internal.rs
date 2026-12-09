@@ -115,7 +115,7 @@ impl api::Api for Shop {
     // ANCHOR: error_response
     /// A request that the server refuses itself (no route, input that does not decode, a handler `Err`) in the shop's `Error`: the
     /// detail goes in `message`.
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))
     }
     // ANCHOR_END: error_response
@@ -314,7 +314,7 @@ impl api::Api for Shop {
     /// bytes with their media type.
     async fn put_label(&self, req: ops::put_label::Request<Self>) -> Result<ops::put_label::Response, api::ApiError> {
         let types::PutLabelBody { title, image } = req.params.body;
-        lock(&self.labels)?.insert(req.params.sku.into_inner(), Label { title, media: image.content_type });
+        lock(&self.labels)?.insert(req.params.sku.into_inner(), Label { title, media: image.media });
         Ok(ops::put_label::Response::NoContent)
     }
     // ANCHOR_END: receive-form

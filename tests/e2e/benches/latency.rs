@@ -154,11 +154,11 @@ async fn generated(framing: Framing) -> Vec<Duration> {
     let client = api::Client::new(serve(router).await, ReqwestTransport::new()).expect("a client");
     let mut items = match framing {
         Framing::Sse => match client.hive_stream().await {
-            Ok(api::Streamed::Ok(items)) => items,
+            Ok(api::Streamed::Stream(items)) => items,
             other => panic!("the SSE stream: {other:?}"),
         },
         Framing::Lines => match client.hive_lines().await {
-            Ok(api::Streamed::Ok(items)) => items,
+            Ok(api::Streamed::Stream(items)) => items,
             other => panic!("the JSON Lines stream: {other:?}"),
         },
     };

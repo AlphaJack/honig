@@ -151,7 +151,7 @@ pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream
 }
 
 /// Returns `error_schema`: the error schema that the description declares for an operation and status.
-/// `::honig::Rejection::response` fills it. `None` gives RFC 9457.
+/// `::honig::RejectedRequest::response` fills it. `None` gives RFC 9457.
 pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
     let mut schemas: Vec<String> = vec![];
     let mut consts = vec![];

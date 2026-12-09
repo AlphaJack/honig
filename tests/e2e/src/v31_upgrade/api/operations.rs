@@ -132,7 +132,7 @@ pub mod get_file {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, caps, query, .. } = incoming;
             Ok(Self {
                 path: __private::path_param(

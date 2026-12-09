@@ -84,7 +84,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared),
                 ),
@@ -132,7 +132,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(
                         Some(status),
                         body,
@@ -194,7 +194,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared),
                 ),
@@ -257,7 +257,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared),
                 ),
@@ -333,7 +333,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     (::honig::ItemStream::new(
                         Some(status),
                         body,

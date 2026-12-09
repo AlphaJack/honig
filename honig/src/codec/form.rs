@@ -176,7 +176,7 @@ fn form_fields(
 }
 
 /// Returns the error of the form field `name` that does not decode: it is at `/name` in the body.
-fn field_err(status: Option<u16>, body: &[u8], name: &str, e: &crate::Reason) -> ClientError {
+fn field_err(status: Option<u16>, body: &[u8], name: &str, e: &crate::Rejection) -> ClientError {
     let message = e.violations().first().map_or_else(|| e.to_string(), |v| v.message.clone());
     decode_err_at(status, body, message, format!("/{name}"))
 }

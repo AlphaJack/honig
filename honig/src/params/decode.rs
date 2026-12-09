@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use super::cookie_pairs;
 use super::{Query, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
-use crate::{ClientError, Reason, coerce::Coerce, coerce::CoerceError, json::to_value};
+use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, json::to_value};
 
 /// Splits a parameter value in its style. `None` for an object member without `=` or a list of names and values
 /// that ends on a name.
@@ -69,15 +69,15 @@ fn decode_escapes(mut v: Value, form: bool) -> Option<Value> {
 }
 
 /// Returns the error of a parameter at `at` whose value does not decode in its style.
-fn malformed(at: &str) -> Reason {
-    Reason::invalid(at, "does not decode in its style: a member without a value, or text that is not UTF-8")
+fn malformed(at: &str) -> Rejection {
+    Rejection::invalid(at, "does not decode in its style: a member without a value, or text that is not UTF-8")
 }
 
 /// Parses a raw (still percent-encoded) path segment.
 ///
 /// # Errors
 /// It does not decode in its style.
-pub fn decode_path(raw: &str, at: &str, style: Style, shape: Shape, explode: bool) -> Result<Value, Reason> {
+pub fn decode_path(raw: &str, at: &str, style: Style, shape: Shape, explode: bool) -> Result<Value, Rejection> {
     let v = match style {
         Style::Label => {
             let body = raw.strip_prefix('.').unwrap_or(raw);
@@ -134,7 +134,7 @@ pub fn decode_header(
     style: Style,
     shape: Shape,
     explode: bool,
-) -> Result<Option<Value>, Reason> {
+) -> Result<Option<Value>, Rejection> {
     raw.map(|r| split_value(r.trim(), shape, explode, style.header_separator()).ok_or_else(|| malformed(at)))
         .transpose()
 }
@@ -165,7 +165,7 @@ pub fn decode_query(
     style: Style,
     shape: Shape,
     explode: bool,
-) -> Result<Option<Value>, Reason> {
+) -> Result<Option<Value>, Rejection> {
     // The values of the parameter are found again where needed. Nothing is collected.
     let values = || pairs.iter().filter(|(k, _, _)| k == name).map(|(_, v, _)| v.as_ref());
     let sent = || pairs.iter().filter(|(k, _, _)| k == name).map(|(_, _, s)| *s);
@@ -183,7 +183,7 @@ pub fn decode_query(
                 any = true;
                 let keys: Vec<&str> = rest.split(['[', ']']).filter(|s| !s.is_empty()).collect();
                 if keys.len() > MAX_DEPTH {
-                    return Err(Reason::invalid(at, format!("is nested deeper than {MAX_DEPTH} levels")));
+                    return Err(Rejection::invalid(at, format!("is nested deeper than {MAX_DEPTH} levels")));
                 }
                 insert_deep(&mut root, &keys, v).map_err(|depth| {
                     let mut pointer = at.to_owned();
@@ -191,7 +191,7 @@ pub fn decode_query(
                         pointer.push('/');
                         pointer.push_str(&k.replace('~', "~0").replace('/', "~1"));
                     }
-                    Reason::invalid(pointer, "is both a value and an object")
+                    Rejection::invalid(pointer, "is both a value and an object")
                 })?;
             }
             any.then_some(Value::Object(root))
@@ -235,13 +235,13 @@ pub fn decode_query(
 
 /// Splits the value of a comma-delimited query parameter at `at` as sent, when it is sent, and then decodes each part:
 /// an escaped comma (`%2C`) stays inside its item.
-fn split_sent(sent: Option<&str>, shape: Shape, at: &str) -> Result<Option<Value>, Reason> {
+fn split_sent(sent: Option<&str>, shape: Shape, at: &str) -> Result<Option<Value>, Rejection> {
     let split = |s| split_value(s, shape, false, ',').and_then(|v| decode_escapes(v, true));
     sent.map(|s| split(s).ok_or_else(|| malformed(at))).transpose()
 }
 
 /// Splits the one value of a delimited query parameter at `at`, when it is sent.
-fn split_one(v: Option<&str>, shape: Shape, sep: char, at: &str) -> Result<Option<Value>, Reason> {
+fn split_one(v: Option<&str>, shape: Shape, sep: char, at: &str) -> Result<Option<Value>, Rejection> {
     v.map(|v| split_value(v, shape, false, sep).ok_or_else(|| malformed(at))).transpose()
 }
 
@@ -290,7 +290,7 @@ pub fn empty_value(v: Option<Value>, flag: bool, text: bool) -> Option<Value> {
 ///
 /// # Errors
 /// A JSON query string does not parse.
-pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Option<Value>, Reason> {
+pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Option<Value>, Rejection> {
     if raw_query.is_empty() {
         return Ok(None);
     }
@@ -317,7 +317,7 @@ pub fn decode_cookie(
     style: Style,
     shape: Shape,
     explode: bool,
-) -> Result<Option<Value>, Reason> {
+) -> Result<Option<Value>, Rejection> {
     // Borrowed (name, value) pairs. Only the cookie that was asked for is copied.
     let pairs = || cookie_pairs(header.unwrap_or(""));
     // `style: cookie` sends values as they are (3.2): only `form` percent-encodes them.
@@ -329,7 +329,7 @@ pub fn decode_cookie(
             (!vs.is_empty()).then_some(Value::Array(vs))
         }
         (Shape::Object, true) => {
-            Some(Value::Object(pairs().map(|(k, v)| Ok((k.to_owned(), text(v)?))).collect::<Result<_, Reason>>()?))
+            Some(Value::Object(pairs().map(|(k, v)| Ok((k.to_owned(), text(v)?))).collect::<Result<_, Rejection>>()?))
         }
         // One string. It is decoded straight into the value and not split first.
         (Shape::Primitive, _) => pairs().find(|(k, _)| *k == name).map(|(_, v)| text(v)).transpose()?,
@@ -344,8 +344,8 @@ pub fn decode_cookie(
 }
 
 /// Returns the refusal of the value at `at`: the rule of `e` without the value that it quotes.
-fn refused(at: &str, e: impl std::fmt::Display) -> Reason {
-    Reason::invalid(at, crate::text::without_value(e))
+fn refused(at: &str, e: impl std::fmt::Display) -> Rejection {
+    Rejection::invalid(at, crate::text::without_value(e))
 }
 
 /// Creates [`from_param`] for a scalar parameter given as its decoded text. `at` is where the parameter is in the
@@ -353,7 +353,7 @@ fn refused(at: &str, e: impl std::fmt::Display) -> Reason {
 ///
 /// Numbers and booleans parse straight from the text with no `Value` and no allocation. Every other target decodes it
 /// as [`Coerce`] decodes a JSON string.
-pub fn from_text<T: DeserializeOwned>(v: Option<Cow<'_, str>>, at: &str) -> Result<T, Reason> {
+pub fn from_text<T: DeserializeOwned>(v: Option<Cow<'_, str>>, at: &str) -> Result<T, Rejection> {
     match v {
         None => from_param(None, at),
         Some(s) => T::deserialize(Text(s)).map_err(|e| refused(at, e)),
@@ -374,7 +374,7 @@ pub fn text_decode_as<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> 
 ///
 /// # Errors
 /// The parameter is absent or does not decode as `T`.
-pub fn path_param<T: DeserializeOwned>(caps: &[&str], index: usize, style: Style, at: &str) -> Result<T, Reason> {
+pub fn path_param<T: DeserializeOwned>(caps: &[&str], index: usize, style: Style, at: &str) -> Result<T, Rejection> {
     from_text(caps.get(index).map(|c| path_text(c, style).ok_or_else(|| malformed(at))).transpose()?, at)
 }
 
@@ -399,7 +399,7 @@ pub fn path_text(raw: &str, style: Style) -> Option<Cow<'_, str>> {
 ///
 /// # Errors
 /// The parameter is sent more than once (`a=1&a=2`). Servers disagree on which value counts. So none is picked.
-pub fn query_text<'q>(pairs: &'q Query<'_>, name: &str, at: &str) -> Result<Option<Cow<'q, str>>, Reason> {
+pub fn query_text<'q>(pairs: &'q Query<'_>, name: &str, at: &str) -> Result<Option<Cow<'q, str>>, Rejection> {
     let mut values = pairs.iter().filter(|(k, _, _)| k == name).map(|(_, v, _)| v.as_ref());
     let first = values.next();
     if values.next().is_some() {
@@ -419,7 +419,7 @@ pub fn query_list<'q>(
     at: &str,
     style: Style,
     explode: bool,
-) -> Result<Option<Vec<Cow<'q, str>>>, Reason> {
+) -> Result<Option<Vec<Cow<'q, str>>>, Rejection> {
     let mut sent = pairs.iter().filter(|(k, _, _)| k == name).peekable();
     if sent.peek().is_none() {
         return Ok(None);
@@ -454,7 +454,7 @@ pub fn query_list<'q>(
 }
 
 /// Creates [`from_param`] for an array parameter given as its decoded items, as [`from_text`] does for a scalar.
-pub fn from_list<T: DeserializeOwned>(items: Option<Vec<Cow<'_, str>>>, at: &str) -> Result<T, Reason> {
+pub fn from_list<T: DeserializeOwned>(items: Option<Vec<Cow<'_, str>>>, at: &str) -> Result<T, Rejection> {
     match items {
         None => from_param(None, at),
         Some(items) => T::deserialize(List(items)).map_err(|e| refused(at, e)),
@@ -462,8 +462,8 @@ pub fn from_list<T: DeserializeOwned>(items: Option<Vec<Cow<'_, str>>>, at: &str
 }
 
 /// Returns a parameter at `at` that carries one value but is sent more than once.
-fn repeated(at: &str) -> Reason {
-    Reason::invalid(at, "is sent more than once, but it carries one value")
+fn repeated(at: &str) -> Rejection {
+    Rejection::invalid(at, "is sent more than once, but it carries one value")
 }
 
 /// Returns the trimmed text of a scalar header.
@@ -484,7 +484,7 @@ pub fn cookie_text<'h>(
     name: &str,
     at: &str,
     style: Style,
-) -> Result<Option<Cow<'h, str>>, Reason> {
+) -> Result<Option<Cow<'h, str>>, Rejection> {
     let Some(v) = header.and_then(|h| cookie_pairs(h).find(|(k, _)| *k == name).map(|(_, v)| v)) else {
         return Ok(None);
     };
@@ -670,10 +670,10 @@ impl serde::de::IntoDeserializer<'_, CoerceError> for Text<'_> {
 /// Missing becomes `null`. That is fine for `Option` and an error for required parameters. A missing one is decoded
 /// strictly. The lenient [`Coerce`] would decode `null` as an empty list. Then a required array would pass when it
 /// was not sent. `at` is where the parameter is in the request (`/query/limit`): a violation points to it.
-pub fn from_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Reason> {
+pub fn from_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Rejection> {
     match v {
         // Not sent: what the decoder says about `null` adds nothing.
-        None => T::deserialize(Value::Null).map_err(|_not_optional| Reason::invalid(at, "is required")),
+        None => T::deserialize(Value::Null).map_err(|_not_optional| Rejection::invalid(at, "is required")),
         Some(v) => T::deserialize(Coerce(v)).map_err(|e| refused(at, e)),
     }
 }
@@ -685,7 +685,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
 }
 
 /// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
-pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Reason> {
+pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Rejection> {
     match v {
         Some(Value::String(s)) => serde_json::from_slice(s.as_bytes()).map_err(|e| refused(at, e)),
         other => from_param(other, at),

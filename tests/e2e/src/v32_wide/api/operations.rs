@@ -97,7 +97,7 @@ pub mod get_subscription {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
