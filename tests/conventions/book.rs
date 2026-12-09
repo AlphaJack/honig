@@ -9,7 +9,7 @@ use std::fs;
 use honig::http::StatusCode;
 
 use super::root;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// The target of an `{{#include}}` line, or of a `{{#rustdoc_include}}` line that hides the rest of its file: `a.rs:x`.
@@ -136,26 +136,35 @@ fn only_includes_pass() {
     assert_eq!(hand_written("p.md", page), ["p.md:5", "p.md:9"]);
 }
 
-/// The `file:line` of each include in `text` that an earlier line of `text` already includes.
-fn repeated(file: &str, text: &str) -> Vec<String> {
-    let mut seen = BTreeSet::new();
-    text.lines()
-        .enumerate()
-        .filter_map(|(i, line)| included(line.trim_start()).filter(|target| !seen.insert(*target)).map(|_| i))
-        .map(|i| format!("{file}:{}", i + 1))
-        .collect()
+/// The `file:line` of each include of an anchor that another include of `pages` also shows, on the same page or
+/// another. The introduction previews two snippets of the tutorial, so its includes do not count.
+fn repeated(pages: &[(String, String)]) -> Vec<String> {
+    let mut places: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (file, text) in pages.iter().filter(|(file, _)| !file.ends_with("/introduction.md")) {
+        for (i, line) in text.lines().enumerate() {
+            if let Some(target) = included(line.trim_start()) {
+                places.entry(target).or_default().push(format!("{file}:{}", i + 1));
+            }
+        }
+    }
+    places.into_values().filter(|found| found.len() > 1).flatten().collect()
 }
 
 #[test]
-fn a_page_includes_an_anchor_once() {
-    let found: Vec<String> = written_pages().iter().flat_map(|(file, text)| repeated(file, text)).collect();
-    assert!(found.is_empty(), "an anchor included again on its page:\n{}", found.join("\n"));
+fn the_book_includes_an_anchor_once() {
+    let found = repeated(&written_pages());
+    assert!(found.is_empty(), "an anchor included more than once in the book:\n{}", found.join("\n"));
 }
 
 #[test]
 fn a_second_include_of_an_anchor_is_found() {
-    let page = "{{#include a.yaml:x}}\n\n{{#include a.rs:x}}\n{{#include a.yaml:x}}\n";
-    assert_eq!(repeated("p.md", page), ["p.md:4"]);
+    let page = |file: &str, text: &str| (file.to_owned(), text.to_owned());
+    let pages = [
+        page("p.md", "{{#include a.yaml:x}}\n\n{{#include a.rs:x}}\n{{#include a.yaml:x}}\n"),
+        page("q.md", "{{#include a.rs:x}}\n{{#include a.rs:y}}\n"),
+        page("src/introduction.md", "{{#include a.rs:y}}\n"),
+    ];
+    assert_eq!(repeated(&pages), ["p.md:3", "q.md:1", "p.md:1", "p.md:4"]);
 }
 
 /// The text of every page of the book and of the two READMEs that a person writes, by its path from the root.
