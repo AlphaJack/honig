@@ -153,15 +153,26 @@ fn cidr(value: &str, address: fn(&str) -> bool, bits: u8, digits: usize) -> bool
         && prefix.parse::<u8>().is_ok_and(|p| p <= bits)
 }
 
-/// The length of a UUID's text and where its hyphens sit (RFC 9562 section 4: 8-4-4-4-12 hex digits).
+/// The length of a UUID's text (RFC 9562 section 4: 8-4-4-4-12 hex digits).
 const UUID_LEN: usize = 36;
-/// The offsets of the hyphens of a UUID.
-const UUID_HYPHENS: [usize; 4] = [8, 13, 18, 23];
 
-/// Returns the hyphenated form of RFC 9562. Without hyphens, in braces or as a URN it is another form.
+/// What each byte of a UUID's text must be: `-` at the hyphens, a hex digit elsewhere.
+const UUID_SHAPE: [bool; UUID_LEN] = {
+    let mut hyphen = [false; UUID_LEN];
+    hyphen[8] = true;
+    hyphen[13] = true;
+    hyphen[18] = true;
+    hyphen[23] = true;
+    hyphen
+};
+
+/// Returns the hyphenated form of RFC 9562. Without hyphens, in braces or as a URN it is another form. Every byte is
+/// checked, with no early exit, so the loop compiles to vector instructions.
 fn uuid(s: &str) -> bool {
     s.len() == UUID_LEN
-        && s.bytes().enumerate().all(|(i, b)| if UUID_HYPHENS.contains(&i) { b == b'-' } else { b.is_ascii_hexdigit() })
+        && s.bytes()
+            .zip(UUID_SHAPE)
+            .fold(true, |ok, (b, hyphen)| ok & if hyphen { b == b'-' } else { b.is_ascii_hexdigit() })
 }
 
 /// Returns an optional `-` and digits. Then optionally `.` and more digits.
