@@ -51,6 +51,7 @@ To test code that calls the API, serve a stub: your own `Api` that returns the a
 
 ```rust
 {{#include ../../../tests/e2e/tests/v32_catalog/stub.rs:stub}}
+{{#include ../../../tests/e2e/tests/v32_catalog/stub.rs:stub-end}}
 ```
 
 The test builds the client on the stub and calls the code under test:
