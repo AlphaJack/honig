@@ -26,7 +26,7 @@ pub mod get_stock {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                sku(sku): R0: String = "sku",
+                sku: R0: String = "sku",
             }
             optional {}
             fixed {}

@@ -1315,42 +1315,42 @@ pub mod builders {
         LimitedFormats => super::LimitedFormats;
         required {}
         optional {
-            uuid(uuid): types::LimitedFormatsUuid = "uuid" => some, None,
-            date_time(date_time): types::LimitedFormatsDateTime = "date_time" => some, None,
-            date(date): types::LimitedFormatsDate = "date" => some, None,
-            ipv4(ipv4): types::LimitedFormatsIpv4 = "ipv4" => some, None,
-            ipv6(ipv6): types::LimitedFormatsIpv6 = "ipv6" => some, None,
-            time(time): types::LimitedFormatsTime = "time" => some, None,
-            base64url(base64url): types::LimitedFormatsBase64url = "base64url" => some, None,
-            decimal(decimal): types::LimitedFormatsDecimal = "decimal" => some, None,
-            decimal128(decimal128): types::LimitedFormatsDecimal128 = "decimal128" => some, None,
-            char(char): types::LimitedFormatsChar = "char" => some, None,
-            date_time_local(date_time_local): types::LimitedFormatsDateTimeLocal = "date_time_local" => some, None,
-            time_local(time_local): types::LimitedFormatsTimeLocal = "time_local" => some, None,
-            uri(uri): types::LimitedFormatsUri = "uri" => some, None,
-            ipv4_cidr(ipv4_cidr): types::LimitedFormatsIpv4Cidr = "ipv4_cidr" => some, None,
-            ipv6_cidr(ipv6_cidr): types::LimitedFormatsIpv6Cidr = "ipv6_cidr" => some, None,
-            email(email): types::LimitedFormatsEmail = "email" => some, None,
-            idn_email(idn_email): types::LimitedFormatsIdnEmail = "idn_email" => some, None,
-            hostname(hostname): types::LimitedFormatsHostname = "hostname" => some, None,
-            idn_hostname(idn_hostname): types::LimitedFormatsIdnHostname = "idn_hostname" => some, None,
-            http_date(http_date): types::LimitedFormatsHttpDate = "http_date" => some, None,
-            duration(duration): types::LimitedFormatsDuration = "duration" => some, None,
-            uri_reference(uri_reference): types::LimitedFormatsUriReference = "uri_reference" => some, None,
-            iri(iri): types::LimitedFormatsIri = "iri" => some, None,
-            iri_reference(iri_reference): types::LimitedFormatsIriReference = "iri_reference" => some, None,
-            json_pointer(json_pointer): types::LimitedFormatsJsonPointer = "json_pointer" => some, None,
-            relative_json_pointer(relative_json_pointer): types::LimitedFormatsRelativeJsonPointer = "relative_json_pointer" => some, None,
-            regex(regex): types::LimitedFormatsRegex = "regex" => some, None,
-            uri_template(uri_template): types::LimitedFormatsUriTemplate = "uri_template" => some, None,
+            uuid: types::LimitedFormatsUuid = "uuid",
+            date_time: types::LimitedFormatsDateTime = "date_time",
+            date: types::LimitedFormatsDate = "date",
+            ipv4: types::LimitedFormatsIpv4 = "ipv4",
+            ipv6: types::LimitedFormatsIpv6 = "ipv6",
+            time: types::LimitedFormatsTime = "time",
+            base64url: types::LimitedFormatsBase64url = "base64url",
+            decimal: types::LimitedFormatsDecimal = "decimal",
+            decimal128: types::LimitedFormatsDecimal128 = "decimal128",
+            char: types::LimitedFormatsChar = "char",
+            date_time_local: types::LimitedFormatsDateTimeLocal = "date_time_local",
+            time_local: types::LimitedFormatsTimeLocal = "time_local",
+            uri: types::LimitedFormatsUri = "uri",
+            ipv4_cidr: types::LimitedFormatsIpv4Cidr = "ipv4_cidr",
+            ipv6_cidr: types::LimitedFormatsIpv6Cidr = "ipv6_cidr",
+            email: types::LimitedFormatsEmail = "email",
+            idn_email: types::LimitedFormatsIdnEmail = "idn_email",
+            hostname: types::LimitedFormatsHostname = "hostname",
+            idn_hostname: types::LimitedFormatsIdnHostname = "idn_hostname",
+            http_date: types::LimitedFormatsHttpDate = "http_date",
+            duration: types::LimitedFormatsDuration = "duration",
+            uri_reference: types::LimitedFormatsUriReference = "uri_reference",
+            iri: types::LimitedFormatsIri = "iri",
+            iri_reference: types::LimitedFormatsIriReference = "iri_reference",
+            json_pointer: types::LimitedFormatsJsonPointer = "json_pointer",
+            relative_json_pointer: types::LimitedFormatsRelativeJsonPointer = "relative_json_pointer",
+            regex: types::LimitedFormatsRegex = "regex",
+            uri_template: types::LimitedFormatsUriTemplate = "uri_template",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         StoreNetwork => super::StoreNetwork;
         required {
-            first(first): R0: std::net::Ipv4Addr = "first",
-            last(last): R1: std::net::Ipv6Addr = "last",
+            first: R0: std::net::Ipv4Addr = "first",
+            last: R1: std::net::Ipv6Addr = "last",
         }
         optional {}
         fixed {}
@@ -1358,40 +1358,40 @@ pub mod builders {
     ::honig::typestate_builder! {
         Event => super::Event;
         required {
-            id(id): R0: ::honig::UuidStr = "id",
-            at(at): R1: ::honig::DateTimeStr = "at",
+            id: R0: ::honig::UuidStr = "id",
+            at: R1: ::honig::DateTimeStr = "at",
         }
         optional {
-            ip4(ip4): std::net::Ipv4Addr = "ip4" => some, None,
-            ip6(ip6): std::net::Ipv6Addr = "ip6" => some, None,
-            day(day): ::honig::DateStr = "day" => some, None,
-            seen(seen): Vec<::honig::DateTimeStr> = "seen" => some, None,
-            token(token): ::honig::Base64Url = "token" => some, None,
-            level(level): i8 = "level" => some, None,
-            port(port): types::EventPort = "port" => some, None,
-            amount(amount): types::EventAmount = "amount" => some, None,
-            sum(sum): ::honig::Decimal128 = "sum" => some, None,
-            initial(initial): char = "initial" => some, None,
-            home(home): ::honig::url::Url = "home" => some, None,
-            net4(net4): ::honig::ipnet::Ipv4Net = "net4" => some, None,
-            net6(net6): ::honig::ipnet::Ipv6Net = "net6" => some, None,
-            local(local): ::honig::DateTimeLocalStr = "local" => some, None,
-            clock(clock): ::honig::TimeLocalStr = "clock" => some, None,
-            price(price): ::honig::DecimalStr = "price" => some, None,
-            total(total): ::honig::Decimal128Str = "total" => some, None,
-            opens(opens): ::honig::FullTime = "opens" => some, None,
-            expires(expires): ::honig::HttpDateStr = "expires" => some, None,
-            lasts(lasts): ::honig::DurationStr = "lasts" => some, None,
-            link(link): ::honig::UriReferenceStr = "link" => some, None,
-            page(page): ::honig::IriStr = "page" => some, None,
-            rel(rel): ::honig::IriReferenceStr = "rel" => some, None,
-            at_path(at_path): ::honig::JsonPointerStr = "at_path" => some, None,
-            up(up): ::honig::RelativeJsonPointerStr = "up" => some, None,
-            filter(filter): ::honig::RegexStr = "filter" => some, None,
-            search(search): ::honig::UriTemplateStr = "search" => some, None,
-            charge(charge): types::EventCharge = "charge" => some, None,
-            payment(payment): types::EventPayment = "payment" => some, None,
-            payload(payload): types::EventPayload = "payload" => some, None,
+            ip4: std::net::Ipv4Addr = "ip4",
+            ip6: std::net::Ipv6Addr = "ip6",
+            day: ::honig::DateStr = "day",
+            seen: Vec<::honig::DateTimeStr> = "seen",
+            token: ::honig::Base64Url = "token",
+            level: i8 = "level",
+            port: types::EventPort = "port",
+            amount: types::EventAmount = "amount",
+            sum: ::honig::Decimal128 = "sum",
+            initial: char = "initial",
+            home: ::honig::url::Url = "home",
+            net4: ::honig::ipnet::Ipv4Net = "net4",
+            net6: ::honig::ipnet::Ipv6Net = "net6",
+            local: ::honig::DateTimeLocalStr = "local",
+            clock: ::honig::TimeLocalStr = "clock",
+            price: ::honig::DecimalStr = "price",
+            total: ::honig::Decimal128Str = "total",
+            opens: ::honig::FullTime = "opens",
+            expires: ::honig::HttpDateStr = "expires",
+            lasts: ::honig::DurationStr = "lasts",
+            link: ::honig::UriReferenceStr = "link",
+            page: ::honig::IriStr = "page",
+            rel: ::honig::IriReferenceStr = "rel",
+            at_path: ::honig::JsonPointerStr = "at_path",
+            up: ::honig::RelativeJsonPointerStr = "up",
+            filter: ::honig::RegexStr = "filter",
+            search: ::honig::UriTemplateStr = "search",
+            charge: types::EventCharge = "charge",
+            payment: types::EventPayment = "payment",
+            payload: types::EventPayload = "payload",
         }
         fixed {}
     }
@@ -1399,15 +1399,15 @@ pub mod builders {
         Invoice => super::Invoice;
         required {}
         optional {
-            total(total): ::honig::Decimal128 = "total" => some, None,
-            floor(floor): types::InvoiceFloor = "floor" => some, None,
+            total: ::honig::Decimal128 = "total",
+            floor: types::InvoiceFloor = "floor",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Card => super::Card;
         required {
-            amount(amount): R0: types::CardAmount = "amount",
+            amount: R0: types::CardAmount = "amount",
         }
         optional {}
         fixed {
@@ -1417,7 +1417,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Transfer => super::Transfer;
         required {
-            amount(amount): R0: types::TransferAmount = "amount",
+            amount: R0: types::TransferAmount = "amount",
         }
         optional {}
         fixed {
@@ -1427,7 +1427,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EventChargeRefund => super::EventChargeRefund;
         required {
-            refund(refund): R0: ::honig::Decimal = "refund",
+            refund: R0: ::honig::Decimal = "refund",
         }
         optional {}
         fixed {}
@@ -1435,7 +1435,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         EventChargeFee => super::EventChargeFee;
         required {
-            fee(fee): R0: ::honig::Decimal = "fee",
+            fee: R0: ::honig::Decimal = "fee",
         }
         optional {}
         fixed {}
@@ -1443,7 +1443,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain EventPayloadContent => super::EventPayloadContent;
         required {
-            n(n): R0: i64 = "n",
+            n: R0: i64 = "n",
         }
         optional {}
         fixed {}

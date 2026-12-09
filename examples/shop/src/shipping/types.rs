@@ -337,7 +337,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Problem => super::Problem;
         required {
-            message(message): R0: String = "message",
+            message: R0: String = "message",
         }
         optional {}
         fixed {}
@@ -345,58 +345,58 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Shipment => super::Shipment;
         required {
-            id(id): R0: i64 = "id",
-            recipient(recipient): R1: String = "recipient",
-            parcels(parcels): R2: Vec<types::Parcel> = "parcels",
+            id: R0: i64 = "id",
+            recipient: R1: String = "recipient",
+            parcels: R2: Vec<types::Parcel> = "parcels",
         }
         optional {
-            service(service): String = "service" => some, None,
-            company(company): String = "company" => nullable, ::honig::Nullable::Absent,
-            labels(labels): Vec<String> = "labels" => some, None,
-            fee(fee): types::Fee = "fee" => some, None,
-            next(next): Box<types::Shipment> = "next" => some, None,
-            note(note): types::Note = "note" => some, None,
-            customs(customs): types::Customs = "customs" => some, None,
+            service: String = "service",
+            company: String = "company" => nullable, ::honig::Nullable::Absent,
+            labels: Vec<String> = "labels",
+            fee: types::Fee = "fee",
+            next: Box<types::Shipment> = "next",
+            note: types::Note = "note",
+            customs: types::Customs = "customs",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Parcel => super::Parcel;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            grams(grams): i64 = "grams" => some, None,
+            grams: i64 = "grams",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Fee => super::Fee;
         required {
-            amount(amount): R0: crate::Cents = "amount",
+            amount: R0: crate::Cents = "amount",
         }
         optional {
-            currency(currency): String = "currency" => some, None,
+            currency: String = "currency",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Note => super::Note;
         required {
-            text(text): R0: String = "text",
+            text: R0: String = "text",
         }
         optional {
-            format(format): String = "format" => some, None,
+            format: String = "format",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Customs => super::Customs;
         required {
-            tariff(tariff): R0: String = "tariff",
+            tariff: R0: String = "tariff",
         }
         optional {
-            pieces(pieces): i64 = "pieces" => some, None,
+            pieces: i64 = "pieces",
         }
         fixed {}
     }

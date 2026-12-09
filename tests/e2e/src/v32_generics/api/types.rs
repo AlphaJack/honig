@@ -177,14 +177,14 @@ pub mod builders {
         Resource => super::Resource;
         required {}
         optional {
-            data(data): types::ResourceData = "data" => some, None,
+            data: types::ResourceData = "data",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Product => super::Product;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {}
         fixed {}
@@ -192,40 +192,40 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Page => super::Page;
         required {
-            items(items): R0: Vec<serde_json::Value> = "items",
+            items: R0: Vec<serde_json::Value> = "items",
         }
         optional {
-            next(next): String = "next" => some, None,
+            next: String = "next",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ProductPage => super::ProductPage;
         required {
-            items(items): R0: Vec<types::Product> = "items",
+            items: R0: Vec<types::Product> = "items",
         }
         optional {
-            next(next): String = "next" => some, None,
+            next: String = "next",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Tree => super::Tree;
         required {
-            value(value): R0: String = "value",
+            value: R0: String = "value",
         }
         optional {
-            children(children): Vec<types::Tree> = "children" => some, None,
+            children: Vec<types::Tree> = "children",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain StringTree => super::StringTree;
         required {
-            value(value): R0: String = "value",
+            value: R0: String = "value",
         }
         optional {
-            children(children): Vec<types::StringTree> = "children" => some, None,
+            children: Vec<types::StringTree> = "children",
         }
         fixed {}
     }
@@ -233,7 +233,7 @@ pub mod builders {
         plain OrderPageOk => super::OrderPageOk;
         required {}
         optional {
-            data(data): Vec<types::Product> = "data" => some, None,
+            data: Vec<types::Product> = "data",
         }
         fixed {}
     }

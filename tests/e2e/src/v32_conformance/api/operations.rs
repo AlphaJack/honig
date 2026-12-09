@@ -294,10 +294,10 @@ pub mod get_item {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {
-                limit(limit): i64 = "limit" => some, None,
+                limit: i64 = "limit",
             }
             fixed {}
         }
@@ -504,7 +504,7 @@ pub mod post_closed {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Closed = "body",
+                body: R0: types::Closed = "body",
             }
             optional {}
             fixed {}
@@ -637,7 +637,7 @@ pub mod optional_body {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): std::collections::BTreeMap<String, serde_json::Value> = "body" => some, None,
+                body: std::collections::BTreeMap<String, serde_json::Value> = "body",
             }
             fixed {}
         }
@@ -767,7 +767,7 @@ pub mod post_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Product = "body",
+                body: R0: types::Product = "body",
             }
             optional {}
             fixed {}
@@ -891,7 +891,7 @@ pub mod upload {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::UploadBody = "body",
+                body: R0: types::UploadBody = "body",
             }
             optional {}
             fixed {}
@@ -1139,8 +1139,8 @@ pub mod filter {
             plain Params => super::Params;
             required {}
             optional {
-                where_(where_): types::Closed = "where" => some, None,
-                page(page): i64 = "page" => some, None,
+                where_: types::Closed = "where",
+                page: i64 = "page",
             }
             fixed {}
         }

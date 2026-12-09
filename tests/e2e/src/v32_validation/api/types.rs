@@ -4988,8 +4988,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Listing => super::Listing;
         required {
-            sku(sku): R0: types::Sku = "sku",
-            title(title): R1: types::Title = "title",
+            sku: R0: types::Sku = "sku",
+            title: R1: types::Title = "title",
         }
         optional {}
         fixed {}
@@ -4997,7 +4997,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         Wallet => super::Wallet;
         required {
-            cents(cents): R0: types::Cents = "cents",
+            cents: R0: types::Cents = "cents",
         }
         optional {}
         fixed {}
@@ -5006,14 +5006,14 @@ pub mod builders {
         plain Stamp => super::Stamp;
         required {}
         optional {
-            at(at): String = "at" => nullable, ::honig::Nullable::Absent,
+            at: String = "at" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         NarrowStamp => super::NarrowStamp;
         required {
-            at(at): R0: types::NarrowStampAt = "at",
+            at: R0: types::NarrowStampAt = "at",
         }
         optional {}
         fixed {}
@@ -5022,8 +5022,8 @@ pub mod builders {
         Exact => super::Exact;
         required {}
         optional {
-            tenth(tenth): types::ExactTenth = "tenth" => some, None,
-            cents(cents): types::ExactCents = "cents" => some, None,
+            tenth: types::ExactTenth = "tenth",
+            cents: types::ExactCents = "cents",
         }
         fixed {}
     }
@@ -5031,10 +5031,10 @@ pub mod builders {
         Degenerate => super::Degenerate;
         required {}
         optional {
-            huge(huge): types::DegenerateHuge = "huge" => some, None,
-            fives(fives): types::DegenerateFives = "fives" => some, None,
-            zero(zero): types::DegenerateZero = "zero" => some, None,
-            half(half): types::DegenerateHalf = "half" => some, None,
+            huge: types::DegenerateHuge = "huge",
+            fives: types::DegenerateFives = "fives",
+            zero: types::DegenerateZero = "zero",
+            half: types::DegenerateHalf = "half",
         }
         fixed {}
     }
@@ -5042,20 +5042,20 @@ pub mod builders {
         Kinded => super::KindedProperties, try_from super::Kinded;
         required {}
         optional {
-            kind(kind): String = "kind" => some, None,
-            x(x): String = "x" => some, None,
+            kind: String = "kind",
+            x: String = "x",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         TwoElses => super::TwoElsesProperties, try_from super::TwoElses;
         required {
-            kind(kind): R0: String = "kind",
+            kind: R0: String = "kind",
         }
         optional {
-            x(x): String = "x" => some, None,
-            y(y): String = "y" => some, None,
-            z(z): String = "z" => some, None,
+            x: String = "x",
+            y: String = "y",
+            z: String = "z",
         }
         fixed {}
     }
@@ -5063,7 +5063,7 @@ pub mod builders {
         plain Ledger => super::Ledger;
         required {}
         optional {
-            entries(entries): Vec<types::Entry> = "entries" => some, None,
+            entries: Vec<types::Entry> = "entries",
         }
         fixed {}
     }
@@ -5071,8 +5071,8 @@ pub mod builders {
         Entry => super::Entry;
         required {}
         optional {
-            lines(lines): types::EntryLinesChecked = "lines" => some, None,
-            id(id): i64 = "id" => some, None,
+            lines: types::EntryLinesChecked = "lines",
+            id: i64 = "id",
         }
         fixed {}
     }
@@ -5080,7 +5080,7 @@ pub mod builders {
         plain EntryFields => super::EntryFields;
         required {}
         optional {
-            lines(lines): Vec<types::Line> = "lines" => some, None,
+            lines: Vec<types::Line> = "lines",
         }
         fixed {}
     }
@@ -5088,14 +5088,14 @@ pub mod builders {
         Line => super::Line;
         required {}
         optional {
-            note(note): types::LineNote = "note" => nullable, ::honig::Nullable::Absent,
+            note: types::LineNote = "note" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Refusal => super::Refusal;
         required {
-            detail(detail): R0: String = "detail",
+            detail: R0: String = "detail",
         }
         optional {}
         fixed {
@@ -5105,9 +5105,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Problem => super::Problem;
         required {
-            code(code): R0: types::ProblemCode = "code",
-            status(status): R1: i32 = "status",
-            detail(detail): R2: String = "detail",
+            code: R0: types::ProblemCode = "code",
+            status: R1: i32 = "status",
+            detail: R2: String = "detail",
         }
         optional {}
         fixed {}
@@ -5115,7 +5115,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Closed => super::Closed;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {}
         fixed {}
@@ -5126,9 +5126,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         Badge => super::Badge;
         required {
-            id(id): R0: i64 = "id",
-            label(label): R1: types::BadgeLabel = "label",
-            holders(holders): R2: types::BadgeHolders = "holders",
+            id: R0: i64 = "id",
+            label: R1: types::BadgeLabel = "label",
+            holders: R2: types::BadgeHolders = "holders",
         }
         optional {}
         fixed {}
@@ -5136,26 +5136,21 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Login => super::Login;
         required {
-            user(user): R0: String = "user",
-            token(token): R1: String = "token",
+            user: R0: String = "user",
+            token: R1: String = "token",
         }
         optional {}
         fixed {}
     }
     ::honig::typestate_builder! {
-        Loose => super::Loose;
-        required {}
-        optional {
-            v(v): types::LooseV = "v" => some, None,
-        }
-        fixed {}
+        Loose => super::Loose; required {} optional { v : types::LooseV = "v" } fixed {}
     }
     ::honig::typestate_builder! {
         Voucher => super::VoucherProperties, try_from super::Voucher;
         required {}
         optional {
-            code(code): String = "code" => some, None,
-            amount(amount): i64 = "amount" => some, None,
+            code: String = "code",
+            amount: i64 = "amount",
         }
         fixed {}
     }
@@ -5163,10 +5158,10 @@ pub mod builders {
         Payment => super::PaymentProperties, try_from super::Payment;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
-            holder(holder): String = "holder" => nullable, ::honig::Nullable::Absent,
-            note(note): String = "note" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
+            holder: String = "holder" => nullable, ::honig::Nullable::Absent,
+            note: String = "note",
         }
         fixed {}
     }
@@ -5174,7 +5169,7 @@ pub mod builders {
         Labelled => super::Labelled;
         required {}
         optional {
-            labels(labels): types::Labels = "labels" => some, None,
+            labels: types::Labels = "labels",
         }
         fixed {}
     }
@@ -5182,8 +5177,8 @@ pub mod builders {
         Pair => super::PairProperties, try_from super::Pair;
         required {}
         optional {
-            a(a): String = "a" => some, None,
-            b(b): String = "b" => some, None,
+            a: String = "a",
+            b: String = "b",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5193,7 +5188,7 @@ pub mod builders {
         plain Settings => super::Settings;
         required {}
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {
             pattern_1: std::collections::BTreeMap::new(),
@@ -5205,8 +5200,8 @@ pub mod builders {
         Profile => super::ProfileProperties, try_from super::Profile;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            nick_name(nick_name): String = "Nick-Name" => some, None,
+            name: String = "name",
+            nick_name: String = "Nick-Name",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5216,7 +5211,7 @@ pub mod builders {
         Scored => super::Scored;
         required {}
         optional {
-            scores(scores): types::Scores = "scores" => some, None,
+            scores: types::Scores = "scores",
         }
         fixed {}
     }
@@ -5224,27 +5219,27 @@ pub mod builders {
         Price => super::Price;
         required {}
         optional {
-            amount(amount): types::PriceAmount = "amount" => some, None,
-            retired(retired): () = "retired" => some, None,
+            amount: types::PriceAmount = "amount",
+            retired: () = "retired",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Customer => super::Customer;
         required {
-            name(name): R0: types::CustomerName = "name",
-            tier(tier): R1: types::CustomerTier = "tier",
+            name: R0: types::CustomerName = "name",
+            tier: R1: types::CustomerTier = "tier",
         }
         optional {
-            handle(handle): types::CustomerHandle = "handle" => some, None,
-            age(age): types::CustomerAge = "age" => some, None,
-            score(score): types::CustomerScore = "score" => some, None,
-            tags(tags): types::CustomerTags = "tags" => some, None,
-            email(email): ::honig::EmailStr = "email" => some, None,
-            site(site): ::honig::IdnHostnameStr = "site" => some, None,
-            meta(meta): types::CustomerMeta = "meta" => some, None,
-            loyalty(loyalty): types::CustomerLoyalty = "loyalty" => some, None,
-            note(note): types::CustomerNote = "note" => nullable, ::honig::Nullable::Absent,
+            handle: types::CustomerHandle = "handle",
+            age: types::CustomerAge = "age",
+            score: types::CustomerScore = "score",
+            tags: types::CustomerTags = "tags",
+            email: ::honig::EmailStr = "email",
+            site: ::honig::IdnHostnameStr = "site",
+            meta: types::CustomerMeta = "meta",
+            loyalty: types::CustomerLoyalty = "loyalty",
+            note: types::CustomerNote = "note" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
@@ -5252,7 +5247,7 @@ pub mod builders {
         plain TaggedLabel => super::TaggedLabel;
         required {}
         optional {
-            size(size): i64 = "size" => some, None,
+            size: i64 = "size",
         }
         fixed {
             label: types::TaggedLabelLabel {},
@@ -5263,7 +5258,7 @@ pub mod builders {
         plain TaggedColour => super::TaggedColour;
         required {}
         optional {
-            size(size): i64 = "size" => some, None,
+            size: i64 = "size",
         }
         fixed {
             colour: types::TaggedColourColour {},
@@ -5273,7 +5268,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ImpliedObject => super::ImpliedObject;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {}
         fixed {}
@@ -5281,20 +5276,20 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ReachByEmail => super::ReachByEmail;
         required {
-            email(email): R0: String = "email",
+            email: R0: String = "email",
         }
         optional {
-            phone(phone): String = "phone" => some, None,
+            phone: String = "phone",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ReachByPhone => super::ReachByPhone;
         required {
-            phone(phone): R0: String = "phone",
+            phone: R0: String = "phone",
         }
         optional {
-            email(email): String = "email" => some, None,
+            email: String = "email",
         }
         fixed {}
     }
@@ -5302,25 +5297,25 @@ pub mod builders {
         plain LooseKindKindA => super::LooseKindKindA;
         required {}
         optional {
-            kind(kind): types::LooseKindKindAKind = "kind" => some, None,
+            kind: types::LooseKindKindAKind = "kind",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain LooseKindKindB => super::LooseKindKindB;
         required {
-            n(n): R0: i64 = "n",
+            n: R0: i64 = "n",
         }
         optional {
-            kind(kind): types::LooseKindKindBKind = "kind" => some, None,
+            kind: types::LooseKindKindBKind = "kind",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain TreeTextTree => super::TreeTextTree;
         required {
-            items(items): R0: Vec<types::Tree> = "items",
-            x(x): R1: String = "x",
+            items: R0: Vec<types::Tree> = "items",
+            x: R1: String = "x",
         }
         optional {}
         fixed {}
@@ -5328,8 +5323,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain TreeNumberTree => super::TreeNumberTree;
         required {
-            items(items): R0: Vec<types::Tree> = "items",
-            x(x): R1: i64 = "x",
+            items: R0: Vec<types::Tree> = "items",
+            x: R1: i64 = "x",
         }
         optional {}
         fixed {}
@@ -5338,8 +5333,8 @@ pub mod builders {
         plain BundleSkuBundle => super::BundleSkuBundle;
         required {}
         optional {
-            contents(contents): Box<types::Bundle> = "contents" => some, None,
-            sku(sku): String = "sku" => some, None,
+            contents: Box<types::Bundle> = "contents",
+            sku: String = "sku",
         }
         fixed {}
     }
@@ -5347,28 +5342,28 @@ pub mod builders {
         plain BundleCountBundle => super::BundleCountBundle;
         required {}
         optional {
-            contents(contents): Box<types::Bundle> = "contents" => some, None,
-            count(count): i64 = "count" => some, None,
+            contents: Box<types::Bundle> = "contents",
+            count: i64 = "count",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ShipmentInternational => super::ShipmentInternationalProperties, try_from super::ShipmentInternational;
         required {
-            customs(customs): R0: String = "customs",
-            parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
+            customs: R0: String = "customs",
+            parcels: R1: types::ShipmentInternationalParcels = "parcels",
         }
         optional {
-            insured(insured): bool = "insured" => some, None,
-            insurer(insurer): String = "insurer" => some, None,
-            options(options): types::NoOptions = "options" => some, None,
-            rating(rating): types::ShipmentInternationalRating = "rating" => some, None,
-            meta(meta): types::ShipmentInternationalMeta = "meta" => some, None,
-            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
-            scores(scores): types::ShipmentInternationalScores = "scores" => some, None,
-            priority(priority): types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
-            weight(weight): types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
-            labels(labels): types::ShipmentInternationalLabels = "labels" => some, None,
+            insured: bool = "insured",
+            insurer: String = "insurer",
+            options: types::NoOptions = "options",
+            rating: types::ShipmentInternationalRating = "rating",
+            meta: types::ShipmentInternationalMeta = "meta",
+            label: types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
+            scores: types::ShipmentInternationalScores = "scores",
+            priority: types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
+            weight: types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
+            labels: types::ShipmentInternationalLabels = "labels",
         }
         fixed {
             kind: types::ShipmentInternationalKind {},
@@ -5386,21 +5381,21 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentElse => super::ShipmentElseProperties, try_from super::ShipmentElse;
         required {
-            kind(kind): R0: types::ShipmentElseKind = "kind",
-            parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
+            kind: R0: types::ShipmentElseKind = "kind",
+            parcels: R1: types::ShipmentElseParcels = "parcels",
         }
         optional {
-            customs(customs): String = "customs" => some, None,
-            insured(insured): bool = "insured" => some, None,
-            insurer(insurer): String = "insurer" => some, None,
-            options(options): types::NoOptions = "options" => some, None,
-            rating(rating): types::ShipmentElseRating = "rating" => some, None,
-            meta(meta): types::ShipmentElseMeta = "meta" => some, None,
-            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
-            scores(scores): types::ShipmentElseScores = "scores" => some, None,
-            priority(priority): types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
-            weight(weight): types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
-            labels(labels): types::ShipmentElseLabels = "labels" => some, None,
+            customs: String = "customs",
+            insured: bool = "insured",
+            insurer: String = "insurer",
+            options: types::NoOptions = "options",
+            rating: types::ShipmentElseRating = "rating",
+            meta: types::ShipmentElseMeta = "meta",
+            label: types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
+            scores: types::ShipmentElseScores = "scores",
+            priority: types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
+            weight: types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
+            labels: types::ShipmentElseLabels = "labels",
         }
         fixed {}
     }
@@ -5408,7 +5403,7 @@ pub mod builders {
         plain MetaObject => super::MetaObject;
         required {}
         optional {
-            count(count): i64 = "count" => some, None,
+            count: i64 = "count",
         }
         fixed {}
     }
@@ -5416,7 +5411,7 @@ pub mod builders {
         plain ParcelsItem => super::ParcelsItem;
         required {}
         optional {
-            fragile(fragile): bool = "fragile" => some, None,
+            fragile: bool = "fragile",
         }
         fixed {}
     }
@@ -5433,7 +5428,7 @@ pub mod builders {
         plain IfObject => super::IfObject;
         required {}
         optional {
-            kind(kind): types::IfObjectKind = "kind" => some, None,
+            kind: types::IfObjectKind = "kind",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5443,7 +5438,7 @@ pub mod builders {
         plain TwoElsesAllOf1IfObject => super::TwoElsesAllOf1IfObject;
         required {}
         optional {
-            kind(kind): types::TwoElsesAllOf1IfObjectKind = "kind" => some, None,
+            kind: types::TwoElsesAllOf1IfObjectKind = "kind",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5470,7 +5465,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         VoucherDependentSchemasCodeObject => super::VoucherDependentSchemasCodeObject;
         required {
-            amount(amount): R0: types::VoucherDependentSchemasCodeObjectAmount = "amount",
+            amount: R0: types::VoucherDependentSchemasCodeObjectAmount = "amount",
         }
         optional {}
         fixed {
@@ -5480,8 +5475,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         BadgeRequest => super::BadgeRequest;
         required {
-            label(label): R0: types::BadgeLabel = "label",
-            holders(holders): R1: types::BadgeRequestHolders = "holders",
+            label: R0: types::BadgeLabel = "label",
+            holders: R1: types::BadgeRequestHolders = "holders",
         }
         optional {}
         fixed {}
@@ -5489,8 +5484,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         LoginRequest => super::LoginRequest;
         required {
-            user(user): R0: String = "user",
-            password(password): R1: types::LoginPassword = "password",
+            user: R0: String = "user",
+            password: R1: types::LoginPassword = "password",
         }
         optional {}
         fixed {}
@@ -5499,20 +5494,20 @@ pub mod builders {
         plain KindedProperties => super::KindedProperties;
         required {}
         optional {
-            kind(kind): String = "kind" => some, None,
-            x(x): String = "x" => some, None,
+            kind: String = "kind",
+            x: String = "x",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain TwoElsesProperties => super::TwoElsesProperties;
         required {
-            kind(kind): R0: String = "kind",
+            kind: R0: String = "kind",
         }
         optional {
-            x(x): String = "x" => some, None,
-            y(y): String = "y" => some, None,
-            z(z): String = "z" => some, None,
+            x: String = "x",
+            y: String = "y",
+            z: String = "z",
         }
         fixed {}
     }
@@ -5520,8 +5515,8 @@ pub mod builders {
         plain VoucherProperties => super::VoucherProperties;
         required {}
         optional {
-            code(code): String = "code" => some, None,
-            amount(amount): i64 = "amount" => some, None,
+            code: String = "code",
+            amount: i64 = "amount",
         }
         fixed {}
     }
@@ -5529,10 +5524,10 @@ pub mod builders {
         plain PaymentProperties => super::PaymentProperties;
         required {}
         optional {
-            card(card): String = "card" => some, None,
-            cvc(cvc): String = "cvc" => some, None,
-            holder(holder): String = "holder" => nullable, ::honig::Nullable::Absent,
-            note(note): String = "note" => some, None,
+            card: String = "card",
+            cvc: String = "cvc",
+            holder: String = "holder" => nullable, ::honig::Nullable::Absent,
+            note: String = "note",
         }
         fixed {}
     }
@@ -5540,8 +5535,8 @@ pub mod builders {
         plain PairProperties => super::PairProperties;
         required {}
         optional {
-            a(a): String = "a" => some, None,
-            b(b): String = "b" => some, None,
+            a: String = "a",
+            b: String = "b",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5551,8 +5546,8 @@ pub mod builders {
         plain ProfileProperties => super::ProfileProperties;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            nick_name(nick_name): String = "Nick-Name" => some, None,
+            name: String = "name",
+            nick_name: String = "Nick-Name",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -5561,20 +5556,20 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentInternationalProperties => super::ShipmentInternationalProperties;
         required {
-            customs(customs): R0: String = "customs",
-            parcels(parcels): R1: types::ShipmentInternationalParcels = "parcels",
+            customs: R0: String = "customs",
+            parcels: R1: types::ShipmentInternationalParcels = "parcels",
         }
         optional {
-            insured(insured): bool = "insured" => some, None,
-            insurer(insurer): String = "insurer" => some, None,
-            options(options): types::NoOptions = "options" => some, None,
-            rating(rating): types::ShipmentInternationalRating = "rating" => some, None,
-            meta(meta): types::ShipmentInternationalMeta = "meta" => some, None,
-            label(label): types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
-            scores(scores): types::ShipmentInternationalScores = "scores" => some, None,
-            priority(priority): types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
-            weight(weight): types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
-            labels(labels): types::ShipmentInternationalLabels = "labels" => some, None,
+            insured: bool = "insured",
+            insurer: String = "insurer",
+            options: types::NoOptions = "options",
+            rating: types::ShipmentInternationalRating = "rating",
+            meta: types::ShipmentInternationalMeta = "meta",
+            label: types::ShipmentInternationalLabel = "label" => value, super::ShipmentInternationalProperties::default_label(),
+            scores: types::ShipmentInternationalScores = "scores",
+            priority: types::ShipmentInternationalPriority = "priority" => nullable, ::honig::Nullable::Absent,
+            weight: types::ShipmentInternationalWeight = "weight" => nullable, ::honig::Nullable::Absent,
+            labels: types::ShipmentInternationalLabels = "labels",
         }
         fixed {
             kind: types::ShipmentInternationalKind {},
@@ -5583,21 +5578,21 @@ pub mod builders {
     ::honig::typestate_builder! {
         ShipmentElseProperties => super::ShipmentElseProperties;
         required {
-            kind(kind): R0: types::ShipmentElseKind = "kind",
-            parcels(parcels): R1: types::ShipmentElseParcels = "parcels",
+            kind: R0: types::ShipmentElseKind = "kind",
+            parcels: R1: types::ShipmentElseParcels = "parcels",
         }
         optional {
-            customs(customs): String = "customs" => some, None,
-            insured(insured): bool = "insured" => some, None,
-            insurer(insurer): String = "insurer" => some, None,
-            options(options): types::NoOptions = "options" => some, None,
-            rating(rating): types::ShipmentElseRating = "rating" => some, None,
-            meta(meta): types::ShipmentElseMeta = "meta" => some, None,
-            label(label): types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
-            scores(scores): types::ShipmentElseScores = "scores" => some, None,
-            priority(priority): types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
-            weight(weight): types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
-            labels(labels): types::ShipmentElseLabels = "labels" => some, None,
+            customs: String = "customs",
+            insured: bool = "insured",
+            insurer: String = "insurer",
+            options: types::NoOptions = "options",
+            rating: types::ShipmentElseRating = "rating",
+            meta: types::ShipmentElseMeta = "meta",
+            label: types::ShipmentElseLabel = "label" => value, super::ShipmentElseProperties::default_label(),
+            scores: types::ShipmentElseScores = "scores",
+            priority: types::ShipmentElsePriority = "priority" => nullable, ::honig::Nullable::Absent,
+            weight: types::ShipmentElseWeight = "weight" => nullable, ::honig::Nullable::Absent,
+            labels: types::ShipmentElseLabels = "labels",
         }
         fixed {}
     }

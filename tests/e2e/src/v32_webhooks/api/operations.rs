@@ -30,7 +30,7 @@ pub mod subscribe {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::SubscribeBody = "body",
+                body: R0: types::SubscribeBody = "body",
             }
             optional {}
             fixed {}
@@ -151,7 +151,7 @@ pub mod new_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Product = "body",
+                body: R0: types::Product = "body",
             }
             optional {}
             fixed {}
@@ -240,7 +240,7 @@ pub mod on_event {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Event = "body",
+                body: R0: types::Event = "body",
             }
             optional {}
             fixed {}

@@ -250,18 +250,13 @@ impl UploadBodyMeta {
 pub mod builders {
     use super::super::types;
     ::honig::typestate_builder! {
-        plain Closed => super::Closed;
-        required {}
-        optional {
-            a(a): String = "a" => some, None,
-        }
-        fixed {}
+        plain Closed => super::Closed; required {} optional { a : String = "a" } fixed {}
     }
     ::honig::typestate_builder! {
         plain Jar => super::Jar;
         required {}
         optional {
-            raw(raw): bool = "raw" => some, None,
+            raw: bool = "raw",
         }
         fixed {
             kind: types::JarKind {},
@@ -271,7 +266,7 @@ pub mod builders {
         plain Candle => super::Candle;
         required {}
         optional {
-            scented(scented): bool = "scented" => some, None,
+            scented: bool = "scented",
         }
         fixed {
             kind: types::CandleKind {},
@@ -281,7 +276,7 @@ pub mod builders {
         plain ProductJar => super::ProductJar;
         required {}
         optional {
-            raw(raw): bool = "raw" => some, None,
+            raw: bool = "raw",
         }
         fixed {
             kind: types::ProductJarKind {},
@@ -291,7 +286,7 @@ pub mod builders {
         plain ProductCandle => super::ProductCandle;
         required {}
         optional {
-            scented(scented): bool = "scented" => some, None,
+            scented: bool = "scented",
         }
         fixed {
             kind: types::ProductCandleKind {},
@@ -301,11 +296,11 @@ pub mod builders {
         plain UploadBody => super::UploadBody;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            count(count): i64 = "count" => some, None,
-            meta(meta): types::UploadBodyMeta = "meta" => some, None,
-            file(file): ::honig::Binary = "file" => some, None,
-            tags(tags): Vec<String> = "tags" => some, None,
+            name: String = "name",
+            count: i64 = "count",
+            meta: types::UploadBodyMeta = "meta",
+            file: ::honig::Binary = "file",
+            tags: Vec<String> = "tags",
         }
         fixed {}
     }
@@ -313,7 +308,7 @@ pub mod builders {
         plain UploadBodyMeta => super::UploadBodyMeta;
         required {}
         optional {
-            x(x): i64 = "x" => some, None,
+            x: i64 = "x",
         }
         fixed {}
     }

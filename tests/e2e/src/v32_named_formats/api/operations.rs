@@ -25,7 +25,7 @@ pub mod put_stamp {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Stamp = "body",
+                body: R0: types::Stamp = "body",
             }
             optional {}
             fixed {}

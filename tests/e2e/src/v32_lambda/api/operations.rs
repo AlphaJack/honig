@@ -51,12 +51,12 @@ pub mod get_item {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {
-                tag(tag): Vec<String> = "tag" => some, None,
-                x_trace(x_trace): String = "X-Trace" => some, None,
-                session(session): String = "session" => some, None,
+                tag: Vec<String> = "tag",
+                x_trace: String = "X-Trace",
+                session: String = "session",
             }
             fixed {}
         }
@@ -226,8 +226,8 @@ pub mod put_blob {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
-                body(body): R1: ::honig::Blob = "body",
+                id: R0: String = "id",
+                body: R1: ::honig::Blob = "body",
             }
             optional {}
             fixed {}

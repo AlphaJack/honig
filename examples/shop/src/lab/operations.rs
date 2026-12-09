@@ -37,10 +37,10 @@ pub mod get_certificate {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                batch(batch): R0: String = "batch",
+                batch: R0: String = "batch",
             }
             optional {
-                range(range): String = "Range" => some, None,
+                range: String = "Range",
             }
             fixed {}
         }

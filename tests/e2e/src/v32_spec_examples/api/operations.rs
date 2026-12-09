@@ -52,7 +52,7 @@ pub mod form_with_xml {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::FormData = "body" => some, None,
+                body: types::FormData = "body",
             }
             fixed {}
         }
@@ -224,15 +224,15 @@ pub mod parameter_examples {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                username(username): R0: String = "username",
-                x_token(x_token): R1: Vec<i64> = "X-Token",
+                username: R0: String = "username",
+                x_token: R1: Vec<i64> = "X-Token",
             }
             optional {
-                cookie(cookie): types::ParameterExamplesCookie = "cookie" => some, None,
-                greeting(greeting): String = "greeting" => some, None,
-                thing(thing): Vec<String> = "thing" => some, None,
-                free_form(free_form): std::collections::BTreeMap<String, i64> = "freeForm" => some, None,
-                coordinates(coordinates): types::ParameterExamplesCoordinates = "coordinates" => some, None,
+                cookie: types::ParameterExamplesCookie = "cookie",
+                greeting: String = "greeting",
+                thing: Vec<String> = "thing",
+                free_form: std::collections::BTreeMap<String, i64> = "freeForm",
+                coordinates: types::ParameterExamplesCoordinates = "coordinates",
             }
             fixed {}
         }
@@ -455,7 +455,7 @@ pub mod querystring_form {
             plain Params => super::Params;
             required {}
             optional {
-                metadata(metadata): types::QuerystringFormMetadata = "metadata" => some, None,
+                metadata: types::QuerystringFormMetadata = "metadata",
             }
             fixed {}
         }
@@ -567,7 +567,7 @@ pub mod querystring_json {
             plain Params => super::Params;
             required {}
             optional {
-                json(json): types::QuerystringJsonJson = "json" => some, None,
+                json: types::QuerystringJsonJson = "json",
             }
             fixed {}
         }
@@ -675,7 +675,7 @@ pub mod basic_multipart_form {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::BasicMultipartFormBody = "body" => some, None,
+                body: types::BasicMultipartFormBody = "body",
             }
             fixed {}
         }
@@ -824,8 +824,8 @@ pub mod multipart_form_with_encoding_objects {
             plain Params => super::Params;
             required {}
             optional {
-                profile_image_x_rate_limit_limit(profile_image_x_rate_limit_limit): i64 = "X-Rate-Limit-Limit" => some, None,
-                body(body): types::MultipartFormWithEncodingObjectsBody = "body" => some, None,
+                profile_image_x_rate_limit_limit: i64 = "X-Rate-Limit-Limit",
+                body: types::MultipartFormWithEncodingObjectsBody = "body",
             }
             fixed {
                 part_types: ::honig::PartTypes::new(),
@@ -990,7 +990,7 @@ pub mod multipart_form_with_multiple_files {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::MultipartFormWithMultipleFilesBody = "body" => some, None,
+                body: types::MultipartFormWithMultipleFilesBody = "body",
             }
             fixed {}
         }
@@ -1112,7 +1112,7 @@ pub mod ordered_unnamed_multipart {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): Vec<serde_json::Value> = "body" => some, None,
+                body: Vec<serde_json::Value> = "body",
             }
             fixed {}
         }
@@ -1258,7 +1258,7 @@ pub mod ordered_multipart_with_required_header {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): (String, Vec<types::OrderedMultipartWithRequiredHeaderBodyItem>,) = "body" => some, None,
+                body: (String, Vec<types::OrderedMultipartWithRequiredHeaderBodyItem>,) = "body",
             }
             fixed {
                 part_types: ::honig::PartTypes::new(),
@@ -1396,7 +1396,7 @@ pub mod nested_multipart_mixed {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): Vec<serde_json::Value> = "body" => some, None,
+                body: Vec<serde_json::Value> = "body",
             }
             fixed {}
         }
@@ -1683,7 +1683,7 @@ pub mod querystring_jsonpath {
             plain Params => super::Params;
             required {}
             optional {
-                selector(selector): String = "selector" => some, None,
+                selector: String = "selector",
             }
             fixed {}
         }
@@ -2508,7 +2508,7 @@ pub mod server_sent_event_streams {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: ::honig::Items<types::ServerSentEventStreamsBodyItem> = "body",
+                body: R0: ::honig::Items<types::ServerSentEventStreamsBodyItem> = "body",
             }
             optional {}
             fixed {}

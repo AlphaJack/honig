@@ -507,12 +507,12 @@ pub mod builders {
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {
-            id(id): R0: i64 = "id",
-            name(name): R1: String = "name",
+            id: R0: i64 = "id",
+            name: R1: String = "name",
         }
         optional {
-            raw(raw): bool = "raw" => some, None,
-            sku(sku): types::JarSku = "sku" => some, None,
+            raw: bool = "raw",
+            sku: types::JarSku = "sku",
         }
         fixed {
             kind: types::JarKind {},
@@ -521,11 +521,11 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Course => super::Course;
         required {
-            id(id): R0: i64 = "id",
-            name(name): R1: String = "name",
+            id: R0: i64 = "id",
+            name: R1: String = "name",
         }
         optional {
-            seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
+            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
         }
         fixed {
             kind: types::CourseKind {},
@@ -534,8 +534,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ProductEvent => super::ProductEvent;
         required {
-            event(event): R0: types::ProductEventEvent = "event",
-            product(product): R1: types::Product = "product",
+            event: R0: types::ProductEventEvent = "event",
+            product: R1: types::Product = "product",
         }
         optional {}
         fixed {}
@@ -543,7 +543,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Error => super::Error;
         required {
-            message(message): R0: String = "message",
+            message: R0: String = "message",
         }
         optional {}
         fixed {}
@@ -551,8 +551,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         StockLine => super::StockLine;
         required {
-            sku(sku): R0: types::StockLineSku = "sku",
-            jars(jars): R1: types::StockLineJars = "jars",
+            sku: R0: types::StockLineSku = "sku",
+            jars: R1: types::StockLineJars = "jars",
         }
         optional {}
         fixed {}
@@ -560,7 +560,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ExportStarted => super::ExportStarted;
         required {
-            id(id): R0: i64 = "id",
+            id: R0: i64 = "id",
         }
         optional {}
         fixed {}
@@ -568,8 +568,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         ExportReady => super::ExportReady;
         required {
-            id(id): R0: i64 = "id",
-            download(download): R1: ::honig::UriStr = "download",
+            id: R0: i64 = "id",
+            download: R1: ::honig::UriStr = "download",
         }
         optional {}
         fixed {}
@@ -577,7 +577,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Imported => super::Imported;
         required {
-            lines(lines): R0: i32 = "lines",
+            lines: R0: i32 = "lines",
         }
         optional {}
         fixed {}
@@ -585,21 +585,21 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain PutLabelBody => super::PutLabelBody;
         required {
-            image(image): R0: ::honig::Binary = "image",
+            image: R0: ::honig::Binary = "image",
         }
         optional {
-            title(title): String = "title" => some, None,
+            title: String = "title",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         JarRequest => super::JarRequest;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            raw(raw): bool = "raw" => some, None,
-            sku(sku): types::JarSku = "sku" => some, None,
+            raw: bool = "raw",
+            sku: types::JarSku = "sku",
         }
         fixed {
             kind: types::JarKind {},
@@ -608,10 +608,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain CourseRequest => super::CourseRequest;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
+            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
         }
         fixed {
             kind: types::CourseKind {},
@@ -620,8 +620,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ProductEventRequest => super::ProductEventRequest;
         required {
-            event(event): R0: types::ProductEventEvent = "event",
-            product(product): R1: types::ProductRequest = "product",
+            event: R0: types::ProductEventEvent = "event",
+            product: R1: types::ProductRequest = "product",
         }
         optional {}
         fixed {}

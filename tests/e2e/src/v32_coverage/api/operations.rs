@@ -108,7 +108,7 @@ pub mod submit_form {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::SubmitFormBody = "body",
+                body: R0: types::SubmitFormBody = "body",
             }
             optional {}
             fixed {}
@@ -374,11 +374,11 @@ pub mod put_blob {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
-                body(body): R1: ::honig::Blob = "body",
+                id: R0: String = "id",
+                body: R1: ::honig::Blob = "body",
             }
             optional {
-                legacy(legacy): String = "legacy" => some, None,
+                legacy: String = "legacy",
             }
             fixed {}
         }
@@ -655,13 +655,13 @@ pub mod list_products {
             Params => super::Params;
             required {}
             optional {
-                limit(limit): types::ListProductsLimit = "limit" => some, None,
-                tags(tags): Vec<String> = "tags" => some, None,
-                filter(filter): std::collections::BTreeMap<String, String> = "filter" => some, None,
-                session(session): String = "session" => some, None,
-                x_rate(x_rate): i64 = "X-Rate" => some, None,
-                empty(empty): String = "empty" => some, None,
-                x_trace(x_trace): ::honig::UuidStr = "X-Trace" => some, None,
+                limit: types::ListProductsLimit = "limit",
+                tags: Vec<String> = "tags",
+                filter: std::collections::BTreeMap<String, String> = "filter",
+                session: String = "session",
+                x_rate: i64 = "X-Rate",
+                empty: String = "empty",
+                x_trace: ::honig::UuidStr = "X-Trace",
             }
             fixed {
                 media: super::Media::ALL[0],
@@ -1174,11 +1174,11 @@ pub mod create_product {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                body(body): R0: super::Body = "body",
+                body: R0: super::Body = "body",
             }
             optional {
-                x_trace(x_trace): ::honig::UuidStr = "X-Trace" => some, None,
-                meta_x_part(meta_x_part): String = "X-Part" => some, None,
+                x_trace: ::honig::UuidStr = "X-Trace",
+                meta_x_part: String = "X-Part",
             }
             fixed {}
         }
@@ -1458,8 +1458,8 @@ pub mod search_products {
             Params => super::Params;
             required {}
             optional {
-                x_trace(x_trace): ::honig::UuidStr = "X-Trace" => some, None,
-                body(body): std::collections::BTreeMap<String, serde_json::Value> = "body" => some, None,
+                x_trace: ::honig::UuidStr = "X-Trace",
+                body: std::collections::BTreeMap<String, serde_json::Value> = "body",
             }
             fixed {}
         }
@@ -1666,7 +1666,7 @@ pub mod copy_products {
             Params => super::Params;
             required {}
             optional {
-                x_trace(x_trace): ::honig::UuidStr = "X-Trace" => some, None,
+                x_trace: ::honig::UuidStr = "X-Trace",
             }
             fixed {}
         }
@@ -1825,7 +1825,7 @@ pub mod get_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2006,7 +2006,7 @@ pub mod put_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2205,7 +2205,7 @@ pub mod delete_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2366,7 +2366,7 @@ pub mod options_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2527,7 +2527,7 @@ pub mod head_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2688,7 +2688,7 @@ pub mod patch_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -2849,7 +2849,7 @@ pub mod trace_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -3018,7 +3018,7 @@ pub mod search {
             plain Params => super::Params;
             required {}
             optional {
-                q(q): types::SearchQ = "q" => some, None,
+                q: types::SearchQ = "q",
             }
             fixed {}
         }
@@ -3173,10 +3173,10 @@ pub mod search_jars {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                organic(organic): R0: bool = "organic",
-                raw(raw): R1: bool = "raw",
-                local(local): R2: bool = "local",
-                sealed(sealed): R3: bool = "sealed",
+                organic: R0: bool = "organic",
+                raw: R1: bool = "raw",
+                local: R2: bool = "local",
+                sealed: R3: bool = "sealed",
             }
             optional {}
             fixed {}
@@ -3404,7 +3404,7 @@ pub mod create_receipt {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::ReceiptRequest = "body" => some, None,
+                body: types::ReceiptRequest = "body",
             }
             fixed {}
         }
@@ -3595,7 +3595,7 @@ pub mod create_tasting {
             plain Params => super::Params;
             required {}
             optional {
-                body(body): types::TastingRequest = "body" => some, None,
+                body: types::TastingRequest = "body",
             }
             fixed {}
         }
@@ -3776,7 +3776,7 @@ pub mod move_ {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {}
             fixed {}
@@ -3949,7 +3949,7 @@ pub mod match_ {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: String = "id",
+                id: R0: String = "id",
             }
             optional {}
             fixed {}
@@ -4365,7 +4365,7 @@ pub mod get_report {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: i64 = "id",
+                id: R0: i64 = "id",
             }
             optional {}
             fixed {
@@ -4623,8 +4623,8 @@ pub mod get_catalog {
             plain Params => super::Params;
             required {}
             optional {
-                q(q): String = "q" => some, None,
-                rating(rating): f64 = "rating" => value, 4.5f64,
+                q: String = "q",
+                rating: f64 = "rating" => value, 4.5f64,
             }
             fixed {}
         }
@@ -4799,11 +4799,7 @@ pub mod get_catalog_params {
     ::honig::default_from_new!(Params);
     pub mod builders {
         ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {}
-            optional {
-                q(q): String = "q" => some, None,
-            }
+            plain Params => super::Params; required {} optional { q : String = "q" }
             fixed {}
         }
     }
@@ -5391,7 +5387,7 @@ pub mod add_note {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Note = "body",
+                body: R0: types::Note = "body",
             }
             optional {}
             fixed {}
@@ -5652,14 +5648,14 @@ pub mod find_box {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                width(width): R0: i64 = "width",
-                height(height): R1: i64 = "height",
-                depth(depth): R2: i64 = "depth",
-                weight(weight): R3: i64 = "weight",
-                color(color): R4: i64 = "color",
-                shelf(shelf): R5: i64 = "shelf",
-                row(row): R6: i64 = "row",
-                bin(bin): R7: i64 = "bin",
+                width: R0: i64 = "width",
+                height: R1: i64 = "height",
+                depth: R2: i64 = "depth",
+                weight: R3: i64 = "weight",
+                color: R4: i64 = "color",
+                shelf: R5: i64 = "shelf",
+                row: R6: i64 = "row",
+                bin: R7: i64 = "bin",
             }
             optional {}
             fixed {}
@@ -5913,7 +5909,7 @@ pub mod new_product {
             Params => super::Params;
             required {}
             optional {
-                body(body): types::ProductRequest = "body" => some, None,
+                body: types::ProductRequest = "body",
             }
             fixed {}
         }
@@ -6051,7 +6047,7 @@ pub mod on_sold {
             Params => super::Params;
             required {}
             optional {
-                body(body): types::ProductRequest = "body" => some, None,
+                body: types::ProductRequest = "body",
             }
             fixed {}
         }

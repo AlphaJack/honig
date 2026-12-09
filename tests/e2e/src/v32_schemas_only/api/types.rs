@@ -56,10 +56,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            grams(grams): types::JarGrams = "grams" => some, None,
+            grams: types::JarGrams = "grams",
         }
         fixed {}
     }

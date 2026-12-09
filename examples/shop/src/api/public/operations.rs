@@ -223,7 +223,7 @@ pub mod get_product {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                product_id(product_id): R0: i64 = "productId",
+                product_id: R0: i64 = "productId",
             }
             optional {}
             fixed {}
@@ -407,15 +407,15 @@ pub mod authorize {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                response_type(response_type): R0: String = "response_type",
-                client_id(client_id): R1: String = "client_id",
-                redirect_uri(redirect_uri): R2: String = "redirect_uri",
+                response_type: R0: String = "response_type",
+                client_id: R1: String = "client_id",
+                redirect_uri: R2: String = "redirect_uri",
             }
             optional {
-                scope(scope): String = "scope" => some, None,
-                state(state): String = "state" => some, None,
-                code_challenge(code_challenge): String = "code_challenge" => some, None,
-                code_challenge_method(code_challenge_method): String = "code_challenge_method" => some, None,
+                scope: String = "scope",
+                state: String = "state",
+                code_challenge: String = "code_challenge",
+                code_challenge_method: String = "code_challenge_method",
             }
             fixed {}
         }
@@ -645,7 +645,7 @@ pub mod token {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::TokenRequest = "body",
+                body: R0: types::TokenRequest = "body",
             }
             optional {}
             fixed {}
@@ -827,7 +827,7 @@ pub mod authorize_device {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::AuthorizeDeviceBody = "body",
+                body: R0: types::AuthorizeDeviceBody = "body",
             }
             optional {}
             fixed {}
@@ -981,7 +981,7 @@ pub mod create_account {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::AccountRequest = "body",
+                body: R0: types::AccountRequest = "body",
             }
             optional {}
             fixed {}
@@ -1151,7 +1151,7 @@ pub mod sign_in {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Credentials = "body",
+                body: R0: types::Credentials = "body",
             }
             optional {}
             fixed {}
@@ -1697,7 +1697,7 @@ pub mod checkout {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Cart = "body",
+                body: R0: types::Cart = "body",
             }
             optional {}
             fixed {}
@@ -2228,7 +2228,7 @@ pub mod cancel_order {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                order_id(order_id): R0: i64 = "orderId",
+                order_id: R0: i64 = "orderId",
             }
             optional {}
             fixed {}
@@ -2441,8 +2441,8 @@ pub mod set_gift_note {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                order_id(order_id): R0: i64 = "orderId",
-                body(body): R1: types::SetGiftNoteBody = "body",
+                order_id: R0: i64 = "orderId",
+                body: R1: types::SetGiftNoteBody = "body",
             }
             optional {}
             fixed {}

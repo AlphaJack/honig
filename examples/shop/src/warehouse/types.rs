@@ -40,8 +40,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Stock => super::Stock;
         required {
-            sku(sku): R0: String = "sku",
-            jars(jars): R1: types::StockJars = "jars",
+            sku: R0: String = "sku",
+            jars: R1: types::StockJars = "jars",
         }
         optional {}
         fixed {}

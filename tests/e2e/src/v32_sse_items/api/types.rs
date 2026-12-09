@@ -48,8 +48,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain HiveEvent => super::HiveEvent;
         required {
-            hive(hive): R0: String = "hive",
-            jars(jars): R1: i64 = "jars",
+            hive: R0: String = "hive",
+            jars: R1: i64 = "jars",
         }
         optional {}
         fixed {}
@@ -58,8 +58,8 @@ pub mod builders {
         plain HiveUpdatesOkItem => super::HiveUpdatesOkItem;
         required {}
         optional {
-            id(id): String = "id" => some, None,
-            data(data): std::collections::BTreeMap<String, serde_json::Value> = "data" => some, None,
+            id: String = "id",
+            data: std::collections::BTreeMap<String, serde_json::Value> = "data",
         }
         fixed {}
     }

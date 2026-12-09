@@ -1226,8 +1226,8 @@ pub mod builders {
         plain Address => super::Address;
         required {}
         optional {
-            street(street): String = "street" => some, None,
-            city(city): String = "city" => some, None,
+            street: String = "street",
+            city: String = "city",
         }
         fixed {}
     }
@@ -1235,9 +1235,9 @@ pub mod builders {
         FormData => super::FormData;
         required {}
         optional {
-            code(code): types::FormDataCodeChecked = "code" => some, None,
-            count(count): i64 = "count" => some, None,
-            extra(extra): types::FormDataExtra = "extra" => some, None,
+            code: types::FormDataCodeChecked = "code",
+            count: i64 = "count",
+            extra: types::FormDataExtra = "extra",
         }
         fixed {}
     }
@@ -1245,11 +1245,11 @@ pub mod builders {
         plain Product => super::Product;
         required {}
         optional {
-            name(name): String = "name" => some, None,
-            product_type(product_type): String = "productType" => some, None,
-            color(color): String = "color" => some, None,
-            material(material): String = "material" => some, None,
-            brand(brand): String = "brand" => some, None,
+            name: String = "name",
+            product_type: String = "productType",
+            color: String = "color",
+            material: String = "material",
+            brand: String = "brand",
         }
         fixed {}
     }
@@ -1257,28 +1257,28 @@ pub mod builders {
         LogEntry => super::LogEntry;
         required {}
         optional {
-            timestamp(timestamp): ::honig::DateTimeStr = "timestamp" => some, None,
-            level(level): types::LogEntryLevel = "level" => some, None,
-            message(message): String = "message" => some, None,
+            timestamp: ::honig::DateTimeStr = "timestamp",
+            level: types::LogEntryLevel = "level",
+            message: String = "message",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Event => super::Event;
         required {
-            data(data): R0: String = "data",
+            data: R0: String = "data",
         }
         optional {
-            event(event): String = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): types::EventRetry = "retry" => some, None,
+            event: String = "event",
+            id: String = "id",
+            retry: types::EventRetry = "retry",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain CollectionLinks => super::CollectionLinks;
         required {
-            linkset(linkset): R0: Vec<types::CollectionLinksLinksetItem> = "linkset",
+            linkset: R0: Vec<types::CollectionLinksLinksetItem> = "linkset",
         }
         optional {}
         fixed {}
@@ -1287,14 +1287,14 @@ pub mod builders {
         plain FormDataExtra => super::FormDataExtra;
         required {}
         optional {
-            info(info): String = "info" => some, None,
+            info: String = "info",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         SimpleLinkContextItem => super::SimpleLinkContextItem;
         required {
-            href(href): R0: ::honig::UriReferenceStr = "href",
+            href: R0: ::honig::UriReferenceStr = "href",
         }
         optional {}
         fixed {}
@@ -1303,7 +1303,7 @@ pub mod builders {
         CollectionLinksLinksetItem => super::CollectionLinksLinksetItem;
         required {}
         optional {
-            anchor(anchor): ::honig::url::Url = "anchor" => some, None,
+            anchor: ::honig::url::Url = "anchor",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -1313,16 +1313,16 @@ pub mod builders {
         ParameterExamplesCookie => super::ParameterExamplesCookie;
         required {}
         optional {
-            greeting(greeting): String = "greeting" => some, None,
-            code(code): types::ParameterExamplesCookieCode = "code" => some, None,
+            greeting: String = "greeting",
+            code: types::ParameterExamplesCookieCode = "code",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ParameterExamplesCoordinates => super::ParameterExamplesCoordinates;
         required {
-            lat(lat): R0: f64 = "lat",
-            long(long): R1: f64 = "long",
+            lat: R0: f64 = "lat",
+            long: R1: f64 = "long",
         }
         optional {}
         fixed {}
@@ -1331,8 +1331,8 @@ pub mod builders {
         plain QuerystringFormMetadata => super::QuerystringFormMetadata;
         required {}
         optional {
-            foo(foo): String = "foo" => some, None,
-            bar(bar): bool = "bar" => some, None,
+            foo: String = "foo",
+            bar: bool = "bar",
         }
         fixed {}
     }
@@ -1340,8 +1340,8 @@ pub mod builders {
         plain QuerystringJsonJson => super::QuerystringJsonJson;
         required {}
         optional {
-            numbers(numbers): Vec<i64> = "numbers" => some, None,
-            flag(flag): bool = "flag" => nullable, ::honig::Nullable::Absent,
+            numbers: Vec<i64> = "numbers",
+            flag: bool = "flag" => nullable, ::honig::Nullable::Absent,
         }
         fixed {}
     }
@@ -1349,9 +1349,9 @@ pub mod builders {
         BasicMultipartFormBody => super::BasicMultipartFormBody;
         required {}
         optional {
-            id(id): ::honig::UuidStr = "id" => some, None,
-            profile_image(profile_image): ::honig::Binary = "profileImage" => some, None,
-            addresses(addresses): Vec<types::Address> = "addresses" => some, None,
+            id: ::honig::UuidStr = "id",
+            profile_image: ::honig::Binary = "profileImage",
+            addresses: Vec<types::Address> = "addresses",
         }
         fixed {}
     }
@@ -1359,10 +1359,10 @@ pub mod builders {
         MultipartFormWithEncodingObjectsBody => super::MultipartFormWithEncodingObjectsBody;
         required {}
         optional {
-            id(id): ::honig::UuidStr = "id" => some, None,
-            alias(alias): types::MultipartFormWithEncodingObjectsBodyAlias = "alias" => some, None,
-            addresses(addresses): Vec<types::Address> = "addresses" => some, None,
-            profile_image(profile_image): ::honig::Binary = "profileImage" => some, None,
+            id: ::honig::UuidStr = "id",
+            alias: types::MultipartFormWithEncodingObjectsBodyAlias = "alias",
+            addresses: Vec<types::Address> = "addresses",
+            profile_image: ::honig::Binary = "profileImage",
         }
         fixed {}
     }
@@ -1370,50 +1370,50 @@ pub mod builders {
         plain MultipartFormWithMultipleFilesBody => super::MultipartFormWithMultipleFilesBody;
         required {}
         optional {
-            file(file): Vec<::honig::Binary> = "file" => some, None,
+            file: Vec<::honig::Binary> = "file",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemEvent => super::ServerSentEventStreamsBodyItemEvent;
         required {
-            data(data): R0: String = "data",
+            data: R0: String = "data",
         }
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemEventEvent = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): types::ServerSentEventStreamsBodyItemEventRetry = "retry" => some, None,
+            event: types::ServerSentEventStreamsBodyItemEventEvent = "event",
+            id: String = "id",
+            retry: types::ServerSentEventStreamsBodyItemEventRetry = "retry",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemObject2 => super::ServerSentEventStreamsBodyItemObject2;
         required {
-            data(data): R0: types::ServerSentEventStreamsBodyItemObject2Data = "data",
+            data: R0: types::ServerSentEventStreamsBodyItemObject2Data = "data",
         }
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemObject2Event = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): types::ServerSentEventStreamsBodyItemObject2Retry = "retry" => some, None,
+            event: types::ServerSentEventStreamsBodyItemObject2Event = "event",
+            id: String = "id",
+            retry: types::ServerSentEventStreamsBodyItemObject2Retry = "retry",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         ServerSentEventStreamsBodyItemObject1 => super::ServerSentEventStreamsBodyItemObject1;
         required {
-            data(data): R0: types::ServerSentEventStreamsBodyItemObject1Data = "data",
+            data: R0: types::ServerSentEventStreamsBodyItemObject1Data = "data",
         }
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemObject1Event = "event" => some, None,
-            id(id): String = "id" => some, None,
-            retry(retry): types::ServerSentEventStreamsBodyItemObject1Retry = "retry" => some, None,
+            event: types::ServerSentEventStreamsBodyItemObject1Event = "event",
+            id: String = "id",
+            retry: types::ServerSentEventStreamsBodyItemObject1Retry = "retry",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain ServerSentEventStreamsBodyItemObject1Data2Content => super::ServerSentEventStreamsBodyItemObject1Data2Content;
         required {
-            foo(foo): R0: i64 = "foo",
+            foo: R0: i64 = "foo",
         }
         optional {}
         fixed {}
@@ -1422,7 +1422,7 @@ pub mod builders {
         plain ServerSentEventStreamsBodyItemAllOf1OneOf2Object => super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object;
         required {}
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent = "event" => some, None,
+            event: types::ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent = "event",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -1432,8 +1432,8 @@ pub mod builders {
         ServerSentEventStreamsBodyItemAllOf1OneOf1Object => super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object;
         required {}
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent = "event" => some, None,
-            data(data): types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData = "data" => some, None,
+            event: types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent = "event",
+            data: types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData = "data",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -1443,8 +1443,8 @@ pub mod builders {
         plain ServerSentEventStreamsBodyItemAllOf1OneOf0Object => super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object;
         required {}
         optional {
-            event(event): types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectEvent = "event" => some, None,
-            data(data): types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData = "data" => some, None,
+            event: types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectEvent = "event",
+            data: types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData = "data",
         }
         fixed {
             additional_properties: std::collections::BTreeMap::new(),
@@ -1453,7 +1453,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent => super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent;
         required {
-            foo(foo): R0: i64 = "foo",
+            foo: R0: i64 = "foo",
         }
         optional {}
         fixed {

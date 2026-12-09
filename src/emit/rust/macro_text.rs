@@ -99,7 +99,7 @@ fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
     if !honig_macro(path) || !LISTS.contains(&name.as_str()) || inline(m.mac.tokens.clone()).len() <= INLINE {
         return None;
     }
-    // The optional fields of a builder are `field(setter): Type = "wire" => wrap, start`: two pieces each.
+    // An optional field of a builder may end in `=> wrap, start`: its comma stays in the entry.
     let pairs = name == "typestate_builder";
     let body: String = lines(&m.mac.tokens, pairs).iter().map(|l| format!("    {l}\n")).collect();
     Some(match m.mac.delimiter {
@@ -109,7 +109,7 @@ fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
 }
 
 /// Returns the lines of a list macro's body: a header up to `;` on its own line, and each braced list as a block of one
-/// entry per line. `pairs`: the list after `optional` has two pieces per entry.
+/// entry per line. `pairs`: in the list after `optional`, the comma after `=> wrap` stays in its entry.
 fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
     let (mut out, mut words) = (Vec::<String>::new(), Vec::<TokenTree>::new());
     for tt in tokens.clone() {
@@ -143,15 +143,18 @@ fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
     out
 }
 
-/// Returns the entries of a list: its pieces between commas outside `<..>`, two pieces to an entry with `pairs`.
+/// Returns the entries of a list: its pieces between commas outside `<..>`. With `pairs` the first comma after a `=>`
+/// stays in its entry.
 fn entries(tokens: &TokenStream, pairs: bool) -> Vec<String> {
     let (mut pieces, mut piece, mut depth) = (vec![], Vec::<TokenTree>::new(), 0_usize);
-    let mut arrow = false;
+    let (mut arrow, mut tail) = (false, false);
     for tt in tokens.clone() {
         if let TokenTree::Punct(p) = &tt {
             match p.as_char() {
                 '<' => depth += 1,
                 '>' if !arrow => depth = depth.saturating_sub(1),
+                '>' if pairs && depth == 0 && ends_in_eq(&piece) => tail = true,
+                ',' if depth == 0 && tail => tail = false,
                 ',' if depth == 0 => {
                     pieces.push(inline(std::mem::take(&mut piece).into_iter().collect()));
                     continue;
@@ -167,7 +170,12 @@ fn entries(tokens: &TokenStream, pairs: bool) -> Vec<String> {
     if !piece.is_empty() {
         pieces.push(inline(piece.into_iter().collect()));
     }
-    if pairs { pieces.chunks(2).map(|c| c.join(", ")).collect() } else { pieces }
+    pieces
+}
+
+/// Does `piece` end in `=`: is a `>` that follows it the end of `=>`?
+fn ends_in_eq(piece: &[TokenTree]) -> bool {
+    matches!(piece.last(), Some(TokenTree::Punct(p)) if p.as_char() == '=')
 }
 
 /// What came before a token: whether a space goes between it and a word.

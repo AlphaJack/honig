@@ -173,23 +173,23 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain UploadBody => super::UploadBody;
         required {
-            image(image): R0: ::honig::Binary = "image",
-            meta(meta): R1: types::UploadBodyMeta = "meta",
+            image: R0: ::honig::Binary = "image",
+            meta: R1: types::UploadBodyMeta = "meta",
         }
         optional {
-            tags(tags): Vec<String> = "tags" => some, None,
-            bundle(bundle): types::UploadBodyBundle = "bundle" => some, None,
-            pages(pages): Vec<String> = "pages" => some, None,
+            tags: Vec<String> = "tags",
+            bundle: types::UploadBodyBundle = "bundle",
+            pages: Vec<String> = "pages",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain UploadBodyMeta => super::UploadBodyMeta;
         required {
-            title(title): R0: String = "title",
+            title: R0: String = "title",
         }
         optional {
-            width(width): i64 = "width" => some, None,
+            width: i64 = "width",
         }
         fixed {}
     }
@@ -197,28 +197,28 @@ pub mod builders {
         plain UploadBodyBundle => super::UploadBodyBundle;
         required {}
         optional {
-            note(note): String = "note" => some, None,
-            scan(scan): ::honig::Binary = "scan" => some, None,
+            note: String = "note",
+            scan: ::honig::Binary = "scan",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain PutIconBody => super::PutIconBody;
         required {
-            icon(icon): R0: ::honig::Binary = "icon",
+            icon: R0: ::honig::Binary = "icon",
         }
         optional {
-            name(name): String = "name" => some, None,
+            name: String = "name",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain UploadScanBody => super::UploadScanBody;
         required {
-            scan(scan): R0: ::honig::Binary = "scan",
+            scan: R0: ::honig::Binary = "scan",
         }
         optional {
-            label(label): String = "label" => some, None,
+            label: String = "label",
         }
         fixed {}
     }

@@ -52,12 +52,12 @@ pub mod get_event {
         ::honig::typestate_builder! {
             Params => super::Params;
             required {
-                id(id): R0: ::honig::UuidStr = "id",
+                id: R0: ::honig::UuidStr = "id",
             }
             optional {
-                on(on): ::honig::DateStr = "on" => some, None,
-                above(above): ::honig::Decimal = "above" => some, None,
-                below(below): ::honig::Decimal128 = "below" => some, None,
+                on: ::honig::DateStr = "on",
+                above: ::honig::Decimal = "above",
+                below: ::honig::Decimal128 = "below",
             }
             fixed {}
         }

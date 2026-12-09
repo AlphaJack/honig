@@ -30,8 +30,8 @@ pub mod builders {
         plain GetFileOk => super::GetFileOk;
         required {}
         optional {
-            path(path): String = "path" => some, None,
-            filter(filter): String = "filter" => some, None,
+            path: String = "path",
+            filter: String = "filter",
         }
         fixed {}
     }

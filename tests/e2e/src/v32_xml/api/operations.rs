@@ -58,7 +58,7 @@ pub mod create_shipment {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: types::Shipment = "body",
+                body: R0: types::Shipment = "body",
             }
             optional {}
             fixed {
@@ -359,7 +359,7 @@ pub mod label_parcels {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                body(body): R0: Vec<String> = "body",
+                body: R0: Vec<String> = "body",
             }
             optional {}
             fixed {}
@@ -594,7 +594,7 @@ pub mod get_shipment {
         ::honig::typestate_builder! {
             plain Params => super::Params;
             required {
-                id(id): R0: i64 = "id",
+                id: R0: i64 = "id",
             }
             optional {}
             fixed {

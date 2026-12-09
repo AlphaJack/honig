@@ -821,12 +821,12 @@ pub mod builders {
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {
-            id(id): R0: i64 = "id",
-            name(name): R1: String = "name",
+            id: R0: i64 = "id",
+            name: R1: String = "name",
         }
         optional {
-            raw(raw): bool = "raw" => some, None,
-            sku(sku): types::JarSku = "sku" => some, None,
+            raw: bool = "raw",
+            sku: types::JarSku = "sku",
         }
         fixed {
             kind: types::JarKind {},
@@ -835,11 +835,11 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Course => super::Course;
         required {
-            id(id): R0: i64 = "id",
-            name(name): R1: String = "name",
+            id: R0: i64 = "id",
+            name: R1: String = "name",
         }
         optional {
-            seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
+            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
         }
         fixed {
             kind: types::CourseKind {},
@@ -848,7 +848,7 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Error => super::Error;
         required {
-            message(message): R0: String = "message",
+            message: R0: String = "message",
         }
         optional {}
         fixed {}
@@ -856,34 +856,34 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain TokenRequest => super::TokenRequest;
         required {
-            grant_type(grant_type): R0: String = "grant_type",
+            grant_type: R0: String = "grant_type",
         }
         optional {
-            code(code): String = "code" => some, None,
-            redirect_uri(redirect_uri): String = "redirect_uri" => some, None,
-            client_id(client_id): String = "client_id" => some, None,
-            code_verifier(code_verifier): String = "code_verifier" => some, None,
-            refresh_token(refresh_token): String = "refresh_token" => some, None,
-            device_code(device_code): String = "device_code" => some, None,
+            code: String = "code",
+            redirect_uri: String = "redirect_uri",
+            client_id: String = "client_id",
+            code_verifier: String = "code_verifier",
+            refresh_token: String = "refresh_token",
+            device_code: String = "device_code",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain Token => super::Token;
         required {
-            access_token(access_token): R0: String = "access_token",
-            token_type(token_type): R1: String = "token_type",
+            access_token: R0: String = "access_token",
+            token_type: R1: String = "token_type",
         }
         optional {
-            expires_in(expires_in): i64 = "expires_in" => some, None,
-            refresh_token(refresh_token): String = "refresh_token" => some, None,
+            expires_in: i64 = "expires_in",
+            refresh_token: String = "refresh_token",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain TokenError => super::TokenError;
         required {
-            error(error): R0: String = "error",
+            error: R0: String = "error",
         }
         optional {}
         fixed {}
@@ -891,21 +891,21 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain DeviceCode => super::DeviceCode;
         required {
-            device_code(device_code): R0: String = "device_code",
-            user_code(user_code): R1: String = "user_code",
-            verification_uri(verification_uri): R2: String = "verification_uri",
-            expires_in(expires_in): R3: i64 = "expires_in",
+            device_code: R0: String = "device_code",
+            user_code: R1: String = "user_code",
+            verification_uri: R2: String = "verification_uri",
+            expires_in: R3: i64 = "expires_in",
         }
         optional {
-            interval(interval): i64 = "interval" => some, None,
+            interval: i64 = "interval",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Account => super::Account;
         required {
-            id(id): R0: i64 = "id",
-            email(email): R1: ::honig::EmailStr = "email",
+            id: R0: i64 = "id",
+            email: R1: ::honig::EmailStr = "email",
         }
         optional {}
         fixed {}
@@ -913,8 +913,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         Credentials => super::Credentials;
         required {
-            email(email): R0: ::honig::EmailStr = "email",
-            password(password): R1: types::CredentialsPassword = "password",
+            email: R0: ::honig::EmailStr = "email",
+            password: R1: types::CredentialsPassword = "password",
         }
         optional {}
         fixed {}
@@ -922,31 +922,31 @@ pub mod builders {
     ::honig::typestate_builder! {
         Deal => super::DealProperties, try_from super::Deal;
         required {
-            name(name): R0: String = "name",
-            price(price): R1: ::honig::DecimalStr = "price",
-            percent_off(percent_off): R2: types::DealPercentOff = "percentOff",
+            name: R0: String = "name",
+            price: R1: ::honig::DecimalStr = "price",
+            percent_off: R2: types::DealPercentOff = "percentOff",
         }
         optional {
-            sale_price(sale_price): ::honig::DecimalStr = "salePrice" => some, None,
-            sale_ends(sale_ends): ::honig::jiff::Timestamp = "saleEnds" => some, None,
+            sale_price: ::honig::DecimalStr = "salePrice",
+            sale_ends: ::honig::jiff::Timestamp = "saleEnds",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         Cart => super::Cart;
         required {
-            items(items): R0: types::CartItems = "items",
+            items: R0: types::CartItems = "items",
         }
         optional {
-            promo_code(promo_code): String = "promoCode" => some, None,
+            promo_code: String = "promoCode",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         CartItem => super::CartItem;
         required {
-            sku(sku): R0: types::CartItemSku = "sku",
-            quantity(quantity): R1: types::CartItemQuantity = "quantity",
+            sku: R0: types::CartItemSku = "sku",
+            quantity: R1: types::CartItemQuantity = "quantity",
         }
         optional {}
         fixed {}
@@ -954,10 +954,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         Order => super::Order;
         required {
-            id(id): R0: i64 = "id",
-            status(status): R1: types::OrderStatus = "status",
-            jars(jars): R2: i32 = "jars",
-            total(total): R3: ::honig::DecimalStr = "total",
+            id: R0: i64 = "id",
+            status: R1: types::OrderStatus = "status",
+            jars: R2: i32 = "jars",
+            total: R3: ::honig::DecimalStr = "total",
         }
         optional {}
         fixed {}
@@ -965,9 +965,9 @@ pub mod builders {
     ::honig::typestate_builder! {
         OrderStatusChange => super::OrderStatusChange;
         required {
-            order_id(order_id): R0: i64 = "orderId",
-            status(status): R1: types::OrderStatus = "status",
-            at(at): R2: ::honig::jiff::Timestamp = "at",
+            order_id: R0: i64 = "orderId",
+            status: R1: types::OrderStatus = "status",
+            at: R2: ::honig::jiff::Timestamp = "at",
         }
         optional {}
         fixed {}
@@ -975,17 +975,17 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain AuthorizeDeviceBody => super::AuthorizeDeviceBody;
         required {
-            client_id(client_id): R0: String = "client_id",
+            client_id: R0: String = "client_id",
         }
         optional {
-            scope(scope): String = "scope" => some, None,
+            scope: String = "scope",
         }
         fixed {}
     }
     ::honig::typestate_builder! {
         plain OrderEventsOkItem => super::OrderEventsOkItem;
         required {
-            data(data): R0: types::OrderEventsOkItemData = "data",
+            data: R0: types::OrderEventsOkItemData = "data",
         }
         optional {}
         fixed {}
@@ -993,11 +993,11 @@ pub mod builders {
     ::honig::typestate_builder! {
         JarRequest => super::JarRequest;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            raw(raw): bool = "raw" => some, None,
-            sku(sku): types::JarSku = "sku" => some, None,
+            raw: bool = "raw",
+            sku: types::JarSku = "sku",
         }
         fixed {
             kind: types::JarKind {},
@@ -1006,10 +1006,10 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain CourseRequest => super::CourseRequest;
         required {
-            name(name): R0: String = "name",
+            name: R0: String = "name",
         }
         optional {
-            seats(seats): i32 = "seats" => nullable, ::honig::Nullable::Absent,
+            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
         }
         fixed {
             kind: types::CourseKind {},
@@ -1018,8 +1018,8 @@ pub mod builders {
     ::honig::typestate_builder! {
         AccountRequest => super::AccountRequest;
         required {
-            email(email): R0: ::honig::EmailStr = "email",
-            password(password): R1: types::AccountPassword = "password",
+            email: R0: ::honig::EmailStr = "email",
+            password: R1: types::AccountPassword = "password",
         }
         optional {}
         fixed {}
@@ -1027,13 +1027,13 @@ pub mod builders {
     ::honig::typestate_builder! {
         DealProperties => super::DealProperties;
         required {
-            name(name): R0: String = "name",
-            price(price): R1: ::honig::DecimalStr = "price",
-            percent_off(percent_off): R2: types::DealPercentOff = "percentOff",
+            name: R0: String = "name",
+            price: R1: ::honig::DecimalStr = "price",
+            percent_off: R2: types::DealPercentOff = "percentOff",
         }
         optional {
-            sale_price(sale_price): ::honig::DecimalStr = "salePrice" => some, None,
-            sale_ends(sale_ends): ::honig::jiff::Timestamp = "saleEnds" => some, None,
+            sale_price: ::honig::DecimalStr = "salePrice",
+            sale_ends: ::honig::jiff::Timestamp = "saleEnds",
         }
         fixed {}
     }
