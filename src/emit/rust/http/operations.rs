@@ -1053,7 +1053,6 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
         }
         items.push(status_set(op, r, &name));
     }
-    items.extend(constructors(space, op, bx));
     for (i, r) in op.responses.iter().enumerate() {
         if r.contents.len() < 2 || collapses(space, r) {
             continue;
@@ -1079,6 +1078,7 @@ fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx
     let into_result = into_result(space, &successes, failures.is_empty(), bx);
     let (success, item) = into_result.unzip();
     items.extend(item.flatten());
+    let constructors = constructors(space, op, bx);
     if successes.is_empty() || failures.is_empty() {
         let variants = op.responses.iter().enumerate().map(variant);
         items.push(quote! {
@@ -1089,12 +1089,14 @@ fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx
                 }
             }
         });
-        items.extend(success.map(|into_result| {
-            quote! {
+        if success.is_some() {
+            items.push(quote!(
                 pub type ErrorResponse = std::convert::Infallible;
-                #into_result
-            }
-        }));
+            ));
+        }
+        if success.is_some() || !constructors.is_empty() {
+            items.push(quote!(impl Response { #success #(#constructors)* }));
+        }
         return;
     }
     let (oks, errs) = (successes.into_iter().map(variant), failures.iter().copied().map(variant));
@@ -1109,7 +1111,10 @@ fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx
             pub enum ErrorResponse {
                 #(#errs)*
             }
-            #success
+            impl Response {
+                #success
+                #(#constructors)*
+            }
         }
     });
 }
@@ -1211,8 +1216,8 @@ fn shared_status_enum(api: &Api, r: &Resp, codes: &[u16]) -> Option<TokenStream>
 /// the variant in order: the status of a range, the body, then each header, an optional one as an `Option`, so leaving
 /// one out is a `None` that the caller writes. A boxed body is boxed here. A variant with two values of one type, aliases
 /// followed, gets none: a reorder of its headers in the description would swap them ([`Space::distinct`]).
-fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenStream> {
-    let fns: Vec<TokenStream> = (op.responses.iter().enumerate())
+fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Vec<TokenStream> {
+    (op.responses.iter().enumerate())
         .filter(|(_, r)| variant_shape(r) != VariantShape::Unit)
         .filter(|(_, r)| {
             // The status has an enum of its own and a body of several media types too: neither can swap.
@@ -1250,8 +1255,7 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenS
                 }
             }
         })
-        .collect();
-    (!fns.is_empty()).then(|| quote!(impl Response { #(#fns)* }))
+        .collect()
 }
 
 /// Returns the pattern that matches the variant of `r` whatever it contains.
@@ -1299,11 +1303,9 @@ fn into_result(
     // A `Result` whose `Err` is uninhabited is no `#[must_use]` type for clippy.
     let must_use = infallible.then(|| quote!(#[must_use]));
     let method = quote! {
-        impl Response {
-            #must_use
-            pub fn into_result(self) -> Result<#success, ErrorResponse> {
-                match self { #arm }
-            }
+        #must_use
+        pub fn into_result(self) -> Result<#success, ErrorResponse> {
+            match self { #arm }
         }
     };
     Some((method, item))

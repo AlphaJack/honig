@@ -53,12 +53,10 @@ pub mod get_export {
                     Self::Ok(body) => Ok(body),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob) -> Self {
-            Self::Ok(body)
+            #[must_use]
+            pub const fn ok(body: ::honig::Blob) -> Self {
+                Self::Ok(body)
+            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -177,8 +175,6 @@ pub mod get_thumbnail {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)

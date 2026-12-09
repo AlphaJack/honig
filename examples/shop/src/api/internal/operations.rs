@@ -154,6 +154,14 @@ pub mod list_products {
                     Self::Ok { body, x_next } => Ok(Success { body, x_next }),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: Vec<types::Product>, x_next: Option<String>) -> Self {
+                Self::Ok { body, x_next }
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -162,16 +170,6 @@ pub mod list_products {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: Vec<types::Product>, x_next: Option<String>) -> Self {
-            Self::Ok { body, x_next }
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
@@ -386,6 +384,18 @@ pub mod create_product {
                     Self::Created(body) => Ok(body),
                 }
             }
+            #[must_use]
+            pub const fn created(body: types::Product) -> Self {
+                Self::Created(body)
+            }
+            #[must_use]
+            pub const fn forbidden(body: types::Error) -> Self {
+                Self::Forbidden(body)
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -394,20 +404,6 @@ pub mod create_product {
         const DECLARED: &'static [u16] = &[201, 403];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn created(body: types::Product) -> Self {
-            Self::Created(body)
-        }
-        #[must_use]
-        pub const fn forbidden(body: types::Error) -> Self {
-            Self::Forbidden(body)
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
@@ -562,8 +558,6 @@ pub mod create_export {
                 Self::Accepted(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn accepted(body: types::ExportStarted) -> Self {
             Self::Accepted(body)
@@ -726,8 +720,6 @@ pub mod export_products {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: OkBody) -> Self {
             Self::Ok(body)
@@ -884,12 +876,10 @@ pub mod stream_product_events {
                     success @ (Self::Ok(..) | Self::NoContent) => Ok(success),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::ProductEvent>) -> Self {
-            Self::Ok(body)
+            #[must_use]
+            pub const fn ok(body: ::honig::Items<types::ProductEvent>) -> Self {
+                Self::Ok(body)
+            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1029,20 +1019,18 @@ pub mod get_product {
                     Self::Ok { body, etag } => Ok(Success { body, etag }),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Product, etag: Option<String>) -> Self {
-            Self::Ok { body, etag }
-        }
-        #[must_use]
-        pub const fn not_modified(etag: Option<String>) -> Self {
-            Self::NotModified { etag }
-        }
-        #[must_use]
-        pub const fn not_found(body: types::Error) -> Self {
-            Self::NotFound(body)
+            #[must_use]
+            pub const fn ok(body: types::Product, etag: Option<String>) -> Self {
+                Self::Ok { body, etag }
+            }
+            #[must_use]
+            pub const fn not_modified(etag: Option<String>) -> Self {
+                Self::NotModified { etag }
+            }
+            #[must_use]
+            pub const fn not_found(body: types::Error) -> Self {
+                Self::NotFound(body)
+            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1277,12 +1265,10 @@ pub mod delete_product {
                     Self::NoContent => Ok(()),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn not_found(body: types::Error) -> Self {
-            Self::NotFound(body)
+            #[must_use]
+            pub const fn not_found(body: types::Error) -> Self {
+                Self::NotFound(body)
+            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1432,12 +1418,10 @@ pub mod get_product_photo {
                     Self::Ok { body, etag } => Ok(Success { body, etag }),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
-            Self::Ok { body, etag }
+            #[must_use]
+            pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
+                Self::Ok { body, etag }
+            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1733,8 +1717,6 @@ pub mod import_products {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Imported) -> Self {
             Self::Ok(body)

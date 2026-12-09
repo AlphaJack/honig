@@ -39,8 +39,6 @@ pub mod list_products {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::ProductPage) -> Self {
             Self::Ok(body)
@@ -124,8 +122,6 @@ pub mod tag_tree {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::StringTree) -> Self {
             Self::Ok(body)
@@ -209,8 +205,6 @@ pub mod order_page {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::OrderPageOk) -> Self {
             Self::Ok(body)
@@ -294,8 +288,6 @@ pub mod any_page {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Page) -> Self {
             Self::Ok(body)

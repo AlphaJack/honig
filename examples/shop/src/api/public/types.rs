@@ -57,8 +57,6 @@ impl Product {
             Self::Course(branch) => &branch.name,
         }
     }
-}
-impl Product {
     #[must_use]
     pub fn from_request(request: ProductRequest, id: i64) -> Self {
         match request {
@@ -104,8 +102,6 @@ impl Jar {
             sku: None,
         }
     }
-}
-impl Jar {
     #[must_use]
     pub fn from_request(request: JarRequest, id: i64) -> Self {
         Self {
@@ -140,8 +136,6 @@ impl Course {
             seats: ::honig::Nullable::Absent,
         }
     }
-}
-impl Course {
     #[must_use]
     pub fn from_request(request: CourseRequest, id: i64) -> Self {
         Self {

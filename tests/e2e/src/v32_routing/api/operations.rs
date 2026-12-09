@@ -288,8 +288,6 @@ pub mod status_by_key {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -469,8 +467,6 @@ pub mod file_raw {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -583,8 +579,6 @@ pub mod file_ext {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -805,8 +799,6 @@ pub mod mix_mixed_tail {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)

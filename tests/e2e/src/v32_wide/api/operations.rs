@@ -48,8 +48,6 @@ pub mod get_subscription {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Subscription) -> Self {
             Self::Ok(body)

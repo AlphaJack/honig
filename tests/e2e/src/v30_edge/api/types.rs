@@ -225,8 +225,6 @@ impl Problem {
             detail: ::honig::Nullable::Absent,
         }
     }
-}
-impl Problem {
     #[doc(hidden)]
     #[must_use]
     pub fn default_type_() -> String {

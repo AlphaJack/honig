@@ -394,16 +394,18 @@ macro_rules! responses {
             $(#[$im:meta])* $fv:vis fn into_result(self $(,)?) -> Result<$ok:ty, ErrorResponse> {
                 match self { $($arm:tt)* }
             }
+            $($more:item)*
         }]
         [$($d:tt)*] [$($_s:tt)*] [$($_i:tt)*] [$($e:tt)*]) => {
-        $crate::responses!(@v err [[$($r)*] [$($d)*] [$($e)*] [$(#[$em])* $ev] [$(#[$im])* $fv] [$ok] [$($arm)*]]
+        $crate::responses!(@v err
+            [[$($r)*] [$($d)*] [$($e)*] [$(#[$em])* $ev] [$(#[$im])* $fv] [$ok] [$($arm)*] [$($more)*]]
             [] [] [] [] $($err)*);
     };
     (@v ok [[$($r:tt)*]] [$($d:tt)*] [$($_s:tt)*] [$($_i:tt)*] [$($e:tt)*]) => {
         $($r)* enum Response { $($e)* }
         $crate::response_error!(Response { $($d)* });
     };
-    (@v err [[$($r:tt)*] [$($od:tt)*] [$($oe:tt)*] [$($em:tt)*] [$($im:tt)*] [$ok:ty] [$($arm:tt)*]]
+    (@v err [[$($r:tt)*] [$($od:tt)*] [$($oe:tt)*] [$($em:tt)*] [$($im:tt)*] [$ok:ty] [$($arm:tt)*] [$($more:tt)*]]
         [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]) => {
         $($r)* enum Response { $($oe)* $($e)* }
         $($em)* enum ErrorResponse { $($e)* }
@@ -412,6 +414,7 @@ macro_rules! responses {
         $crate::error_status!(ErrorResponse { $($s)* });
         impl Response {
             $($im)* fn into_result(self) -> Result<$ok, ErrorResponse> { match self { $($arm)* $($i)* } }
+            $($more)*
         }
     };
     ($(#[$r:meta])* $rv:vis enum Response { $($ok:tt)* } $($tail:tt)*) => {

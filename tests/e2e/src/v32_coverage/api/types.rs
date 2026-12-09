@@ -618,8 +618,6 @@ impl GiftCard {
             message: Self::default_message(),
         }
     }
-}
-impl GiftCard {
     #[doc(hidden)]
     #[must_use]
     pub fn default_message() -> String {
@@ -973,8 +971,6 @@ impl Receipt {
     pub fn new(number: impl Into<String>) -> Self {
         Self { number: number.into() }
     }
-}
-impl Receipt {
     #[must_use]
     pub fn from_request(_: ReceiptRequest, number: String) -> Self {
         Self { number }
@@ -1209,8 +1205,6 @@ impl LabelTags {
     ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
         __private::other_entries(d, &["^x-"])
     }
-}
-impl LabelTags {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3781,8 +3775,6 @@ impl ImageNote {
             source: ImageNoteSource {},
         }
     }
-}
-impl ImageNote {
     #[doc(hidden)]
     #[must_use]
     pub const fn default_width() -> Pixels {
@@ -5861,8 +5853,6 @@ impl NoteImageNote {
             size: None,
         }
     }
-}
-impl NoteImageNote {
     #[doc(hidden)]
     #[must_use]
     pub const fn default_width() -> Pixels {
@@ -6814,8 +6804,6 @@ impl UntypedPatternsObject {
     ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
         __private::other_entries(d, &["^f"])
     }
-}
-impl UntypedPatternsObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7305,8 +7293,6 @@ impl LabelsTags {
     ) -> Result<std::collections::BTreeMap<String, i64>, D::Error> {
         __private::other_entries(d, &["^x_"])
     }
-}
-impl LabelsTags {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8077,8 +8063,6 @@ impl BinTagsCommonObject {
     ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
         __private::other_entries(d, &["^x-"])
     }
-}
-impl BinTagsCommonObject {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8802,8 +8786,6 @@ impl ScoresAllOf0Object {
     ) -> Result<std::collections::BTreeMap<String, String>, D::Error> {
         __private::other_entries(d, &["^[a-z]+$"])
     }
-}
-impl ScoresAllOf0Object {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10047,8 +10029,6 @@ impl AttrsProperties {
     ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
         __private::other_entries(d, &["^x_"])
     }
-}
-impl AttrsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10217,8 +10197,6 @@ impl UntypedShapeDependsObjectProperties {
     ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
         __private::other_entries(d, &["^x"])
     }
-}
-impl UntypedShapeDependsObjectProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self {

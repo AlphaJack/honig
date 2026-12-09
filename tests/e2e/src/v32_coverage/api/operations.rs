@@ -388,16 +388,14 @@ pub mod get_blob {
                     Self::Ok { body, etag } => Ok(Success { body, etag }),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
-            Self::Ok { body, etag }
-        }
-        #[must_use]
-        pub const fn not_modified(etag: Option<String>) -> Self {
-            Self::NotModified { etag }
+            #[must_use]
+            pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
+                Self::Ok { body, etag }
+            }
+            #[must_use]
+            pub const fn not_modified(etag: Option<String>) -> Self {
+                Self::NotModified { etag }
+            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -701,8 +699,6 @@ pub mod put_blob {
                 }
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(
             body: ::honig::Blob,
@@ -975,6 +971,18 @@ pub mod list_products {
                     success @ (Self::Ok { .. } | Self::Successful { .. }) => Ok(success),
                 }
             }
+            #[must_use]
+            pub const fn ok(body: OkBody, x_next: Option<String>, x_total: Option<i64>) -> Self {
+                Self::Ok { body, x_next, x_total }
+            }
+            #[must_use]
+            pub const fn successful(status: SuccessfulStatus) -> Self {
+                Self::Successful { status }
+            }
+            #[must_use]
+            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+                Self::Default { status, body }
+            }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -991,24 +999,6 @@ pub mod list_products {
         const DECLARED_CLASSES: &'static [u16] = &[2];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    impl Response {
-        #[must_use]
-        pub const fn ok(
-            body: OkBody,
-            x_next: Option<String>,
-            x_total: Option<i64>,
-        ) -> Self {
-            Self::Ok { body, x_next, x_total }
-        }
-        #[must_use]
-        pub const fn successful(status: SuccessfulStatus) -> Self {
-            Self::Successful { status }
-        }
-        #[must_use]
-        pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
-            Self::Default { status, body }
-        }
-    }
     #[derive(Debug, Clone, PartialEq)]
     pub enum OkBody {
         Json(Vec<types::Product>),
@@ -1731,8 +1721,6 @@ pub mod search_products {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Product>) -> Self {
             Self::Ok(body)
@@ -2081,8 +2069,6 @@ pub mod get_product {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Product) -> Self {
             Self::Ok(body)
@@ -2255,8 +2241,6 @@ pub mod put_product {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::PutProductOk) -> Self {
             Self::Ok(body)
@@ -3219,8 +3203,6 @@ pub mod search {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::SearchOkItem>) -> Self {
             Self::Ok(body)
@@ -3380,8 +3362,6 @@ pub mod search_jars {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(
             body: std::collections::BTreeMap<
@@ -3591,8 +3571,6 @@ pub mod create_receipt {
                 Self::Created(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn created(body: types::Receipt) -> Self {
             Self::Created(body)
@@ -3774,8 +3752,6 @@ pub mod create_tasting {
                 Self::Created(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn created(body: types::Tasting) -> Self {
             Self::Created(body)
@@ -3948,8 +3924,6 @@ pub mod move_ {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Blob) -> Self {
             Self::Ok(body)
@@ -4114,8 +4088,6 @@ pub mod match_ {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Listing) -> Self {
             Self::Ok(body)
@@ -4299,8 +4271,6 @@ pub mod get_stock {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Stock) -> Self {
             Self::Ok(body)
@@ -4517,12 +4487,10 @@ pub mod get_report {
                     Self::Ok(body) => Ok(body),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub fn ok(body: OkBody) -> Self {
-            Self::Ok(Box::new(body))
+            #[must_use]
+            pub fn ok(body: OkBody) -> Self {
+                Self::Ok(Box::new(body))
+            }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -5044,18 +5012,18 @@ pub mod ping {
             Default { status: DefaultStatus },
         }
     }
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub struct DefaultStatusSet;
-    impl __private::StatusSet for DefaultStatusSet {
-        const DECLARED: &'static [u16] = &[];
-    }
-    pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     impl Response {
         #[must_use]
         pub const fn default(status: DefaultStatus) -> Self {
             Self::Default { status }
         }
     }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub struct DefaultStatusSet;
+    impl __private::StatusSet for DefaultStatusSet {
+        const DECLARED: &'static [u16] = &[];
+    }
+    pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub enum Security<A: super::super::server::Api> {
         Anonymous,
         Bearer(A::Bearer),
@@ -5176,12 +5144,10 @@ pub mod archive {
                     Self::NoContent => Ok(()),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn conflict(body: types::ArchiveConflict) -> Self {
-            Self::Conflict(body)
+            #[must_use]
+            pub const fn conflict(body: types::ArchiveConflict) -> Self {
+                Self::Conflict(body)
+            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -5323,12 +5289,10 @@ pub mod unarchive {
                     Self::NoContent => Ok(()),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub const fn conflict(body: types::UnarchiveConflict) -> Self {
-            Self::Conflict(body)
+            #[must_use]
+            pub const fn conflict(body: types::UnarchiveConflict) -> Self {
+                Self::Conflict(body)
+            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -5497,8 +5461,6 @@ pub mod add_note {
                 }
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn created(
             body: types::Note,
@@ -5740,8 +5702,6 @@ pub mod find_box {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Box_) -> Self {
             Self::Ok(body)

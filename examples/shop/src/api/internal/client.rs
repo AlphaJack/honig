@@ -52,8 +52,6 @@ impl Client {
         self.credentials.values.insert("staff".to_owned(), Some(value.into()));
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],
@@ -636,8 +634,6 @@ impl WebhookClient {
         self.credentials.insert("staff".to_owned(), Some(value.into()));
         self
     }
-}
-impl WebhookClient {
     pub async fn export_ready(
         &self,
         url: &str,

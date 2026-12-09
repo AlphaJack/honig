@@ -76,8 +76,6 @@ pub mod get_event {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Event) -> Self {
             Self::Ok(body)

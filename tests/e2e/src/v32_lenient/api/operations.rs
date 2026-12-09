@@ -49,8 +49,6 @@ pub mod get_order {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Order) -> Self {
             Self::Ok(body)

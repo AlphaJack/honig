@@ -48,8 +48,6 @@ pub mod no_xml_object {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::NoXmlObjectOk) -> Self {
             Self::Ok(body)
@@ -133,8 +131,6 @@ pub mod no_xml_object_array {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::NoXmlObjectArrayOk) -> Self {
             Self::Ok(body)
@@ -331,8 +327,6 @@ pub mod xml_array_item_names {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlArrayItemNamesOk) -> Self {
             Self::Ok(body)
@@ -418,8 +412,6 @@ pub mod xml_array_name_without_wrapper {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlArrayNameWithoutWrapperOk) -> Self {
             Self::Ok(body)
@@ -503,8 +495,6 @@ pub mod xml_array_wrapped {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedOk) -> Self {
             Self::Ok(body)
@@ -590,8 +580,6 @@ pub mod xml_array_wrapped_item_names {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedItemNamesOk) -> Self {
             Self::Ok(body)
@@ -677,8 +665,6 @@ pub mod xml_array_wrapped_renamed {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlArrayWrappedRenamedOk) -> Self {
             Self::Ok(body)
@@ -761,8 +747,6 @@ pub mod elements_with_attributes_and_text {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -846,8 +830,6 @@ pub mod referenced_element_with_cdata {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Documentation) -> Self {
             Self::Ok(body)
@@ -930,8 +912,6 @@ pub mod ordered_elements {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -1014,8 +994,6 @@ pub mod ordered_elements_and_text {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
             Self::Ok(body)
@@ -1099,8 +1077,6 @@ pub mod xml_with_null_values {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::XmlWithNullValuesOk) -> Self {
             Self::Ok(body)

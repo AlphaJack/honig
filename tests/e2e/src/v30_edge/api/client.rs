@@ -57,8 +57,6 @@ impl Client {
         self.credentials.values.insert("tenant".to_owned(), Some(value.into()));
         self
     }
-}
-impl Client {
     async fn call<R>(
         &self,
         security: &[&[__private::Requirement]],

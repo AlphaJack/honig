@@ -49,8 +49,6 @@ pub mod plan {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: types::Route) -> Self {
             Self::Ok(body)

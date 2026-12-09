@@ -31,4 +31,3 @@ impl Client {
         self
     }
 }
-impl Client {}

@@ -82,8 +82,6 @@ pub mod create_shipment {
                 Self::Created(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn created(body: types::Shipment) -> Self {
             Self::Created(body)
@@ -229,8 +227,6 @@ pub mod list_parcels {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Parcel>) -> Self {
             Self::Ok(body)
@@ -369,8 +365,6 @@ pub mod label_parcels {
                 Self::Ok(body) => Ok(body),
             }
         }
-    }
-    impl Response {
         #[must_use]
         pub const fn ok(body: i64) -> Self {
             Self::Ok(body)
@@ -601,16 +595,14 @@ pub mod get_shipment {
                     Self::Ok(body) => Ok(body),
                 }
             }
-        }
-    }
-    impl Response {
-        #[must_use]
-        pub fn ok(body: OkBody) -> Self {
-            Self::Ok(Box::new(body))
-        }
-        #[must_use]
-        pub const fn not_found(body: types::Problem) -> Self {
-            Self::NotFound(body)
+            #[must_use]
+            pub fn ok(body: OkBody) -> Self {
+                Self::Ok(Box::new(body))
+            }
+            #[must_use]
+            pub const fn not_found(body: types::Problem) -> Self {
+                Self::NotFound(body)
+            }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
