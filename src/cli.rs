@@ -240,7 +240,7 @@ fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Ar
         if let Some((_, other)) = outputs.iter().find(|(out, _)| *out == cfg.output) {
             return Err(Failure::Generator(crate::error::Error::Module {
                 table: cfg.table.clone(),
-                problem: format!(
+                message: format!(
                     "generates into `{}` like [{other}]. Give each module its own `output`",
                     cfg.output.display()
                 ),
@@ -311,7 +311,7 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
     {
         return Err(Failure::Generator(crate::error::Error::Module {
             table: m.cfg.table.clone(),
-            problem: format!(
+            message: format!(
                 "generates into `{}`, but `{}.rs` already exists. Rename the table or set `output`",
                 m.cfg.output.display(),
                 m.cfg.output.display()
@@ -490,8 +490,8 @@ fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     let text = crate::disk::read(&args.manifest)?;
     let manifest = settings::Manifest::load(&args.manifest)?;
     let table = format!("{}.{module}", settings::ROOT);
-    if let Some(problem) = settings::unfit_name(module) {
-        return Err(crate::error::Error::Module { table, problem }.into());
+    if let Some(message) = settings::unfit_name(module) {
+        return Err(crate::error::Error::Module { table, message }.into());
     }
     if manifest.table().is_some_and(|t| t.contains_key(module)) {
         return Err(Failure::AlreadySet(args.manifest.clone(), table));

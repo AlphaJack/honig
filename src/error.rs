@@ -21,7 +21,7 @@ pub enum Error {
         /// The manifest.
         path: PathBuf,
         /// What cargo said.
-        problem: String,
+        message: String,
     },
     /// A manifest entry that must be a table or a list is not.
     Shape {
@@ -46,7 +46,7 @@ pub enum Error {
         /// The table: `[package.metadata.<name>]` or one of its modules.
         table: String,
         /// What is wrong and how to fix it.
-        problem: String,
+        message: String,
     },
     /// the `honig` dependency is missing, requires another version or lacks a feature that generated code needs. It
     /// says the `cargo add` line that fixes it.
@@ -67,7 +67,7 @@ pub enum Error {
         /// The reference.
         url: String,
         /// Why.
-        problem: String,
+        message: String,
     },
     /// A reference with a scheme other than a path, `http` or `https`.
     Scheme(String),
@@ -82,8 +82,8 @@ pub enum Error {
     Fixture {
         /// The description.
         spec: PathBuf,
-        /// Its problems.
-        problems: crate::diag::Diagnostics,
+        /// Its diagnostics.
+        diagnostics: crate::diag::Diagnostics,
     },
 }
 
@@ -92,7 +92,7 @@ impl fmt::Display for Error {
         match self {
             Self::Io { path, source } => write!(f, "{}: {source}", path.display()),
             Self::Toml(e) => write!(f, "Cargo.toml: {e}"),
-            Self::Metadata { path, problem } => write!(f, "{}: cargo metadata: {problem}", path.display()),
+            Self::Metadata { path, message } => write!(f, "{}: cargo metadata: {message}", path.display()),
             Self::Shape { entry, kind } => write!(f, "Cargo.toml: {entry} is not a {kind}"),
             Self::NoTable(path) => {
                 write!(
@@ -107,14 +107,14 @@ impl fmt::Display for Error {
             Self::UnknownSetting { table, key, known } => {
                 write!(f, "[{table}] has no setting `{key}`. The settings are {}", known.join(", "))
             }
-            Self::Module { table, problem } => write!(f, "[{table}] {problem}"),
-            Self::Runtime(problem) => write!(f, "Cargo.toml: the honig dependency {problem}"),
-            Self::Fetch { url, problem } => write!(f, "{url}: {problem}"),
+            Self::Module { table, message } => write!(f, "[{table}] {message}"),
+            Self::Runtime(message) => write!(f, "Cargo.toml: the honig dependency {message}"),
+            Self::Fetch { url, message } => write!(f, "{url}: {message}"),
             Self::Scheme(uri) => write!(f, "unsupported URI scheme in `{uri}`"),
             Self::Unparsable { file, source } => write!(f, "{file}: generated code does not parse: {source}"),
-            Self::Fixture { spec, problems } => {
+            Self::Fixture { spec, diagnostics } => {
                 write!(f, "{}: does not generate:", spec.display())?;
-                problems.0.iter().try_for_each(|d| write!(f, "\n{d}"))
+                diagnostics.0.iter().try_for_each(|d| write!(f, "\n{d}"))
             }
         }
     }
