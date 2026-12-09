@@ -384,7 +384,7 @@ fn violations() -> Vec<Violation> {
     Vec::new()
 }
 
-#[cfg(feature = "regress")]
+#[cfg(feature = "pattern")]
 static LETTERS: runtime::Pattern = runtime::Pattern::new("^a+$");
 
 /// An API key in the query: what `check_auth` looks for among the pairs.
@@ -1217,17 +1217,17 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on(content, |c| runtime::kept_members(c, &["id", "name"], false)))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "pattern_matches",
         prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches(&LETTERS, s))),
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "pattern_matches_dyn",
         prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches_dyn("^a+$", s))),
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "check_pattern",
         prepare: |size| {
@@ -1239,7 +1239,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on("a".repeat(size), check))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "check_closed_name",
         prepare: |size| {
@@ -1262,7 +1262,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on("x".repeat(size), record))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "pattern_entries",
         prepare: |size| {
@@ -1273,7 +1273,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on(named_object(size), read))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "other_entries",
         prepare: |size| {
@@ -1284,7 +1284,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on(named_object(size), read))
         },
     },
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     Path {
         name: "no_other_entries",
         prepare: |size| {

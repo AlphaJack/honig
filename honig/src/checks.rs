@@ -87,7 +87,7 @@ pub fn violation_of(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, p
 /// Checks a string `format` the crate has no library type for: what parsing into that type would refuse.
 ///
 /// Honig checks each format by its own grammar: `uuid`, the dates and times, `uri`, the CIDR blocks, `decimal`
-/// and the rest. `regex` needs the feature `regress`, and mail addresses and host names the feature `idn`. A format
+/// and the rest. `regex` needs the feature `pattern`, and mail addresses and host names the feature `idn`. A format
 /// that it does not know passes.
 #[cfg_attr(
     feature = "idn",
@@ -121,7 +121,7 @@ pub(crate) fn is_format(value: &str, format: &str) -> bool {
         "relative-json-pointer" => crate::json_pointer::is_relative_json_pointer(value),
         "uri-template" => crate::uri_template::is_uri_template(value),
         // An ECMA-262 regular expression, as `pattern` compiles one.
-        #[cfg(feature = "regress")]
+        #[cfg(feature = "pattern")]
         "regex" => crate::pattern::compiles(value),
         // An absolute URI (RFC 3986): one with a scheme.
         "uri" => crate::uri::is_reference(value, crate::uri::Chars::Uri, true),
@@ -318,7 +318,7 @@ impl<T> Bounds<T> {
 }
 
 /// Checks that the name `s` matches `re`, the one pattern of an object closed by `additionalProperties: false`.
-#[cfg(feature = "regress")]
+#[cfg(feature = "pattern")]
 pub fn check_closed_name(
     out: &mut Vec<Violation>,
     location: &InstanceLocation<'_>,
@@ -331,7 +331,7 @@ pub fn check_closed_name(
 }
 
 /// Checks that `s` matches `re`, with the pattern in the message. `s` is a text or a format type.
-#[cfg(feature = "regress")]
+#[cfg(feature = "pattern")]
 pub fn check_pattern(
     out: &mut Vec<Violation>,
     location: &InstanceLocation<'_>,
@@ -849,7 +849,7 @@ mod mail {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "regress")]
+    #[cfg(feature = "pattern")]
     #[test]
     fn a_pattern_names_itself_in_its_message() {
         static RE: crate::pattern::Pattern = crate::pattern::Pattern::new("^[a-z]+$");

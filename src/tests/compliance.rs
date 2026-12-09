@@ -879,11 +879,11 @@ fn most_specific_request_media_type_is_tried_first_in_any_order() {
     }
 }
 
-// `pattern` (JSON Schema 2020-12 section 6.3.3): checked by Honig's `regress` feature; one it cannot compile
+// `pattern` (JSON Schema 2020-12 section 6.3.3): checked by Honig's `pattern` feature; one it cannot compile
 // is an error, and generation refuses the document.
 
 #[test]
-fn a_pattern_regress_cannot_compile_is_reported() {
+fn a_pattern_that_does_not_compile_is_reported() {
     let (_, w) = common::build(
         &common::spec(
             "3.1.0",

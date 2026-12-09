@@ -209,7 +209,7 @@ pub type DurationStr = Formatted<format::Duration>;
 pub type JsonPointerStr = Formatted<format::JsonPointer>;
 /// `format: relative-json-pointer`.
 pub type RelativeJsonPointerStr = Formatted<format::RelativeJsonPointer>;
-/// `format: regex`. Parsing it needs the `regress` feature.
+/// `format: regex`. Parsing it needs the `pattern` feature.
 pub type RegexStr = Formatted<format::Regex>;
 /// `format: uri-template`.
 pub type UriTemplateStr = Formatted<format::UriTemplate>;

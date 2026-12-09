@@ -44,16 +44,16 @@ path = "src/main.rs"
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
 # What generated code and the generator must agree on: status phrases, percent escapes.
-# Released together at one version: release-plz bumps the pin with it. `regress`: checking an example against its
+# Released together at one version: release-plz bumps the pin with it. `pattern`: checking an example against its
 # schema checks its `pattern` too.
-honig = { version = "=0.0.3", path = "honig", features = ["regress"] }
+honig = { version = "=0.0.3", path = "honig", features = ["pattern"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_path_to_error = "0.1"
 syn = { version = "3", default-features = false, features = ["full", "parsing", "printing", "visit-mut"] }
 prettyplease = "0.3"
 # The engine generated code uses: a `pattern` it cannot compile is reported.
-regress = "0.12"
+corvus-regex-ecma262 = "0.2.7"
 proc-macro2 = { version = "1", default-features = false }
 quote = { version = "1", default-features = false }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }

@@ -72,9 +72,9 @@ The span of each request and the subscriber that records it cost a fixed amount 
 
 ## Give each `pattern` a `maxLength`
 
-A `pattern` is matched by `regress`, a backtracking engine with no guarantee of linear time.
+A `pattern` is matched by `corvus-regex-ecma262`, a backtracking engine that remembers where a match failed. Nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, take linear time.
 
-A pattern with nested or overlapping quantifiers, such as `^(a+)+$` or `^\s*\w*\s*$`, needs polynomial or exponential time on a long value that almost matches. Without a limit, a client can send a value as long as `max_body_bytes` and keep your server busy with one request.
+Two shapes still take polynomial or exponential time on a long value that almost matches: a backreference, such as `^(a+)+\1$`, and a repeat with an upper bound around a group that repeats, such as `^([a-z]+/?){3,200}$`. Without a limit, a client can send a value as long as `max_body_bytes` and keep your server busy with one request.
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
 

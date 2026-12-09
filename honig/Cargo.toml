@@ -67,7 +67,7 @@ idna = { version = "1", optional = true }
 # The general category of a code point (RFC 5892 section 2.1). `idna` depends on it already.
 icu_properties = { version = "2", optional = true }
 # `pattern` checks: ECMA-262 as JSON Schema interprets it.
-regress = { version = "0.12", optional = true }
+corvus-regex-ecma262 = { version = "0.2.7", optional = true }
 # `simd`: SIMD JSON. serde_json still reports where a body that fails to
 # decode is wrong. sonic-rs has SIMD on x86_64 and aarch64 only. Elsewhere JSON stays on serde_json.
 
@@ -124,7 +124,7 @@ ipnet = ["dep:ipnet"]
 ## The formats `email`, `idn-email`, `hostname` and `idn-hostname`
 idn = ["dep:idna", "dep:icu_properties"]
 ## `pattern` and `patternProperties` (ECMA-262)
-regress = ["dep:regress"]
+pattern = ["dep:corvus-regex-ecma262"]
 ## `Pkce`, `authorization_url` and `exchange_code`: the OAuth 2.0 authorization code flow. Outside wasm32 `Pkce::new` makes a verifier from OS randomness
 pkce = ["client", "base64", "dep:hmac-sha256", "dep:getrandom"]
 ## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`), `http basic` credentials and `multipart/*` bodies and parts

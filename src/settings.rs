@@ -623,7 +623,7 @@ pub(crate) const FEATURES: [(&str, Trigger); 18] = [
     (URL, Trigger::Types),
     (IPNET, Trigger::Types),
     (PKCE, Trigger::Description),
-    (REGRESS, Trigger::Description),
+    (PATTERN, Trigger::Description),
     (XML, Trigger::Description),
     ("simd", Trigger::Chosen),
 ];
@@ -643,7 +643,7 @@ pub(crate) const BASE64: &str = "base64";
 /// The OAuth 2.0 authorization code flow. The client starts it with a PKCE challenge.
 pub(crate) const PKCE: &str = "pkce";
 /// `pattern` and `patternProperties` checks.
-pub(crate) const REGRESS: &str = "regress";
+pub(crate) const PATTERN: &str = "pattern";
 /// `format: uri` as `url::Url`.
 pub(crate) const URL: &str = "url";
 /// `format: uuid` as `uuid::Uuid`.

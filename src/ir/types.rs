@@ -694,7 +694,7 @@ pub(crate) enum Format {
     JsonPointer,
     /// `format: relative-json-pointer`.
     RelativeJsonPointer,
-    /// `format: regex`: an ECMA-262 regular expression (Honig's `regress` feature).
+    /// `format: regex`: an ECMA-262 regular expression (Honig's `pattern` feature).
     Regex,
     /// `format: uri-template` (RFC 6570).
     UriTemplate,

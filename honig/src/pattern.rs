@@ -5,11 +5,13 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use corvus_regex_ecma262::Regex;
+
 /// The pattern of one check site, with its text. It is compiled on first use. Lookups after that need no lock.
 #[derive(Debug)]
 pub struct Pattern {
     text: &'static str,
-    re: OnceLock<Option<regress::Regex>>,
+    re: OnceLock<Option<Regex>>,
 }
 
 impl Pattern {
@@ -20,7 +22,7 @@ impl Pattern {
     }
 }
 
-/// Does `s` match `re`? A pattern that `regress` cannot compile matches nothing.
+/// Does `s` match `re`? A pattern that cannot compile matches nothing.
 #[must_use]
 pub fn pattern_matches(re: &Pattern, s: &str) -> bool {
     is_match(re.re.get_or_init(|| compile(re.text)).as_ref(), s)
@@ -37,7 +39,7 @@ pub const fn pattern_text(re: &Pattern) -> &'static str {
 #[must_use]
 pub fn pattern_matches_dyn(pattern: &str, s: &str) -> bool {
     thread_local! {
-        static CACHE: RefCell<BTreeMap<String, Option<regress::Regex>>> = const { RefCell::new(BTreeMap::new()) };
+        static CACHE: RefCell<BTreeMap<String, Option<Regex>>> = const { RefCell::new(BTreeMap::new()) };
     }
     CACHE.with_borrow_mut(|cache| {
         if let Some(re) = cache.get(pattern) {
@@ -55,14 +57,14 @@ pub(crate) fn compiles(pattern: &str) -> bool {
     compile(pattern).is_some()
 }
 
-fn compile(pattern: &str) -> Option<regress::Regex> {
-    regress::Regex::with_flags(pattern, "u").or_else(|_| regress::Regex::new(pattern)).ok()
+fn compile(pattern: &str) -> Option<Regex> {
+    Regex::new(pattern, "u").or_else(|_| Regex::new(pattern, "")).ok()
 }
 
 /// A pattern that does not compile matches nothing: a value that it should judge is never accepted unchecked.
 /// `generate` refuses such a pattern, so generated code never has one.
-fn is_match(re: Option<&regress::Regex>, s: &str) -> bool {
-    re.is_some_and(|re| re.find(s).is_some())
+fn is_match(re: Option<&Regex>, s: &str) -> bool {
+    re.is_some_and(|re| re.is_match(s) == Ok(true))
 }
 
 /// Reads the undeclared names of a struct that `patterns[index]` matches, each value decoded as `T`.
@@ -171,6 +173,12 @@ mod tests {
         assert!(pattern_matches(&RE, "abc") && !pattern_matches(&RE, "ABC"));
         assert!(pattern_matches_dyn(r"[\-\_]", "_"), "plain ECMA-262 when Unicode mode refuses it");
         assert!(!pattern_matches_dyn("(", "anything"));
+    }
+
+    #[test]
+    fn a_pattern_without_unicode_mode_counts_utf16_units() {
+        // `\:` compiles only without Unicode mode, where `.` is one UTF-16 unit and an emoji is two.
+        assert!(!pattern_matches_dyn(r"^a.b$|\:", "a😀b") && pattern_matches_dyn(r"^a..b$|\:", "a😀b"));
     }
 
     #[test]

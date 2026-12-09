@@ -504,7 +504,7 @@ fn params_always_have_new_and_default_only_without_arguments() {
 }
 
 /// A string with a `pattern` is always a checked newtype. The description uses `pattern`. So generated code needs the
-/// `regress` feature of `honig`.
+/// `pattern` feature of `honig`.
 #[test]
 fn pattern_strings_are_always_checked_newtypes() {
     let doc = common::spec(
@@ -516,11 +516,11 @@ fn pattern_strings_are_always_checked_newtypes() {
     let types = common::file(&g.files, "types.rs");
     assert!(types.contains("pub struct TeamSlug(pub(super) String);"), "{types}");
     assert!(types.contains("impl TryFrom<String> for TeamSlug"), "{types}");
-    assert!(g.runtime_features.contains(&crate::settings::REGRESS), "{:?}", g.runtime_features);
-    // No `pattern`: no `regress`.
+    assert!(g.runtime_features.contains(&crate::settings::PATTERN), "{:?}", g.runtime_features);
+    // No `pattern`: no `pattern` feature.
     let plain = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Team": {"type": "string"}}}));
     let g = common::generate(&plain, &[], &crate::emit::Options::default()).expect("generates");
-    assert!(!g.runtime_features.contains(&crate::settings::REGRESS), "{:?}", g.runtime_features);
+    assert!(!g.runtime_features.contains(&crate::settings::PATTERN), "{:?}", g.runtime_features);
     assert!(!g.files.iter().any(|(_, t)| t.contains("pattern_matches")), "no pattern checks");
 }
 
@@ -687,7 +687,7 @@ fn a_tag_too_deep_is_left_out() {
 }
 
 /// The string formats of a description turn on `honig` features that check them, and nothing else: `idn` for mail
-/// addresses and host names (typed or not), `regress` for `regex` without a library, `jiff` for `time` with jiff dates.
+/// addresses and host names (typed or not), `pattern` for `regex` without a library, `jiff` for `time` with jiff dates.
 #[test]
 fn formats_turn_on_the_features_that_check_them() {
     let features = |schema: serde_json::Value, libs: crate::settings::FormatLibs| {
@@ -707,7 +707,7 @@ fn formats_turn_on_the_features_that_check_them() {
     assert!(has(json!({"type": "string", "format": "email"}), crate::settings::IDN));
     assert!(has(json!({"format": "hostname"}), crate::settings::IDN), "a format without `type` is checked at run time");
     assert!(!has(json!({"type": "object", "properties": {"format": {"type": "string"}}}), crate::settings::IDN));
-    assert!(has(json!({"type": "string", "format": "regex"}), crate::settings::REGRESS));
+    assert!(has(json!({"type": "string", "format": "regex"}), crate::settings::PATTERN));
     // A type feature is yours: the code builds with or without it.
     let jiff = crate::settings::FormatLibs { jiff: true, ..none() };
     assert!(!features(json!({"type": "string", "format": "time"}), jiff).contains(&crate::settings::JIFF));
