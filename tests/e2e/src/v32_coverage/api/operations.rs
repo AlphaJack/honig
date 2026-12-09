@@ -50,6 +50,7 @@ impl Oauth2Scope {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     SubmitForm,
+    GetBlob,
     PutBlob,
     ListProducts,
     CreateProduct,
@@ -286,6 +287,305 @@ pub mod submit_form {
             let resp = &self;
             let Self::NoContent = resp;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
+        }
+    }
+}
+pub mod get_blob {
+    use ::honig::__private;
+    pub const NAME: &str = "get_blob";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/blobs/{id}";
+    pub const SERVERS: &[::honig::ServerUrl] = &[
+        ::honig::ServerUrl::new(
+            "https://{region}.blobs.example.com",
+            Some("regional"),
+            &[("region", "eu", &["eu", "us"])],
+        ),
+        ::honig::ServerUrl::new(
+            "https://archive.blobs.example.com",
+            Some("archive"),
+            &[],
+        ),
+    ];
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Server {
+        Regional,
+        Archive,
+    }
+    impl Server {
+        #[must_use]
+        pub const fn url(self) -> ::honig::ServerUrl {
+            match self {
+                Self::Regional => {
+                    ::honig::ServerUrl::new(
+                        "https://{region}.blobs.example.com",
+                        Some("regional"),
+                        &[("region", "eu", &["eu", "us"])],
+                    )
+                }
+                Self::Archive => {
+                    ::honig::ServerUrl::new(
+                        "https://archive.blobs.example.com",
+                        Some("archive"),
+                        &[],
+                    )
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+        pub if_none_match: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<String>) -> Self {
+            Self {
+                id: id.into(),
+                if_none_match: None,
+            }
+        }
+        #[must_use]
+        pub fn if_none_match(mut self, value: impl Into<String>) -> Self {
+            self.if_none_match = Some(value.into());
+            self
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                id: R0: String = "id",
+            }
+            optional {
+                if_none_match: String = "If-None-Match",
+            }
+            fixed {}
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Success {
+        pub body: ::honig::Blob,
+        pub etag: Option<String>,
+    }
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The stored bytes.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok { body: ::honig::Blob, etag: Option<String> },
+        }
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            #[status(::honig::http::StatusCode::NOT_MODIFIED)]
+            NotModified { etag: Option<String> },
+        }
+        impl Response {
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::Ok { body, etag } => Ok(Success { body, etag }),
+                }
+            }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
+            Self::Ok { body, etag }
+        }
+        #[must_use]
+        pub const fn not_modified(etag: Option<String>) -> Self {
+            Self::NotModified { etag }
+        }
+    }
+    pub enum Security<A: super::super::server::Api> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::super::server::Api> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::super::server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+        Params,
+        Security<A>,
+        super::Operation,
+    >;
+    ::honig::value_arg!(String;);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        server: Server,
+        p: impl __private::IntoArg<'p, Params>,
+        credentials: &super::super::client::Credentials,
+    ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = __private::IntoArg::into_arg(p);
+        let mut path = String::from("/blobs/");
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
+        let path = __private::operation_path(&[server.url()], path);
+        let query = Vec::new();
+        let mut req = __private::new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/octet-stream"),
+            );
+        if let Some(h) = __private::encode_header(
+            &p.if_none_match,
+            __private::Serialization::SIMPLE,
+        )? {
+            __private::Message::set_header(&mut req, "If-None-Match", h)?;
+        }
+        let with = super::super::client::Credentials::WITH;
+        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::at_base(&mut req, base_url)?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: ::honig::http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, stream) = __private::response_parts(resp);
+        match head.status {
+            ::honig::http::StatusCode::OK => {
+                __private::check_media_of(&head, &body, &["application/octet-stream"])?;
+                Ok(Response::Ok {
+                    body: ::honig::Blob::from_response(body.clone(), stream),
+                    etag: __private::from_param(
+                            __private::decode_header(
+                                    __private::joined_header(&head.headers, "ETag").as_deref(),
+                                    "/header/ETag",
+                                    __private::Style::Simple,
+                                    __private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| __private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| __private::header_error(head.status, &body, e))?,
+                })
+            }
+            ::honig::http::StatusCode::NOT_MODIFIED => {
+                Ok(Response::NotModified {
+                    etag: __private::from_param(
+                            __private::decode_header(
+                                    __private::joined_header(&head.headers, "ETag").as_deref(),
+                                    "/header/ETag",
+                                    __private::Style::Simple,
+                                    __private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| __private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| __private::header_error(head.status, &body, e))?,
+                })
+            }
+            _ => __private::unexpected_status(head.status, body),
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::super::server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
+            2usize => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl __private::DecodeRequest for Params {
+        fn decode_request(
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, .. } = incoming;
+            Ok(Self {
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
+                if_none_match: __private::from_text(
+                    __private::joined_header(req.headers(), "If-None-Match")
+                        .map(__private::trimmed_header),
+                    "/header/If-None-Match",
+                )?,
+            })
+        }
+    }
+    impl __private::EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let resp = self;
+            Ok(
+                match resp {
+                    Self::Ok { body, etag } => {
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::OK,
+                        );
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Serialization::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
+                        __private::set_blob(&mut r, "application/octet-stream", body);
+                        r
+                    }
+                    Self::NotModified { etag } => {
+                        let mut r = __private::new_response(
+                            ::honig::http::StatusCode::NOT_MODIFIED,
+                        );
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Serialization::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
+                        r
+                    }
+                },
+            )
         }
     }
 }

@@ -434,6 +434,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let operation = quote!(ops::#enum_name::#variant);
     let codec = !hook && has_codec(op);
     let (url_arg, build) = build_request(space, op, hook, false);
+    let conditional = sent_condition(op);
     let prelude = if codec {
         let server = (op.servers.len() > 1).then(|| quote!(server,));
         let p = arg.is_some().then(|| quote!(p,));
@@ -441,6 +442,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             let credentials = self.credentials.resolve(#security, #operation).await?;
             let mut req = #m::encode_request(&self.base_url, #server #p &credentials)?.map(::honig::Body::new);
             ::honig::__private::propagate_trace(&mut req);
+            #conditional
         }
     } else if hook {
         quote! {
@@ -449,6 +451,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
                 ::honig::__private::resolve_auth(&self.credentials, #security, Self::WITH, #operation).await?;
             ::honig::__private::apply_auth(&mut req, &credentials, #security, Self::WITH)?;
             ::honig::__private::propagate_trace(&mut req);
+            #conditional
         }
     } else {
         let at_base = at_base(op);
@@ -459,6 +462,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
             ::honig::__private::apply_auth(&mut req, &credentials.values, #security, Credentials::WITH)?;
             #at_base
             ::honig::__private::propagate_trace(&mut req);
+            #conditional
         }
     };
     let stream = (!hook).then(|| stream_method(space, op, arg.as_ref(), &prelude, &respond)).flatten();
@@ -474,14 +478,12 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     } else {
         respond(&[])
     };
-    let conditional = codec.then(|| sent_condition(op)).flatten();
     let whole = (!sequence).then(|| {
         quote! {
             #doc
             #deprecated
             pub async fn #name(&self, #url_arg #arg) -> Result<#response_ty, ::honig::ClientError> {
                 #prelude
-                #conditional
                 let resp = ::honig::send(&self.transport, req).await?;
                 ::honig::__private::limited(self.max_pattern_time, async { #finish }).await
             }
@@ -993,16 +995,16 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     }
 }
 
-/// Returns the refusal of a `304` to a request that sent none of the conditions of `op`: only `If-None-Match` and
-/// `If-Modified-Since` ask for one (RFC 9110 section 15.4.5). `None` when `op` has none or always sends one.
+/// Returns the refusal of a `304` to a request that sent none of the conditions of `op`, after [`sent_condition`]:
+/// only `If-None-Match` and `If-Modified-Since` ask for one (RFC 9110 section 15.4.5). `None` when `op` has none or
+/// always sends one.
 fn not_modified_guard(op: &Operation) -> Option<TokenStream> {
     let conditions: Vec<&Param> = op.params.iter().filter(|p| p.is_condition()).collect();
     if conditions.is_empty() || conditions.iter().any(|p| !matches!(p.ty, Ty::Option(_))) {
         return None;
     }
-    let fields = conditions.iter().map(|p| snake_ident(&p.name));
     let not_modified = status_value(StatusCode::NOT_MODIFIED.as_u16());
-    Some(quote!(if head.status == #not_modified #(&& p.#fields.is_none())* {
+    Some(quote!(if head.status == #not_modified && !conditional {
         return ::honig::__private::unexpected_status(head.status, body);
     }))
 }
