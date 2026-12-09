@@ -726,6 +726,21 @@ fn formats_turn_on_the_features_that_check_them() {
     assert!(!features(json!({"type": "string", "format": "time"}), jiff).contains(&crate::settings::JIFF));
 }
 
+/// A server under a base path keeps one table of routes: the trie that `route` walks with the path or its rest.
+#[test]
+fn a_server_keeps_one_route_table() {
+    let mut doc = common::spec(
+        "3.2.0",
+        &json!({"/products": {"get": {"responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    doc["servers"] = json!([{"url": "/api"}]);
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let server = common::file(&files, "server.rs");
+    assert!(server.contains("static ROUTES"), "{server}");
+    assert!(!server.contains("\"/api/products\""), "{server}");
+}
+
 /// A tag with a `parent` is a module of its own, and a server URL that is a path is the base path of the server. A path
 /// variable that no parameter declares and a `parent` that is no tag are errors: `generate` fails at their pointers.
 #[test]

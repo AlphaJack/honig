@@ -257,34 +257,6 @@ static ROUTES: &[__private::Node] = &[
     __private::node(&[], &[], __private::Node::NONE, 12),
 ];
 static BASE_PATHS: &[&str] = &["/api/v1"];
-static PATHS: &[&str] = &[
-    "/accounts",
-    "/api/v1/accounts",
-    "/api/v1/checkout",
-    "/api/v1/deals",
-    "/api/v1/oauth/authorize",
-    "/api/v1/oauth/device",
-    "/api/v1/oauth/token",
-    "/api/v1/orders",
-    "/api/v1/orders/events",
-    "/api/v1/orders/{s1}",
-    "/api/v1/orders/{s1}/gift-note",
-    "/api/v1/products",
-    "/api/v1/products/{s1}",
-    "/api/v1/session",
-    "/checkout",
-    "/deals",
-    "/oauth/authorize",
-    "/oauth/device",
-    "/oauth/token",
-    "/orders",
-    "/orders/events",
-    "/orders/{s1}",
-    "/orders/{s1}/gift-note",
-    "/products",
-    "/products/{s1}",
-    "/session",
-];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -309,9 +281,6 @@ impl<A: Api> __private::Operations for Routes<A> {
     type Operation = Operation;
     fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
-    }
-    fn paths(&self) -> &'static [&'static str] {
-        PATHS
     }
     fn route(
         &self,

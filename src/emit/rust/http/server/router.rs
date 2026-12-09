@@ -13,30 +13,6 @@ use crate::emit::rust::syntax::snake_ident;
 use crate::ir::Api;
 use crate::ir::http::Operation;
 
-/// Returns the routes that a framework that routes first (axum, matchit) registers. These are the routes of the path
-/// operations. Each template comes alone and under each base path without duplicates. matchit accepts a variable only
-/// as a whole segment. So a segment that contains one (`{name}.{ext}`) is a variable named after its position. So is a
-/// literal that axum would refuse (`:x`, `*x`). `Routes` then matches the real template.
-pub(crate) fn axum_paths(api: &Api) -> BTreeSet<String> {
-    let bases = served_bases(api);
-    let mut out = BTreeSet::new();
-    for op in api.http.operations.iter().filter(|o| is_path(o)) {
-        let path: String = template_segs(op)
-            .iter()
-            .enumerate()
-            .map(|(i, seg)| match seg {
-                Seg::Lit(l) if !l.starts_with([':', '*']) => format!("/{}", l.replace('{', "{{").replace('}', "}}")),
-                Seg::Lit(_) | Seg::Var | Seg::Mixed(_) => format!("/{{s{i}}}"),
-            })
-            .collect();
-        for base in &bases {
-            out.insert(format!("{}{path}", base.trim_end_matches('/')));
-        }
-        out.insert(path);
-    }
-    out
-}
-
 /// Returns `dispatch`: the routed operation to its handler. Past `DISPATCH_CHUNK` operations each chunk of them gets a
 /// function of its own. One level of chunks and not a chain: nested futures would grow with the operation count and hit
 /// the layout depth limit of the compiler.
@@ -307,7 +283,6 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
             static BASE_PATHS: &[&str] = &[#(#bases),*];
         }
     });
-    let paths = axum_paths(api).into_iter().map(|p| lit(&p));
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     // Webhooks only: nothing to route by path.
     if path_ops.is_empty() {
@@ -331,15 +306,13 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
             #route
         }
     };
-    let operations_impl = operations_impl(&value, &quote!(PATHS), &route, &verify, &call, live);
+    let operations_impl = operations_impl(&value, &route, &verify, &call, live);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
         static ROUTES: &[::honig::__private::Node] = &[#(#nodes),*];
 
         #base_paths
-
-        static PATHS: &[&str] = &[#(#paths),*];
 
         pub struct Routes<A>(std::sync::Arc<A>);
 
@@ -369,11 +342,10 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
     }
 }
 
-/// Returns the `Operations` impl of `Routes<A>`: `paths`, `route`, the `verify` or dispatch items and the body of
+/// Returns the `Operations` impl of `Routes<A>`: `route`, the `verify` or dispatch items and the body of
 /// `call` differ between the API and its webhooks.
 pub(crate) fn operations_impl(
     value: &TokenStream,
-    paths: &TokenStream,
     route: &TokenStream,
     verify: &TokenStream,
     call: &TokenStream,
@@ -394,9 +366,6 @@ pub(crate) fn operations_impl(
                 |rejection| A::error_response(rejection)
             }
 
-            fn paths(&self) -> &'static [&'static str] {
-                #paths
-            }
 
             #route
 

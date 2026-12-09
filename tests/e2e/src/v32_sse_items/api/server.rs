@@ -105,14 +105,6 @@ static ROUTES: &[__private::Node] = &[
     __private::node(&[], &[], __private::Node::NONE, 4),
     __private::node(&[], &[], __private::Node::NONE, 5),
 ];
-static PATHS: &[&str] = &[
-    "/hives/batch",
-    "/hives/lines",
-    "/hives/stream",
-    "/hives/top",
-    "/hives/updates",
-    "/support/stream",
-];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -137,9 +129,6 @@ impl<A: Api> __private::Operations for Routes<A> {
     type Operation = Operation;
     fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
-    }
-    fn paths(&self) -> &'static [&'static str] {
-        PATHS
     }
     fn route(
         &self,

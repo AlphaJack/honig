@@ -156,44 +156,6 @@ static ROUTES: &[__private::Node] = &[
     __private::node(&[], &[], __private::Node::NONE, 9),
 ];
 static BASE_PATHS: &[&str] = &["/api/v1", "/api/v2", "/orders"];
-static PATHS: &[&str] = &[
-    "/api/v1/files/latest/meta",
-    "/api/v1/files/{s1}",
-    "/api/v1/files/{s1}/raw",
-    "/api/v1/m/{s1}/x",
-    "/api/v1/m/{s1}/{s2}",
-    "/api/v1/orders/search",
-    "/api/v1/orders/{s1}",
-    "/api/v1/status/@",
-    "/api/v1/status/{s1}",
-    "/api/v2/files/latest/meta",
-    "/api/v2/files/{s1}",
-    "/api/v2/files/{s1}/raw",
-    "/api/v2/m/{s1}/x",
-    "/api/v2/m/{s1}/{s2}",
-    "/api/v2/orders/search",
-    "/api/v2/orders/{s1}",
-    "/api/v2/status/@",
-    "/api/v2/status/{s1}",
-    "/files/latest/meta",
-    "/files/{s1}",
-    "/files/{s1}/raw",
-    "/m/{s1}/x",
-    "/m/{s1}/{s2}",
-    "/orders/files/latest/meta",
-    "/orders/files/{s1}",
-    "/orders/files/{s1}/raw",
-    "/orders/m/{s1}/x",
-    "/orders/m/{s1}/{s2}",
-    "/orders/orders/search",
-    "/orders/orders/{s1}",
-    "/orders/search",
-    "/orders/status/@",
-    "/orders/status/{s1}",
-    "/orders/{s1}",
-    "/status/@",
-    "/status/{s1}",
-];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -218,9 +180,6 @@ impl<A: Api> __private::Operations for Routes<A> {
     type Operation = Operation;
     fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
-    }
-    fn paths(&self) -> &'static [&'static str] {
-        PATHS
     }
     fn route(
         &self,
