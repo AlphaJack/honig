@@ -41,9 +41,7 @@ flowchart TD
 
 Your code runs in steps 3 and 7, and in the layers that you add. Everything else is Honig. [Request handling](request-handling.md#the-steps-of-a-request) describes each step.
 
-The program shows five refusals: `400`, `415`, `406`, `404` and `401`. [Errors](server-errors.md#the-errors-that-the-server-answers) lists every status that the server answers on its own.
-
-The shop declares its own error schema, so its refusals are `{"message": ..}`. Without one, the body is RFC 9457 `problem+json`: each entry of its `errors` has a `detail` and a JSON `pointer`. [Errors on the server](server-errors.md) shows how to write your own.
+The program shows five refusals: `400`, `415`, `406`, `404` and `401`. Their bodies are `{"message": ..}`, the shop's own error schema. [Errors on the server](server-errors.md) lists every status that the server answers on its own, and how it fills the body.
 
 ## Write a handler
 
@@ -61,6 +59,6 @@ The server answers `304` to a `GET` or `HEAD` by itself when the success respons
 
 ## Split a large server
 
-Rust takes the methods of one trait in one `impl`. For an API with many operations, keep that `impl` short: each method forwards to a function in a module of its own. Honig generates one trait, not one per tag: a tag labels an operation loosely, and an operation may have several or none.
+Rust takes the methods of one trait in one `impl`. For an API with many operations, keep that `impl` short: each method forwards to a function in a module of its own.
 
 Next: [authentication](authentication.md).

@@ -1,6 +1,6 @@
 # Give your API one error format
 
-The server answers some requests without a handler: no route, an invalid body, missing credentials. An `Err` from a handler or a layer is answered in the same way. All of these answers go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
+The server refuses some requests without a handler, such as one without a route or with an invalid body. These refusals and every `Err` of a handler or a layer go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
 
 ## Run it
 
@@ -42,7 +42,7 @@ Each of these answers goes out before or without your handler:
 | Only `problem+json` and text bodies | Default. |
 | Any other body, such as `{message}` | You write it. The crate doesn't compile without it. |
 
-Honig fills an error body only where a standard defines the members: RFC 9457 `application/problem+json` and plain text. The same members under `application/json` count as "any other body".
+Honig fills only the bodies whose members a standard defines. The members of `problem+json` under `application/json` count as "any other body".
 
 ## Write `error_response`
 

@@ -24,9 +24,7 @@ The program sends a browser's preflight from two sites, then two uploads compres
 
 ## Client certificates through the proxy
 
-For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in two headers, such as `X-Client-Verify` and `X-Client-Subject`. The `verify_` method of [Authentication](authentication.md#verify-a-client-certificate) reads them.
-
-The proxy must replace a copy of those headers that the client sent, so a client cannot vouch for itself. Let a client without a certificate connect, so it can call the operations that other schemes protect.
+For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Authentication](authentication.md#verify-a-client-certificate) reads. The proxy replaces any copy of those headers that the client sent, so a client cannot vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
 
 ## A web app on another site
 
@@ -37,20 +35,14 @@ A web app at `https://app.example.com` that calls the API at `https://api.exampl
 
 ## Large uploads
 
-A client that sends `Expect: 100-continue` waits for the server before it sends the body. The server answers `100 Continue` only when the request passed every check that needs no body: the route, the credentials and the declared `Content-Length` against `max_body_bytes`. Otherwise the refusal arrives first, and the body never leaves the client:
+A client that sends `Expect: 100-continue` waits for the server before it sends the body. The server answers `100 Continue` only when the route, the credentials and the declared `Content-Length` pass. Otherwise its `401` or `413` arrives first, and the body never leaves the client.
 
-| Request head | First answer |
-| --- | --- |
-| No credentials | `401` |
-| `Content-Length` above `max_body_bytes` | `413` |
-| Everything in order | `100 Continue` |
-
-A proxy that answers `100 Continue` itself makes the client send the body anyway. A proxy that buffers the request reads the whole body before it passes the request on: a 20 MB upload that the server refuses with `413` is sent in full first. Let the proxy stream request bodies, and the refusal reaches the client after a few megabytes, as a status and not a reset.
+A proxy that answers `100 Continue` itself, or that buffers the request, makes the client send the whole body first. Let the proxy stream request bodies, so a refusal reaches the client after a few megabytes, as a status and not a reset.
 
 The server has no timeout for a body that stops arriving: it waits as long as the client keeps the connection open. Close a stalled upload in the proxy. The server then logs the request as `400` with an unreadable body.
 
 ## Compression
 
-The server neither compresses responses nor inflates requests. tower-http's layers do both, outside the server. `max_body_bytes` counts the inflated body. A gzip body of a few KB that inflates to 3 MB gets `413` from a server with a limit of 1 MB, so a small compressed request cannot fill the server's memory.
+The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the 3 KB upload that inflates to 3 MB gets `413` and cannot fill the server's memory.
 
 Next: [observability](observability.md).

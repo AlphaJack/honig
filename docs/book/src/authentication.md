@@ -60,7 +60,7 @@ An operation accepts both anonymous and signed-in requests when its `security` c
 
 ## Read credentials in a layer
 
-An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. A `match` on it stops compiling when the description adds a scheme. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::PassedSecurity`. An anonymous request has neither.
+An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::PassedSecurity`. An anonymous request has neither.
 
 ## Verify a signature over the body
 
@@ -78,9 +78,6 @@ With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` met
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify-cert}}
-```
-
-> [!WARNING]
-> Your terminator must remove those headers from every request that comes from outside. Otherwise a client sets them itself.
+``` [Behind a proxy](deploy.md#client-certificates-through-the-proxy) says what the terminator must remove.
 
 Next: [files and streams on the server](streams.md).
