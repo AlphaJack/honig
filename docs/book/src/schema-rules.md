@@ -71,7 +71,7 @@ A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 {{#include ../../../tests/fixtures/v32/conditional.yaml:notify}}
 ```
 
-The result is `enum Notify { Email(NotifyEmail), Sms(NotifySms), Else(NotifyElse) }`. `NotifyEmail` has a required `email`, checked as an email address.
+The result is the enum `Notify` with the variants `Email(NotifyEmail)`, `Sms(NotifySms)` and `Else(NotifyElse)`. `NotifyEmail` has a required `email`, checked as an email address.
 
 - `Else` contains every value that no `if` tests. Its type has the base properties.
 - A lone `if`/`then`/`else` becomes the same kind of enum. Its `else` is the `Else` variant. `else: false` leaves no `Else`.

@@ -22,7 +22,7 @@ Honig writes one Rust type per schema of your description. In this example we bu
 
 ### `new`
 
-`new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with `new(name, sku)` and two strings, a reordered description would swap your arguments.
+`new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with a `new` that accepts a name and a SKU, both strings, a reordered description would swap your arguments.
 
 A struct literal and `serde_json` also build a value. Keep them for tests: a literal breaks when the description adds an optional property, and decoding fails only at run time.
 
@@ -30,7 +30,7 @@ A struct literal and `serde_json` also build a value. Keep them for tests: a lit
 
 A property marked `readOnly`, such as the `id` of a product, is set by the server. One marked `writeOnly`, such as a password, is sent by a client and never returned. Honig turns such a schema into two types: `Jar` for responses and `JarRequest` for request bodies. A client can't send an `id`, and a response can't leak a password.
 
-`Product::from_request(request, id)` turns a request into its response.
+`Product::from_request` turns a request into its response, with the `id` that the server chose.
 
 ## Leave out or null a property
 
