@@ -11,9 +11,7 @@ An adapter connects the generated code to your HTTP library. Each adapter is a c
 | Send blocking requests | `ureq` feature: `UreqTransport` |
 | Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Run the client in the browser](recipe-browser.md). |
 
-[Cargo features](features.md) lists all of them.
-
-Depend on the same major library version as Honig does. [Cargo features](features.md) explains why.
+[Cargo features](features.md) lists all of them, and why your crate depends on the same major library version as Honig does.
 
 In this example we serve the shop with axum beside a route of our own, call it with a `reqwest` client of our own that gives each request an ID, and call it again with ureq, without an async runtime.
 
