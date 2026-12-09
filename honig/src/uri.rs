@@ -11,10 +11,37 @@ pub(crate) enum Chars {
 
 /// `unreserved` and `sub-delims` without the letters and digits.
 const PLAIN: &str = "-._~!$&'()*+,;=";
-/// What a path contains besides `PLAIN`: `pchar`'s `:` and `@`, and the `/` between segments.
-const PATH: &str = ":@/";
-/// What a query and a fragment contain besides `PLAIN`.
-const QUERY: &str = ":@/?";
+/// The ASCII characters of a path: `PLAIN`, `pchar`'s `:` and `@`, and the `/` between segments.
+const PATH: u128 = ascii(":@/");
+/// The ASCII characters of a query and a fragment.
+const QUERY: u128 = ascii(":@/?");
+/// The ASCII characters of a user name, and of the text of a future IP literal.
+const USERINFO: u128 = ascii(":");
+/// The ASCII characters of a host name.
+const HOST: u128 = ascii("");
+
+/// Returns the set of letters, digits, `PLAIN` and `extra`: bit `b` is set for the ASCII byte `b`.
+const fn ascii(extra: &str) -> u128 {
+    let mut set = 0;
+    let mut b: u8 = 0;
+    while b.is_ascii() {
+        if b.is_ascii_alphanumeric() {
+            set |= 1 << b;
+        }
+        b += 1;
+    }
+    set | bits(PLAIN) | bits(extra)
+}
+
+/// Returns the set of the bytes of `chars`.
+const fn bits(chars: &str) -> u128 {
+    let (bytes, mut set, mut i) = (chars.as_bytes(), 0, 0);
+    while i < bytes.len() {
+        set |= 1 << bytes[i];
+        i += 1;
+    }
+    set
+}
 /// The digits of a percent-encoded octet.
 pub(crate) const PCT_DIGITS: usize = 2;
 /// The ranges of RFC 3987's `ucschar`.
@@ -69,7 +96,7 @@ fn is_scheme(s: &str) -> bool {
 /// Checks the grammar `[ userinfo "@" ] host [ ":" port ]`.
 fn is_authority(authority: &str, chars: Chars) -> bool {
     let (userinfo, host_port) = authority.split_once('@').map_or((None, authority), |(u, h)| (Some(u), h));
-    if userinfo.is_some_and(|u| !all(u, chars, ":", false)) {
+    if userinfo.is_some_and(|u| !all(u, chars, USERINFO, false)) {
         return false;
     }
     let (host, port) = match host_port.strip_prefix('[') {
@@ -81,7 +108,7 @@ fn is_authority(authority: &str, chars: Chars) -> bool {
     };
     let port = port.strip_prefix(':').unwrap_or(port);
     let port_ok = port.bytes().all(|b| b.is_ascii_digit()) && (port.is_empty() || host_port.contains(':'));
-    port_ok && all(host, chars, "", false)
+    port_ok && all(host, chars, HOST, false)
 }
 
 /// Returns an IPv6 address or `IPvFuture` (`v` hex digits `.` and then text).
@@ -91,20 +118,20 @@ fn is_ip_literal(ip: &str) -> bool {
             !version.is_empty()
                 && version.bytes().all(|b| b.is_ascii_hexdigit())
                 && !rest.is_empty()
-                && all(rest, Chars::Uri, ":", false)
+                && all(rest, Chars::Uri, USERINFO, false)
         });
     }
     ip.parse::<std::net::Ipv6Addr>().is_ok()
 }
 
-/// Does every character of `text` belong: letters, digits, `PLAIN`, `extra`, a percent-encoded octet, and for an IRI
+/// Does every character of `text` belong: an ASCII character of `allowed`, a percent-encoded octet, and for an IRI
 /// `ucschar` (and `iprivate` when `private`)?
-fn all(text: &str, chars: Chars, extra: &str, private: bool) -> bool {
+fn all(text: &str, chars: Chars, allowed: u128, private: bool) -> bool {
     let mut it = text.chars();
     while let Some(c) = it.next() {
         let ok = match c {
             '%' => it.by_ref().take(PCT_DIGITS).filter(char::is_ascii_hexdigit).count() == PCT_DIGITS,
-            c if c.is_ascii_alphanumeric() || PLAIN.contains(c) || extra.contains(c) => true,
+            c if c.is_ascii() => u8::try_from(c).is_ok_and(|b| allowed >> b & 1 == 1),
             c if !c.is_ascii() => chars == Chars::Iri && (is_ucschar(c) || (private && in_ranges(c, &IPRIVATE))),
             _ => false,
         };
@@ -132,6 +159,17 @@ fn in_ranges(c: char, ranges: &[(u32, u32)]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_set_holds_letters_digits_plain_and_its_own_characters() {
+        for (set, own) in [(PATH, ":@/"), (QUERY, ":@/?"), (USERINFO, ":"), (HOST, "")] {
+            for b in 0..=u8::MAX {
+                let c = char::from(b);
+                let member = b.is_ascii() && set >> b & 1 == 1;
+                assert_eq!(member, c.is_ascii_alphanumeric() || PLAIN.contains(c) || own.contains(c), "{own}: {c:?}");
+            }
+        }
+    }
 
     #[test]
     fn a_uri_reference_is_a_uri_or_a_relative_reference() {
