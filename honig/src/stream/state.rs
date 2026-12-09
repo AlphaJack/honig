@@ -27,13 +27,20 @@ pub(super) struct SseState {
     /// The last `id` parsed and the wait before a reconnection. A reconnection sends the `id` as `Last-Event-ID`.
     pub(super) last_event_id: String,
     pub(super) retry: std::time::Duration,
-    /// Sends the request again when the stream ends or breaks off; `None` once it may not.
-    pub(super) reconnect: Option<Box<dyn Reconnect>>,
+    /// How the stream reconnects when it ends or breaks off; `None` once it may not.
+    pub(super) link: Option<Link>,
+    /// How many reconnections in a row may fail.
+    pub(super) max_retries: Option<u32>,
+}
+
+/// How an event stream reconnects.
+pub(super) struct Link {
+    /// Sends the request again.
+    pub(super) again: Box<dyn Reconnect>,
     /// The reconnection under way: its wait and then its request.
     pub(super) connecting: Option<Connecting>,
-    /// Failed reconnections in a row and how many may fail.
+    /// Failed reconnections in a row.
     pub(super) failures: u32,
-    pub(super) max_retries: Option<u32>,
 }
 
 impl State {
@@ -44,9 +51,7 @@ impl State {
             Framing::Sse => Self::Sse(Box::new(SseState {
                 last_event_id: String::new(),
                 retry: RETRY,
-                reconnect: None,
-                connecting: None,
-                failures: 0,
+                link: None,
                 max_retries: None,
             })),
             #[cfg(feature = "base64")]
