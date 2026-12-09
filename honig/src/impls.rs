@@ -153,6 +153,15 @@ macro_rules! checked_str_impls {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! checked_num_impls {
+    ($n:ident, $t:ty, usize) => {
+        $crate::checked_num_impls!($n, $t);
+        impl From<$n> for usize {
+            /// Returns the number as a count: its schema bounds it from 0 to `u16::MAX`, which every `usize` holds.
+            fn from(value: $n) -> Self {
+                value.0 as Self
+            }
+        }
+    };
     ($n:ident, $t:ty) => {
         impl $n {
             /// Returns the number, which meets every constraint of its schema. It also compares with a number.

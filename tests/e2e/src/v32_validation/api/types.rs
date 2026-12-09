@@ -720,7 +720,7 @@ impl WideByte {
         Some(Self(value))
     }
 }
-::honig::checked_num_impls!(WideByte, u8);
+::honig::checked_num_impls!(WideByte, u8, usize);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tree {
     TextTree(TreeTextTree),
@@ -2187,7 +2187,7 @@ impl TryFrom<u8> for DegenerateZero {
             .map(|()| Self(value))
     }
 }
-::honig::checked_num_impls!(DegenerateZero, u8);
+::honig::checked_num_impls!(DegenerateZero, u8, usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DegenerateHalf(pub(super) i64);
@@ -2215,7 +2215,7 @@ impl DegenerateHalf {
         if value >= 1 && value < 4 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(DegenerateHalf, i64);
+::honig::checked_num_impls!(DegenerateHalf, i64, usize);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     /// KindA
@@ -3045,7 +3045,7 @@ impl CustomerAge {
         if value >= 0 && value < 150 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(CustomerAge, i64);
+::honig::checked_num_impls!(CustomerAge, i64, usize);
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerScore(pub(super) f64);
@@ -3132,7 +3132,7 @@ impl CustomerLoyaltyInteger1 {
         if value >= 1 && value <= 10 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(CustomerLoyaltyInteger1, i64);
+::honig::checked_num_impls!(CustomerLoyaltyInteger1, i64, usize);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerLoyaltyString1(pub(super) ::std::borrow::Cow<'static, str>);
@@ -3191,7 +3191,7 @@ impl CreateCustomerLimit {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(CreateCustomerLimit, i64);
+::honig::checked_num_impls!(CreateCustomerLimit, i64, usize);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CreateCustomerXTeam(pub(super) String);

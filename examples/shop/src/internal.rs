@@ -120,7 +120,7 @@ impl api::Api for Shop {
         &self,
         req: ops::list_products::HandlerRequest<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
-        let limit = req.params.limit.get().unsigned_abs() as usize;
+        let limit = usize::from(req.params.limit);
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
         let start = match req.params.cursor {
             Some(cursor) => cursor.parse().map_err(|_not_an_id| {

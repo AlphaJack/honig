@@ -477,7 +477,7 @@ impl EventPort {
         if value >= 1024 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(EventPort, u16);
+::honig::checked_num_impls!(EventPort, u16, usize);
 pub type EventAmount = CardAmount;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventCharge {

@@ -301,6 +301,11 @@ fn canonical_ty(t: &Ty, canon: &dyn Fn(TypeId) -> TypeId) -> Ty {
     out
 }
 
+/// Does the checked integer `c` convert into a `usize`? Only when its bounds keep it from 0 to `u16::MAX`.
+fn converts_into_usize(kind: Base, c: &Checked) -> bool {
+    kind == Base::Int && super::checks::within_u16(&c.base, &c.constraints)
+}
+
 /// The base of a checked newtype as its impls tell it apart.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Base {
@@ -1155,7 +1160,8 @@ fn checked_type(
         Base::Int | Base::Float => {
             let literal =
                 (kind == Base::Int).then(|| literal_constructor(&n, &base, &c.base, &c.constraints)).flatten();
-            quote!(#literal ::honig::checked_num_impls!(#n, #base);)
+            let count = converts_into_usize(kind, c).then(|| quote!(, usize));
+            quote!(#literal ::honig::checked_num_impls!(#n, #base #count);)
         }
         Base::Other => quote!(::honig::checked_impls!(#n, #base);),
     };
