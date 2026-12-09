@@ -1,0 +1,7 @@
+$ cargo honig init shipping.yaml --module shipping
+added [package.metadata.honig.shipping] to Cargo.toml, run these commands next:
+
+cargo add honig@=x.y.z --features client,server,base64,idn,pkce,pattern
+cargo add serde --features derive
+cargo add serde_json
+cargo honig generate

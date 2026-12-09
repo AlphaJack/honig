@@ -27,7 +27,7 @@ Every command exits with one of these codes:
 `init` writes only the table. To add a second module, pass `--module`:
 
 ```console
-$ cargo honig init shipping.yaml --module shipping
+{{#include generated/cli/init-module.console}}
 ```
 
 `init` stops when `Cargo.toml` already has the table of that module.
