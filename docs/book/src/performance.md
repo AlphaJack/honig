@@ -27,15 +27,38 @@ Each request allocates: its decoded body, its response and the future that serve
 | `tikv-jemallocator` | jemalloc |
 | `snmalloc-rs` | snmalloc |
 
-On small requests with a database query or none, mimalloc cut the CPU time of each request by 3 to 9% and jemalloc by 2 to 6%. Measure your own load: the gain depends on the system allocator and on how much each request allocates.
+Measured on a small server, as CPU time per request on its endpoint that allocates most:
+
+- **glibc:** snmalloc cuts 23%, jemalloc 19% and mimalloc 18%. tcmalloc does no better than glibc.
+- **musl:** its own allocator costs 4.5 times as much. jemalloc cuts 78% and mimalloc 76%. snmalloc does not link on static musl.
+- **macOS:** each of them cuts 3 to 10%.
+
+The `mimalloc` crate builds mimalloc v3, which trailed v2 on each system. Pin v2 with `features = ["v2"]`. Measure your own load: the gain depends on how much each request allocates.
 
 ## Serve the API without a router
 
 `into_service` returns a tower `Service` that hyper serves as it is, through `hyper_util::service::TowerToHyperService`. The server routes the request itself, so a router in front of it routes each request twice.
 
-On small requests the router of axum added about half a microsecond, 5% of the CPU time of a request. The same service under axum without a router added a tenth of one. A request that queries a database spends tens of microseconds there, so the router stops showing.
+Each mount costs a little more than the one before it. Measured as CPU time per small request:
 
-To serve several APIs from one accept loop, wrap them in a `tower::service_fn` that picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path.
+| Mount | Microseconds |
+|---|---|
+| hyper | 9.00 |
+| axum, the service without a router | 9.11 |
+| `Router::fallback_service` | 9.36 |
+| `Router::fallback_service` and `Router::layer` | 9.47 |
+
+A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends tens of microseconds there, so the mount stops showing.
+
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`), and each runtime builds one `http1::Builder` for all its connections. On a small server the runtimes per core served 31% more requests per second than one runtime with a thread per core, and the shared builder 5.5% more than a builder per connection:
+
+```rust
+{{#include ../../../examples/shop/examples/hyper.rs}}
+```
+
+```console
+{{#include generated/run/hyper.console}}
+```
 
 Without axum, your accept loop does what `axum::serve` does:
 

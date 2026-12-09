@@ -50,6 +50,10 @@ http-cache-reqwest = { version = "=1.0.0-alpha.11", default-features = false, fe
 # The example `deploy` compresses bodies with gzip.
 flate2 = "1"
 tower-http = { version = "0.7", default-features = false, features = ["compression-gzip", "decompression-gzip"] }
+# The example `hyper` serves both APIs from one accept loop, one listener per core on the same port.
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "service"] }
+socket2 = { version = "0.6", features = ["all"] }
 # The example `observability` exports spans through OpenTelemetry.
 opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
 
