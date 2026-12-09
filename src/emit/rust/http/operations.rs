@@ -437,7 +437,7 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &str, target: &Ty) -> Option
         let Kind::Struct(s) = &space.types.defs.get(id.0)?.kind else { return None };
         let field = s.fields.iter().find(|f| f.wire == step)?;
         let f = snake_ident(&field.name);
-        let (value, stored) = crate::emit::rust::types::field_value(space, field);
+        let (value, stored) = crate::emit::rust::types::defaults::field_value(space, field);
         let inner = value.non_null();
         if matches!(inner, Ty::Indirect(_)) {
             return None;

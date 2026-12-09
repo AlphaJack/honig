@@ -358,6 +358,23 @@ fn a_required_only_branch_is_counted_by_its_names() {
     assert!(!types.contains("NotChecked"), "{types}");
 }
 
+/// A default object or list is written as a Rust value, not parsed from its JSON text on each decode. A map stays text.
+#[test]
+fn a_default_object_or_list_is_a_rust_value() {
+    let frame = json!({"type": "object", "properties": {"color": {"type": "string"}, "width": {"type": "integer"}}});
+    let note = json!({"type": "object", "properties": {
+        "frame": {"$ref": "#/components/schemas/Frame", "default": {"color": "white", "width": 2}},
+        "sizes": {"type": "array", "items": {"type": "integer"}, "default": [320, 640]},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}, "default": {"en": "Honey"}}}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Frame": frame, "Note": note}}));
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let types = common::squash(common::file(&files, "types.rs"));
+    let frame = common::squash(r#"Frame { color: Some("white".to_owned()), width: Some(2i64) }"#);
+    assert!(types.contains(&frame), "{types}");
+    assert!(types.contains(&common::squash("vec![320i64, 640i64]")), "{types}");
+    assert_eq!(types.matches("json_decode(").count(), 1, "only the map: {types}");
+}
+
 /// Twin types, two enums of the same values or two unions of the same variants, each write their impls through runtime
 /// macros that take their variants: no file writes a macro of its own.
 #[test]
