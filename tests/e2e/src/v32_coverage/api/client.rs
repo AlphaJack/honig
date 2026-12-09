@@ -137,7 +137,7 @@ impl Client {
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok {
-                body: ::honig::Blob::arrived(body.clone(), stream),
+                body: ::honig::Blob::from_response(body.clone(), stream),
                 x_size: __private::from_param(
                         __private::decode_header(
                                 __private::joined_header(&head.headers, "X-Size")
@@ -220,7 +220,7 @@ impl Client {
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/octet-stream"])?;
             Ok(ops::put_blob::Response::Ok {
-                body: ::honig::Blob::arrived(body.clone(), stream),
+                body: ::honig::Blob::from_response(body.clone(), stream),
                 x_size: __private::from_param(
                         __private::decode_header(
                                 __private::joined_header(&head.headers, "X-Size")
@@ -671,7 +671,7 @@ impl Client {
         let status = head.status.as_u16();
         if status == 200 {
             __private::check_media_of(&head, &body, &["application/zip"])?;
-            Ok(ops::move_::Response::Ok(::honig::Blob::arrived(body, stream)))
+            Ok(ops::move_::Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
             __private::unexpected_status(head.status, body)
         }

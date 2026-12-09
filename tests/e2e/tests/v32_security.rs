@@ -267,7 +267,7 @@ impl api::Api for Server {
             ops::read::Security::ApiKey(holder) => holder.text(),
         };
         self.record(Seen::Sender(sender));
-        *self.presented.lock().unwrap() = api::server::credentials(&req.ctx).iter().map(shown).collect();
+        *self.presented.lock().unwrap() = api::server::credentials(&req.context).iter().map(shown).collect();
         Ok(ops::read::Response::NoContent)
     }
     async fn write(&self, req: ops::write::Request<Self>) -> Answer<ops::write::Response> {

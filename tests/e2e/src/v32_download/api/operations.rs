@@ -105,7 +105,7 @@ pub mod get_export {
         match status {
             200 => {
                 __private::check_media_of(&head, &body, &["application/zip"])?;
-                Ok(Response::Ok(::honig::Blob::arrived(body, stream)))
+                Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
             404 => Ok(Response::NotFound),
             _ => __private::unexpected_status(head.status, body),
@@ -233,7 +233,11 @@ pub mod get_thumbnail {
         let ct = __private::content_type_of(&head.headers);
         if status == 200 {
             __private::check_media_of(&head, &body, &["image/*"])?;
-            Ok(Response::Ok(::honig::Blob::arrived(body, stream).received_as(ct)))
+            Ok(
+                Response::Ok(
+                    ::honig::Blob::from_response(body, stream).with_content_type(ct),
+                ),
+            )
         } else {
             __private::unexpected_status(head.status, body)
         }

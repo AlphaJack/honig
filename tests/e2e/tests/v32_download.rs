@@ -113,7 +113,7 @@ impl api::Api for Server {
         })?;
         let etag = format!("\"v{}\"", manifest.0);
         // 412 unless the client changed the version it received.
-        req.ctx.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
+        req.context.preconditions(Some(CacheValidators::etag(&etag).with_last_modified(LAST_MODIFIED)))?;
         *manifest = (manifest.0 + 1, req.params.body);
         Ok(ops::replace_manifest::Response::NoContent)
     }

@@ -444,7 +444,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -454,7 +454,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "oauth2" => {
@@ -462,14 +462,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_oauth2(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Oauth2(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(Oauth2Scope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Oauth2(g.value),
+                                g.scopes.into_iter().map(Oauth2Scope::as_str).collect(),
+                            )),
                     )
                 }
                 "oidc" => {
@@ -477,14 +473,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_oidc(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Oidc(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(OidcScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Oidc(g.value),
+                                g.scopes.into_iter().map(OidcScope::as_str).collect(),
+                            )),
                     )
                 }
                 "api_key" => {
@@ -492,7 +484,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                     )
                 }
                 "query_key" => {
@@ -500,7 +492,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_query_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::QueryKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::QueryKey(v))),
                     )
                 }
                 "cookie_key" => {
@@ -508,7 +500,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_cookie_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::CookieKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::CookieKey(v))),
                     )
                 }
                 "basic" => {
@@ -516,7 +508,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_basic(::honig::Basic::of(credential), request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Basic(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Basic(v))),
                     )
                 }
                 "mtls" => {
@@ -524,7 +516,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_mtls(request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Mtls(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Mtls(v))),
                     )
                 }
                 _ => Ok(None),

@@ -244,7 +244,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -254,7 +254,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Bearer(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Bearer(v))),
                     )
                 }
                 "api_key" => {
@@ -262,7 +262,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_api_key(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::ApiKey(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::ApiKey(v))),
                     )
                 }
                 "tenant" => {
@@ -270,7 +270,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_tenant(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Tenant(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Tenant(v))),
                     )
                 }
                 _ => Ok(None),

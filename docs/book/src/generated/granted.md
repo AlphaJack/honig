@@ -22,3 +22,7 @@ The handler of each operation then gets what its `security` asks for in its `sec
 The `Security` of an operation has one variant per alternative, with the value of each of its schemes. An
 alternative of two schemes gives both values, and the handler can compare them. An operation whose only
 alternative is one scheme gets the value of that scheme itself: its `Security` is that associated type.
+
+A scheme with scopes or roles grants them as its generated scope enum. The server compares the scopes with the requirement of the operation and answers `403` when one is missing. A
+bearer token also gets `WWW-Authenticate: Bearer error="insufficient_scope"` with the scopes required (RFC 6750).
+Other schemes get no challenge.

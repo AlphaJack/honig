@@ -1593,7 +1593,8 @@ pub mod get_product_photo {
             200 => {
                 __private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(Response::Ok {
-                    body: ::honig::Blob::arrived(body.clone(), stream).received_as(ct),
+                    body: ::honig::Blob::from_response(body.clone(), stream)
+                        .with_content_type(ct),
                     etag: __private::from_param(
                             __private::decode_header(
                                     __private::joined_header(&head.headers, "ETag").as_deref(),
@@ -1788,8 +1789,8 @@ pub mod put_product_photo {
                         .map(__private::trimmed_header),
                     "/header/If-Match",
                 )?,
-                body: ::honig::Blob::received(body, &stream)
-                    .received_as(__private::Message::content_type(req)),
+                body: ::honig::Blob::from_request(body, &stream)
+                    .with_content_type(__private::Message::content_type(req)),
             })
         }
     }
@@ -1895,7 +1896,7 @@ pub mod import_products {
                 &["application/jsonl"],
             )?;
             Ok(Self {
-                body: ::honig::Items::received(
+                body: ::honig::Items::from_request(
                     &body,
                     &stream,
                     ::honig::Framing::JsonLines,

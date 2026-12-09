@@ -86,14 +86,14 @@ impl Client {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(
                     ops::get_certificate::Response::Ok(
-                        ::honig::Blob::arrived(body, stream),
+                        ::honig::Blob::from_response(body, stream),
                     ),
                 )
             }
             206 => {
                 __private::check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(ops::get_certificate::Response::PartialContent {
-                    body: ::honig::Blob::arrived(body.clone(), stream),
+                    body: ::honig::Blob::from_response(body.clone(), stream),
                     content_range: __private::from_param(
                             __private::decode_header(
                                     __private::joined_header(&head.headers, "Content-Range")

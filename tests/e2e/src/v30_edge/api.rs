@@ -37,7 +37,7 @@ pub use server::{Api, Context, OperationRequest, RejectedRequest, Server};
 mod tests;
 pub use ::honig::{
     ApiError, Binary, Body, BuildError, Bytes, ClientError, Credential, DateTimeStr,
-    ErrorBody, HandlerRequest, Nullable, Operation, Presents, ProblemSchema, Rejection,
-    Request, Response, SatisfiedSecurity, ServerUrl, Transport, Undeclared, UuidStr,
-    http, send,
+    ErrorBody, Granted, HandlerRequest, Nullable, Operation, Presents, ProblemSchema,
+    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport, Undeclared,
+    UuidStr, http, send,
 };

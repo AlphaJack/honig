@@ -327,7 +327,7 @@ pub mod webhooks {
             request: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+            Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
         > {
             let api = &*self.api;
             Box::pin(async move {
@@ -337,14 +337,10 @@ pub mod webhooks {
                             api
                                 .verify_bearer(credential, request)
                                 .await?
-                                .map(|g| __private::Verified {
-                                    value: SchemeValue::Bearer(g.value),
-                                    scopes: g
-                                        .scopes
-                                        .into_iter()
-                                        .map(BearerScope::as_str)
-                                        .collect(),
-                                }),
+                                .map(|g| ::honig::Granted::new(
+                                    SchemeValue::Bearer(g.value),
+                                    g.scopes.into_iter().map(BearerScope::as_str).collect(),
+                                )),
                         )
                     }
                     _ => Ok(None),
@@ -500,7 +496,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -510,14 +506,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_bearer(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Bearer(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(BearerScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Bearer(g.value),
+                                g.scopes.into_iter().map(BearerScope::as_str).collect(),
+                            )),
                     )
                 }
                 "staff" => {
@@ -525,14 +517,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_staff(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Staff(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(StaffScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Staff(g.value),
+                                g.scopes.into_iter().map(StaffScope::as_str).collect(),
+                            )),
                     )
                 }
                 "warehouse" => {
@@ -540,7 +528,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_warehouse(request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Warehouse(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Warehouse(v))),
                     )
                 }
                 _ => Ok(None),

@@ -54,7 +54,7 @@ fn out_dir() -> PathBuf {
 /// - `settings.md`: every setting of a module from `SETTINGS`
 /// - `formats.md`: the Rust type of each string format as the generator picks it, and what that type accepts
 /// - `module-files.md`: the files of a generated module from `emit::rust::FILES`
-/// - `verified.md`, `operation-layer.md`: the rustdoc of `Verified` and of `Server::operation_layer`
+/// - `granted.md`, `operation-layer.md`: the rustdoc of `Granted` and of `Server::operation_layer`
 /// - `upgrade-v20.md`, `upgrade-v30.md`, `upgrade-v31.md`, `upgrade-any.md`: the module docs of the upgrade passes
 fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
     let root = super::root();
@@ -98,7 +98,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         ("errors.md", error_rs, plain_links(&variants_page(&error, "pub enum ClientError")?)),
         ("formats.md", formats_rs.clone(), plain_links(&formats_page(&read(&formats_rs)?))),
         ("settings.md", root.join("src").join("settings.rs"), settings_page()),
-        ("verified.md", auth_rs, plain_links(&item_docs(&auth, "pub struct Verified")?)),
+        ("granted.md", auth_rs, plain_links(&item_docs(&auth, "pub struct Granted")?)),
         ("operation-layer.md", service_rs, plain_links(&item_docs(&service, "    pub fn operation_layer")?)),
         ("upgrade-v20.md", v20.clone(), module_docs(&read(&v20)?)),
         ("upgrade-v30.md", v30.clone(), module_docs(&read(&v30)?)),

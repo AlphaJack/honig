@@ -273,7 +273,7 @@ pub mod put_blob {
                     __private::Style::Simple,
                     "/path/id",
                 )?,
-                body: ::honig::Blob::received(body, &stream),
+                body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }

@@ -322,7 +322,7 @@ impl<A: Api> __private::Operations for Routes<A> {
         request: &'r ::honig::Request,
     ) -> __private::BoxFuture<
         'r,
-        Result<Option<__private::Verified<SchemeValue<A>>>, ::honig::ApiError>,
+        Result<__private::Verdict<SchemeValue<A>>, ::honig::ApiError>,
     > {
         let api = &*self.0;
         Box::pin(async move {
@@ -332,7 +332,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_session(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Session(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Session(v))),
                     )
                 }
                 "csrf" => {
@@ -340,7 +340,7 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_csrf(credential, request)
                             .await?
-                            .map(|v| __private::Verified::new(SchemeValue::Csrf(v))),
+                            .map(|v| ::honig::Granted::from(SchemeValue::Csrf(v))),
                     )
                 }
                 "account" => {
@@ -348,14 +348,10 @@ impl<A: Api> __private::Operations for Routes<A> {
                         api
                             .verify_account(credential, request)
                             .await?
-                            .map(|g| __private::Verified {
-                                value: SchemeValue::Account(g.value),
-                                scopes: g
-                                    .scopes
-                                    .into_iter()
-                                    .map(AccountScope::as_str)
-                                    .collect(),
-                            }),
+                            .map(|g| ::honig::Granted::new(
+                                SchemeValue::Account(g.value),
+                                g.scopes.into_iter().map(AccountScope::as_str).collect(),
+                            )),
                     )
                 }
                 _ => Ok(None),

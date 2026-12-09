@@ -125,7 +125,7 @@ pub mod webhooks {
             _: &'r ::honig::Request,
         ) -> __private::BoxFuture<
             'r,
-            Result<Option<__private::Verified<()>>, ::honig::ApiError>,
+            Result<__private::Verdict<()>, ::honig::ApiError>,
         > {
             Box::pin(std::future::ready(Ok(None)))
         }

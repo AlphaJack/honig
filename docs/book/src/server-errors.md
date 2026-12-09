@@ -26,7 +26,7 @@ Each of these answers goes out before or without your handler:
 | `404` | No operation has this path. |
 | `405` | The path exists but the method does not. `Allow` lists the methods. |
 | `406` | `Accept` matches no media type that the response declares. |
-| `412` | A handler called `ctx.preconditions` and a condition of the request, such as `If-Match`, did not hold. |
+| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold. |
 | `413` | The body is larger than `max_body_bytes`. |
 | `415` | The `Content-Type` of the body is none that the operation declares. |
 | `500` | A handler panicked, or its response could not be encoded. |

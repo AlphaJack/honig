@@ -284,7 +284,8 @@ impl Client {
             200 => {
                 __private::check_media_of(&head, &body, &["image/*"])?;
                 Ok(ops::get_product_photo::Response::Ok {
-                    body: ::honig::Blob::arrived(body.clone(), stream).received_as(ct),
+                    body: ::honig::Blob::from_response(body.clone(), stream)
+                        .with_content_type(ct),
                     etag: __private::from_param(
                             __private::decode_header(
                                     __private::joined_header(&head.headers, "ETag").as_deref(),
