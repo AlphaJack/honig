@@ -1,11 +1,42 @@
 //! `pattern` and `patternProperties`: ECMA-262 regular expressions with Unicode semantics as JSON Schema interprets
 //! them.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
+use std::time::Duration;
 
-use corvus_regex_ecma262::Regex;
+use corvus_regex_ecma262::{MatchError, Regex};
+
+thread_local! {
+    /// The time each match may take: the `max_pattern_time` of the server whose request the thread works on.
+    static LIMIT: Cell<Option<Duration>> = const { Cell::new(None) };
+    /// Why a match stopped before it had an answer, until the check that runs it refuses the value.
+    static STOPPED: Cell<Option<MatchError>> = const { Cell::new(None) };
+}
+
+/// Runs `fut` with each pattern match it makes limited to `limit`.
+#[cfg(feature = "server")]
+pub(crate) async fn limited<F: Future>(limit: Option<Duration>, fut: F) -> F::Output {
+    let mut fut = std::pin::pin!(fut);
+    std::future::poll_fn(|cx| {
+        let outer = LIMIT.replace(limit);
+        let polled = fut.as_mut().poll(cx);
+        LIMIT.set(outer);
+        polled
+    })
+    .await
+}
+
+/// Returns why a match stopped before it had an answer since the last call, and forgets it. A value with such a match
+/// is refused: it is neither known to match nor known not to.
+#[must_use]
+pub(crate) fn stopped() -> Option<&'static str> {
+    STOPPED.take().map(|e| match e {
+        MatchError::Time => "a pattern match ran past the `max_pattern_time` of the server",
+        MatchError::Memory => "a pattern match needed more backtracking memory than its limit",
+    })
+}
 
 /// The pattern of one check site, with its text. It is compiled on first use. Lookups after that need no lock.
 #[derive(Debug)]
@@ -62,9 +93,23 @@ fn compile(pattern: &str) -> Option<Regex> {
 }
 
 /// A pattern that does not compile matches nothing: a value that it should judge is never accepted unchecked.
-/// `generate` refuses such a pattern, so generated code never has one.
+/// `generate` refuses such a pattern, so generated code never has one. A match that stops at a limit is `false` and
+/// leaves its reason for [`stopped`].
 fn is_match(re: Option<&Regex>, s: &str) -> bool {
-    re.is_some_and(|re| re.is_match(s) == Ok(true))
+    let Some(re) = re else { return false };
+    let matched = match LIMIT.get() {
+        Some(limit) => re.is_match_within(s, limit),
+        None => re.is_match(s),
+    };
+    matched.unwrap_or_else(|e| {
+        STOPPED.set(Some(e));
+        false
+    })
+}
+
+/// Returns the error of a value whose names a match stopped on, or `Ok`.
+fn names_checked<E: serde::de::Error>() -> Result<(), E> {
+    stopped().map_or(Ok(()), |why| Err(crate::violation::fail(crate::Keyword::Pattern, why)))
 }
 
 /// Reads the undeclared names of a struct that `patterns[index]` matches, each value decoded as `T`.
@@ -89,6 +134,7 @@ where
             out.insert(name, decoded);
         }
     }
+    names_checked()?;
     Ok(out)
 }
 
@@ -109,6 +155,7 @@ where
             out.insert(name, decoded);
         }
     }
+    names_checked()?;
     Ok(out)
 }
 
@@ -118,7 +165,9 @@ where
 /// # Errors
 /// Such a name is present.
 pub fn no_other_entries<'de, D: serde::Deserializer<'de>>(d: D, patterns: &[&str]) -> Result<Closed, D::Error> {
-    match names(d)?.into_iter().find(|(name, _)| !patterns.iter().any(|p| pattern_matches_dyn(p, name))) {
+    let unmatched = names(d)?.into_iter().find(|(name, _)| !patterns.iter().any(|p| pattern_matches_dyn(p, name)));
+    names_checked()?;
+    match unmatched {
         Some((name, _)) => {
             Err(crate::violation::fail(crate::Keyword::AdditionalProperties, format!("`{name}` is not allowed")))
         }
@@ -179,6 +228,41 @@ mod tests {
     fn a_pattern_without_unicode_mode_counts_utf16_units() {
         // `\:` compiles only without Unicode mode, where `.` is one UTF-16 unit and an emoji is two.
         assert!(!pattern_matches_dyn(r"^a.b$|\:", "a😀b") && pattern_matches_dyn(r"^a..b$|\:", "a😀b"));
+    }
+
+    /// Takes seconds without a limit: a backreference has no memo points.
+    static SLOW: Pattern = Pattern::new(r"^(a+)+\1$");
+    const SLOW_TEXT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaab";
+
+    #[cfg(feature = "server")]
+    fn within_a_millisecond<T>(run: impl FnOnce() -> T) -> T {
+        let start = std::time::Instant::now();
+        let out = crate::block_on(limited(Some(Duration::from_millis(1)), async { run() }));
+        assert!(start.elapsed() < Duration::from_millis(500), "{:?}", start.elapsed());
+        out
+    }
+
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_match_past_the_limit_refuses_its_value() {
+        let checked = within_a_millisecond(|| {
+            crate::checks::collect_violations(|out| {
+                crate::checks::check_pattern(out, &crate::checks::InstanceLocation::Root, &SLOW, SLOW_TEXT);
+            })
+        });
+        let e = checked.unwrap_err().to_string();
+        assert!(e.contains("max_pattern_time"), "{e}");
+        assert_eq!(stopped(), None, "the refusal forgets the stop");
+    }
+
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_name_that_a_match_stopped_on_refuses_the_object() {
+        let json = format!(r#"{{"{SLOW_TEXT}": 1}}"#);
+        let closed = within_a_millisecond(|| {
+            no_other_entries(&mut serde_json::Deserializer::from_str(&json), &[r"^(a+)+\1$"])
+        });
+        assert!(closed.unwrap_err().to_string().contains("max_pattern_time"));
     }
 
     #[test]

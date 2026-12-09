@@ -78,4 +78,6 @@ Two shapes still take polynomial or exponential time on a long value that almost
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
 
+A short value can still take seconds: `^(a+)+\1$` takes about 17 seconds on 30 characters. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer refuses its value with `400`.
+
 Next: [the generated module](generated-module.md).

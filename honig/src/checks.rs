@@ -38,6 +38,10 @@ impl fmt::Display for InstanceLocation<'_> {
 pub fn collect_violations(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
     let mut violations = Vec::new();
     checks(&mut violations);
+    #[cfg(feature = "pattern")]
+    if let Some(why) = crate::pattern::stopped() {
+        return Err(crate::BuildError::value(Keyword::Pattern, why.to_owned()));
+    }
     violations.into_iter().next().map_or(Ok(()), |v| Err(crate::BuildError::of(v)))
 }
 
