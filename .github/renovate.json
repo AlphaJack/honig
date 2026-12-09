@@ -8,8 +8,16 @@
     ":automergeMinor"
   ],
   "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgePackageManagerSync": true,
   "lockFileMaintenance": { "enabled": true },
   "packageRules": [
+    {
+      "description": "cargo checks no release age below Rust 1.100, the MSRV is lower, and its lock file maintenance would wait forever",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null
+    },
     {
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
