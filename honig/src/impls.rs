@@ -312,6 +312,113 @@ macro_rules! default_from_new {
     };
 }
 
+/// The `Response` of an operation and, when it declares a success and a failure, its `ErrorResponse` and `into_result`.
+/// `Response` is the variants of its own block, then those of `ErrorResponse`, each written once. A variant carries
+/// `#[status(StatusCode)]` unless its `status` field carries it, and `#[show_body]` when its text ends with its body.
+/// `into_result` is given with the arms of the successes: each failure moves into `ErrorResponse`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! responses {
+    // One variant: its `Display` arm, its `status` arm, its arm in `into_result` and its definition.
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[status($c:expr)] $v:ident, $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v => format_args!(concat!("status {} (", stringify!($v), ")"), $c.as_u16()),]
+            [$($s)* Self::$v => $c,]
+            [$($i)* Self::$v => Err(ErrorResponse::$v),]
+            [$($e)* $(#[doc = $doc])* $v,] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[status($c:expr)] #[show_body] $v:ident($t:ty), $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v(body) => format_args!(
+                concat!("status {} (", stringify!($v), "): {}"), $c.as_u16(), $crate::__private::JsonText(body)
+            ),]
+            [$($s)* Self::$v(..) => $c,]
+            [$($i)* Self::$v(body) => Err(ErrorResponse::$v(body)),]
+            [$($e)* $(#[doc = $doc])* $v($t),] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[status($c:expr)] $v:ident($t:ty), $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v(..) => format_args!(concat!("status {} (", stringify!($v), ")"), $c.as_u16()),]
+            [$($s)* Self::$v(..) => $c,]
+            [$($i)* Self::$v(body) => Err(ErrorResponse::$v(body)),]
+            [$($e)* $(#[doc = $doc])* $v($t),] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[status($c:expr)] #[show_body]
+        $v:ident { $($(#[$fa:meta])* $f:ident: $ft:ty),* $(,)? }, $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v { body, .. } => format_args!(
+                concat!("status {} (", stringify!($v), "): {}"), $c.as_u16(), $crate::__private::JsonText(body)
+            ),]
+            [$($s)* Self::$v { .. } => $c,]
+            [$($i)* Self::$v { $($f),* } => Err(ErrorResponse::$v { $($f),* }),]
+            [$($e)* $(#[doc = $doc])* $v { $($(#[$fa])* $f: $ft),* },] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[status($c:expr)]
+        $v:ident { $($(#[$fa:meta])* $f:ident: $ft:ty),* $(,)? }, $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v { .. } => format_args!(concat!("status {} (", stringify!($v), ")"), $c.as_u16()),]
+            [$($s)* Self::$v { .. } => $c,]
+            [$($i)* Self::$v { $($f),* } => Err(ErrorResponse::$v { $($f),* }),]
+            [$($e)* $(#[doc = $doc])* $v { $($(#[$fa])* $f: $ft),* },] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* #[show_body]
+        $v:ident { $($(#[$fa:meta])* $f:ident: $ft:ty),* $(,)? }, $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v { status, body, .. } => format_args!(
+                concat!("status {} (", stringify!($v), "): {}"), status.as_u16(), $crate::__private::JsonText(body)
+            ),]
+            [$($s)* Self::$v { status, .. } => status.status_code(),]
+            [$($i)* Self::$v { $($f),* } => Err(ErrorResponse::$v { $($f),* }),]
+            [$($e)* $(#[doc = $doc])* $v { $($(#[$fa])* $f: $ft),* },] $($rest)*);
+    };
+    (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
+        $(#[doc = $doc:expr])* $v:ident { $($(#[$fa:meta])* $f:ident: $ft:ty),* $(,)? }, $($rest:tt)*) => {
+        $crate::responses!(@v $phase $ctx
+            [$($d)* Self::$v { status, .. } => format_args!(
+                concat!("status {} (", stringify!($v), ")"), status.as_u16()
+            ),]
+            [$($s)* Self::$v { status, .. } => status.status_code(),]
+            [$($i)* Self::$v { $($f),* } => Err(ErrorResponse::$v { $($f),* }),]
+            [$($e)* $(#[doc = $doc])* $v { $($(#[$fa])* $f: $ft),* },] $($rest)*);
+    };
+    // The successes are done: the failures follow when there are any.
+    (@v ok [[$($r:tt)*]
+        $(#[$em:meta])* $ev:vis enum ErrorResponse { $($err:tt)* }
+        impl Response {
+            $(#[$im:meta])* $fv:vis fn into_result(self $(,)?) -> Result<$ok:ty, ErrorResponse> {
+                match self { $($arm:tt)* }
+            }
+        }]
+        [$($d:tt)*] [$($_s:tt)*] [$($_i:tt)*] [$($e:tt)*]) => {
+        $crate::responses!(@v err [[$($r)*] [$($d)*] [$($e)*] [$(#[$em])* $ev] [$(#[$im])* $fv] [$ok] [$($arm)*]]
+            [] [] [] [] $($err)*);
+    };
+    (@v ok [[$($r:tt)*]] [$($d:tt)*] [$($_s:tt)*] [$($_i:tt)*] [$($e:tt)*]) => {
+        $($r)* enum Response { $($e)* }
+        $crate::response_error!(Response { $($d)* });
+    };
+    (@v err [[$($r:tt)*] [$($od:tt)*] [$($oe:tt)*] [$($em:tt)*] [$($im:tt)*] [$ok:ty] [$($arm:tt)*]]
+        [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]) => {
+        $($r)* enum Response { $($oe)* $($e)* }
+        $($em)* enum ErrorResponse { $($e)* }
+        $crate::response_error!(Response { $($od)* $($d)* });
+        $crate::response_error!(ErrorResponse { $($d)* });
+        $crate::error_status!(ErrorResponse { $($s)* });
+        impl Response {
+            $($im)* fn into_result(self) -> Result<$ok, ErrorResponse> { match self { $($arm)* $($i)* } }
+        }
+    };
+    ($(#[$r:meta])* $rv:vis enum Response { $($ok:tt)* } $($tail:tt)*) => {
+        $crate::responses!(@v ok [[$(#[$r])* $rv] $($tail)*] [] [] [] [] $($ok)*);
+    };
+}
+
 /// `Display` and `Error` of an operation's response: each variant written as its text, so that `?` takes it into any
 /// error type.
 #[doc(hidden)]
@@ -330,7 +437,7 @@ macro_rules! response_error {
 }
 
 /// `status` of the error answers of an operation, and their conversion into `ClientError::ErrorResponse`: each variant
-/// with its status code.
+/// with its status.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! error_status {
@@ -339,10 +446,9 @@ macro_rules! error_status {
             /// Returns the status of the answer.
             #[must_use]
             pub fn status(&self) -> $crate::http::StatusCode {
-                let code: u16 = match self {
+                match self {
                     $($pat => $code,)*
-                };
-                $crate::http::StatusCode::from_u16(code).unwrap_or($crate::http::StatusCode::INTERNAL_SERVER_ERROR)
+                }
             }
         }
         impl From<$n> for $crate::ClientError {

@@ -36,14 +36,16 @@ pub mod open {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -106,14 +108,16 @@ pub mod inherits {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -193,25 +197,15 @@ pub mod ping {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// any success
-        Successful { status: SuccessfulStatus },
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// any success
+            Successful { status: SuccessfulStatus },
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    pub use super::get_item::SuccessfulStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Successful { status,.. } => format_args!("status {} (Successful)", status.as_u16()),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn successful(status: SuccessfulStatus) -> Self {
-            Self::Successful { status }
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         ///
@@ -221,6 +215,13 @@ pub mod ping {
             match self {
                 success @ Self::Successful { .. } => Ok(success),
             }
+        }
+    }
+    pub use super::get_item::SuccessfulStatus;
+    impl Response {
+        #[must_use]
+        pub const fn successful(status: SuccessfulStatus) -> Self {
+            Self::Successful { status }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -301,34 +302,36 @@ pub mod get_item {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// any success
-        Successful { status: SuccessfulStatus, body: String },
-        /// error
-        Default {
-            status: DefaultStatus,
-            body: std::collections::BTreeMap<String, serde_json::Value>,
-        },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// error
-        Default {
-            status: DefaultStatus,
-            body: std::collections::BTreeMap<String, serde_json::Value>,
-        },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// any success
+            #[show_body]
+            Successful { status: SuccessfulStatus, body: String },
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// error
+            #[show_body]
+            Default {
+                status: DefaultStatus,
+                body: std::collections::BTreeMap<String, serde_json::Value>,
+            },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            ///
+            /// Several answers are a success, so `Ok` is the response itself.
+            pub fn into_result(self) -> Result<Self, ErrorResponse> {
+                match self {
+                    success @ Self::Successful { .. } => Ok(success),
+                }
+            }
+        }
+    }
     ///The codes of [`SuccessfulStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct SuccessfulStatusSet;
@@ -345,12 +348,6 @@ pub mod get_item {
         const DECLARED_CLASSES: &'static [u16] = &[2];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Successful { status, body,.. } => format_args!("status {} (Successful): {}", status.as_u16(), __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn successful(status: SuccessfulStatus, body: String) -> Self {
@@ -362,22 +359,6 @@ pub mod get_item {
             body: std::collections::BTreeMap<String, serde_json::Value>,
         ) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        ///
-        /// Several answers are a success, so `Ok` is the response itself.
-        pub fn into_result(self) -> Result<Self, ErrorResponse> {
-            match self {
-                success @ Self::Successful { .. } => Ok(success),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -529,14 +510,16 @@ pub mod post_closed {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -659,14 +642,16 @@ pub mod optional_body {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -788,14 +773,16 @@ pub mod post_product {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -910,14 +897,16 @@ pub mod upload {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -1023,22 +1012,16 @@ pub mod cookies {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent { set_cookie: Option<::honig::SetCookie> },
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent { set_cookie: Option<::honig::SetCookie> },
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response { Self::NoContent { .. } => "status 204 (NoContent)", }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn no_content(set_cookie: Option<::honig::SetCookie>) -> Self {
-            Self::NoContent { set_cookie }
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -1046,6 +1029,12 @@ pub mod cookies {
             match self {
                 Self::NoContent { set_cookie, .. } => Ok(set_cookie),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn no_content(set_cookie: Option<::honig::SetCookie>) -> Self {
+            Self::NoContent { set_cookie }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::CookieKey;
@@ -1156,14 +1145,16 @@ pub mod filter {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// ok
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// ok
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]

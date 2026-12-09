@@ -96,35 +96,33 @@ pub mod list_products {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Every product
-        Ok(Vec<types::Product>),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Every product
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(Vec<types::Product>),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     pub use super::authorize::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Product>) -> Self {
@@ -133,20 +131,6 @@ pub mod list_products {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -245,34 +229,36 @@ pub mod get_product {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A product
-        Ok(types::Product),
-        /// Not found
-        NotFound(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Not found
-        NotFound(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A product
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::Product),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::NotFound(..) => 404u16, Self::Default { status, .. } =>
-        status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Not found
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[show_body]
+            NotFound(types::Error),
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -280,13 +266,6 @@ pub mod get_product {
         const DECLARED: &'static [u16] = &[200, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Product) -> Self {
@@ -299,21 +278,6 @@ pub mod get_product {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -456,28 +420,32 @@ pub mod authorize {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The page where the shopper signs in and grants the app its scopes
-        Ok(String),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The page where the shopper signs in and grants the app its scopes
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(String),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<String, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -485,12 +453,6 @@ pub mod authorize {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: String) -> Self {
@@ -499,20 +461,6 @@ pub mod authorize {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<String, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -703,34 +651,36 @@ pub mod token {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A token
-        Ok(types::Token),
-        /// The grant is wrong, expired or still pending
-        BadRequest(types::TokenError),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The grant is wrong, expired or still pending
-        BadRequest(types::TokenError),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A token
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::Token),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::BadRequest(..) => 400u16, Self::Default { status, .. } =>
-        status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The grant is wrong, expired or still pending
+            #[status(::honig::http::StatusCode::BAD_REQUEST)]
+            #[show_body]
+            BadRequest(types::TokenError),
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -738,13 +688,6 @@ pub mod token {
         const DECLARED: &'static [u16] = &[200, 400];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Token) -> Self {
@@ -757,21 +700,6 @@ pub mod token {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::BadRequest(body) => Err(ErrorResponse::BadRequest(body)),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -905,35 +833,33 @@ pub mod authorize_device {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The code that the user types on another device
-        Ok(types::DeviceCode),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The code that the user types on another device
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::DeviceCode),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     pub use super::authorize::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::DeviceCode) -> Self {
@@ -942,20 +868,6 @@ pub mod authorize_device {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -1075,34 +987,35 @@ pub mod create_account {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The new account
-        Created(types::Account),
-        /// An account has this email already
-        Conflict,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// An account has this email already
-        Conflict,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Conflict => "status 409 (Conflict)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The new account
+            #[status(::honig::http::StatusCode::CREATED)]
+            #[show_body]
+            Created(types::Account),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Conflict => 409u16, Self::Default { status, .. } => status
-        .as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// An account has this email already
+            #[status(::honig::http::StatusCode::CONFLICT)]
+            Conflict,
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
+                match self {
+                    Self::Created(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -1110,13 +1023,6 @@ pub mod create_account {
         const DECLARED: &'static [u16] = &[201, 409];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
-            Self::Conflict => "status 409 (Conflict)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Account) -> Self {
@@ -1125,21 +1031,6 @@ pub mod create_account {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
-            match self {
-                Self::Created(body) => Ok(body),
-                Self::Conflict => Err(ErrorResponse::Conflict),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -1266,38 +1157,49 @@ pub mod sign_in {
             fixed {}
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Signed in. The cookie is the session
-        NoContent {
-            set_cookie: ::honig::SetCookie,
-            /// Send it back in the `X-CSRF-Token` header of each request that changes something
-            x_csrf_token: String,
-        },
-        /// Wrong email or password
-        Unauthorized,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
+    pub struct Success {
+        pub set_cookie: ::honig::SetCookie,
+        pub x_csrf_token: String,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Wrong email or password
-        Unauthorized,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Unauthorized => "status 401 (Unauthorized)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Signed in. The cookie is the session
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent {
+                set_cookie: ::honig::SetCookie,
+                /// Send it back in the `X-CSRF-Token` header of each request that changes something
+                x_csrf_token: String,
+            },
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Unauthorized => 401u16, Self::Default { status, .. } =>
-        status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Wrong email or password
+            #[status(::honig::http::StatusCode::UNAUTHORIZED)]
+            Unauthorized,
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::NoContent { set_cookie, x_csrf_token } => {
+                        Ok(Success {
+                            set_cookie,
+                            x_csrf_token,
+                        })
+                    }
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -1305,43 +1207,10 @@ pub mod sign_in {
         const DECLARED: &'static [u16] = &[204, 401];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::NoContent { .. } => "status 204 (NoContent)",
-            Self::Unauthorized => "status 401 (Unauthorized)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    /// The body and the headers of the success, which [`Response::into_result`] returns.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Success {
-        pub set_cookie: ::honig::SetCookie,
-        pub x_csrf_token: String,
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Success, ErrorResponse> {
-            match self {
-                Self::NoContent { set_cookie, x_csrf_token } => {
-                    Ok(Success {
-                        set_cookie,
-                        x_csrf_token,
-                    })
-                }
-                Self::Unauthorized => Err(ErrorResponse::Unauthorized),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -1487,28 +1356,31 @@ pub mod sign_out {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Signed out. The cookie is cleared
-        NoContent { set_cookie: ::honig::SetCookie },
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Signed out. The cookie is cleared
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent { set_cookie: ::honig::SetCookie },
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
+                match self {
+                    Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -1516,12 +1388,6 @@ pub mod sign_out {
         const DECLARED: &'static [u16] = &[204];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::NoContent { .. } => "status 204 (NoContent)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
@@ -1530,20 +1396,6 @@ pub mod sign_out {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
-            match self {
-                Self::NoContent { set_cookie, .. } => Ok(set_cookie),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -1681,35 +1533,33 @@ pub mod list_deals {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The deals of today
-        Ok(Vec<types::Deal>),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The deals of today
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(Vec<types::Deal>),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     pub use super::authorize::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Deal>) -> Self {
@@ -1718,20 +1568,6 @@ pub mod list_deals {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -1867,34 +1703,36 @@ pub mod checkout {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The order of the shopper
-        Created(types::Order),
-        /// The promo code is unknown or has expired
-        UnprocessableEntity(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The promo code is unknown or has expired
-        UnprocessableEntity(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The order of the shopper
+            #[status(::honig::http::StatusCode::CREATED)]
+            #[show_body]
+            Created(types::Order),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::UnprocessableEntity(..) => 422u16, Self::Default { status,
-        .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The promo code is unknown or has expired
+            #[status(::honig::http::StatusCode::UNPROCESSABLE_ENTITY)]
+            #[show_body]
+            UnprocessableEntity(types::Error),
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
+                match self {
+                    Self::Created(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -1902,13 +1740,6 @@ pub mod checkout {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
-            Self::UnprocessableEntity(body) => format_args!("status 422 (UnprocessableEntity): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Order) -> Self {
@@ -1921,23 +1752,6 @@ pub mod checkout {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
-            match self {
-                Self::Created(body) => Ok(body),
-                Self::UnprocessableEntity(body) => {
-                    Err(ErrorResponse::UnprocessableEntity(body))
-                }
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -2104,35 +1918,33 @@ pub mod list_orders {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The orders of the account
-        Ok(Vec<types::Order>),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The orders of the account
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(Vec<types::Order>),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     pub use super::authorize::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Order>) -> Self {
@@ -2141,20 +1953,6 @@ pub mod list_orders {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -2279,35 +2077,34 @@ pub mod order_events {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// One event each time an order of the account changes status
-        Ok(::honig::Items<types::OrderEventsOkItem>),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// One event each time an order of the account changes status
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::OrderEventsOkItem>),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(
+                self,
+            ) -> Result<::honig::Items<types::OrderEventsOkItem>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     pub use super::authorize::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
@@ -2316,22 +2113,6 @@ pub mod order_events {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::OrderEventsOkItem>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -2453,34 +2234,34 @@ pub mod cancel_order {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Cancelled
-        NoContent,
-        /// The account has no such order
-        NotFound,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The account has no such order
-        NotFound,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotFound => "status 404 (NotFound)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Cancelled
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::NotFound => 404u16, Self::Default { status, .. } => status
-        .as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The account has no such order
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::NoContent => Ok(()),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -2488,32 +2269,10 @@ pub mod cancel_order {
         const DECLARED: &'static [u16] = &[204, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::NoContent => "status 204 (NoContent)",
-            Self::NotFound => "status 404 (NotFound)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::NoContent => Ok(()),
-                Self::NotFound => Err(ErrorResponse::NotFound),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {
@@ -2689,61 +2448,39 @@ pub mod set_gift_note {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Stored
-        NoContent,
-        /// The account has no such order
-        NotFound,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The account has no such order
-        NotFound,
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotFound => "status 404 (NotFound)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Stored
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::NotFound => 404u16, Self::Default { status, .. } => status
-        .as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The account has no such order
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::NoContent => Ok(()),
+                }
+            }
+        }
+    }
     pub use super::cancel_order::DefaultStatus;
-    ::honig::response_error!(
-        Response {
-            Self::NoContent => "status 204 (NoContent)",
-            Self::NotFound => "status 404 (NotFound)",
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::NoContent => Ok(()),
-                Self::NotFound => Err(ErrorResponse::NotFound),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub enum Security<A: super::super::server::Api> {

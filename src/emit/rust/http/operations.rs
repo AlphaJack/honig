@@ -12,9 +12,10 @@ use super::shared::{
     part_types_field, part_types_init, resp_body_ty, status_enum, variant_codes,
 };
 use super::shared::{
-    body_ty, boxed, boxing, content_ty, eq_derive, param_init, server_url, spec_default, status_code, variant_shape,
+    body_ty, boxed, boxing, content_ty, eq_derive, param_init, server_url, spec_default, status_code, status_value,
+    variant_shape,
 };
-use crate::emit::rust::names::{off_prelude, pascal, pascal_with, snake};
+use crate::emit::rust::names::{off_prelude, pascal_with, snake};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{Member, builder_setter, converts};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
@@ -1034,45 +1035,7 @@ fn responses_eq<'r>(space: &Space<'_>, responses: impl Iterator<Item = &'r Resp>
 
 /// Emits the `Response` enum of one operation and its per-status content enums.
 pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Space<'_>, op: &Operation, bx: &Boxing) {
-    let eq = responses_eq(space, op.responses.iter());
-    let variant = |(i, r): (usize, &Resp)| {
-        let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
-        let v = pascal_ident(&r.variant);
-        let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
-        match variant_shape(r) {
-            VariantShape::Unit => quote!(#doc #v,),
-            VariantShape::Tuple => {
-                let t = body();
-                quote!(#doc #v(#t),)
-            }
-            VariantShape::Struct => {
-                let status = status_code(r).is_none().then(|| {
-                    let e = status_enum(r);
-                    quote!(status: #e,)
-                });
-                let body_field = (!r.contents.is_empty()).then(|| {
-                    let t = body();
-                    quote!(body: #t,)
-                });
-                let headers = r.headers.iter().map(|h| {
-                    let (arg, d) = (typed_arg(space, h), doc_opt(h.doc.as_deref()));
-                    let dep = h.deprecated.then(|| quote!(#[deprecated]));
-                    quote!(#d #dep #arg,)
-                });
-                quote!(#doc #v { #status #body_field #(#headers)* },)
-            }
-        }
-    };
-    let variants = op.responses.iter().enumerate().map(variant);
-    let failures = op.responses.iter().enumerate().filter(|(_, r)| !r.is_success()).map(variant);
-    items.push(quote! {
-        #[derive(Debug, Clone, PartialEq, #eq)]
-        pub enum Response {
-            #(#variants)*
-        }
-    });
-    let failure_eq = responses_eq(space, op.responses.iter().filter(|r| !r.is_success()));
-    items.extend(error_type(op, failures, failure_eq.as_ref()));
+    responses(items, space, op, bx);
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let codes = variant_codes(op, r);
@@ -1082,9 +1045,7 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
         }
         items.push(status_set(op, r, &name));
     }
-    items.push(response_error(op, "Response", |_| true));
     items.extend(constructors(space, op, bx));
-    items.extend(into_result(space, op, bx));
     for (i, r) in op.responses.iter().enumerate() {
         if r.contents.len() < 2 || collapses(space, r) {
             continue;
@@ -1097,6 +1058,93 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
             continue;
         }
         items.push(content_enum(space, &name.to_string(), &r.contents, &bx.resp_enums[i]));
+    }
+}
+
+/// Emits `Response` through `responses!`: with `ErrorResponse` and `into_result` when `op` declares a success and a
+/// failure, with `into_result` and an uninhabited `ErrorResponse` when it declares no failure.
+fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx: &Boxing) {
+    let eq = responses_eq(space, op.responses.iter());
+    let variant = |numbered| response_variant(space, bx, numbered);
+    let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
+        op.responses.iter().enumerate().partition(|(_, r)| r.is_success());
+    let into_result = into_result(space, &successes, failures.is_empty(), bx);
+    let (success, item) = into_result.unzip();
+    items.extend(item.flatten());
+    if successes.is_empty() || failures.is_empty() {
+        let variants = op.responses.iter().enumerate().map(variant);
+        items.push(quote! {
+            ::honig::responses! {
+                #[derive(Debug, Clone, PartialEq, #eq)]
+                pub enum Response {
+                    #(#variants)*
+                }
+            }
+        });
+        items.extend(success.map(|into_result| {
+            quote! {
+                /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
+                pub type ErrorResponse = std::convert::Infallible;
+                #into_result
+            }
+        }));
+        return;
+    }
+    let (oks, errs) = (successes.into_iter().map(variant), failures.iter().copied().map(variant));
+    let failure_eq = responses_eq(space, failures.iter().map(|(_, r)| *r));
+    items.push(quote! {
+        ::honig::responses! {
+            /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+            #[derive(Debug, Clone, PartialEq, #eq)]
+            pub enum Response {
+                #(#oks)*
+            }
+            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+            /// into a `ClientError::ErrorResponse`.
+            #[derive(Debug, Clone, PartialEq, #failure_eq)]
+            pub enum ErrorResponse {
+                #(#errs)*
+            }
+            #success
+        }
+    });
+}
+
+/// Returns the variant of response `r` with its doc, its `#[status(StatusCode)]` unless a field carries the status, and
+/// `#[show_body]` when its text ends with its body.
+fn response_variant(space: &Space<'_>, bx: &Boxing, (i, r): Numbered<'_>) -> TokenStream {
+    let mut doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
+    if let Some(code) = status_code(r) {
+        let code = status_value(code);
+        doc.extend(quote!(#[status(#code)]));
+    }
+    if shows_body(r) {
+        doc.extend(quote!(#[show_body]));
+    }
+    let v = pascal_ident(&r.variant);
+    let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
+    match variant_shape(r) {
+        VariantShape::Unit => quote!(#doc #v,),
+        VariantShape::Tuple => {
+            let t = body();
+            quote!(#doc #v(#t),)
+        }
+        VariantShape::Struct => {
+            let status = status_code(r).is_none().then(|| {
+                let e = status_enum(r);
+                quote!(status: #e,)
+            });
+            let body_field = (!r.contents.is_empty()).then(|| {
+                let t = body();
+                quote!(body: #t,)
+            });
+            let headers = r.headers.iter().map(|h| {
+                let (arg, d) = (typed_arg(space, h), doc_opt(h.doc.as_deref()));
+                let dep = h.deprecated.then(|| quote!(#[deprecated]));
+                quote!(#d #dep #arg,)
+            });
+            quote!(#doc #v { #status #body_field #(#headers)* },)
+        }
     }
 }
 
@@ -1219,117 +1267,29 @@ fn or_pattern(patterns: &[TokenStream]) -> TokenStream {
     if let [one] = patterns { one.clone() } else { quote!((#(#patterns)|*)) }
 }
 
-/// Returns `Display` and `Error` for `Response`: its status and variant, so that `?` turns it into any error type. A
-/// body that decodes from one text media type follows as compact JSON, whole: the server's message stays in the error.
-fn response_error(op: &Operation, name: &str, keep: impl Fn(&Resp) -> bool) -> TokenStream {
-    let name = format_ident!("{name}");
-    let arms = op.responses.iter().filter(|r| keep(r)).map(|r| {
-        let variant = pascal_ident(&r.variant);
-        let shown = matches!(r.contents.as_slice(), [c] if matches!(c.kind, MediaKind::Json | MediaKind::Text | MediaKind::Xml | MediaKind::Form));
-        let body = shown.then(|| quote!(::honig::__private::JsonText(body)));
-        match (status_code(r), body) {
-            (Some(code), None) => {
-                let (pattern, text) = (any_of(r), lit(&format!("status {code} ({})", pascal(&r.variant))));
-                quote!(#pattern => #text,)
-            }
-            (Some(code), Some(body)) => {
-                let text = lit(&format!("status {code} ({}): {{}}", pascal(&r.variant)));
-                let pattern = match variant_shape(r) {
-                    VariantShape::Tuple => quote!(Self::#variant(body)),
-                    VariantShape::Unit | VariantShape::Struct => quote!(Self::#variant { body, .. }),
-                };
-                quote!(#pattern => format_args!(#text, #body),)
-            }
-            (None, None) => {
-                let text = lit(&format!("status {{}} ({})", pascal(&r.variant)));
-                quote!(Self::#variant { status, .. } => format_args!(#text, status.as_u16()),)
-            }
-            (None, Some(body)) => {
-                let text = lit(&format!("status {{}} ({}): {{}}", pascal(&r.variant)));
-                quote!(Self::#variant { status, body, .. } => format_args!(#text, status.as_u16(), #body),)
-            }
-        }
-    });
-    quote!(::honig::response_error!(#name { #(#arms)* });)
-}
-
-/// Returns the names of the fields of a struct variant: the status of a range, the body, then each header.
-fn fields_of(r: &Resp) -> Vec<proc_macro2::Ident> {
-    let status = status_code(r).is_none().then(|| format_ident!("status"));
-    let body = (!r.contents.is_empty()).then(|| format_ident!("body"));
-    status.into_iter().chain(body).chain(r.headers.iter().map(|h| snake_ident(h.name()))).collect()
-}
-
-/// Returns the `ErrorResponse` of `op` and its conversion into a `ClientError`: an enum of its `failures`, `Infallible` when it
-/// declares none, nothing when it declares no success either.
-fn error_type(
-    op: &Operation,
-    failures: impl Iterator<Item = TokenStream>,
-    eq: Option<&TokenStream>,
-) -> Option<TokenStream> {
-    if op.responses.iter().all(Resp::is_success) {
-        return Some(quote! {
-            /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
-            pub type ErrorResponse = std::convert::Infallible;
-        });
-    }
-    let into_client = error_into_client(op);
-    op.responses.iter().any(Resp::is_success).then(|| {
-        quote! {
-            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-            /// a `ClientError::ErrorResponse`.
-            #[derive(Debug, Clone, PartialEq, #eq)]
-            pub enum ErrorResponse {
-                #(#failures)*
-            }
-            #into_client
-        }
-    })
-}
-
-/// Returns `From<ErrorResponse> for ClientError`: `ErrorResponse` with the status and the boxed answer.
-fn error_into_client(op: &Operation) -> TokenStream {
-    let arms = op.responses.iter().filter(|r| !r.is_success()).map(|r| match status_code(r) {
-        Some(code) => {
-            let pattern = any_of(r);
-            quote!(#pattern => #code,)
-        }
-        None => {
-            let variant = pascal_ident(&r.variant);
-            quote!(Self::#variant { status, .. } => status.as_u16(),)
-        }
-    });
-    let display = response_error(op, "ErrorResponse", |r| !r.is_success());
-    quote! {
-        #display
-        ::honig::error_status!(ErrorResponse { #(#arms)* });
-    }
+/// Does the text of `r` as an error end with its body: one media type that decodes from text.
+fn shows_body(r: &Resp) -> bool {
+    let [c] = r.contents.as_slice() else { return false };
+    matches!(c.kind, MediaKind::Json | MediaKind::Text | MediaKind::Xml | MediaKind::Form)
 }
 
 /// A response of an operation and its index among the responses.
 type Numbered<'a> = (usize, &'a Resp);
 
-/// Returns `into_result`: the response as `Ok` when it is the success, else a `ClientError::ErrorResponse` with its
-/// status and itself, boxed. One success gives what it carries: nothing, its body, its one header, or `Success` with a
-/// field for each. Several successes, or the `2XX` range, give the response itself.
-fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenStream> {
-    let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
-        op.responses.iter().enumerate().partition(|(_, r)| r.is_success());
-    let failed = failures.iter().map(|(_, r)| {
-        let variant = pascal_ident(&r.variant);
-        match variant_shape(r) {
-            VariantShape::Unit => quote!(Self::#variant => Err(ErrorResponse::#variant),),
-            VariantShape::Tuple => quote!(Self::#variant(body) => Err(ErrorResponse::#variant(body)),),
-            VariantShape::Struct => {
-                let fields = fields_of(r);
-                quote!(Self::#variant { #(#fields),* } => Err(ErrorResponse::#variant { #(#fields),* }),)
-            }
-        }
-    });
+/// Returns `into_result` with the arms of the `successes`, and the `Success` it returns: `None` without a success.
+/// `responses!` adds an arm per failure that returns it in `ErrorResponse`. One success gives what it carries: nothing,
+/// its body, its one header, or `Success` with a field for each. Several successes, or the `2XX` range, give the
+/// response itself.
+fn into_result(
+    space: &Space<'_>,
+    successes: &[Numbered<'_>],
+    infallible: bool,
+    bx: &Boxing,
+) -> Option<(TokenStream, Option<TokenStream>)> {
     let mut several = None;
-    let (success, arm, item) = match successes[..] {
+    let (success, arm, item) = match successes {
         [] => return None,
-        [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[index]),
+        [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[*index]),
         _ => {
             let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
             several =
@@ -1338,18 +1298,18 @@ fn into_result(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Option<TokenSt
         }
     };
     // A `Result` whose `Err` is uninhabited is no `#[must_use]` type for clippy.
-    let must_use = failures.is_empty().then(|| quote!(#[must_use]));
-    Some(quote! {
-        #item
+    let must_use = infallible.then(|| quote!(#[must_use]));
+    let method = quote! {
         impl Response {
             /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             #several
             #must_use
             pub fn into_result(self) -> Result<#success, ErrorResponse> {
-                match self { #arm #(#failed)* }
+                match self { #arm }
             }
         }
-    })
+    };
+    Some((method, item))
 }
 
 /// Returns the type that the one success `resp` gives from `into_result`, the match arm that destructures it and the item

@@ -24,45 +24,35 @@ pub mod hive_stream {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// One event per hive update (no itemSchema).
-        Ok(::honig::Items<types::HiveEvent>),
-        /// The Last-Event-ID of a reconnection is unknown.
-        Conflict,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The Last-Event-ID of a reconnection is unknown.
-        Conflict,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::Conflict => "status 409 (Conflict)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::Conflict => 409u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::Conflict => "status 409 (Conflict)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// One event per hive update (no itemSchema).
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::HiveEvent>),
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The Last-Event-ID of a reconnection is unknown.
+            #[status(::honig::http::StatusCode::CONFLICT)]
+            Conflict,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
             Self::Ok(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(
-            self,
-        ) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::Conflict => Err(ErrorResponse::Conflict),
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -128,20 +118,16 @@ pub mod hive_lines {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// One line per hive update.
-        Ok(::honig::Items<types::HiveEvent>),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// One line per hive update.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::HiveEvent>),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -151,6 +137,12 @@ pub mod hive_lines {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -208,20 +200,16 @@ pub mod hive_updates {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
-        Ok(::honig::Items<types::HiveUpdatesOkItem>),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::HiveUpdatesOkItem>),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::HiveUpdatesOkItem>) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -231,6 +219,12 @@ pub mod hive_updates {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::HiveUpdatesOkItem>) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -287,22 +281,16 @@ pub mod support_stream {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Untyped events (`schema: {}`).
-        Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Untyped events (`schema: {}`).
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(
-            body: ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
-        ) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -315,6 +303,14 @@ pub mod support_stream {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(
+            body: ::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -384,14 +380,16 @@ pub mod hive_batch {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Taken.
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Taken.
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -455,20 +453,16 @@ pub mod hive_top {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// At most two hives.
-        Ok(::honig::Items<types::HiveEvent>),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// At most two hives.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::HiveEvent>),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -478,6 +472,12 @@ pub mod hive_top {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;

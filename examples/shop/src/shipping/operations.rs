@@ -66,20 +66,16 @@ pub mod create_shipment {
             }
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created(types::Shipment),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            Created(types::Shipment),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Created(..) => "status 201 (Created)", });
-    impl Response {
-        #[must_use]
-        pub const fn created(body: types::Shipment) -> Self {
-            Self::Created(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -87,6 +83,12 @@ pub mod create_shipment {
             match self {
                 Self::Created(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn created(body: types::Shipment) -> Self {
+            Self::Created(body)
         }
     }
     ::honig::value_arg!(types::Shipment;);
@@ -172,24 +174,17 @@ pub mod list_parcels {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The parcels that wait for a label.
-        Ok(Vec<types::Parcel>),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The parcels that wait for a label.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(Vec<types::Parcel>),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: Vec<types::Parcel>) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -197,6 +192,12 @@ pub mod list_parcels {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: Vec<types::Parcel>) -> Self {
+            Self::Ok(body)
         }
     }
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
@@ -281,24 +282,17 @@ pub mod label_parcels {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// How many parcels got a label.
-        Ok(i64),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// How many parcels got a label.
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(i64),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: i64) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -306,6 +300,12 @@ pub mod label_parcels {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: i64) -> Self {
+            Self::Ok(body)
         }
     }
     ::honig::value_arg!(Vec < String >;);
@@ -451,30 +451,31 @@ pub mod get_shipment {
             }
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Found.
-        Ok(Box<OkBody>),
-        /// No such shipment.
-        NotFound(types::Problem),
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No such shipment.
-        NotFound(types::Problem),
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound(..) => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound(..) => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::NotFound(..) => "status 404 (NotFound)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Found.
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(Box<OkBody>),
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No such shipment.
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound(types::Problem),
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Box<OkBody>, ErrorResponse> {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub fn ok(body: OkBody) -> Self {
@@ -483,15 +484,6 @@ pub mod get_shipment {
         #[must_use]
         pub const fn not_found(body: types::Problem) -> Self {
             Self::NotFound(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Box<OkBody>, ErrorResponse> {
-            match self {
-                Self::Ok(body) => Ok(body),
-                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
-            }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]

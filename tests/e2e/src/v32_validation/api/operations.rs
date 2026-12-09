@@ -25,24 +25,17 @@ pub mod get_mode {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The mode
-        Ok(types::GetModeOk),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The mode
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::GetModeOk),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::GetModeOk) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -50,6 +43,12 @@ pub mod get_mode {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::GetModeOk) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -151,28 +150,32 @@ pub mod create_customer {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq)]
-    pub enum Response {
-        /// Created.
-        Created(Box<types::Customer>),
-        /// Refused.
-        ClientError { status: ClientErrorStatus, body: types::Problem },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Refused.
-        ClientError { status: ClientErrorStatus, body: types::Problem },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            #[show_body]
+            Created(Box<types::Customer>),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::ClientError { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Refused.
+            #[show_body]
+            ClientError { status: ClientErrorStatus, body: types::Problem },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Box<types::Customer>, ErrorResponse> {
+                match self {
+                    Self::Created(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`ClientErrorStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct ClientErrorStatusSet;
@@ -181,12 +184,6 @@ pub mod create_customer {
         const DECLARED: &'static [u16] = &[];
     }
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
-            Self::ClientError { status, body,.. } => format_args!("status {} (ClientError): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub fn created(body: types::Customer) -> Self {
@@ -198,20 +195,6 @@ pub mod create_customer {
             body: types::Problem,
         ) -> Self {
             Self::ClientError { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Box<types::Customer>, ErrorResponse> {
-            match self {
-                Self::Created(body) => Ok(body),
-                Self::ClientError { status, body } => {
-                    Err(ErrorResponse::ClientError {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -362,45 +345,36 @@ pub mod create_shipment {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created,
-        /// Refused.
-        BadRequest(types::Refusal),
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Refused.
-        BadRequest(types::Refusal),
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            Created,
         }
-    );
-    ::honig::error_status!(ErrorResponse { Self::BadRequest(..) => 400u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Created => "status 201 (Created)",
-            Self::BadRequest(body) => format_args!("status 400 (BadRequest): {}", __private::JsonText(body)),
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Refused.
+            #[status(::honig::http::StatusCode::BAD_REQUEST)]
+            #[show_body]
+            BadRequest(types::Refusal),
         }
-    );
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::Created => Ok(()),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn bad_request(body: types::Refusal) -> Self {
             Self::BadRequest(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::Created => Ok(()),
-                Self::BadRequest(body) => Err(ErrorResponse::BadRequest(body)),
-            }
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -511,24 +485,17 @@ pub mod login {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created(types::Login),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            #[show_body]
+            Created(types::Login),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn created(body: types::Login) -> Self {
-            Self::Created(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -536,6 +503,12 @@ pub mod login {
             match self {
                 Self::Created(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn created(body: types::Login) -> Self {
+            Self::Created(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -642,14 +615,16 @@ pub mod add_customer {
         Json(types::Customer),
         XWwwFormUrlencoded(types::Customer),
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            Created,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -775,14 +750,16 @@ pub mod add_closed {
         XWwwFormUrlencoded(types::Closed),
         Xml(types::Closed),
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            Created,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -930,14 +907,16 @@ pub mod add_badge {
         Json(types::BadgeRequest),
         XWwwFormUrlencoded(types::BadgeRequest),
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created.
-        Created,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(::honig::http::StatusCode::CREATED)]
+            Created,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Created => "status 201 (Created)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]

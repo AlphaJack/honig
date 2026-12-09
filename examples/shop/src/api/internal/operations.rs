@@ -127,32 +127,42 @@ pub mod list_products {
             fixed {}
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A page of products
-        Ok {
-            body: Vec<types::Product>,
-            /// The cursor of the next page. Absent on the last page
-            x_next: Option<String>,
-        },
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
+    pub struct Success {
+        pub body: Vec<types::Product>,
+        pub x_next: Option<String>,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A page of products
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok {
+                body: Vec<types::Product>,
+                /// The cursor of the next page. Absent on the last page
+                x_next: Option<String>,
+            },
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Default { status, .. } => status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::Ok { body, x_next } => Ok(Success { body, x_next }),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -160,12 +170,6 @@ pub mod list_products {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: Vec<types::Product>, x_next: Option<String>) -> Self {
@@ -174,26 +178,6 @@ pub mod list_products {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    /// The body and the headers of the success, which [`Response::into_result`] returns.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Success {
-        pub body: Vec<types::Product>,
-        pub x_next: Option<String>,
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Success, ErrorResponse> {
-            match self {
-                Self::Ok { body, x_next } => Ok(Success { body, x_next }),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -391,34 +375,36 @@ pub mod create_product {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Created
-        Created(types::Product),
-        /// The token does not belong to the staff
-        Forbidden(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The token does not belong to the staff
-        Forbidden(types::Error),
-        /// Error
-        Default { status: DefaultStatus, body: types::Error },
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::Forbidden(body) => format_args!("status 403 (Forbidden): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created
+            #[status(::honig::http::StatusCode::CREATED)]
+            #[show_body]
+            Created(types::Product),
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::Forbidden(..) => 403u16, Self::Default { status, .. } =>
-        status.as_u16(), }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The token does not belong to the staff
+            #[status(::honig::http::StatusCode::FORBIDDEN)]
+            #[show_body]
+            Forbidden(types::Error),
+            /// Error
+            #[show_body]
+            Default { status: DefaultStatus, body: types::Error },
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
+                match self {
+                    Self::Created(body) => Ok(body),
+                }
+            }
+        }
+    }
     ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
@@ -426,13 +412,6 @@ pub mod create_product {
         const DECLARED: &'static [u16] = &[201, 403];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    ::honig::response_error!(
-        Response {
-            Self::Created(body) => format_args!("status 201 (Created): {}", __private::JsonText(body)),
-            Self::Forbidden(body) => format_args!("status 403 (Forbidden): {}", __private::JsonText(body)),
-            Self::Default { status, body,.. } => format_args!("status {} (Default): {}", status.as_u16(), __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn created(body: types::Product) -> Self {
@@ -445,21 +424,6 @@ pub mod create_product {
         #[must_use]
         pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
             Self::Default { status, body }
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
-            match self {
-                Self::Created(body) => Ok(body),
-                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
-                Self::Default { status, body } => {
-                    Err(ErrorResponse::Default {
-                        status,
-                        body,
-                    })
-                }
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -611,24 +575,17 @@ pub mod create_export {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The export started
-        Accepted(types::ExportStarted),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The export started
+            #[status(::honig::http::StatusCode::ACCEPTED)]
+            #[show_body]
+            Accepted(types::ExportStarted),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Accepted(body) => format_args!("status 202 (Accepted): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn accepted(body: types::ExportStarted) -> Self {
-            Self::Accepted(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -636,6 +593,12 @@ pub mod create_export {
             match self {
                 Self::Accepted(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn accepted(body: types::ExportStarted) -> Self {
+            Self::Accepted(body)
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -787,20 +750,16 @@ pub mod export_products {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Every product, as JSON or as CSV
-        Ok(OkBody),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Every product, as JSON or as CSV
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(OkBody),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::Ok(..) => "status 200 (Ok)", });
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: OkBody) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -808,6 +767,12 @@ pub mod export_products {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: OkBody) -> Self {
+            Self::Ok(body)
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -945,48 +910,40 @@ pub mod stream_product_events {
         }
     }
     ::honig::default_from_new!(Params);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Each change to the catalog as it happens
-        Ok(::honig::Items<types::ProductEvent>),
-        /// The feed has ended
-        NoContent,
-        /// The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
-        Conflict,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
-        Conflict,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::Conflict => "status 409 (Conflict)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::Conflict => 409u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok(..) => "status 200 (Ok)",
-            Self::NoContent => "status 204 (NoContent)",
-            Self::Conflict => "status 409 (Conflict)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Each change to the catalog as it happens
+            #[status(::honig::http::StatusCode::OK)]
+            Ok(::honig::Items<types::ProductEvent>),
+            /// The feed has ended
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// The feed no longer knows the Last-Event-ID. Read the catalog again, then follow the feed from now.
+            #[status(::honig::http::StatusCode::CONFLICT)]
+            Conflict,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            ///
+            /// Several answers are a success, so `Ok` is the response itself.
+            pub fn into_result(self) -> Result<Self, ErrorResponse> {
+                match self {
+                    success @ (Self::Ok(..) | Self::NoContent) => Ok(success),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn ok(body: ::honig::Items<types::ProductEvent>) -> Self {
             Self::Ok(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        ///
-        /// Several answers are a success, so `Ok` is the response itself.
-        pub fn into_result(self) -> Result<Self, ErrorResponse> {
-            match self {
-                success @ (Self::Ok(..) | Self::NoContent) => Ok(success),
-                Self::Conflict => Err(ErrorResponse::Conflict),
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1095,49 +1052,48 @@ pub mod get_product {
             fixed {}
         }
     }
+    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// A product
-        Ok {
-            body: types::Product,
-            /// The version of the product. Send it back as `If-None-Match`
-            etag: Option<String>,
-        },
-        NotModified {
-            /// The version of the product. Send it back as `If-None-Match`
-            etag: Option<String>,
-        },
-        /// Not found
-        NotFound(types::Error),
+    pub struct Success {
+        pub body: types::Product,
+        pub etag: Option<String>,
     }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        NotModified {
-            /// The version of the product. Send it back as `If-None-Match`
-            etag: Option<String>,
-        },
-        /// Not found
-        NotFound(types::Error),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// A product
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok {
+                body: types::Product,
+                /// The version of the product. Send it back as `If-None-Match`
+                etag: Option<String>,
+            },
+        }
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            #[status(::honig::http::StatusCode::NOT_MODIFIED)]
+            NotModified {
+                /// The version of the product. Send it back as `If-None-Match`
+                etag: Option<String>,
+            },
+            /// Not found
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[show_body]
+            NotFound(types::Error),
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::Ok { body, etag } => Ok(Success { body, etag }),
+                }
+            }
+        }
     }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotModified { .. } => "status 304 (NotModified)",
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
-        }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::NotModified { .. } => 304u16, Self::NotFound(..) => 404u16,
-        }
-    );
-    ::honig::response_error!(
-        Response {
-            Self::Ok { body,.. } => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-            Self::NotModified { .. } => "status 304 (NotModified)",
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
-        }
-    );
     impl Response {
         #[must_use]
         pub const fn ok(body: types::Product, etag: Option<String>) -> Self {
@@ -1150,22 +1106,6 @@ pub mod get_product {
         #[must_use]
         pub const fn not_found(body: types::Error) -> Self {
             Self::NotFound(body)
-        }
-    }
-    /// The body and the headers of the success, which [`Response::into_result`] returns.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Success {
-        pub body: types::Product,
-        pub etag: Option<String>,
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Success, ErrorResponse> {
-            match self {
-                Self::Ok { body, etag } => Ok(Success { body, etag }),
-                Self::NotModified { etag } => Err(ErrorResponse::NotModified { etag }),
-                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1385,45 +1325,36 @@ pub mod delete_product {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Deleted
-        NoContent,
-        /// Not found
-        NotFound(types::Error),
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// Not found
-        NotFound(types::Error),
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Deleted
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound(..) => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::NoContent => "status 204 (NoContent)",
-            Self::NotFound(body) => format_args!("status 404 (NotFound): {}", __private::JsonText(body)),
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// Not found
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            #[show_body]
+            NotFound(types::Error),
         }
-    );
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::NoContent => Ok(()),
+                }
+            }
+        }
+    }
     impl Response {
         #[must_use]
         pub const fn not_found(body: types::Error) -> Self {
             Self::NotFound(body)
-        }
-    }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::NoContent => Ok(()),
-                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
-            }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1554,49 +1485,41 @@ pub mod get_product_photo {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// The photo of the product, in whatever image format it was uploaded
-        Ok { body: ::honig::Blob, etag: Option<String> },
-        /// No photo
-        NotFound,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No photo
-        NotFound,
-    }
-    ::honig::response_error!(
-        ErrorResponse { Self::NotFound => "status 404 (NotFound)", }
-    );
-    ::honig::error_status!(ErrorResponse { Self::NotFound => 404u16, });
-    ::honig::response_error!(
-        Response {
-            Self::Ok { .. } => "status 200 (Ok)",
-            Self::NotFound => "status 404 (NotFound)",
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
-            Self::Ok { body, etag }
-        }
-    }
     /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
         pub etag: Option<String>,
     }
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<Success, ErrorResponse> {
-            match self {
-                Self::Ok { body, etag } => Ok(Success { body, etag }),
-                Self::NotFound => Err(ErrorResponse::NotFound),
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The photo of the product, in whatever image format it was uploaded
+            #[status(::honig::http::StatusCode::OK)]
+            Ok { body: ::honig::Blob, etag: Option<String> },
+        }
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No photo
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+                match self {
+                    Self::Ok { body, etag } => Ok(Success { body, etag }),
+                }
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
+            Self::Ok { body, etag }
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Bearer;
@@ -1767,47 +1690,31 @@ pub mod put_product_photo {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Stored
-        NoContent,
-        /// No such product
-        NotFound,
-        /// The photo changed since the client read it
-        PreconditionFailed,
-    }
-    /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it into
-    /// a `ClientError::ErrorResponse`.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum ErrorResponse {
-        /// No such product
-        NotFound,
-        /// The photo changed since the client read it
-        PreconditionFailed,
-    }
-    ::honig::response_error!(
-        ErrorResponse {
-            Self::NotFound => "status 404 (NotFound)",
-            Self::PreconditionFailed => "status 412 (PreconditionFailed)",
+    ::honig::responses! {
+        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Stored
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
         }
-    );
-    ::honig::error_status!(
-        ErrorResponse { Self::NotFound => 404u16, Self::PreconditionFailed => 412u16, }
-    );
-    ::honig::response_error!(
-        Response {
-            Self::NoContent => "status 204 (NoContent)",
-            Self::NotFound => "status 404 (NotFound)",
-            Self::PreconditionFailed => "status 412 (PreconditionFailed)",
+        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
+        /// into a `ClientError::ErrorResponse`.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No such product
+            #[status(::honig::http::StatusCode::NOT_FOUND)]
+            NotFound,
+            /// The photo changed since the client read it
+            #[status(::honig::http::StatusCode::PRECONDITION_FAILED)]
+            PreconditionFailed,
         }
-    );
-    impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
-            match self {
-                Self::NoContent => Ok(()),
-                Self::NotFound => Err(ErrorResponse::NotFound),
-                Self::PreconditionFailed => Err(ErrorResponse::PreconditionFailed),
+        impl Response {
+            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
+            pub fn into_result(self) -> Result<(), ErrorResponse> {
+                match self {
+                    Self::NoContent => Ok(()),
+                }
             }
         }
     }
@@ -1903,24 +1810,17 @@ pub mod import_products {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// How many lines were imported
-        Ok(types::Imported),
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// How many lines were imported
+            #[status(::honig::http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::Imported),
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(
-        Response {
-            Self::Ok(body) => format_args!("status 200 (Ok): {}", __private::JsonText(body)),
-        }
-    );
-    impl Response {
-        #[must_use]
-        pub const fn ok(body: types::Imported) -> Self {
-            Self::Ok(body)
-        }
-    }
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -1928,6 +1828,12 @@ pub mod import_products {
             match self {
                 Self::Ok(body) => Ok(body),
             }
+        }
+    }
+    impl Response {
+        #[must_use]
+        pub const fn ok(body: types::Imported) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Security<A> = <A as super::super::server::Api>::Staff;
@@ -2026,14 +1932,16 @@ pub mod put_label {
             }
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Stored
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Stored
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -2162,14 +2070,16 @@ pub mod report_stock {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Recorded
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Recorded
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
@@ -2284,14 +2194,16 @@ pub mod export_ready {
             fixed {}
         }
     }
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum Response {
-        /// Received
-        NoContent,
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Received
+            #[status(::honig::http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
     }
     /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
-    ::honig::response_error!(Response { Self::NoContent => "status 204 (NoContent)", });
     impl Response {
         /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]

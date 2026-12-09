@@ -2342,7 +2342,21 @@ fn constants_and_responses_share_runtime_macros() {
     for call in ["::honig::const_impls!(A, VALUE)", "::honig::const_impls!(C)"] {
         assert!(types.contains(call), "{call} in {types}");
     }
-    assert!(ops.contains("::honig::response_error!(Response") && ops.contains("::honig::default_from_new!(Params)"));
+    assert!(ops.contains("::honig::responses!") && ops.contains("::honig::default_from_new!(Params)"));
+}
+
+/// A failure is declared once: `responses!` writes it into `Response` and `ErrorResponse`.
+#[test]
+fn a_failure_is_declared_once() {
+    let body = json!({"application/json": {"schema": {"type": "string"}}});
+    let responses = json!({
+        "200": {"description": "The order", "content": body},
+        "404": {"description": "No order has this number", "content": body}
+    });
+    let paths = json!({"/orders/1": {"get": {"operationId": "getOrder", "responses": responses}}});
+    let doc = common::spec("3.2.0", &paths, &json!({}));
+    let ops = common::generated(&doc, "operations.rs");
+    assert_eq!(ops.matches("No order has this number").count(), 1, "{ops}");
 }
 
 /// An object type is one `::honig::object!` that prints as a struct: each field carries the serde attribute of its
@@ -2559,7 +2573,7 @@ fn generating_removes_the_runtime_file_of_an_earlier_run() {
     assert!(!crate::disk::is_file(&old) && crate::disk::is_file(&dir.join("mod.rs")));
 }
 
-/// The body of a builder and of the errors of a response reads as Rust: one entry per line, `Vec<String>` and not
+/// The body of a builder and of the responses of an operation reads as Rust: one entry per line, `Vec<String>` and not
 /// `Vec < String >`. `prettyplease` prints a macro body as raw tokens.
 #[test]
 fn macro_bodies_print_one_entry_per_line() {
@@ -2585,7 +2599,7 @@ fn macro_bodies_print_one_entry_per_line() {
     let types = common::file(&files, "types.rs");
     assert!(types.contains("        optional {\n            name(name): String = \"name\" => some, None,\n            tags(tags): Vec<String> = \"tags\" => some, None,\n        }\n"), "{types}");
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("            Self::Created => \"status 201 (Created)\",\n"), "{ops}");
+    assert!(ops.contains("            #[status(::honig::http::StatusCode::CREATED)]\n            Created,\n"), "{ops}");
 }
 
 /// A keyword beside a `$ref` to a checked type (`minLength` beside a `maxLength` type) is not the type's own: the field
