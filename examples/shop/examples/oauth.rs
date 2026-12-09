@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A token source gets the operation before each request, so each operation can send its own token.
     let source = |operation: ops::Operation| async move {
         println!("source:   a token for {}", operation.name());
-        Ok::<_, api::ClientError>(shop::TOKEN.to_owned())
+        Ok(shop::TOKEN.to_owned())
     };
     let sourced = client.with_bearer(honig::Credential::source(source));
     sourced.list_products(ops::list_products::Params::new()).await?.into_result()?;
