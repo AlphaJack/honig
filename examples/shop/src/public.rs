@@ -77,7 +77,7 @@ pub(crate) enum Grant {
 
 // ANCHOR: session-token
 /// A random token of 32 bytes.
-fn random_token() -> Result<String, api::ApiError> {
+pub(crate) fn random_token() -> Result<String, api::ApiError> {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes).map_err(unavailable)?;
     Ok(encodify::base64::URL_SAFE_NO_PAD.encode(bytes))

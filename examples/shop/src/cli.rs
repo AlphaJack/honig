@@ -25,7 +25,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Serve both APIs and print one wide event per request
-    Serve,
+    Serve {
+        /// The bearer token of a service of the shop, which may read and not write. Without it no service passes
+        #[arg(long, env = "SHOP_SERVICE_TOKEN")]
+        service_token: Option<String>,
+    },
     /// List the products
     List {
         /// At most this many products (1 to 100)
@@ -74,14 +78,20 @@ pub async fn run(
     let token = cli.token;
     let client = connect(&cli.addr, token.as_deref().unwrap_or(crate::TOKEN))?;
     match cli.command {
-        Command::Serve => {
-            let shop = match token {
-                Some(token) => Shop::default().with_token(token),
+        Command::Serve { service_token } => {
+            let token = match token {
+                Some(token) => token,
                 None => {
-                    writeln!(out, "token is '{}'", crate::TOKEN)?;
-                    Shop::default()
+                    // A token that nobody else knows: a server on the network never accepts the one of the examples.
+                    let token = crate::public::random_token().map_err(|e| e.to_string())?;
+                    writeln!(out, "token is '{token}'")?;
+                    token
                 }
             };
+            let mut shop = Shop::default().with_token(token);
+            if let Some(service_token) = service_token {
+                shop = shop.with_service_token(service_token);
+            }
             // One JSON line per request, and the metrics of the requests on `/metrics`.
             let metrics = Metrics::default();
             tracing::subscriber::set_global_default(telemetry(metrics.clone()))?;

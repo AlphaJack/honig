@@ -24,7 +24,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("no room for one more request:  {}", shown(full.oneshot(products)).await?);
 
     // The rate limit, inside: a write costs 5, a query 1. One more query is over the limit of 6.
-    let limited = router(Arc::new(Shop::default()), Settings { per_minute: WRITE + 1, ..Settings::default() });
+    let shop = Shop::default().with_service_token("service".to_owned());
+    let limited = router(Arc::new(shop), Settings { per_minute: WRITE + 1, ..Settings::default() });
     let jar = Request::post("/api/internal/v1/products")
         .header("authorization", "Bearer secret")
         .header("content-type", "application/json")

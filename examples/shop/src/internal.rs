@@ -8,7 +8,7 @@ use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
 use crate::api::internal::{self as api, operations as ops, types};
-use crate::{Label, SERVICE_TOKEN, Shop, TOKEN, digest, lock};
+use crate::{Label, Shop, TOKEN, digest, lock};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
@@ -103,7 +103,7 @@ impl api::Api for Shop {
         let is = |expected: &str| bool::from(token.as_bytes().ct_eq(expected.as_bytes()));
         let scopes = if is(self.token.as_deref().unwrap_or(TOKEN)) {
             vec![ops::BearerScope::Staff]
-        } else if is(SERVICE_TOKEN) {
+        } else if self.service_token.as_deref().is_some_and(is) {
             vec![]
         } else {
             return Ok(None);
