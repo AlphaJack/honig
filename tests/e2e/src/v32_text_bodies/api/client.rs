@@ -35,38 +35,49 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn add_note(
+    async fn call<R>(
         &self,
-        p: impl __private::IntoArg<'_, ops::add_note::Params>,
-    ) -> Result<ops::add_note::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::AddNote).await?;
-        let mut req = ops::add_note::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::add_note::decode_response(resp.map(|body| body.into_parts().0))
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
             )
+            .await
+    }
+    pub async fn add_note(
+        &self,
+        p: impl __private::IntoArg<'_, ops::add_note::Params>,
+    ) -> Result<ops::add_note::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::add_note::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::AddNote, encode, ops::add_note::decode_response)
             .await
     }
     pub async fn set_grade(
         &self,
         p: impl __private::IntoArg<'_, ops::set_grade::Params>,
     ) -> Result<ops::set_grade::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::SetGrade).await?;
-        let mut req = ops::set_grade::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::set_grade::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
+        let encode = |credentials: &Credentials| ops::set_grade::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::SetGrade, encode, ops::set_grade::decode_response)
             .await
     }
 }

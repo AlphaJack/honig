@@ -35,45 +35,51 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn get_mode(
+    async fn call<R>(
         &self,
-    ) -> Result<ops::get_mode::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::GetMode).await?;
-        let mut req = ops::get_mode::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::get_mode::decode_response(resp.map(|body| body.into_parts().0))
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
             )
+            .await
+    }
+    pub async fn get_mode(
+        &self,
+    ) -> Result<ops::get_mode::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_mode::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(&[], ops::Operation::GetMode, encode, ops::get_mode::decode_response)
             .await
     }
     pub async fn create_customer(
         &self,
         p: impl __private::IntoArg<'_, ops::create_customer::Params>,
     ) -> Result<ops::create_customer::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::CreateCustomer)
-            .await?;
-        let mut req = ops::create_customer::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::create_customer::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::create_customer::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::CreateCustomer,
+                encode,
+                ops::create_customer::decode_response,
             )
             .await
     }
@@ -81,25 +87,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::create_shipment::Params>,
     ) -> Result<ops::create_shipment::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::CreateShipment)
-            .await?;
-        let mut req = ops::create_shipment::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::create_shipment::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::create_shipment::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::CreateShipment,
+                encode,
+                ops::create_shipment::decode_response,
             )
             .await
     }
@@ -107,38 +104,27 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::login::Params>,
     ) -> Result<ops::login::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::Login).await?;
-        let mut req = ops::login::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::login::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
-            .await
+        let encode = |credentials: &Credentials| ops::login::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::Login, encode, ops::login::decode_response).await
     }
     pub async fn add_customer(
         &self,
         p: impl __private::IntoArg<'_, ops::add_customer::Params>,
     ) -> Result<ops::add_customer::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::AddCustomer)
-            .await?;
-        let mut req = ops::add_customer::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::add_customer::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::add_customer::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::AddCustomer,
+                encode,
+                ops::add_customer::decode_response,
             )
             .await
     }
@@ -146,21 +132,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::add_closed::Params>,
     ) -> Result<ops::add_closed::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::AddClosed)
-            .await?;
-        let mut req = ops::add_closed::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::add_closed::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::add_closed::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::AddClosed,
+                encode,
+                ops::add_closed::decode_response,
             )
             .await
     }
@@ -168,17 +149,12 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::add_badge::Params>,
     ) -> Result<ops::add_badge::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::AddBadge).await?;
-        let mut req = ops::add_badge::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::add_badge::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
+        let encode = |credentials: &Credentials| ops::add_badge::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::AddBadge, encode, ops::add_badge::decode_response)
             .await
     }
 }

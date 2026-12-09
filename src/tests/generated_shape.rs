@@ -3200,3 +3200,14 @@ fn literals_and_derives_are_plain() {
     assert!(!all.contains("let resp = &self"), "{all}");
     assert!(all.contains("#[derive(Debug, Clone, Copy, PartialEq, Eq"), "{all}");
 }
+
+/// A client method whose codec does the whole request calls `Client::call` with it: the code around the codec is
+/// written once.
+#[test]
+fn client_methods_share_one_call() {
+    let get = |id: &str| json!({"get": {"operationId": id, "responses": {"200": {"description": "a"}}}});
+    let doc = common::spec("3.2.0", &json!({"/a": get("a"), "/b": get("b")}), &json!({}));
+    let client = common::generated(&doc, "client.rs");
+    assert_eq!(client.matches("::honig::send(").count(), 1, "{client}");
+    assert_eq!(client.matches("self.call(").count(), 2, "{client}");
+}

@@ -36,29 +36,41 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn form_with_xml(
+    async fn call<R>(
         &self,
-        p: impl __private::IntoArg<'_, ops::form_with_xml::Params>,
-    ) -> Result<ops::form_with_xml::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::FormWithXml)
-            .await?;
-        let mut req = ops::form_with_xml::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::form_with_xml::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
+    pub async fn form_with_xml(
+        &self,
+        p: impl __private::IntoArg<'_, ops::form_with_xml::Params>,
+    ) -> Result<ops::form_with_xml::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::form_with_xml::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::FormWithXml,
+                encode,
+                ops::form_with_xml::decode_response,
             )
             .await
     }
@@ -66,25 +78,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::parameter_examples::Params>,
     ) -> Result<ops::parameter_examples::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::ParameterExamples)
-            .await?;
-        let mut req = ops::parameter_examples::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::parameter_examples::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::parameter_examples::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::ParameterExamples,
+                encode,
+                ops::parameter_examples::decode_response,
             )
             .await
     }
@@ -92,25 +95,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::querystring_form::Params>,
     ) -> Result<ops::querystring_form::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::QuerystringForm)
-            .await?;
-        let mut req = ops::querystring_form::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::querystring_form::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::querystring_form::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::QuerystringForm,
+                encode,
+                ops::querystring_form::decode_response,
             )
             .await
     }
@@ -118,25 +112,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::querystring_json::Params>,
     ) -> Result<ops::querystring_json::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::QuerystringJson)
-            .await?;
-        let mut req = ops::querystring_json::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::querystring_json::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::querystring_json::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::QuerystringJson,
+                encode,
+                ops::querystring_json::decode_response,
             )
             .await
     }
@@ -144,25 +129,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::basic_multipart_form::Params>,
     ) -> Result<ops::basic_multipart_form::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::BasicMultipartForm)
-            .await?;
-        let mut req = ops::basic_multipart_form::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::basic_multipart_form::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::basic_multipart_form::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::BasicMultipartForm,
+                encode,
+                ops::basic_multipart_form::decode_response,
             )
             .await
     }
@@ -173,25 +149,16 @@ impl Client {
         ops::multipart_form_with_encoding_objects::Response,
         ::honig::ClientError,
     > {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::MultipartFormWithEncodingObjects)
-            .await?;
-        let mut req = ops::multipart_form_with_encoding_objects::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::multipart_form_with_encoding_objects::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::multipart_form_with_encoding_objects::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::MultipartFormWithEncodingObjects,
+                encode,
+                ops::multipart_form_with_encoding_objects::decode_response,
             )
             .await
     }
@@ -202,25 +169,16 @@ impl Client {
         ops::multipart_form_with_multiple_files::Response,
         ::honig::ClientError,
     > {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::MultipartFormWithMultipleFiles)
-            .await?;
-        let mut req = ops::multipart_form_with_multiple_files::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::multipart_form_with_multiple_files::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::multipart_form_with_multiple_files::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::MultipartFormWithMultipleFiles,
+                encode,
+                ops::multipart_form_with_multiple_files::decode_response,
             )
             .await
     }
@@ -228,25 +186,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::ordered_unnamed_multipart::Params>,
     ) -> Result<ops::ordered_unnamed_multipart::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::OrderedUnnamedMultipart)
-            .await?;
-        let mut req = ops::ordered_unnamed_multipart::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::ordered_unnamed_multipart::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::ordered_unnamed_multipart::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::OrderedUnnamedMultipart,
+                encode,
+                ops::ordered_unnamed_multipart::decode_response,
             )
             .await
     }
@@ -260,25 +209,16 @@ impl Client {
         ops::ordered_multipart_with_required_header::Response,
         ::honig::ClientError,
     > {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::OrderedMultipartWithRequiredHeader)
-            .await?;
-        let mut req = ops::ordered_multipart_with_required_header::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::ordered_multipart_with_required_header::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::ordered_multipart_with_required_header::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::OrderedMultipartWithRequiredHeader,
+                encode,
+                ops::ordered_multipart_with_required_header::decode_response,
             )
             .await
     }
@@ -286,25 +226,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::nested_multipart_mixed::Params>,
     ) -> Result<ops::nested_multipart_mixed::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::NestedMultipartMixed)
-            .await?;
-        let mut req = ops::nested_multipart_mixed::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::nested_multipart_mixed::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::nested_multipart_mixed::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::NestedMultipartMixed,
+                encode,
+                ops::nested_multipart_mixed::decode_response,
             )
             .await
     }
@@ -424,115 +355,76 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::querystring_jsonpath::Params>,
     ) -> Result<ops::querystring_jsonpath::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::QuerystringJsonpath)
-            .await?;
-        let mut req = ops::querystring_jsonpath::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::querystring_jsonpath::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::querystring_jsonpath::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::QuerystringJsonpath,
+                encode,
+                ops::querystring_jsonpath::decode_response,
             )
             .await
     }
     pub async fn collection_with_links(
         &self,
     ) -> Result<ops::collection_with_links::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::CollectionWithLinks)
-            .await?;
-        let mut req = ops::collection_with_links::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::collection_with_links::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::collection_with_links::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::CollectionWithLinks,
+                encode,
+                ops::collection_with_links::decode_response,
             )
             .await
     }
     pub async fn standalone_json_linkset(
         &self,
     ) -> Result<ops::standalone_json_linkset::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::StandaloneJsonLinkset)
-            .await?;
-        let mut req = ops::standalone_json_linkset::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::standalone_json_linkset::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::standalone_json_linkset::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::StandaloneJsonLinkset,
+                encode,
+                ops::standalone_json_linkset::decode_response,
             )
             .await
     }
     pub async fn linkset_body(
         &self,
     ) -> Result<ops::linkset_body::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::LinksetBody)
-            .await?;
-        let mut req = ops::linkset_body::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::linkset_body::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::linkset_body::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::LinksetBody,
+                encode,
+                ops::linkset_body::decode_response,
             )
             .await
     }
     pub async fn media_type_json(
         &self,
     ) -> Result<ops::media_type_json::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::MediaTypeJson)
-            .await?;
-        let mut req = ops::media_type_json::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::media_type_json::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::media_type_json::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::MediaTypeJson,
+                encode,
+                ops::media_type_json::decode_response,
             )
             .await
     }
