@@ -84,8 +84,8 @@ async fn the_client_builds_and_decodes_text_bodies_of_their_types() {
 #[test]
 fn a_length_checked_text_is_a_constant() {
     const NOTE: types::AddNoteBody = types::AddNoteBody::from_static("hi").expect("a note");
-    assert_eq!(NOTE.as_str(), "hi");
     const GREETING: types::AddNoteBody = types::AddNoteBody::from_static("h\u{e9}!").expect("3 characters");
+    assert_eq!(NOTE.as_str(), "hi");
     assert_eq!(GREETING.as_str(), "h\u{e9}!");
     assert_eq!(GREETING, types::AddNoteBody::try_from("h\u{e9}!").expect("3 characters"));
     assert_eq!(serde_json::to_string(&GREETING).unwrap(), "\"h\u{e9}!\"");

@@ -5,6 +5,7 @@
 //! too. An extra copy of a body or a round trip through `serde_json::Value` shows here. `benches/time.rs` times the
 //! same paths.
 
+use bench_support::to_f64;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
@@ -32,8 +33,8 @@ fn no_generated_path_allocates_much_more_than_its_baseline() {
                 (cost::heap(&generated, &path).await.0, cost::heap(&baseline, &path).await.0)
             });
             let allocs = allocs.saturating_sub(cost::SERVER_LOCKS * cost::lock_box());
-            let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
-            let sides = [allocs as f64, baseline_allocs as f64];
+            let ratio = to_f64(allocs) / to_f64(baseline_allocs.max(1));
+            let sides = [to_f64(allocs), to_f64(baseline_allocs)];
             let max = cost::allocs_at(&path.max_allocs, size);
             rows.push(cost::Measured { path: path.name, size, sides, ratio, max });
         }
@@ -63,8 +64,8 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
                 (ours.await.0, theirs.await.0)
             });
             let allocs = allocs.saturating_sub(ROUNDTRIP_LOCKS * cost::lock_box());
-            let ratio = allocs as f64 / baseline_allocs.max(1) as f64;
-            let sides = [allocs as f64, baseline_allocs as f64];
+            let ratio = to_f64(allocs) / to_f64(baseline_allocs.max(1));
+            let sides = [to_f64(allocs), to_f64(baseline_allocs)];
             let max = cost::allocs_at(&trip.max_allocs, size);
             rows.push(cost::Measured { path: trip.kind.name(), size, sides, ratio, max });
         }
@@ -91,11 +92,11 @@ fn a_collected_body_is_copied_at_most_once() {
             }))
             .1
     };
-    let size_kib = (CHUNKS * CHUNK / 1024) as isize;
+    let size_kib = isize::try_from(CHUNKS * CHUNK / 1024).unwrap();
     let known = peak(Some((CHUNKS * CHUNK) as u64), CHUNKS);
     let unknown = peak(None, CHUNKS);
     let one = peak(None, 1);
-    let chunk_kib = (CHUNK / 1024) as isize;
+    let chunk_kib = isize::try_from(CHUNK / 1024).unwrap();
     // The first two chunks are held when the buffer is reserved: one chunk alone is not copied.
     assert!(known <= size_kib + 2 * chunk_kib, "a known length: {known} KiB for {size_kib} KiB");
     assert!(unknown * 10 <= size_kib * 16 + chunk_kib * 10, "no second copy: {unknown} KiB for {size_kib} KiB");
@@ -129,7 +130,7 @@ fn a_download_of_a_stated_length_is_collected_without_growing() {
         }))
         .1;
     // Two frames on top of the body at most. A buffer that grows by doubling reaches nearly twice the body.
-    assert!(peak * 4 <= (LEN / 1024) as isize * 5, "{peak} KiB for {} KiB", LEN / 1024);
+    assert!(peak * 4 <= isize::try_from(LEN / 1024).unwrap() * 5, "{peak} KiB for {} KiB", LEN / 1024);
 }
 
 /// The futures of a request are boxed once each, so their size is heap: a `GET` without a body peaks at about 6000

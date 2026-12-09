@@ -86,7 +86,7 @@ async fn request(accept: &str) -> api::Request {
         }),
     )
     .unwrap();
-    let _ = client.create_shipment(ops::create_shipment::Params::new(shipment())).await;
+    client.create_shipment(ops::create_shipment::Params::new(shipment())).await.ok();
     let mut req = sent.lock().unwrap().take().expect("sent");
     req.headers_mut().remove("accept");
     req.headers_mut().append("accept", HeaderValue::try_from(accept.to_owned()).unwrap());

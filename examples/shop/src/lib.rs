@@ -43,7 +43,7 @@ pub struct Shop {
     labels: Mutex<BTreeMap<String, Label>>,
     /// The ID of an account is its index.
     accounts: Mutex<Vec<public::StoredAccount>>,
-    sessions: Mutex<BTreeMap<[u8; 32], public::Shopper>>,
+    sessions: Mutex<BTreeMap<[u8; 32], Shopper>>,
     /// The tokens of the apps of others, from the authorization code flow.
     tokens: Mutex<BTreeMap<[u8; 32], Granted<AccountScope>>>,
     /// The codes, refresh tokens and device codes that the token endpoint accepts.
@@ -65,8 +65,17 @@ type Granted<S> = api::public::Granted<String, S>;
 /// The title and the media type of the image of a label.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label {
+    /// The title of the image.
     pub title: Option<String>,
+    /// The media type of the image.
     pub media: Option<String>,
+}
+
+// The credentials stay out of logs.
+impl std::fmt::Debug for Shop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Shop").finish_non_exhaustive()
+    }
 }
 
 impl Default for Shop {
@@ -108,8 +117,7 @@ impl Shop {
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, that ends at `expires`.
     #[must_use]
     pub fn with_session_until(self, session: &str, csrf: &str, account: &str, expires: honig::jiff::Timestamp) -> Self {
-        let shopper =
-            public::Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf), expires };
+        let shopper = Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf), expires };
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
         self
     }
@@ -187,7 +195,7 @@ fn digest(credential: &str) -> [u8; 32] {
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, honig::ApiError> {
-    mutex.lock().map_err(|_| unavailable("a lock is poisoned"))
+    mutex.lock().map_err(unavailable)
 }
 
 /// The client gets a fixed message. The cause goes to the log.
@@ -217,12 +225,12 @@ impl std::str::FromStr for Cents {
         if cents.len() > 2 {
             return Err("an amount has at most two decimal places");
         }
-        let euros: i64 = euros.parse().map_err(|_| "the amount is too large")?;
-        let cents: i64 = format!("{cents:0<2}").parse().map_err(|_| "an amount is a decimal number")?;
+        let euros: i64 = euros.parse().map_err(|_overflow| "the amount is too large")?;
+        let cents: i64 = format!("{cents:0<2}").parse().map_err(|_not_digits| "an amount is a decimal number")?;
         euros
             .checked_mul(100)
             .and_then(|e| e.checked_add(cents))
-            .map(|c| Cents(sign * c))
+            .map(|c| Self(sign * c))
             .ok_or("the amount is too large")
     }
 }

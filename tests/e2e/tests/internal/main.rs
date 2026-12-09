@@ -21,7 +21,7 @@ mod lab;
 /// polls until they did. Returns a client that sends their token.
 async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> {
     let app = api::OAuthClient::new("shop-cli");
-    let code = api::oauth::staff::device_start(client, &app, &[ops::StaffScope::CatalogWrite]).await?;
+    let code = api::oauth::staff::device_start(client, &app, &[StaffScope::CatalogWrite]).await?;
     println!("Open {} and enter {}", code.verification_uri, code.user_code);
     let token = api::oauth::staff::device_wait(client, &app, &code).await?;
     Ok(client.clone().with_staff(token.access_token))
@@ -48,7 +48,7 @@ async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api:
 
 /// A CLI whose requests reach `shop` in memory. The device flow goes to the public API of the shop. Once the first
 /// poll is pending, the member of the staff `ann` types the user code.
-async fn cli(shop: Arc<Shop>) -> api::Client {
+fn cli(shop: Arc<Shop>) -> api::Client {
     let internal_service = api::Server::new(Arc::clone(&shop)).into_service();
     let public_service = public::Server::new(Arc::clone(&shop)).into_service();
     let typed = Arc::new(AtomicBool::new(false));
@@ -76,7 +76,7 @@ async fn cli(shop: Arc<Shop>) -> api::Client {
 #[tokio::test]
 async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
     let shop = Arc::new(Shop::default().with_poll_interval(0));
-    let anonymous = cli(Arc::clone(&shop)).await;
+    let anonymous = cli(Arc::clone(&shop));
     assert!(import(&anonymous).await.is_err(), "no token yet");
     let client = sign_in(&anonymous).await.unwrap();
     assert_eq!(import(&client).await.unwrap(), 2);
@@ -86,7 +86,7 @@ async fn the_staff_signs_in_on_another_device_and_imports_the_stock() {
 #[tokio::test]
 async fn a_label_arrives_with_its_title_and_its_media_type() {
     let shop = Arc::new(Shop::default().with_poll_interval(0));
-    let client = sign_in(&cli(Arc::clone(&shop)).await).await.unwrap();
+    let client = sign_in(&cli(Arc::clone(&shop))).await.unwrap();
     label(&client, "ACA-0500", vec![0x89, b'P', b'N', b'G']).await.unwrap();
     let labels = shop.labels();
     let expected = Label { title: Some("Acacia honey".to_owned()), media: Some("image/png".to_owned()) };

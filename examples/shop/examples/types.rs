@@ -2,19 +2,20 @@
 
 use shop::api::internal::{self as api, types};
 
-fn main() -> Result<(), api::BuildError> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The builder: `build` exists only once every required property is set. A checked field such as the SKU makes it
     // return a `Result`.
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
-    println!("built:     {}", json(&honey));
+    println!("built:     {}", serde_json::to_string(&honey)?);
 
     // `new` accepts the required properties. Every optional one starts empty.
     let clover = types::JarRequest::new("Clover honey");
-    println!("new:       {}", json(&clover));
+    println!("new:       {}", serde_json::to_string(&clover)?);
 
     // A SKU off its `pattern` is no SKU: the builder refuses it and says which field.
-    let refused = types::JarRequest::builder().name("Acacia honey").sku("acacia").build();
-    println!("refused:   {}", refused.expect_err("a SKU off its pattern"));
+    if let Err(refused) = types::JarRequest::builder().name("Acacia honey").sku("acacia").build() {
+        println!("refused:   {refused}");
+    }
 
     // A checked value behaves as its text.
     let sku = types::JarSku::try_from("ACA-0042")?;
@@ -37,7 +38,7 @@ fn main() -> Result<(), api::BuildError> {
         r#"{"id": 1, "kind": "course", "name": "Beekeeping", "seats": null}"#,
         r#"{"id": 1, "kind": "course", "name": "Beekeeping", "seats": 3}"#,
     ] {
-        let course: types::Course = serde_json::from_str(text).expect("a valid course");
+        let course: types::Course = serde_json::from_str(text)?;
         let seats = match course.seats {
             api::Nullable::Absent => "not stated".to_owned(),
             api::Nullable::Null => "no limit".to_owned(),
@@ -51,9 +52,4 @@ fn main() -> Result<(), api::BuildError> {
     let unlisted = types::ProductEventEvent::try_from("renamed");
     println!("event:     {} (renamed is refused: {})", event.as_str(), unlisted.is_err());
     Ok(())
-}
-
-/// The JSON text of `value`.
-fn json(value: &impl serde::Serialize) -> String {
-    serde_json::to_string(value).expect("a generated type encodes")
 }

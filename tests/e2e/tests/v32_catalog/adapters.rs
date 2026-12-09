@@ -26,8 +26,10 @@ async fn serve_with_hyper<S>(
     shutdown: impl Future<Output = ()>,
 ) -> std::io::Result<()>
 where
-    S: tower::Service<http::Request<hyper::body::Incoming>, Response = api::Response, Error = Infallible>,
-    S: Clone + Send + 'static,
+    S: tower::Service<http::Request<hyper::body::Incoming>, Response = api::Response, Error = Infallible>
+        + Clone
+        + Send
+        + 'static,
     S::Future: Send,
 {
     let builder = hyper_util::server::conn::auto::Builder::new(hyper_util::rt::TokioExecutor::new());

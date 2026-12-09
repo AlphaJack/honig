@@ -708,6 +708,11 @@ fn extra_inits(s: &Struct, extra: &proc_macro2::Ident) -> Option<TokenStream> {
     Some(quote!(#(#maps: std::collections::BTreeMap::new(),)* #extra: #other,))
 }
 
+/// Returns whether the struct `s` of `def` refuses an undeclared property (`#[serde(deny_unknown_fields)]`).
+pub(crate) const fn denies_unknown(def: &TypeDef, s: &Struct) -> bool {
+    s.closed && s.additional.is_none() && s.patterns.is_empty() && !def.lenient
+}
+
 /// Adds the struct of the object type `id` with `attrs`, and the items that go with it.
 fn structure(
     items: &mut Vec<TokenStream>,
@@ -745,8 +750,7 @@ fn structure(
     // `additionalProperties: false`: an undeclared property is a decode error,
     // so a server answers 400 and a client reports a server off its contract.
     // A lenient client's response type accepts a property that the server added. Its request copy refuses it.
-    let closed = (s.closed && s.additional.is_none() && s.patterns.is_empty() && !def.lenient)
-        .then(|| quote!(#[serde(deny_unknown_fields)]));
+    let closed = denies_unknown(def, s).then(|| quote!(#[serde(deny_unknown_fields)]));
     // `::honig::object!` writes the struct with `remote = "Self"` and the trait impls that decode through `NoSeq`: a
     // derived struct would also decode a JSON array field by field, and `type: object` allows none. An extra map
     // encodes through `UniqueKeys`: an entry named like a declared field would write the name twice.

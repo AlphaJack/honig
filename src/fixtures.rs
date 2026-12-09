@@ -87,8 +87,11 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
         };
         let generated = crate::generate::generate(&spec, &opts)
             .map_err(|problems| Error::Fixture { spec: spec.clone(), problems })?;
+        // The root beside its folder, as `mod_rs = false` writes it: the workspace denies `mod.rs` files.
         let api = Path::new("src").join(&module).join("api");
-        files.extend(generated.files.into_iter().map(|(name, text)| (api.join(name), text)));
+        let api_root = api.with_extension("rs");
+        let placed = |(name, text): (String, String)| (crate::disk::placed(&api, &api_root, &name), text);
+        files.extend(generated.files.into_iter().map(placed));
         features.extend(generated.runtime_features);
         let from = spec.strip_prefix(root).unwrap_or(&spec).display();
         lib.push_str(&format!("/// Generated from `tests/fixtures/{from}`.\n"));

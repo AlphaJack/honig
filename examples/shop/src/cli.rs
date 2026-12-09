@@ -57,8 +57,9 @@ enum Kind {
     Course,
 }
 
-/// Runs the command of the command line `args`, the program name first, and writes what it shows to `out`. A server
-/// serves until `shutdown` resolves: it then accepts no new connection and lets the open requests finish.
+/// Runs the command of the command line `args`, the program name first, and writes what it shows to `out`.
+///
+/// A server serves until `shutdown` resolves: it then accepts no new connection and lets the open requests finish.
 ///
 /// A wrong command line exits with its usage, as `clap` does.
 ///
@@ -96,13 +97,13 @@ pub async fn run(
             let product = match kind {
                 Kind::Jar if seats.is_none() => {
                     let raw = raw.then_some(true);
-                    types::ProductRequest::Jar(types::JarRequest { sku, raw, ..types::JarRequest::new(name) })
+                    types::ProductRequest::Jar(types::JarRequest { raw, sku, ..types::JarRequest::new(name) })
                 }
                 Kind::Course if sku.is_none() && !raw => types::ProductRequest::Course(types::CourseRequest {
                     seats: seats.into(),
                     ..types::CourseRequest::new(name)
                 }),
-                _ => return Err("--sku and --raw describe a jar, --seats a course".into()),
+                Kind::Jar | Kind::Course => return Err("--sku and --raw describe a jar, --seats a course".into()),
             };
             let added = add(&client, product).await?;
             print(out, &added)?;

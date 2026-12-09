@@ -11,7 +11,9 @@ fn main() -> Result<(), api::BuildError> {
     // `try_from` checks `^[A-Z]{3}-[0-9]{4}$` and fails with the first keyword that the value breaks.
     let sku = types::JarSku::try_from("ACA-0042")?;
     println!("sku:      {} (equals ACA-0042: {})", sku.as_str(), sku == "ACA-0042");
-    println!("refused:  {}", types::JarSku::try_from("acacia").expect_err("off the pattern"));
+    if let Err(refused) = types::JarSku::try_from("acacia") {
+        println!("refused:  {refused}");
+    }
     // `parse` checks text too. `into_inner` returns the `String` and consumes the checked value.
     let parsed: types::JarSku = "CHE-0250".parse()?;
     let text: String = parsed.into_inner();
@@ -20,7 +22,9 @@ fn main() -> Result<(), api::BuildError> {
     // A checked number compares with its number, and `get` returns it.
     let limit = types::ListProductsLimit::try_from(20)?;
     println!("limit:    {} (under 50: {})", limit.get(), limit < 50);
-    println!("refused:  {}", types::ListProductsLimit::try_from(500).expect_err("over the maximum"));
+    if let Err(refused) = types::ListProductsLimit::try_from(500) {
+        println!("refused:  {refused}");
+    }
 
     println!("note:     {}", GIFT_NOTE.as_str());
     Ok(())

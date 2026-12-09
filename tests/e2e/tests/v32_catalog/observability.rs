@@ -54,7 +54,7 @@ fn telemetry() -> impl tracing::Subscriber {
 
 #[test]
 fn the_telemetry_records_a_request_span() {
-    let (_, records) = tracing::subscriber::with_default(telemetry(), || {
+    let ((), records) = tracing::subscriber::with_default(telemetry(), || {
         honig::block_on(recorded(async { tracing::info_span!("elsewhere").in_scope(|| ()) }))
     });
     assert!(records.is_empty(), "a span of another name is no request: {records:?}");
@@ -111,7 +111,7 @@ fn api_as_fallback() -> axum::Router {
 #[tokio::test]
 async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     use tower::ServiceExt as _;
-    let req = axum::http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
+    let req = http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
     let (resp, records) = recorded(async move { api_as_fallback().oneshot(req).await.unwrap() }).await;
     assert_eq!(resp.status(), 404);
     assert_eq!(
@@ -119,7 +119,7 @@ async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
         (&"not_found".into(), &404.into())
     );
     assert!(records[0].get("operation").is_none(), "{records:?}");
-    let declared = axum::http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
+    let declared = http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
     let resp = api_as_fallback().oneshot(declared).await.unwrap();
     assert_ne!(resp.status(), 404, "a declared path reaches its operation");
 }

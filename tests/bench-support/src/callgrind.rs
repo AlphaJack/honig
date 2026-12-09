@@ -10,9 +10,10 @@
 
 use std::process::{Command, ExitCode};
 
-use crate::functions::{self, Report, to_f64};
+use crate::functions::{self, Report};
 use crate::results::{self, Results};
 use crate::table::{Column, Table};
+use crate::to_f64;
 use crate::{Path, Phased, Work};
 
 /// The largest `k` in `cost ~ n^k` that a path may show. n log n fits under it. n^1.5 and n^2 do not.

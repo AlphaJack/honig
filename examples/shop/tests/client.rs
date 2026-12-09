@@ -54,18 +54,18 @@ async fn every_product(
 // ANCHOR_END: client
 
 /// Serves `shop` on a free port and returns the base URL of its API.
-async fn serve(shop: Shop) -> String {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base_url = format!("http://{}/api/internal/v1", listener.local_addr().unwrap());
+async fn serve(shop: Shop) -> std::io::Result<String> {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let base_url = format!("http://{}/api/internal/v1", listener.local_addr()?);
     let service = api::Server::new(shop).into_service();
     let router = axum::Router::new().fallback_service(service);
     tokio::spawn(async move { axum::serve(listener, router).await });
-    base_url
+    Ok(base_url)
 }
 
 #[tokio::test]
 async fn the_client_creates_and_reads_a_product_from_the_server() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course".to_owned()));
     assert!(create_and_read(&client, course).await.unwrap().is_some());
@@ -77,7 +77,7 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
 /// The CSV export has a row per product with its ID. A name is quoted, with its quotes doubled.
 #[tokio::test]
 async fn the_csv_export_has_the_id_of_each_product() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
     let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey".to_owned()));
     create_and_read(&client, jar).await.unwrap();
@@ -92,7 +92,7 @@ async fn the_csv_export_has_the_id_of_each_product() {
 /// The client reads every page until the server sends no cursor. A cursor that the server never sent is refused.
 #[tokio::test]
 async fn the_client_follows_the_cursor_to_the_last_page() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
     let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
     for name in names {
@@ -113,7 +113,7 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
 /// A page holds 1 to 100 products. A client of another language can send `limit=0`, and the server refuses it.
 #[tokio::test]
 async fn the_server_refuses_an_empty_page() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let page = |limit: &str| {
         reqwest::Client::new().get(format!("{base_url}/products?limit={limit}")).bearer_auth(shop::TOKEN).send()
     };
@@ -124,7 +124,7 @@ async fn the_server_refuses_an_empty_page() {
 /// A deleted product leaves a gap: the next product gets a new ID.
 #[tokio::test]
 async fn a_deleted_id_is_not_given_again() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
     let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name.to_owned()));
     create_and_read(&client, jar("Acacia honey")).await.unwrap();
@@ -140,7 +140,7 @@ async fn a_deleted_id_is_not_given_again() {
 /// The server accepts only the shop's token: a request with another one is refused.
 #[tokio::test]
 async fn a_wrong_token_is_refused() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer("guess");
     let answer = client.get_product(ops::get_product::Params::new(0)).await;
     assert!(
@@ -153,7 +153,7 @@ async fn a_wrong_token_is_refused() {
 /// another version is refused.
 #[tokio::test]
 async fn a_photo_comes_back_as_it_went_up() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
@@ -172,7 +172,7 @@ async fn a_photo_comes_back_as_it_went_up() {
 /// A service reads the catalog and cannot add to it.
 #[tokio::test]
 async fn a_service_reads_and_cannot_add() {
-    let base_url = serve(Shop::default()).await;
+    let base_url = serve(Shop::default()).await.unwrap();
     let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer(shop::SERVICE_TOKEN);
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey".to_owned()));
     let refused = client.create_product(ops::create_product::Params::new(honey)).await.unwrap();
@@ -186,7 +186,7 @@ async fn a_service_reads_and_cannot_add() {
 /// The shop accepts the bearer token of the staff that it is given and no longer the token of the example.
 #[tokio::test]
 async fn the_shop_accepts_the_token_it_is_given() {
-    let base_url = serve(Shop::default().with_token("s3cret".to_owned())).await;
+    let base_url = serve(Shop::default().with_token("s3cret".to_owned())).await.unwrap();
     let get = |token: &'static str| {
         let client = api::Client::new(&base_url, honig::ReqwestTransport::new()).unwrap().with_bearer(token);
         async move { client.get_product(ops::get_product::Params::new(0)).await }
@@ -196,7 +196,7 @@ async fn the_shop_accepts_the_token_it_is_given() {
 }
 
 /// The first line that `serve` prints, with `SHOP_TOKEN` set to `token` or not set.
-fn first_line_of_serve(token: Option<&str>) -> String {
+fn first_line_of_serve(token: Option<&str>) -> std::io::Result<String> {
     use std::io::{BufRead, Read};
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_shop"));
     command.args(["--addr", "127.0.0.1:0", "serve"]).env_remove("SHOP_TOKEN");
@@ -204,24 +204,25 @@ fn first_line_of_serve(token: Option<&str>) -> String {
     if let Some(token) = token {
         command.env("SHOP_TOKEN", token);
     }
-    let mut server = command.spawn().unwrap();
+    let mut server = command.spawn()?;
+    let piped = || std::io::Error::other("the pipes are set above");
     // Open until the server stops: on a closed pipe its next line panics.
-    let mut stdout = std::io::BufReader::new(server.stdout.take().unwrap());
+    let mut stdout = std::io::BufReader::new(server.stdout.take().ok_or_else(piped)?);
     let mut line = String::new();
-    stdout.read_line(&mut line).unwrap();
-    server.kill().unwrap();
-    server.wait().unwrap();
+    stdout.read_line(&mut line)?;
+    server.kill()?;
+    server.wait()?;
     let mut stderr = String::new();
-    server.stderr.take().unwrap().read_to_string(&mut stderr).unwrap();
+    server.stderr.take().ok_or_else(piped)?.read_to_string(&mut stderr)?;
     assert!(stderr.is_empty(), "{stderr}");
-    line
+    Ok(line)
 }
 
 /// Without `SHOP_TOKEN` the server says the token that it accepts. With it the server does not print the token.
 #[test]
 fn serve_prints_the_token_only_when_none_is_set() {
-    assert_eq!(first_line_of_serve(None), "token is 'secret'\n");
-    assert!(first_line_of_serve(Some("s3cret")).starts_with("serving the honey shop on "));
+    assert_eq!(first_line_of_serve(None).unwrap(), "token is 'secret'\n");
+    assert!(first_line_of_serve(Some("s3cret")).unwrap().starts_with("serving the honey shop on "));
 }
 
 /// `add` refuses an argument that describes the other kind of product, before it sends anything.

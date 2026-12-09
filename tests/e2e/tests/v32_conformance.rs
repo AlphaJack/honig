@@ -212,7 +212,7 @@ async fn multipart_parts_get_the_default_content_types_in_schema_order() {
     let sent = BODY.lock().unwrap().clone();
     let part = |name: &str| {
         let at = sent.find(&format!("name=\"{name}\"")).unwrap_or_else(|| panic!("no {name} part in {sent}"));
-        let ct = sent[at..].lines().nth(1).unwrap_or("").to_owned();
+        let ct = sent.get(at..).and_then(|rest| rest.lines().nth(1)).unwrap_or("").to_owned();
         (at, ct)
     };
     let (name, count, meta) = (part("name"), part("count"), part("meta"));

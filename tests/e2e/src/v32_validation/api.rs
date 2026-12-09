@@ -5,6 +5,10 @@
     reason = "a type of yours (`x-rust-type`) may not implement `Eq`, so a type that contains one derives no `Eq`"
 )]
 #![allow(
+    clippy::empty_enums,
+    reason = "serde decodes an object without properties that refuses unknown ones through an empty enum"
+)]
+#![allow(
     missing_docs,
     reason = "generated from the OpenAPI description, which may leave items undescribed or deprecate them"
 )]

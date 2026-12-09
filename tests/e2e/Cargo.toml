@@ -5,8 +5,8 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
-# No `workspace = true`. Generated code is checked with the default lints as in the crate of a user.
 [lints]
+workspace = true
 
 [lib]
 doctest = false

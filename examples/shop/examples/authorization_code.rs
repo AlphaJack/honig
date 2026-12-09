@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         code_challenge: query("code_challenge"),
         code_challenge_method: query("code_challenge_method"),
     };
-    let code = shop.consent(&request, "ann").map_err(|_| "the consent page refused the request")?;
+    let code = shop.consent(&request, "ann").map_err(|_refused| "the consent page refused the request")?;
 
     // Step 2: the shopper comes back to the redirect URI with the code and the state. Check the state, then exchange
     // the code and the PKCE verifier for a token.

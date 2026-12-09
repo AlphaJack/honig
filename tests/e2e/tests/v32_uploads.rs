@@ -24,7 +24,7 @@ impl api::Api for Server {
             bytes += chunk?.len();
             chunks += 1;
         }
-        Ok(ops::put_file::Response::Ok(types::PutFileOk { bytes: bytes as i64, chunks }))
+        Ok(ops::put_file::Response::Ok(types::PutFileOk { bytes: i64::try_from(bytes).unwrap(), chunks }))
     }
 }
 
@@ -47,7 +47,7 @@ impl http_body::Body for Frames {
 async fn put(limit: usize, frames: &[&'static [u8]]) -> (u16, String) {
     use tower::ServiceExt;
     let body = axum::body::Body::new(Frames(frames.iter().map(|f| bytes::Bytes::from_static(f)).collect()));
-    let req = axum::http::Request::put("/files/a.bin").header("content-type", "application/octet-stream").body(body);
+    let req = http::Request::put("/files/a.bin").header("content-type", "application/octet-stream").body(body);
     let service = api::Server::new(Server).max_body_bytes(limit).into_service();
     let router = axum::Router::new().fallback_service(service);
     let resp = router.oneshot(req.unwrap()).await.unwrap();

@@ -32,7 +32,7 @@ use hyper::body::Frame;
 use serde_json::json;
 
 #[tokio::test]
-#[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
     let saw = Arc::clone(&seen);
@@ -59,7 +59,7 @@ async fn form_fields_follow_their_encoding_style() {
         blob: Some(api::Binary::from(vec![0xde, 0xad])),
     };
     client.submit_form(ops::submit_form::Params { body }).await.unwrap_or_else(|e| panic!("{e}"));
-    let wire = seen.lock().map(|s| s.clone()).unwrap_or_default();
+    let wire = seen.lock().map_or_default(|s| s.clone());
     assert!(wire.contains("tags=a|b") || wire.contains("tags=a%7Cb"), "pipeDelimited: {wire}");
     assert!(wire.contains("filter%5Ba%5D=x") || wire.contains("filter[a]=x"), "deepObject: {wire}");
     assert!(wire.contains("note=a/b?c"), "allowReserved: {wire}");
@@ -67,7 +67,7 @@ async fn form_fields_follow_their_encoding_style() {
     assert!(wire.contains("priority=2"), "integer enums travel as numbers: {wire}");
 }
 
-#[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 fn form(priority: types::SubmitFormBodyPriority) -> ops::submit_form::Params {
     let body = types::SubmitFormBody { tags: vec!["a".to_owned()], filter: None, note: None, priority, blob: None };
     ops::submit_form::Params { body }
@@ -391,14 +391,14 @@ impl api::Api for Products {
 }
 
 /// A client whose requests reach `products` through the API server.
-#[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 fn served(products: &Arc<Products>) -> api::Client {
     let service = api::Server::new(Arc::clone(products)).into_service();
     api::Client::new("", service).unwrap().with_oauth2("t")
 }
 
 #[tokio::test]
-#[allow(deprecated, reason = "`note` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn the_server_decodes_the_form_the_client_encodes() {
     let products = Arc::new(Products::default());
     let body = types::SubmitFormBody {
@@ -461,7 +461,7 @@ async fn each_method_reaches_its_operation() {
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
 #[tokio::test]
-#[allow(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
 async fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
     let client = api::Client::new("", service).unwrap().with_oauth2("t");
@@ -474,7 +474,7 @@ async fn the_span_names_an_additional_method() {
 
 /// `listProducts` in each media type that `Accept` can choose with its query, cookie and header parameters.
 #[tokio::test]
-#[allow(deprecated, reason = "`X-Rate` is deprecated in the description on purpose")]
+#[expect(deprecated, reason = "`X-Rate` is deprecated in the description on purpose")]
 async fn list_products_answers_in_the_media_type_asked_for() {
     let products = Arc::new(Products::default());
     let client = served(&products);
@@ -671,7 +671,7 @@ async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
 /// A binary body accepts the bytes as they are: `new` converts a `Vec<u8>` into the `Blob`.
 #[test]
 fn a_blob_body_accepts_bytes() {
-    let params = e2e::v32_coverage::api::operations::put_blob::Params::new("1", vec![1, 2, 3]);
+    let params = api::operations::put_blob::Params::new("1", vec![1, 2, 3]);
     assert_eq!(params.id, "1");
 }
 

@@ -1,5 +1,6 @@
-//! The layers of the shop: one router of the internal API, built from named layers. Inside the server a timeout and a
-//! rate limit. Outside CORS, a limit on every request and the address of the client behind a proxy.
+//! The layers of the shop: one router of the internal API, built from named layers.
+//!
+//! Inside the server a timeout and a rate limit. Outside CORS, a limit on every request and the address of the client behind a proxy.
 
 use honig::ErrorResponses;
 use honig::OperationRequest;
@@ -53,6 +54,17 @@ pub struct Settings {
     pub proxies: Vec<IpAddr>,
 }
 
+impl std::fmt::Debug for Settings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { store: _, per_minute, in_flight, proxies } = self;
+        f.debug_struct("Settings")
+            .field("per_minute", per_minute)
+            .field("in_flight", in_flight)
+            .field("proxies", proxies)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self { store: Arc::new(Memory::default()), per_minute: 600, in_flight: 512, proxies: vec![] }
@@ -73,7 +85,7 @@ pub fn rate_limit(
 }
 
 /// Who sent a request, as `rate_limit` counts it.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Sender {
     /// The SHA-256 of the API key that it presented, so that the store keeps no key.
     Key([u8; 32]),
@@ -114,15 +126,16 @@ const fn cost(operation: ops::Operation) -> u32 {
     }
 }
 
-/// Where `rate_limit` counts. A replica that counts on its own lets the limit through once per replica, and a deploy
-/// resets it. In production keep the counts in a store that every replica shares, such as Redis.
+/// Where `rate_limit` counts.
+///
+/// A replica that counts on its own lets the limit through once per replica, and a deploy resets it. In production keep the counts in a store that every replica shares, such as Redis.
 pub trait Store: Send + Sync {
     /// Adds `cost` to what `sender` spent in the current minute and returns the sum.
     fn add(&self, sender: &Sender, cost: u32) -> u32;
 }
 
 /// The counts in memory, for one replica: the start of the current minute and what each sender spent in it.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Memory(Mutex<(Option<Instant>, BTreeMap<Sender, u32>)>);
 
 impl Store for Memory {
@@ -146,8 +159,9 @@ fn outer_error(
     move |e| std::future::ready(errors.response(StatusCode::SERVICE_UNAVAILABLE, e.to_string()))
 }
 
-/// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`. `proxies` are
-/// their addresses. The header counts only on a connection from one of them. The client is the last hop of
+/// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`.
+///
+/// `proxies` are their addresses. The header counts only on a connection from one of them. The client is the last hop of
 /// `X-Forwarded-For` that is no proxy of yours: every hop before it is text that the client itself may have sent.
 pub fn client_addr(
     proxies: Vec<IpAddr>,
@@ -168,7 +182,7 @@ pub fn client_addr(
 }
 
 /// The requests of each operation, by its name.
-pub type Counts = Arc<std::sync::Mutex<std::collections::BTreeMap<&'static str, u32>>>;
+pub type Counts = Arc<Mutex<BTreeMap<&'static str, u32>>>;
 
 /// A tower layer for any Honig server: it counts the requests of each operation. `O` is the generated `Operation`
 /// of the API that it serves, and the layer labels the count with its name.
@@ -177,7 +191,7 @@ pub fn count_by_operation<O: honig::Operation, V>(
 ) -> tower::util::MapRequestLayer<impl Fn(OperationRequest<O, V>) -> OperationRequest<O, V> + Clone> {
     tower::util::MapRequestLayer::new(move |req: OperationRequest<O, V>| {
         // A count that a panic interrupted is still a count.
-        let mut counts = counts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut counts = counts.lock().unwrap_or_else(PoisonError::into_inner);
         *counts.entry(req.operation().name()).or_default() += 1;
         req
     })

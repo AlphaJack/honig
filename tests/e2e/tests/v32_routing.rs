@@ -24,6 +24,7 @@ impl api::Api for Server {
         let heavy = self.heavy;
         async move {
             if heavy {
+                #[expect(clippy::large_stack_arrays, reason = "the future holds a large buffer across an await")]
                 let buffer = [7u8; 64 * 1024];
                 std::future::ready(()).await;
                 assert_eq!(buffer[buffer.len() - 1], 7);
@@ -100,7 +101,7 @@ async fn send(method: &'static str, path: &str) -> api::Response {
 async fn a_large_handler_future_stays_off_the_stack() {
     let service = api::Server::new(Server { heavy: true }).into_service();
     let answer = service.handle(new_request("GET", "/orders/search".to_owned(), vec![]).unwrap());
-    let size = std::mem::size_of_val(&answer);
+    let size = size_of_val(&answer);
     assert!(size < 16 * 1024, "the request's future is {size} bytes");
     assert_eq!(answer.await.status().as_u16(), 204);
 }

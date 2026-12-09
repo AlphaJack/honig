@@ -249,12 +249,12 @@ impl api::Api for Server {
         Ok(ops::public::Response::NoContent)
     }
     async fn me(&self, req: ops::me::Request<Self>) -> Answer<ops::me::Response> {
-        self.record(Seen::Sender(req.security.clone()));
+        self.record(Seen::Sender(req.security));
         Ok(ops::me::Response::NoContent)
     }
     async fn list_deals(&self, req: ops::list_deals::Request<Self>) -> Answer<ops::list_deals::Response> {
         // The sender is owned, as a handler moves it into a task that outlives the request.
-        let sender: ops::list_deals::Security<Self> = req.security.clone();
+        let sender: ops::list_deals::Security<Self> = req.security;
         self.record(match sender {
             ops::list_deals::Security::Anonymous => Seen::Anonymous,
             ops::list_deals::Security::Bearer(sender) => Seen::Sender(sender),
@@ -271,7 +271,7 @@ impl api::Api for Server {
         Ok(ops::read::Response::NoContent)
     }
     async fn write(&self, req: ops::write::Request<Self>) -> Answer<ops::write::Response> {
-        self.record(Seen::Sender(req.security.clone()));
+        self.record(Seen::Sender(req.security));
         Ok(ops::write::Response::NoContent)
     }
     async fn checkout(&self, req: ops::checkout::Request<Self>) -> Result<ops::checkout::Response, api::ApiError> {
@@ -292,11 +292,11 @@ impl api::Api for Server {
         Ok(ops::login::Response::NoContent)
     }
     async fn cert(&self, req: ops::cert::Request<Self>) -> Answer<ops::cert::Response> {
-        self.record(Seen::Sender(req.security.clone()));
+        self.record(Seen::Sender(req.security));
         Ok(ops::cert::Response::NoContent)
     }
     async fn oidc(&self, req: ops::oidc::Request<Self>) -> Answer<ops::oidc::Response> {
-        self.record(Seen::Sender(req.security.clone()));
+        self.record(Seen::Sender(req.security));
         Ok(ops::oidc::Response::NoContent)
     }
 }

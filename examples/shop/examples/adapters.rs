@@ -12,8 +12,7 @@ use std::time::Duration;
 fn request_id() -> tower::util::MapRequestLayer<fn(api::Request) -> api::Request> {
     tower::util::MapRequestLayer::new(|mut req: api::Request| {
         static SENT: AtomicU64 = AtomicU64::new(1);
-        let id = format!("req-{}", SENT.fetch_add(1, Ordering::Relaxed));
-        req.headers_mut().insert("x-request-id", HeaderValue::try_from(id).expect("the ID is ASCII"));
+        req.headers_mut().insert("x-request-id", HeaderValue::from(SENT.fetch_add(1, Ordering::Relaxed)));
         req
     })
 }

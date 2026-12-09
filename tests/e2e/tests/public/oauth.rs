@@ -19,13 +19,13 @@ fn app() -> OAuthClient {
 }
 
 /// Step 1: the page to send the shopper to.
-fn authorization_url(pkce: &honig::Pkce, state: &str) -> String {
+fn authorization_url(pkce: &Pkce, state: &str) -> String {
     let scopes = [AccountScope::OrdersRead];
     api::oauth::account::authorization_url(&app(), REDIRECT_URI, &scopes, state, pkce)
 }
 
 /// Step 2: the shopper came back with `code`. Returns a client that sends their token.
-async fn sign_in(client: &api::Client, code: &str, pkce: &honig::Pkce) -> Result<api::Client, api::ClientError> {
+async fn sign_in(client: &api::Client, code: &str, pkce: &Pkce) -> Result<api::Client, api::ClientError> {
     let token = api::oauth::account::exchange_code(client, &app(), code, REDIRECT_URI, pkce).await?;
     Ok(client.clone().with_account(token.access_token))
 }
@@ -120,7 +120,7 @@ async fn a_shopper_signs_in_with_a_code_and_a_shared_client_sends_the_token() {
     let shopper = Arc::new(sign_in(&anonymous, "c-1", &pkce).await.unwrap());
     let orders: Vec<types::Order> = Arc::clone(&shopper).list_orders().await.unwrap().into_result().unwrap();
     assert!(orders.is_empty());
-    assert_eq!(*bearer.lock().unwrap(), [Some(honig::http::HeaderValue::from_static("Bearer read"))]);
+    assert_eq!(*bearer.lock().unwrap(), [Some(HeaderValue::from_static("Bearer read"))]);
 }
 
 #[tokio::test]

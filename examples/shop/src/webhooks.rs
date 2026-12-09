@@ -16,9 +16,10 @@ use crate::api::internal::{self as api, types};
 /// The key that the sender and the receiver share. A real one comes from the configuration.
 const SIGNING_KEY: &[u8] = b"a key of at least 32 random bytes";
 /// How far the time of a signature may be from now. An older request is a replay.
-pub const TOLERANCE: Duration = Duration::from_secs(5 * 60);
+pub const TOLERANCE: Duration = Duration::from_mins(5);
 
 /// Returns the HMAC-SHA256 of a request over `id.timestamp.body`.
+#[expect(clippy::expect_used, reason = "HMAC accepts a key of any length")]
 fn mac(id: &[u8], timestamp: &[u8], body: &[u8]) -> Hmac<Sha256> {
     let mut mac = Hmac::<Sha256>::new_from_slice(SIGNING_KEY).expect("HMAC accepts a key of any length");
     for part in [id, b".", timestamp, b".", body] {
@@ -39,6 +40,11 @@ fn now() -> u64 {
 }
 
 /// Signs a request in the transport of a client, where the request is final and includes the body.
+///
+/// # Panics
+///
+/// Never: the ID, the timestamp and the signature are ASCII.
+#[expect(clippy::expect_used, reason = "the header values are ASCII")]
 pub fn sign(mut req: api::Request) -> api::Request {
     static SENT: AtomicU64 = AtomicU64::new(0);
     let id = format!("msg_{}_{}", now(), SENT.fetch_add(1, Ordering::Relaxed));

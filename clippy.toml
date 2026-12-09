@@ -35,4 +35,4 @@ disallowed-methods = [
   { path = "std::fs::canonicalize", reason = "only the edge touches files" },
 ]
 
-doc-valid-idents = ["OpenAPI", ".."]
+doc-valid-idents = ["OpenAPI", "OAuth2", ".."]

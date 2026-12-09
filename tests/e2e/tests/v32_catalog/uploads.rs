@@ -13,7 +13,7 @@ use futures_util::StreamExt as _;
 use crate::{Shop, api};
 
 /// A request of the staff to the catalog.
-fn request(method: &str, uri: &str, if_match: Option<&str>, body: honig::Body) -> honig::Request {
+fn request(method: &str, uri: &str, if_match: Option<&str>, body: Body) -> honig::Request {
     let mut req = Request::builder().method(method).uri(uri).header("authorization", "Bearer secret");
     if let Some(etag) = if_match {
         req = req.header("if-match", etag);

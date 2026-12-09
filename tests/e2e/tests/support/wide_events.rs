@@ -16,7 +16,7 @@ thread_local! {
 /// The subscriber is process-wide and not this thread's: with a thread-local one, a test on another thread that
 /// reaches the request span first can leave it cached as disabled. It also exports spans through OpenTelemetry, so a
 /// request continues the trace of its `traceparent`.
-pub async fn recorded<T>(run: impl Future<Output = T>) -> (T, Vec<serde_json::Value>) {
+pub(crate) async fn recorded<T>(run: impl Future<Output = T>) -> (T, Vec<serde_json::Value>) {
     static INSTALLED: std::sync::Once = std::sync::Once::new();
     INSTALLED.call_once(|| {
         use opentelemetry::trace::TracerProvider as _;

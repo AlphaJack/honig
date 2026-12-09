@@ -426,8 +426,9 @@ pub(crate) fn json_tokens(v: &serde_json::Value) -> TokenStream {
 /// deprecates something. Such items warn where you use them and not inside generated code. `too_many_lines` is the
 /// one pedantic lint that the description decides. It depends on how many fields and operations a function walks.
 /// `missing_errors_doc` because no generated doc is the generator's own. `derive_partial_eq_without_eq` only when the
-/// description refers to a type of yours (`x-rust-type`).
-pub(crate) fn file_allow(deprecated: bool, own_types: bool) -> TokenStream {
+/// description refers to a type of yours (`x-rust-type`). `empty_enums` only when it has an object without properties
+/// that refuses unknown ones: serde derives an empty enum of its fields.
+pub(crate) fn file_allow(deprecated: bool, own_types: bool, fieldless_closed: bool) -> TokenStream {
     let deprecated = deprecated.then(|| quote!(deprecated,));
     let own_types = own_types.then(|| {
         quote! {
@@ -437,8 +438,17 @@ pub(crate) fn file_allow(deprecated: bool, own_types: bool) -> TokenStream {
             )]
         }
     });
+    let fieldless_closed = fieldless_closed.then(|| {
+        quote! {
+            #![allow(
+                clippy::empty_enums,
+                reason = "serde decodes an object without properties that refuses unknown ones through an empty enum"
+            )]
+        }
+    });
     quote! {
         #own_types
+        #fieldless_closed
         #![allow(
             #deprecated
             missing_docs,
