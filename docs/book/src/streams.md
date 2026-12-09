@@ -33,7 +33,7 @@ A description that declares a `Range` header and a `206` response lets a client 
 
 JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` when you send them: `Items::from(vec)` for a list in memory, `stream` for items as they are produced, `produce` to send one at a time through an `honig::ItemSink`, and `from_events`, `events` or `produce_events` for server-sent events with their fields. [`Items`](https://docs.rs/honig/latest/honig/struct.Items.html) has the details.
 
-When you receive one, it is a stream: read it with `recv`, or with the combinators of `futures-util`. Each item is parsed as it arrives. An item that doesn't decode, or that breaks the sequence's `minItems`, `maxItems` or `uniqueItems`, is an `Err`. To decode a body that you already have, such as one in a test, pass it to `api::ItemStream::new` with its `honig::Framing`.
+When you receive one, it is a stream that parses each item as it arrives: the program reads the feed with `recv`, and the combinators of `futures-util` work too. An item that doesn't decode, or that breaks the sequence's `minItems`, `maxItems` or `uniqueItems`, is an `Err`. A test that already has the body passes it to `api::ItemStream::new` with its `honig::Framing`.
 
 Some operations offer the same response as a sequence or as one whole body. They have two methods: `<op>` decodes the whole body, and `<op>_stream` yields each item as it arrives.
 
@@ -41,9 +41,7 @@ Some operations offer the same response as a sequence or as one whole body. They
 
 A stream of events reconnects by itself and resumes after the last event: the client sends the last `id` back as `Last-Event-ID`. `no_reconnect` turns that off, as the program does. `max_retries(5)` gives up after five failed reconnections in a row. [Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.
 
-On the server, `Sse::with_id` gives an event its `id`, and `Items::retry` tells clients how long to wait before they reconnect. Answer `204` to a client that must stop reconnecting. Answer a status that you declare, such as `409`, when you can no longer resume after its `id`: the client gets it as the operation's typed `Error`.
-
-An event stream sends an empty comment after 15 quiet seconds, so a proxy keeps the connection open and a failed write tells the server that the client left.
+The server decides how a client comes back. `Sse::with_id` gives an event the `id` to resume from, and `Items::retry` says how long to wait. Answer `204` to a client that must stop reconnecting, or a status that you declare, such as the feed's `409`, when you can no longer resume after its `id`: the client gets it as the operation's typed `Error`. Between events the server sends a heartbeat, so a proxy keeps a quiet connection open.
 
 ## The server side
 
