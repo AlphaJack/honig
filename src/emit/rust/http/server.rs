@@ -141,8 +141,8 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
 }
 
 /// Returns `error_response` of `Api` or `webhooks::Api`: how the API answers a request that the server refuses itself.
-/// Where every error body of the description is one that the server fills by name (RFC 9457 `problem+json`, a text
-/// message), it has a default. Otherwise your impl writes it.
+/// Where the server's default problem fits every error body of the description ([`default_fits`]), it has a default.
+/// Otherwise your impl writes it.
 fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
     let body = if filled { quote!({ rejection.response() }) } else { quote!(;) };
     quote! {
@@ -163,13 +163,11 @@ pub(crate) fn server(
     let live = opts.rust.binary.then(|| quote!(#[warn(dead_code)]));
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
     let api_doc = api_doc(allow_unimplemented);
-    let filled = all_filled(api, space);
+    let filled = default_fits(api, space);
     let router = router(api, live.as_ref());
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
-    // A description without operations declares no handler and no error of one. The webhook side imports its own.
-    let error_schemas = (!api.http.operations.is_empty()).then(|| error_schema_fn(api, space));
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let future = (!path_ops.is_empty()).then(|| {
         quote!(
@@ -236,7 +234,6 @@ pub(crate) fn server(
         #credential
         #values
         #scope
-        #error_schemas
         #(#error_bodies)*
         #problem
 
@@ -357,7 +354,6 @@ fn webhooks(
             pub mod webhooks {
             use super::super::operations as ops;
             use super::super::operations::WebhookOperation as Operation;
-            use super::error_schema;
             use ::honig::ApiError;
             use std::future::Future;
             #scopes
@@ -519,9 +515,9 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         .chain(error_media(op))
         .collect();
     let new = if op.path.is_empty() {
-        quote!(::honig::__private::OperationSpec::new(#op_name, #method, #route, #span, error_schema))
+        quote!(::honig::__private::OperationSpec::new(#op_name, #method, #route, #span))
     } else {
-        quote!(::honig::op!(#m, error_schema))
+        quote!(::honig::op!(#m))
     };
     let op_value = if set.is_empty() { new } else { quote!(::honig::__private::OperationSpec { #(#set)* ..#new }) };
     quote! {

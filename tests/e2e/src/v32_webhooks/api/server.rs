@@ -28,12 +28,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +49,6 @@ pub mod webhooks {
     use ::honig::__private;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
-    use super::error_schema;
     use ::honig::ApiError;
     use std::future::Future;
     /// The handlers of the API, one method per operation.
@@ -146,9 +139,6 @@ pub mod webhooks {
                 }
             }
         }
-        fn errors(&self) -> __private::ProblemSchemas {
-            error_schema
-        }
         fn verify<'r>(
             &'r self,
             _: &'static str,
@@ -199,7 +189,6 @@ pub mod webhooks {
         "POST",
         "newProduct",
         "POST newProduct",
-        error_schema,
     );
     async fn new_product<A: Api>(
         api: &A,
@@ -217,7 +206,6 @@ pub mod webhooks {
         "POST",
         "onEvent",
         "POST onEvent",
-        error_schema,
     );
     async fn on_event<A: Api>(
         api: &A,
@@ -287,9 +275,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -333,9 +318,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SUBSCRIBE_OP: __private::OperationSpec = ::honig::op!(
-    ops::subscribe, error_schema
-);
+static SUBSCRIBE_OP: __private::OperationSpec = ::honig::op!(ops::subscribe);
 async fn subscribe<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

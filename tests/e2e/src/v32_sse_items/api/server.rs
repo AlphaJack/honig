@@ -53,12 +53,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,9 +145,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -204,7 +195,7 @@ type OpCall<A> = __private::Call<
 >;
 static HIVE_STREAM_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["text/event-stream"],
-    ..::honig::op!(ops::hive_stream, error_schema)
+    ..::honig::op!(ops::hive_stream)
 };
 async fn hive_stream<A: Api>(
     api: &A,
@@ -219,7 +210,7 @@ async fn hive_stream<A: Api>(
 }
 static HIVE_LINES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/jsonl"],
-    ..::honig::op!(ops::hive_lines, error_schema)
+    ..::honig::op!(ops::hive_lines)
 };
 async fn hive_lines<A: Api>(
     api: &A,
@@ -234,7 +225,7 @@ async fn hive_lines<A: Api>(
 }
 static HIVE_UPDATES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["text/event-stream"],
-    ..::honig::op!(ops::hive_updates, error_schema)
+    ..::honig::op!(ops::hive_updates)
 };
 async fn hive_updates<A: Api>(
     api: &A,
@@ -249,7 +240,7 @@ async fn hive_updates<A: Api>(
 }
 static SUPPORT_STREAM_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["text/event-stream"],
-    ..::honig::op!(ops::support_stream, error_schema)
+    ..::honig::op!(ops::support_stream)
 };
 async fn support_stream<A: Api>(
     api: &A,
@@ -264,7 +255,7 @@ async fn support_stream<A: Api>(
 }
 static HIVE_BATCH_OP: __private::OperationSpec = __private::OperationSpec {
     takes_body: true,
-    ..::honig::op!(ops::hive_batch, error_schema)
+    ..::honig::op!(ops::hive_batch)
 };
 async fn hive_batch<A: Api>(
     api: &A,
@@ -279,7 +270,7 @@ async fn hive_batch<A: Api>(
 }
 static HIVE_TOP_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/jsonl"],
-    ..::honig::op!(ops::hive_top, error_schema)
+    ..::honig::op!(ops::hive_top)
 };
 async fn hive_top<A: Api>(
     api: &A,

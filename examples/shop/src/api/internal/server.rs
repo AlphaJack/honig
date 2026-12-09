@@ -186,19 +186,12 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::{BearerScope, StaffScope};
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 impl __private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
 pub mod webhooks {
     use ::honig::__private;
     use super::super::operations as ops;
     use super::super::operations::WebhookOperation as Operation;
-    use super::error_schema;
     use ::honig::ApiError;
     use std::future::Future;
     use super::super::operations::BearerScope;
@@ -317,9 +310,6 @@ pub mod webhooks {
                 }
             }
         }
-        fn errors(&self) -> __private::ProblemSchemas {
-            error_schema
-        }
         fn verify<'r>(
             &'r self,
             scheme: &'static str,
@@ -386,7 +376,6 @@ pub mod webhooks {
             "POST",
             "exportReady",
             "POST exportReady",
-            error_schema,
         )
     };
     async fn export_ready<A: Api>(
@@ -485,9 +474,6 @@ impl<A: Api> __private::Operations for Routes<A> {
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
-    }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
     }
     fn verify<'r>(
         &'r self,
@@ -591,7 +577,7 @@ static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::list_products, error_schema)
+    ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
     api: &A,
@@ -609,7 +595,7 @@ static CREATE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
-    ..::honig::op!(ops::create_product, error_schema)
+    ..::honig::op!(ops::create_product)
 };
 async fn create_product<A: Api>(
     api: &A,
@@ -626,7 +612,7 @@ async fn create_product<A: Api>(
 static CREATE_EXPORT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
-    ..::honig::op!(ops::create_export, error_schema)
+    ..::honig::op!(ops::create_export)
 };
 async fn create_export<A: Api>(
     api: &A,
@@ -643,7 +629,7 @@ async fn create_export<A: Api>(
 static EXPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "text/csv"],
-    ..::honig::op!(ops::export_products, error_schema)
+    ..::honig::op!(ops::export_products)
 };
 async fn export_products<A: Api>(
     api: &A,
@@ -660,7 +646,7 @@ async fn export_products<A: Api>(
 static STREAM_PRODUCT_EVENTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
-    ..::honig::op!(ops::stream_product_events, error_schema)
+    ..::honig::op!(ops::stream_product_events)
 };
 async fn stream_product_events<A: Api>(
     api: &A,
@@ -681,7 +667,7 @@ static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
         404 => &["application/json"],
         _ => &[],
     },
-    ..::honig::op!(ops::get_product, error_schema)
+    ..::honig::op!(ops::get_product)
 };
 async fn get_product<A: Api>(
     api: &A,
@@ -701,7 +687,7 @@ static DELETE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
         404 => &["application/json"],
         _ => &[],
     },
-    ..::honig::op!(ops::delete_product, error_schema)
+    ..::honig::op!(ops::delete_product)
 };
 async fn delete_product<A: Api>(
     api: &A,
@@ -719,7 +705,7 @@ static GET_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec
     security: ops::SECURITY_0,
     produces: &["image/*"],
     ranges: true,
-    ..::honig::op!(ops::get_product_photo, error_schema)
+    ..::honig::op!(ops::get_product_photo)
 };
 async fn get_product_photo<A: Api>(
     api: &A,
@@ -736,7 +722,7 @@ async fn get_product_photo<A: Api>(
 static PUT_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     takes_body: true,
-    ..::honig::op!(ops::put_product_photo, error_schema)
+    ..::honig::op!(ops::put_product_photo)
 };
 async fn put_product_photo<A: Api>(
     api: &A,
@@ -754,7 +740,7 @@ static IMPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     takes_body: true,
     produces: &["application/json"],
-    ..::honig::op!(ops::import_products, error_schema)
+    ..::honig::op!(ops::import_products)
 };
 async fn import_products<A: Api>(
     api: &A,
@@ -770,7 +756,7 @@ async fn import_products<A: Api>(
 }
 static PUT_LABEL_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::put_label, error_schema)
+    ..::honig::op!(ops::put_label)
 };
 async fn put_label<A: Api>(
     api: &A,
@@ -785,7 +771,7 @@ async fn put_label<A: Api>(
 }
 static REPORT_STOCK_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
-    ..::honig::op!(ops::report_stock, error_schema)
+    ..::honig::op!(ops::report_stock)
 };
 async fn report_stock<A: Api>(
     api: &A,

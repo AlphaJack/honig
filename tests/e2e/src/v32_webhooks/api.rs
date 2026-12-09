@@ -37,6 +37,6 @@ pub use server::{
 };
 pub use ::honig::{
     ApiError, Body, Bytes, ClientError, DateTimeStr, Exchange, HandlerRequest, Operation,
-    ProblemSchema, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport,
-    http, send, url,
+    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport, http, send,
+    url,
 };

@@ -35,6 +35,5 @@ pub mod server;
 pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, Problem};
 pub use ::honig::{
     ApiError, Binary, Body, Bytes, ClientError, DateTimeStr, HandlerRequest, Operation,
-    ProblemSchema, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport,
-    http, send,
+    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport, http, send,
 };

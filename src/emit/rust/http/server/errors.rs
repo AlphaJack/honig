@@ -1,60 +1,57 @@
-//! The error schema of the server: which response renders a rejection and the conversions to it.
+//! The error bodies of the server: whether its default problem fits the description, and the media types of each.
 
 use honig::__private::CLASS;
+use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
-use quote::{format_ident, quote};
+use quote::quote;
 
 use crate::emit::rust::http::shared::send_media;
-use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::lit;
 use crate::ir::Api;
 use crate::ir::http::{Content, Status};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{JsonKind, Kind, Leaf, Ty};
+use crate::ir::types::{JsonKind, Kind, Ty};
 
-/// Returns the `::honig::ProblemSchema` of the JSON body of an error response if the generator can fill it: RFC 9457
-/// `problem+json`, whose members the RFC names. Each of `type`, `title`, `status` and `detail` of the RFC's type is
-/// filled. A required `const` gets its value. Any other required member, or a member of the RFC of another type, has
-/// no value that the server knows: then `None`, and the server needs your `error_response`.
-pub(crate) fn error_schema(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
-    let media = send_media(c);
-    if !media.split(';').next().unwrap_or_default().trim().eq_ignore_ascii_case("application/problem+json") {
-        return None;
-    }
-    let Ty::Named(id) = &c.ty else { return None };
-    let Kind::Struct(st) = &space.types.get(*id).kind else { return None };
-    let mut fields = vec![];
-    for f in &st.fields {
-        let w = lit(&f.wire);
-        if let Some(value) = const_value(space, &f.ty) {
-            if f.required {
-                let v = lit(&value.to_string());
-                fields.push(quote!((#w, ::honig::__private::ProblemMember::Const(#v))));
-            }
-            continue;
-        }
-        let what = match (f.wire.as_str(), space.kind_of(f.ty.non_null())) {
-            ("status", JsonKind::Integer) => quote!(Status),
-            ("title", JsonKind::String) => quote!(Title),
-            ("detail", JsonKind::String) => quote!(Detail),
-            ("type", JsonKind::String) => quote!(Type),
-            _ if !f.required => continue,
-            _ => return None,
-        };
-        fields.push(quote!((#w, ::honig::__private::ProblemMember::#what)));
-    }
-    let media = lit(&media);
-    let open = !st.closed || st.additional.is_some();
-    Some(quote!(::honig::ProblemSchema::new(#media, &[#(#fields),*], #open)))
-}
-
-/// Does the server fill every error body that the description declares by itself ([`declared_error_schema`])? Then
-/// its `ErrorBodies` is `::honig::__private::Filled`. Otherwise `::honig::__private::Unfilled`, and the server needs `error_response`.
-pub(crate) fn all_filled(api: &Api, space: &Space<'_>) -> bool {
+/// Does the problem that the server sends by default fit every error body that the description declares? Then `Api`
+/// has a default `error_response`, else your impl writes it, mapping each refusal to the description's body. The
+/// default is RFC 9457 `problem+json`: `type`, `title`, `status`, `detail`, and `errors` for an invalid request.
+pub(crate) fn default_fits(api: &Api, space: &Space<'_>) -> bool {
     (api.http.operations.iter())
         .flat_map(|op| op.responses.iter().filter(|r| has_error_body(r)))
-        .all(|r| declared_error_schema(space, r).is_some())
+        .all(|r| r.contents.iter().any(|c| accepts_problem(space, c, covers_bad_request(r.status))))
+}
+
+/// Does the status cover `400`, the one that adds `errors`?
+fn covers_bad_request(status: Status) -> bool {
+    let bad_request = StatusCode::BAD_REQUEST.as_u16();
+    match status {
+        Status::Code(code) => code == bad_request,
+        Status::Range(class) => class == bad_request / CLASS,
+        Status::Default => true,
+    }
+}
+
+/// Does the content accept the default problem? Its media type is `application/problem+json` and its schema an object
+/// that requires no member the problem lacks. Each member of the RFC that it declares has the RFC's type. A schema
+/// that declares `errors` has its own shape of it, and a closed one refuses `errors` under a status that sends it.
+fn accepts_problem(space: &Space<'_>, c: &Content, errors: bool) -> bool {
+    let media = send_media(c);
+    if !media.split(';').next().unwrap_or_default().trim().eq_ignore_ascii_case("application/problem+json") {
+        return false;
+    }
+    let Ty::Named(id) = &c.ty else { return false };
+    let Kind::Struct(st) = &space.types.get(*id).kind else { return false };
+    let open = !st.closed || st.additional.is_some();
+    let sent = ["type", "title", "status", "detail"];
+    let declared = |name: &str| st.fields.iter().any(|f| f.wire == name);
+    let fields_fit = st.fields.iter().all(|f| match (f.wire.as_str(), space.kind_of(f.ty.non_null())) {
+        ("status", JsonKind::Integer) | ("type" | "title" | "detail", JsonKind::String) => true,
+        ("instance", JsonKind::String) => !f.required,
+        ("status" | "type" | "title" | "detail" | "instance" | "errors", _) => false,
+        _ => !f.required,
+    });
+    fields_fit && (open || (!errors && sent.iter().all(|m| declared(m))))
 }
 
 /// Returns a warning per required header of an error response. The server refuses some requests itself (`400` for an
@@ -91,45 +88,12 @@ fn status_key(status: Status) -> String {
     }
 }
 
-/// The error statuses of an operation with their schema. `None`: a body the generator cannot fill.
-type Declared = Vec<(Status, Option<proc_macro2::Ident>)>;
-
 /// Returns an error response that declares a body.
 fn has_error_body(r: &crate::ir::http::Resp) -> bool {
     r.is_error() && !r.contents.is_empty()
 }
 
-/// Returns the `::honig::ProblemSchema` of the body of a response if the generator can fill it: a JSON body by its
-/// fields, or a `text/*` string that contains the detail alone.
-fn declared_error_schema(space: &Space<'_>, r: &crate::ir::http::Resp) -> Option<TokenStream> {
-    let json = r.contents.iter().find(|c| c.kind == MediaKind::Json).and_then(|c| error_schema(space, c));
-    json.or_else(|| {
-        let text = r.contents.iter().find(|c| c.kind == MediaKind::Text && c.ty == Ty::Leaf(Leaf::String))?;
-        let media = send_media(text);
-        media.starts_with("text/").then(|| {
-            let media = lit(&media);
-            quote!(::honig::ProblemSchema::new(#media, &[], false))
-        })
-    })
-}
-
-/// Returns the value of `ty` when it is a `const` through aliases.
-fn const_value<'s>(space: &'s Space<'_>, ty: &Ty) -> Option<&'s serde_json::Value> {
-    let Ty::Named(id) = ty.non_null() else { return None };
-    match &space.types.get(*id).kind {
-        Kind::Const(v) => Some(v),
-        Kind::Alias(t) => const_value(space, t),
-        Kind::Struct(_)
-        | Kind::Union(_)
-        | Kind::Newtype(_)
-        | Kind::StrEnum(_)
-        | Kind::IntEnum(_)
-        | Kind::Checked(_)
-        | Kind::Pending => None,
-    }
-}
-
-/// Returns the `error_media` of the `::honig::__private::OperationSpec` of `op`: the JSON media types that its error responses
+/// Returns the `error_media` of the `::honig::__private::Op` of `op`: the JSON media types that its error responses
 /// declare, by status. `None` when they declare none: an error body of a handler then goes out as `application/json`.
 pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream> {
     let by_status: Vec<(Status, TokenStream)> = op
@@ -150,93 +114,7 @@ pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream
     Some(quote!(error_media: |#status| #inner,))
 }
 
-/// Returns `error_schema`: the error schema that the description declares for an operation and status.
-/// `::honig::RejectedRequest::response` fills it. `None` gives RFC 9457.
-pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
-    let mut schemas: Vec<String> = vec![];
-    let mut consts = vec![];
-    // Each schema is a const `Option`, so every arm returns a const: when no arm is `None`, clippy's `unnecessary_wraps`
-    // sees no `Some(..)` to drop from the signature that the server fixes.
-    let mut schema_ident = |t: TokenStream| {
-        let key = t.to_string();
-        let i = schemas.iter().position(|k| *k == key).unwrap_or_else(|| {
-            schemas.push(key);
-            let n = format_ident!("ERROR_SCHEMA_{}", schemas.len() - 1);
-            consts.push(quote!(const #n: Option<&::honig::ProblemSchema> = Some(&#t);));
-            schemas.len() - 1
-        });
-        format_ident!("ERROR_SCHEMA_{i}")
-    };
-    let mut uses: Vec<(proc_macro2::Ident, usize)> = vec![];
-    // Each operation's error statuses with their schema.
-    let mut declared: Vec<(Literal, Declared)> = vec![];
-    for op in &api.http.operations {
-        let mut by_status = vec![];
-        for r in op.responses.iter().filter(|r| has_error_body(r)) {
-            let n = declared_error_schema(space, r).map(&mut schema_ident);
-            if let Some(n) = &n {
-                match uses.iter_mut().find(|(u, _)| u == n) {
-                    Some((_, count)) => *count += 1,
-                    None => uses.push((n.clone(), 1)),
-                }
-            }
-            by_status.push((r.status, n));
-        }
-        if !by_status.is_empty() {
-            declared.push((lit(&snake(&op.name)), by_status));
-        }
-    }
-    if uses.is_empty() {
-        return quote! {
-            const fn error_schema(_operation: Option<&str>, _status: u16) -> Option<&'static ::honig::ProblemSchema> {
-                None
-            }
-        };
-    }
-    // The most common error schema of the description. It is for requests that reach no operation. It is also for a
-    // status that an operation declares no error for (one error schema across the API). Never for a status whose
-    // declared body cannot be filled: that one gets RFC 9457 and not a schema the description gives elsewhere.
-    let global = uses.iter().max_by_key(|(_, n)| *n).map_or_else(|| quote!(None), |(n, _)| quote!(#n));
-    // (status match, whether it uses `status`, operation names). Operations with the same match share an arm.
-    let mut arms: Vec<(String, TokenStream, bool, Vec<Literal>)> = vec![];
-    for (name, by_status) in declared {
-        let by_status: Vec<(Status, TokenStream)> =
-            by_status.into_iter().map(|(status, n)| (status, n.map_or_else(|| quote!(None), |n| quote!(#n)))).collect();
-        let (inner, reads) = status_match(&by_status, &global);
-        let key = inner.to_string();
-        match arms.iter_mut().find(|(k, ..)| *k == key) {
-            Some((.., names)) => names.push(name),
-            None => arms.push((key, inner, reads, vec![name])),
-        }
-    }
-    // Every other operation gets `global`: an arm that gives it for every status changes nothing.
-    let fallback = global.to_string();
-    arms.retain(|(key, ..)| *key != fallback);
-    if arms.is_empty() {
-        return quote! {
-            #(#consts)*
-
-            const fn error_schema(_operation: Option<&str>, _status: u16) -> Option<&'static ::honig::ProblemSchema> {
-                #global
-            }
-        };
-    }
-    let status = if arms.iter().any(|(_, _, reads, _)| *reads) { quote!(status) } else { quote!(_status) };
-    let arms = arms.into_iter().map(|(_, inner, _, names)| quote!(Some(#(#names)|*) => #inner,));
-    quote! {
-        #(#consts)*
-
-        fn error_schema(operation: Option<&str>, #status: u16) -> Option<&'static ::honig::ProblemSchema> {
-            match operation {
-                #(#arms)*
-                _ => #global,
-            }
-        }
-    }
-}
-
-/// Returns the error schema of one operation by status as an expression of type `Option<&::honig::ProblemSchema>`:
-/// `answer` per declared status and `otherwise` for the rest. A status that the next broader entry already answers the
+/// Returns a match on the status of one operation: `answer` per declared status and `otherwise` for the rest. A status that the next broader entry already answers the
 /// same way is dropped (`400` under a same-schema `4XX`). The rest share one arm per answer (`400 | 404 => ..`). The
 /// flag says whether it uses `status`.
 pub(crate) fn status_match(by_status: &[(Status, TokenStream)], otherwise: &TokenStream) -> (TokenStream, bool) {

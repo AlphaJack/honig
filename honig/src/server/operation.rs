@@ -1,7 +1,7 @@
 //! The operations of a generated API as the server routes and serves them. The span of a request and the steps of
 //! serving both refer to them.
 
-use crate::{ProblemSchema, auth::Requirement};
+use crate::auth::Requirement;
 
 /// An operation of a generated API.
 ///
@@ -23,9 +23,6 @@ pub trait Operation: crate::sealed::Sealed + Copy + Eq + std::fmt::Debug + Send 
         self.op().route
     }
 }
-
-/// The error schema the description declares for an operation (`None`: no route) and status.
-pub type ProblemSchemas = fn(Option<&str>, u16) -> Option<&'static ProblemSchema>;
 
 /// The JSON media types that the description declares for the error body of an operation and status.
 pub type ErrorMedia = fn(u16) -> &'static [&'static str];
@@ -53,8 +50,6 @@ pub struct OperationSpec {
     /// ([`Blob::is_streamed`](crate::Blob::is_streamed) and an arriving [`Items`](crate::Items)). The server
     /// buffers every other body whole first.
     pub takes_body: bool,
-    /// The description's error schemas.
-    pub errors: ProblemSchemas,
     /// The media types of its error bodies by status.
     pub error_media: ErrorMedia,
     /// The media types of its success responses in the order of the description. `Accept` chooses among them (406
@@ -66,11 +61,11 @@ pub struct OperationSpec {
 }
 
 /// Returns the [`OperationSpec`] of the path operation of module `$m` from its `NAME`, `METHOD` and `PATH`, with the span
-/// `METHOD PATH` joined when the crate builds: `OperationSpec { security: .., ..op!(ops::create_export, error_schema) }`.
+/// `METHOD PATH` joined when the crate builds: `OperationSpec { security: .., ..op!(ops::create_export) }`.
 #[macro_export]
 #[doc(hidden)]
 macro_rules! op {
-    ($($m:ident)::+, $errors:expr) => {{
+    ($($m:ident)::+) => {{
         const LEN: usize = $($m)::+::METHOD.len() + 1 + $($m)::+::PATH.len();
         static SPAN: [u8; LEN] = $crate::__private::span_bytes($($m)::+::METHOD, $($m)::+::PATH);
         $crate::__private::OperationSpec::new(
@@ -78,7 +73,6 @@ macro_rules! op {
             $($m)::+::METHOD,
             $($m)::+::PATH,
             $crate::__private::span_text(&SPAN),
-            $errors,
         )
     }};
 }
@@ -119,13 +113,7 @@ impl OperationSpec {
     /// Returns the operation with no security, a body buffered whole, no success body and no ranges: the start of
     /// `OperationSpec { takes_body: true, ..OperationSpec::new(..) }`.
     #[must_use]
-    pub const fn new(
-        name: &'static str,
-        method: &'static str,
-        route: &'static str,
-        span: &'static str,
-        errors: ProblemSchemas,
-    ) -> Self {
+    pub const fn new(name: &'static str, method: &'static str, route: &'static str, span: &'static str) -> Self {
         Self {
             name,
             method,
@@ -133,7 +121,6 @@ impl OperationSpec {
             span,
             security: &[],
             takes_body: false,
-            errors,
             error_media: no_error_media,
             produces: &[],
             ranges: false,
@@ -149,13 +136,9 @@ mod tests {
         pub(super) const PATH: &str = "/orders/{id}";
     }
 
-    const fn no_schemas(_: Option<&str>, _: u16) -> Option<&'static super::ProblemSchema> {
-        None
-    }
-
     #[test]
     fn op_joins_the_span_from_the_module() {
-        let op = crate::op!(get_order, no_schemas);
+        let op = crate::op!(get_order);
         assert_eq!((op.name, op.method, op.route, op.span), ("get_order", "GET", "/orders/{id}", "GET /orders/{id}"));
     }
 }

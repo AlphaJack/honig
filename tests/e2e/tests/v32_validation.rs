@@ -150,11 +150,25 @@ async fn not_and_max_contains_reject() {
     assert!(v.contains("contains 3 matching items, more than allowed"), "{v}");
 }
 
+/// The `Refusal` that `createShipment` declares, with the `errors` of the problem: the schema accepts other members.
+#[derive(serde::Serialize)]
+struct ShipmentRefusal {
+    #[serde(flatten)]
+    refusal: types::Refusal,
+    errors: Vec<honig::ProblemError>,
+}
+
 impl api::Api for Customers {
-    /// Answers with the problem of the rejection, and names the keyword that the value broke in `x-keyword`.
+    /// Answers in the `Refusal` that `createShipment` declares, else with the problem of the rejection. Names the
+    /// keyword that the value broke in `x-keyword`.
     fn error_response(rejected: api::RejectedRequest) -> api::Response {
         let keyword = if let Rejection::Invalid(v) = &rejected.rejection { Some(v.keyword.as_str()) } else { None };
-        let mut r = rejected.response();
+        let mut r = if rejected.operation == Some(ops::Operation::CreateShipment) {
+            let refusal = types::Refusal::new(rejected.message());
+            rejected.json(&ShipmentRefusal { refusal, errors: rejected.problem().errors })
+        } else {
+            rejected.response()
+        };
         if let Some(keyword) = keyword {
             r.headers_mut().insert("x-keyword", HeaderValue::from_static(keyword));
         }
@@ -524,9 +538,10 @@ fn a_decimal_multiple_passes_although_its_float_is_inexact() {
     assert_eq!(price(0.015).err(), Some("is not a multiple of 0.01".to_owned()));
 }
 
-/// A refusal of the server goes out in the schema that its operation declares, its `const` at its value.
+/// `error_response` maps a refusal to the schema that its operation declares, its `const` at its value, in the media
+/// type that the operation declares.
 #[tokio::test]
-async fn a_refusal_fills_the_declared_schema() {
+async fn a_refusal_maps_to_the_declared_schema() {
     let r = shipment(&json!({"kind": "domestic", "parcels": "none"})).await;
     assert_eq!(
         (r.status().as_u16(), r.headers().get("content-type").map_or("", |v| v.to_str().unwrap_or(""))),

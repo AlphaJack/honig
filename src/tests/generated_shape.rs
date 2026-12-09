@@ -276,22 +276,6 @@ fn a_dispatch_chunk_of_one_operation_has_no_match() {
     assert!(!server.contains("matchat{_=>"), "{server}");
 }
 
-/// The error schemas are const `Option`s: `error_schema` returns a const in every arm, also when no arm is `None`.
-#[test]
-fn error_schemas_are_returned_as_consts() {
-    let problem = |id: &str, status: &str| {
-        json!({"get": {"operationId": id, "responses": {"204": {"description": "ok"}, status: {"description": "no",
-            "content": {"application/problem+json": {"schema": {"type": "object", "properties": {"detail": {"type": "string"}}}}}}}}})
-    };
-    let paths = json!({"/a": problem("a", "404"), "/b": problem("b", "409"), "/c": problem("c", "409")});
-    let files = common::generate(&common::spec("3.2.0", &paths, &json!({})), &[], &crate::emit::Options::default())
-        .unwrap()
-        .files;
-    let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("constERROR_SCHEMA_0:Option<&::honig::ProblemSchema>=Some(&"), "{server}");
-    assert!(!server.contains("Some(&ERROR_SCHEMA"), "{server}");
-}
-
 /// Alternatives of one scheme with other scopes share a variant: consecutive ones are matched as one range.
 #[test]
 fn consecutive_alternatives_of_one_variant_are_a_range() {
@@ -1018,10 +1002,10 @@ fn a_binary_without_halves_allows_dead_code_once() {
     assert!(ops.contains("reason = \"without a client or a server a binary refers to none"), "{ops}");
 }
 
-/// A `text/plain` string error body contains the detail: the server fills it for the requests it refuses itself and no
-/// warning says otherwise.
+/// A `text/plain` error body does not accept the server's `problem+json`: the generated `Api` requires
+/// `error_response`, and `generate` reports nothing.
 #[test]
-fn a_text_error_body_is_filled() {
+fn a_text_error_body_requires_error_response() {
     let doc = common::spec(
         "3.1.0",
         &json!({"/orders/{id}": {"delete": {
@@ -1035,10 +1019,9 @@ fn a_text_error_body_is_filled() {
         &json!({}),
     );
     let g = common::generate(&doc, &[], &crate::emit::Options::default()).expect("generates");
-    let server = common::file(&g.files, "server.rs");
-    let compact = common::squash(server);
-    assert!(compact.contains(r#"::honig::ProblemSchema::new("text/plain",&[],false)"#), "{server}");
-    assert!(!g.diagnostics.iter().any(|d| d.message.contains("cannot fill")), "{:?}", g.diagnostics);
+    assert!(g.diagnostics.is_empty(), "{:?}", g.diagnostics);
+    let server = common::squash(common::file(&g.files, "server.rs"));
+    assert!(server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response;"), "{server}");
 }
 
 /// A response sends the `http` constant of its status, or the code checked when it is sent when no constant names it.
@@ -1082,7 +1065,7 @@ fn operations_carry_their_otel_span_name() {
         "{operations}"
     );
     // `op!` joins the span from those consts when the crate builds.
-    assert!(common::squash(server).contains("::honig::op!(ops::get_product,error_schema)"), "{server}");
+    assert!(common::squash(server).contains("::honig::op!(ops::get_product)"), "{server}");
     // The span itself is Honig's `tracing` feature: generated code never refers to `tracing`.
     assert!(!server.contains("tracing"), "{server}");
 }

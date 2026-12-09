@@ -73,12 +73,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -211,9 +205,6 @@ impl<A: Api> __private::Operations for Routes<A> {
                 __private::allowed_methods(methods),
             ))
     }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
-    }
     fn verify<'r>(
         &'r self,
         _: &'static str,
@@ -266,9 +257,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SEARCH_ORDERS_OP: __private::OperationSpec = ::honig::op!(
-    ops::search_orders, error_schema
-);
+static SEARCH_ORDERS_OP: __private::OperationSpec = ::honig::op!(ops::search_orders);
 async fn search_orders<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -280,9 +269,7 @@ async fn search_orders<A: Api>(
     let done = req.call(api, A::search_orders).await?;
     done.encode()
 }
-static UPDATE_ORDER_OP: __private::OperationSpec = ::honig::op!(
-    ops::update_order, error_schema
-);
+static UPDATE_ORDER_OP: __private::OperationSpec = ::honig::op!(ops::update_order);
 async fn update_order<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -294,9 +281,7 @@ async fn update_order<A: Api>(
     let done = req.call(api, A::update_order).await?;
     done.encode()
 }
-static STATUS_AT_OP: __private::OperationSpec = ::honig::op!(
-    ops::status_at, error_schema
-);
+static STATUS_AT_OP: __private::OperationSpec = ::honig::op!(ops::status_at);
 async fn status_at<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -310,7 +295,7 @@ async fn status_at<A: Api>(
 }
 static STATUS_BY_KEY_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::status_by_key, error_schema)
+    ..::honig::op!(ops::status_by_key)
 };
 async fn status_by_key<A: Api>(
     api: &A,
@@ -323,9 +308,7 @@ async fn status_by_key<A: Api>(
     let done = req.call(api, A::status_by_key).await?;
     done.encode()
 }
-static LATEST_META_OP: __private::OperationSpec = ::honig::op!(
-    ops::latest_meta, error_schema
-);
+static LATEST_META_OP: __private::OperationSpec = ::honig::op!(ops::latest_meta);
 async fn latest_meta<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -339,7 +322,7 @@ async fn latest_meta<A: Api>(
 }
 static FILE_RAW_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::file_raw, error_schema)
+    ..::honig::op!(ops::file_raw)
 };
 async fn file_raw<A: Api>(
     api: &A,
@@ -354,7 +337,7 @@ async fn file_raw<A: Api>(
 }
 static FILE_EXT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::file_ext, error_schema)
+    ..::honig::op!(ops::file_ext)
 };
 async fn file_ext<A: Api>(
     api: &A,
@@ -368,7 +351,7 @@ async fn file_ext<A: Api>(
     done.encode()
 }
 static MIX_LITERAL_TAIL_OP: __private::OperationSpec = ::honig::op!(
-    ops::mix_literal_tail, error_schema
+    ops::mix_literal_tail
 );
 async fn mix_literal_tail<A: Api>(
     api: &A,
@@ -383,7 +366,7 @@ async fn mix_literal_tail<A: Api>(
 }
 static MIX_MIXED_TAIL_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
-    ..::honig::op!(ops::mix_mixed_tail, error_schema)
+    ..::honig::op!(ops::mix_mixed_tail)
 };
 async fn mix_mixed_tail<A: Api>(
     api: &A,
@@ -396,9 +379,7 @@ async fn mix_mixed_tail<A: Api>(
     let done = req.call(api, A::mix_mixed_tail).await?;
     done.encode()
 }
-static MIX_VAR_TAIL_OP: __private::OperationSpec = ::honig::op!(
-    ops::mix_var_tail, error_schema
-);
+static MIX_VAR_TAIL_OP: __private::OperationSpec = ::honig::op!(ops::mix_var_tail);
 async fn mix_var_tail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

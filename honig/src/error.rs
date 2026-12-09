@@ -134,8 +134,8 @@ pub trait ErrorBody: serde::Serialize + crate::sealed::Sealed {}
 /// An error returned by a server implementation. Becomes a response through the server's `error_response`.
 ///
 /// Its body goes out as it is, in the JSON media type that the description declares for the operation and status. An
-/// error that the server made itself, such as a timeout, has none: the default fills the error schema that the
-/// description declares, else RFC 9457 problem details.
+/// error that the server made itself, such as a timeout, has none: `error_response` maps it, and the default sends RFC
+/// 9457 problem details.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ApiError {

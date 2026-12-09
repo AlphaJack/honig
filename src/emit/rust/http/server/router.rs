@@ -369,10 +369,6 @@ pub(crate) fn operations_impl(
 
             #route
 
-            fn errors(&self) -> ::honig::__private::ProblemSchemas {
-                error_schema
-            }
-
             #verify
 
             fn call(

@@ -166,12 +166,6 @@ impl<A: Api> SchemeValue<A> {
         }
     }
 }
-const fn error_schema(
-    _operation: Option<&str>,
-    _status: u16,
-) -> Option<&'static ::honig::ProblemSchema> {
-    None
-}
 /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
 /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -250,9 +244,6 @@ impl<A: Api> __private::Operations for Routes<A> {
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
-    }
-    fn errors(&self) -> __private::ProblemSchemas {
-        error_schema
     }
     fn verify<'r>(
         &'r self,
@@ -341,7 +332,7 @@ type OpCall<A> = __private::Call<
 >;
 static PRIVATE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    ..::honig::op!(ops::private, error_schema)
+    ..::honig::op!(ops::private)
 };
 async fn private<A: Api>(
     api: &A,
@@ -356,7 +347,7 @@ async fn private<A: Api>(
 }
 static TOKEN_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
-    ..::honig::op!(ops::token, error_schema)
+    ..::honig::op!(ops::token)
 };
 async fn token<A: Api>(
     api: &A,
@@ -371,7 +362,7 @@ async fn token<A: Api>(
 }
 static KEYED_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    ..::honig::op!(ops::keyed, error_schema)
+    ..::honig::op!(ops::keyed)
 };
 async fn keyed<A: Api>(
     api: &A,
