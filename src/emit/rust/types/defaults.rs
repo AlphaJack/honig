@@ -3,11 +3,13 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use super::super::syntax::{ident, lit, ty};
+use quote::format_ident;
 
-use crate::emit::rust::names::pascal;
+use super::super::syntax::{ident, lit, snake_ident, ty};
+
+use crate::emit::rust::names::{pascal, snake};
 use crate::emit::rust::space::Space;
-use crate::ir::types::{Checked, Field, Int, Kind, Leaf, Struct, Ty};
+use crate::ir::types::{Checked, Field, Int, Kind, Leaf, Struct, Ty, TypeId};
 
 /// Returns the literal `v` as an expression of type `t` (`qualify`: `types::` paths)
 /// if it fits. That is scalars and string/integer enums through aliases. A default that its schema refuses never gets
@@ -72,6 +74,13 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
             let inner = literal_expr(space, inner, v, qualify)?;
             quote!(Some(#inner))
         }
+        (Ty::Vec(inner), serde_json::Value::Array(items)) => {
+            let items = items.iter().map(|v| literal_expr(space, inner, v, qualify)).collect::<Option<Vec<_>>>()?;
+            quote!(vec![#(#items),*])
+        }
+        (Ty::Named(id), serde_json::Value::Object(values)) if matches!(space.types.get(*id).kind, Kind::Struct(_)) => {
+            return struct_literal(space, *id, values, qualify);
+        }
         (Ty::Named(id), _) => {
             let kind = &space.types.get(*id).kind;
             if let Kind::Const(value) = kind {
@@ -93,6 +102,50 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
         }
         _ => return None,
     })
+}
+
+/// Returns the struct `id` with the property values `values`, as a struct literal. A property left out takes its own
+/// default or none. `None` when a value is no literal or the struct keeps undeclared properties.
+fn struct_literal(
+    space: &Space<'_>,
+    id: TypeId,
+    values: &serde_json::Map<String, serde_json::Value>,
+    qualify: bool,
+) -> Option<TokenStream> {
+    let Kind::Struct(s) = &space.types.get(id).kind else { return None };
+    if s.additional.is_some() || !s.patterns.is_empty() {
+        return None;
+    }
+    let t = ty(space, &Ty::Named(id), qualify);
+    let fields = s.fields.iter().map(|f| {
+        let n = snake_ident(&f.name);
+        let (value_ty, stored) = field_value(space, f);
+        let value = match (values.get(&f.wire), stored) {
+            (Some(serde_json::Value::Null), Some(true)) => quote!(::honig::Nullable::Null),
+            (Some(v), stored) => {
+                let v = literal_expr(space, value_ty, v, qualify)?;
+                match stored {
+                    None => v,
+                    Some(false) => quote!(Some(#v)),
+                    Some(true) => quote!(::honig::Nullable::Value(#v)),
+                }
+            }
+            (None, None) if field_default(space, f).is_some() => {
+                let fun = format_ident!("default_{}", snake(&f.name));
+                quote!(#t::#fun())
+            }
+            (None, None) if is_unit(space, f) => {
+                let unit = ty(space, &f.ty, qualify);
+                quote!(#unit {})
+            }
+            (None, None) => return None,
+            (None, Some(true)) => quote!(::honig::Nullable::Absent),
+            (None, Some(false)) => quote!(None),
+        };
+        Some(quote!(#n: #value))
+    });
+    let fields = fields.collect::<Option<Vec<_>>>()?;
+    Some(quote!(#t { #(#fields),* }))
 }
 
 /// Is `c` a string checked by its length alone? It holds a `Cow`, so that `from_static` and a default borrow a
@@ -122,12 +175,22 @@ pub(super) fn enum_default(kind: &Kind, t: &TokenStream, v: &serde_json::Value) 
     Some(quote!(#t::#name))
 }
 
-/// Returns the spec default of a field as an expression when it has one that fits. An object or a list decodes from
-/// its JSON text: generation checked that it does.
+/// Returns the type of the value in field `f` and how the struct stores it: `None` as that type, `Some(false)` in an
+/// `Option`, `Some(true)` in a `Nullable`.
+pub(crate) fn field_value<'t>(space: &'t Space<'_>, f: &'t Field) -> (&'t Ty, Option<bool>) {
+    if f.required || field_default(space, f).is_some() {
+        return (&f.ty, None);
+    }
+    space.types.nullable(&f.ty).map_or((&f.ty, Some(false)), |inner| (inner, Some(true)))
+}
+
+/// Returns the spec default of a field as an expression when it has one that fits. An object or a list that is no
+/// literal decodes from its JSON text: generation checked that it does.
 pub(super) fn field_default(space: &Space<'_>, f: &Field) -> Option<TokenStream> {
     let v = f.default.as_ref()?;
-    if !decoded_default(f) {
-        return default_expr(space, &f.ty, v, false);
+    let literal = default_expr(space, &f.ty, v, false);
+    if literal.is_some() || !decoded_default(f) {
+        return literal;
     }
     let text = proc_macro2::Literal::byte_string(v.to_string().as_bytes());
     Some(quote!(::honig::__private::json_decode(None, #text).expect("generation checked the default")))

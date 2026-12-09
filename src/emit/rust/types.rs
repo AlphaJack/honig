@@ -15,7 +15,7 @@ use crate::ir::names::{Name, shortest_first};
 use crate::ir::types::{Access, Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
-mod defaults;
+pub(crate) mod defaults;
 mod enums;
 mod from_request;
 
@@ -609,15 +609,6 @@ fn no_extra(extra: &proc_macro2::Ident) -> TokenStream {
 /// `::honig::Nullable` when it also accepts `null`.
 fn field_ty(space: &Space<'_>, f: &Field) -> TokenStream {
     field_ty_in(space, f, false)
-}
-
-/// Returns the type of the value in field `f` and how the struct stores it: `None` as that type, `Some(false)` in an
-/// `Option`, `Some(true)` in a `Nullable`.
-pub(crate) fn field_value<'t>(space: &'t Space<'_>, f: &'t Field) -> (&'t Ty, Option<bool>) {
-    if f.required || field_default(space, f).is_some() {
-        return (&f.ty, None);
-    }
-    space.types.nullable(&f.ty).map_or((&f.ty, Some(false)), |inner| (inner, Some(true)))
 }
 
 /// Returns [`field_ty`] with named types as `types::Name` when `qualify`.

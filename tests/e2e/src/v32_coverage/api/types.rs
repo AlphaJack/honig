@@ -3826,14 +3826,15 @@ impl ImageNote {
     #[doc(hidden)]
     #[must_use]
     pub fn default_frame() -> ImageNoteFrame {
-        __private::json_decode(None, br#"{"color":"white","width":2}"#)
-            .expect("generation checked the default")
+        ImageNoteFrame {
+            color: Some("white".to_owned()),
+            width: Some(2i64),
+        }
     }
     #[doc(hidden)]
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
-        __private::json_decode(None, b"[320,640]")
-            .expect("generation checked the default")
+        vec![320i64, 640i64]
     }
     #[doc(hidden)]
     #[must_use]
@@ -5956,14 +5957,15 @@ impl NoteImageNote {
     #[doc(hidden)]
     #[must_use]
     pub fn default_frame() -> NoteImageNoteFrame {
-        __private::json_decode(None, br#"{"color":"white","width":2}"#)
-            .expect("generation checked the default")
+        NoteImageNoteFrame {
+            color: Some("white".to_owned()),
+            width: Some(2i64),
+        }
     }
     #[doc(hidden)]
     #[must_use]
     pub fn default_sizes() -> Vec<Pixels> {
-        __private::json_decode(None, b"[320,640]")
-            .expect("generation checked the default")
+        vec![320i64, 640i64]
     }
     #[doc(hidden)]
     #[must_use]
