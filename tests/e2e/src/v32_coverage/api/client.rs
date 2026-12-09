@@ -29,9 +29,6 @@ impl Client {
             credentials: Credentials::new(),
         })
     }
-    /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
-    /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
-    /// limit.
     #[must_use]
     pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
         self.max_pattern_time = Some(limit);
@@ -1347,9 +1344,6 @@ impl WebhookClient {
             credentials: __private::Credentials::new(),
         }
     }
-    /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
-    /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
-    /// limit.
     #[must_use]
     pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
         self.max_pattern_time = Some(limit);

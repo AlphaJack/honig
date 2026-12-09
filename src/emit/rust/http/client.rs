@@ -115,9 +115,6 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
 /// Returns the setter of the time that each `pattern` match of a client may take.
 fn pattern_time_setter() -> TokenStream {
     quote! {
-        /// Limits the time of each `pattern` match while the client decodes a response, its items included. A match
-        /// that runs longer fails the call, as a value that breaks the pattern fails it. Without it a match has no
-        /// limit.
         #[must_use]
         pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
             self.max_pattern_time = Some(limit);

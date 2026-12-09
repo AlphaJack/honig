@@ -561,7 +561,7 @@ async fn query_and_event_stream_operations_round_trip() {
     let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
     let found = (async {
         use futures_util::TryStreamExt as _;
-        let Ok(api::Streamed::Stream(items)) = client.search(sent.clone()).await else { panic!("the stream") };
+        let Ok(Streamed::Stream(items)) = client.search(sent.clone()).await else { panic!("the stream") };
         items.no_reconnect().try_collect::<Vec<_>>().await
     })
     .await;
