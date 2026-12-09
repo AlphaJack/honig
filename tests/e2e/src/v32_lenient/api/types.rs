@@ -2,7 +2,6 @@
 use ::honig::__private;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`OrderRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Order {
         pub id: String,
@@ -22,8 +21,6 @@ use ::honig::__private;
     }
 }
 impl Order {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>, status: Status) -> Self {
         Self {
@@ -34,7 +31,6 @@ impl Order {
         }
     }
 }
-/// What a response carries. A request carries [`StatusRequest`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Status {
     Open,
@@ -86,7 +82,6 @@ impl<'de> serde::Deserialize<'de> for Status {
         Ok(Self::from(&*s))
     }
 }
-/// What a response carries. A request carries [`DeliveryRequest`].
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Delivery(pub(super) DeliveryVariants);
@@ -133,7 +128,6 @@ impl Delivery {
         pub address: String,
     }
 }
-/// What a response carries. A request carries [`OrderPriorityRequest`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum OrderPriority {
     N1,
@@ -166,7 +160,6 @@ impl TryFrom<i64> for OrderPriority {
 ::honig::int_enum_impls!(OrderPriority);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Order`].
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct OrderRequest {
@@ -187,8 +180,6 @@ impl TryFrom<i64> for OrderPriority {
     }
 }
 impl OrderRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>, status: StatusRequest) -> Self {
         Self {
@@ -199,14 +190,12 @@ impl OrderRequest {
         }
     }
 }
-/// What a request carries. A response carries [`Status`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum StatusRequest {
     Open,
     Closed,
 }
 ::honig::str_enum_impls!(StatusRequest { Closed => "closed", Open => "open" });
-/// What a request carries. A response carries [`Delivery`].
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct DeliveryRequest(pub(super) DeliveryRequestVariants);
@@ -235,7 +224,6 @@ impl DeliveryRequest {
 }
 ::honig::checked_json!(DeliveryRequest, DeliveryRequestVariants);
 ::honig::checked_impls!(DeliveryRequest, DeliveryRequestVariants);
-/// What a request carries. A response carries [`OrderPriority`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum OrderPriorityRequest {
     N1,

@@ -323,8 +323,6 @@ impl AlwaysTrue {
     }
 }
 impl Stamp {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -456,8 +454,6 @@ impl From<CodeWordCode> for Code {
     }
 }
 impl Exact {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { tenth: None, cents: None }
@@ -508,8 +504,6 @@ impl __private::XmlShape for Exact {
     }
 }
 impl Degenerate {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -967,8 +961,6 @@ impl From<BundleCountBundle> for Bundle {
     }
 }
 impl Ledger {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { entries: None }
@@ -1010,8 +1002,6 @@ impl __private::XmlShape for Ledger {
     }
 }
 impl Entry {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { lines: None, id: None }
@@ -1041,8 +1031,6 @@ impl __private::XmlShape for Entry {
     }
 }
 impl EntryFields {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { lines: None }
@@ -1074,8 +1062,6 @@ impl __private::XmlShape for EntryFields {
     }
 }
 impl Line {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1108,8 +1094,6 @@ impl __private::XmlShape for Line {
     }
 }
 impl Refusal {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(detail: impl Into<String>) -> Self {
         Self {
@@ -1149,8 +1133,6 @@ impl __private::XmlShape for Refusal {
     }
 }
 impl Problem {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(
         code: ProblemCode,
@@ -1197,8 +1179,6 @@ impl __private::XmlShape for Problem {
     }
 }
 impl Closed {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self { name: name.into() }
@@ -1227,8 +1207,6 @@ impl __private::XmlShape for Closed {
     pub struct NoOptions {}
 }
 impl NoOptions {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -1247,7 +1225,6 @@ impl __private::XmlShape for NoOptions {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`BadgeRequest`], without `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Badge {
         pub id: i64,
@@ -1281,7 +1258,6 @@ impl __private::XmlShape for Badge {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`LoginRequest`], with `password` (`writeOnly`), without `token` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Login {
         pub user: String,
@@ -1309,8 +1285,6 @@ impl __private::XmlShape for Login {
     }
 }
 impl Login {
-    /// Returns the response that carries every value of the request, with the properties that only a
-    /// response has.
     #[must_use]
     pub fn from_request(request: LoginRequest, token: String) -> Self {
         Self { token, user: request.user }
@@ -1353,8 +1327,6 @@ impl Shipment {
     }
 }
 impl Loose {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { v: None }
@@ -1437,8 +1409,6 @@ impl TryFrom<PaymentProperties> for Payment {
     }
 }
 impl Labelled {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { labels: None }
@@ -1562,8 +1532,6 @@ impl Settings {
     }
 }
 impl Settings {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1661,8 +1629,6 @@ impl TryFrom<ProfileProperties> for Profile {
     }
 }
 impl Scored {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { scores: None }
@@ -1731,8 +1697,6 @@ impl TryFrom<std::collections::BTreeMap<String, ScoresValue>> for Scores {
     }
 }
 impl Price {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1863,8 +1827,6 @@ impl __private::XmlShape for Customer {
     }
 }
 impl TaggedLabel {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1915,8 +1877,6 @@ impl TaggedLabelLabel {
     }
 }
 impl TaggedColour {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -1957,8 +1917,6 @@ impl TaggedColourColour {
     }
 }
 impl ImpliedObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self { name: name.into() }
@@ -1995,8 +1953,6 @@ impl __private::XmlShape for ImpliedObject {
     }
 }
 impl ReachByEmail {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(email: impl Into<String>) -> Self {
         Self {
@@ -2037,8 +1993,6 @@ impl __private::XmlShape for ReachByEmail {
     }
 }
 impl ReachByPhone {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(phone: impl Into<String>) -> Self {
         Self {
@@ -2085,8 +2039,6 @@ impl SlugWordSlug {
 pub struct NarrowStampAt(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(NarrowStampAt, BadgeLabel, String);
 impl NarrowStampAt {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2100,8 +2052,6 @@ impl NarrowStampAt {
 pub struct CodeShortCode(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CodeShortCode, LineNote, String);
 impl CodeShortCode {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2282,8 +2232,6 @@ impl DegenerateHalf {
     }
 }
 impl LooseKindKindA {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None }
@@ -2316,8 +2264,6 @@ pub use IfObjectKind as LooseKindKindAKind;
     }
 }
 impl LooseKindKindB {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(n: impl Into<i64>) -> Self {
         Self { kind: None, n: n.into() }
@@ -2356,8 +2302,6 @@ impl LooseKindKindBKind {
     }
 }
 impl TreeTextTree {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(items: Vec<Tree>, x: impl Into<String>) -> Self {
         Self { items, x: x.into() }
@@ -2394,8 +2338,6 @@ impl __private::XmlShape for TreeTextTree {
     }
 }
 impl TreeNumberTree {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(items: Vec<Tree>, x: impl Into<i64>) -> Self {
         Self { items, x: x.into() }
@@ -2442,8 +2384,6 @@ impl __private::XmlShape for TreeNumberTree {
     }
 }
 impl BundleSkuBundle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { contents: None, sku: None }
@@ -2483,8 +2423,6 @@ impl __private::XmlShape for BundleSkuBundle {
     }
 }
 impl BundleCountBundle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -2529,8 +2467,6 @@ impl TryFrom<String> for LineNote {
     }
 }
 impl LineNote {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2571,8 +2507,6 @@ impl TryFrom<String> for BadgeLabel {
     }
 }
 impl BadgeLabel {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2601,8 +2535,6 @@ impl TryFrom<String> for LoginPassword {
     }
 }
 impl LoginPassword {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2777,8 +2709,6 @@ impl From<MetaObject> for ShipmentElseMeta {
     }
 }
 impl MetaObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { count: None }
@@ -2816,8 +2746,6 @@ impl TryFrom<String> for ShipmentElseLabel {
     }
 }
 impl ShipmentElseLabel {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -2838,8 +2766,6 @@ impl ShipmentElseLabel {
     }
 }
 impl ParcelsItem {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { fragile: None }
@@ -2957,8 +2883,6 @@ pub type ShipmentElseLabelsPattern1 = LabelsPattern1;
 pub struct LabelsPattern1(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(LabelsPattern1, LineNote, String);
 impl LabelsPattern1 {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -3147,8 +3071,6 @@ impl TryFrom<f64> for CustomerScore {
 pub struct CustomerTagsItem(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerTagsItem, LineNote, String);
 impl CustomerTagsItem {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -3218,8 +3140,6 @@ impl CustomerLoyaltyInteger1 {
 pub struct CustomerLoyaltyString1(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerLoyaltyString1, LineNote, String);
 impl CustomerLoyaltyString1 {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -3233,8 +3153,6 @@ pub type CustomerNote = CustomerNote2;
 pub struct CustomerNote2(pub(super) ::std::borrow::Cow<'static, str>);
 ::honig::checked_twin!(CustomerNote2, BadgeLabel, String);
 impl CustomerNote2 {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -3317,8 +3235,6 @@ impl From<IfObject> for KindedIf {
     }
 }
 impl IfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3380,8 +3296,6 @@ impl From<TwoElsesAllOf1IfObject> for TwoElsesAllOf1If {
     }
 }
 impl TwoElsesAllOf1IfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3451,8 +3365,6 @@ impl ShipmentInternationalParcelsContains {
     }
 }
 impl ShipmentInternationalParcelsContainsObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3573,8 +3485,6 @@ impl ShipmentNot {
     }
 }
 impl NotObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3661,7 +3571,6 @@ impl __private::XmlShape for VoucherDependentSchemasCodeObject {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Badge`], with `id` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct BadgeRequest {
         pub label: BadgeLabel,
@@ -3690,7 +3599,6 @@ impl __private::XmlShape for BadgeRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Login`], with `token` (`readOnly`), without `password` (`writeOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct LoginRequest {
         pub user: String,
@@ -3919,8 +3827,6 @@ impl From<ReachByPhone> for ReachVariants {
     }
 }
 impl KindedProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None, x: None }
@@ -3963,8 +3869,6 @@ impl __private::XmlShape for KindedProperties {
     }
 }
 impl TwoElsesProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(kind: impl Into<String>) -> Self {
         Self {
@@ -4057,8 +3961,6 @@ impl From<ShipmentElse> for ShipmentVariants {
     }
 }
 impl VoucherProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { code: None, amount: None }
@@ -4105,8 +4007,6 @@ impl __private::XmlShape for VoucherProperties {
     }
 }
 impl PaymentProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4158,8 +4058,6 @@ impl __private::XmlShape for PaymentProperties {
     }
 }
 impl PairProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4203,8 +4101,6 @@ impl __private::XmlShape for PairProperties {
     }
 }
 impl ProfileProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4480,8 +4376,6 @@ impl LabelsProperties {
     }
 }
 impl LabelsProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {

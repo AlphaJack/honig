@@ -3,11 +3,6 @@ use ::honig::__private;
 use super::operations as ops;
 use ::honig::ApiError;
 use std::future::Future;
-/// The handlers of the API, one method per operation.
-///
-/// To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of
-/// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
-/// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response;
     fn create_shipment(
@@ -76,7 +71,6 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
-/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
 pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();

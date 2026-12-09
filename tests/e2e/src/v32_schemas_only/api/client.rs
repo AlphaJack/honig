@@ -14,12 +14,6 @@ impl std::fmt::Debug for Client {
     }
 }
 impl Client {
-    /// Returns a client that sends each request to `base_url` and the path of its operation, through
-    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
-    /// origin of the page, and a service in the same process needs no host.
-    ///
-    /// # Errors
-    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
     pub fn new(
         base_url: impl Into<String>,
         transport: impl ::honig::Transport,

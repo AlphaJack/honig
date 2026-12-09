@@ -44,10 +44,8 @@ pub mod open {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -56,8 +54,6 @@ pub mod open {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -70,8 +66,6 @@ pub mod open {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -115,10 +109,8 @@ pub mod inherits {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -132,8 +124,6 @@ pub mod inherits {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -146,8 +136,6 @@ pub mod inherits {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -158,7 +146,6 @@ pub mod inherits {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -202,12 +189,8 @@ pub mod ping {
             Successful { status: SuccessfulStatus },
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-        ///
-        /// Several answers are a success, so `Ok` is the response itself.
         #[must_use]
         pub fn into_result(self) -> Result<Self, ErrorResponse> {
             match self {
@@ -223,8 +206,6 @@ pub mod ping {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -237,8 +218,6 @@ pub mod ping {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -281,7 +260,6 @@ pub mod get_item {
         pub fn new(id: impl Into<String>) -> Self {
             Self { limit: None, id: id.into() }
         }
-        ///Sets `limit`.
         #[must_use]
         pub fn limit(mut self, value: impl Into<i64>) -> Self {
             self.limit = Some(value.into());
@@ -301,15 +279,12 @@ pub mod get_item {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// any success
             #[show_body]
             Successful { status: SuccessfulStatus, body: String },
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// error
@@ -320,9 +295,6 @@ pub mod get_item {
             },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-            ///
-            /// Several answers are a success, so `Ok` is the response itself.
             pub fn into_result(self) -> Result<Self, ErrorResponse> {
                 match self {
                     success @ Self::Successful { .. } => Ok(success),
@@ -330,7 +302,6 @@ pub mod get_item {
             }
         }
     }
-    ///The codes of [`SuccessfulStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct SuccessfulStatusSet;
     impl __private::StatusSet for SuccessfulStatusSet {
@@ -338,7 +309,6 @@ pub mod get_item {
         const DECLARED: &'static [u16] = &[];
     }
     pub type SuccessfulStatus = ::honig::Undeclared<SuccessfulStatusSet>;
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -366,8 +336,6 @@ pub mod get_item {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -396,8 +364,6 @@ pub mod get_item {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -423,7 +389,6 @@ pub mod get_item {
             })
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -516,10 +481,8 @@ pub mod post_closed {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -534,8 +497,6 @@ pub mod post_closed {
         super::Operation,
     >;
     ::honig::value_arg!(types::Closed;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -555,8 +516,6 @@ pub mod post_closed {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -567,7 +526,6 @@ pub mod post_closed {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -618,7 +576,6 @@ pub mod optional_body {
         pub const fn new() -> Self {
             Self { body: None }
         }
-        /// Sets `body`.
         #[must_use]
         pub fn body(
             mut self,
@@ -647,10 +604,8 @@ pub mod optional_body {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -664,8 +619,6 @@ pub mod optional_body {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -687,8 +640,6 @@ pub mod optional_body {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -699,7 +650,6 @@ pub mod optional_body {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -777,10 +727,8 @@ pub mod post_product {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -795,8 +743,6 @@ pub mod post_product {
         super::Operation,
     >;
     ::honig::value_arg!(types::Product; types::ProductJar, types::ProductCandle);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -816,8 +762,6 @@ pub mod post_product {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -828,7 +772,6 @@ pub mod post_product {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -900,10 +843,8 @@ pub mod upload {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -918,8 +859,6 @@ pub mod upload {
         super::Operation,
     >;
     ::honig::value_arg!(types::UploadBody;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -939,8 +878,6 @@ pub mod upload {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -951,7 +888,6 @@ pub mod upload {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1014,10 +950,8 @@ pub mod cookies {
             NoContent { set_cookie: Option<::honig::SetCookie> },
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<Option<::honig::SetCookie>, ErrorResponse> {
             match self {
@@ -1037,8 +971,6 @@ pub mod cookies {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -1051,8 +983,6 @@ pub mod cookies {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1065,7 +995,6 @@ pub mod cookies {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1112,13 +1041,11 @@ pub mod filter {
         pub const fn new() -> Self {
             Self { where_: None, page: None }
         }
-        ///Sets `where_`.
         #[must_use]
         pub fn where_(mut self, value: types::Closed) -> Self {
             self.where_ = Some(value);
             self
         }
-        ///Sets `page`.
         #[must_use]
         pub fn page(mut self, value: impl Into<i64>) -> Self {
             self.page = Some(value.into());
@@ -1146,10 +1073,8 @@ pub mod filter {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -1163,8 +1088,6 @@ pub mod filter {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1191,8 +1114,6 @@ pub mod filter {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1203,7 +1124,6 @@ pub mod filter {
             __private::unexpected_status(head.status, body)
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,

@@ -21,8 +21,6 @@ impl TryFrom<String> for UploadImageXChecksum {
     }
 }
 impl UploadImageXChecksum {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -57,8 +55,6 @@ impl UploadImageXChecksum {
     }
 }
 impl UploadBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(image: impl Into<::honig::Binary>, meta: UploadBodyMeta) -> Self {
         Self {
@@ -84,8 +80,6 @@ impl UploadBody {
     }
 }
 impl UploadBodyMeta {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -113,8 +107,6 @@ impl UploadBodyMeta {
     }
 }
 impl UploadBodyBundle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { note: None, scan: None }
@@ -134,8 +126,6 @@ impl UploadBodyBundle {
     }
 }
 impl PutIconBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(icon: impl Into<::honig::Binary>) -> Self {
         Self {
@@ -158,8 +148,6 @@ impl PutIconBody {
     }
 }
 impl UploadScanBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(scan: impl Into<::honig::Binary>) -> Self {
         Self {

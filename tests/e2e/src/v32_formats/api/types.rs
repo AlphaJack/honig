@@ -175,8 +175,6 @@ use ::honig::__private;
     }
 }
 impl LimitedFormats {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -220,8 +218,6 @@ impl LimitedFormats {
     }
 }
 impl StoreNetwork {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(first: std::net::Ipv4Addr, last: std::net::Ipv6Addr) -> Self {
         Self { first, last }
@@ -434,8 +430,6 @@ impl StoreNetwork {
     }
 }
 impl Invoice {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { total: None, floor: None }
@@ -561,8 +555,6 @@ impl From<EventChargeFee> for EventCharge {
     }
 }
 impl EventChargeRefund {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(refund: ::honig::Decimal) -> Self {
         Self { refund }
@@ -576,8 +568,6 @@ impl EventChargeRefund {
     }
 }
 impl EventChargeFee {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(fee: ::honig::Decimal) -> Self {
         Self { fee }
@@ -625,8 +615,6 @@ pub struct EventPayload(pub EventPayloadContent);
     }
 }
 impl EventPayloadContent {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(n: impl Into<i64>) -> Self {
         Self { n: n.into() }

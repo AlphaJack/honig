@@ -354,7 +354,6 @@ pub(crate) fn operations_impl(
     // Without `security` no `verify_` method returns a value, so the request depends on no `Api`.
     let generic = (value.to_string() != quote!(()).to_string()).then(|| quote!(<A>));
     quote! {
-        /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
         pub type OperationRequest #generic = ::honig::OperationRequest<Operation, #value>;
 
         #live

@@ -8,8 +8,6 @@
     }
 }
 impl HiveEvent {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(hive: impl Into<String>, jars: impl Into<i64>) -> Self {
         Self {
@@ -37,8 +35,6 @@ impl HiveEvent {
     }
 }
 impl HiveUpdatesOkItem {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { id: None, data: None }

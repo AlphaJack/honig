@@ -40,49 +40,41 @@ pub mod list_items {
                 page: None,
             }
         }
-        ///Sets `csv`.
         #[must_use]
         pub fn csv(mut self, value: Vec<String>) -> Self {
             self.csv = Some(value);
             self
         }
-        ///Sets `ssv`.
         #[must_use]
         pub fn ssv(mut self, value: Vec<String>) -> Self {
             self.ssv = Some(value);
             self
         }
-        ///Sets `tsv`.
         #[must_use]
         pub fn tsv(mut self, value: Vec<String>) -> Self {
             self.tsv = Some(value);
             self
         }
-        ///Sets `pipes`.
         #[must_use]
         pub fn pipes(mut self, value: Vec<String>) -> Self {
             self.pipes = Some(value);
             self
         }
-        ///Sets `multi`.
         #[must_use]
         pub fn multi(mut self, value: Vec<i64>) -> Self {
             self.multi = Some(value);
             self
         }
-        ///Sets `x_tags`.
         #[must_use]
         pub fn x_tags(mut self, value: Vec<String>) -> Self {
             self.x_tags = Some(value);
             self
         }
-        ///Sets `flag`.
         #[must_use]
         pub fn flag(mut self, value: bool) -> Self {
             self.flag = Some(value);
             self
         }
-        ///Sets `page`.
         #[must_use]
         pub fn page(mut self, value: impl Into<i64>) -> Self {
             self.page = Some(value.into());
@@ -117,10 +109,8 @@ pub mod list_items {
             Ok(Vec<String>),
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<Vec<String>, ErrorResponse> {
             match self {
@@ -136,8 +126,6 @@ pub mod list_items {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec < i64 >;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -224,8 +212,6 @@ pub mod list_items {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -402,10 +388,8 @@ pub mod upload {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -415,8 +399,6 @@ pub mod upload {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::UploadBody;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -433,8 +415,6 @@ pub mod upload {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -489,7 +469,6 @@ pub mod tag {
         pub const fn new() -> Self {
             Self { body: None }
         }
-        /// Sets `body`.
         #[must_use]
         pub fn body(mut self, value: impl Into<types::TagBody>) -> Self {
             self.body = Some(value.into());
@@ -516,10 +495,8 @@ pub mod tag {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -528,8 +505,6 @@ pub mod tag {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -571,8 +546,6 @@ pub mod tag {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -671,10 +644,8 @@ pub mod rows {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
@@ -683,8 +654,6 @@ pub mod rows {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -764,8 +733,6 @@ pub mod rows {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -889,10 +856,8 @@ pub mod list_keys {
             Ok(Vec<types::Key>),
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<Vec<types::Key>, ErrorResponse> {
             match self {
@@ -907,8 +872,6 @@ pub mod list_keys {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -926,8 +889,6 @@ pub mod list_keys {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {

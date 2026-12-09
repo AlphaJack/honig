@@ -28,23 +28,6 @@ use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Ty, TypeId};
 
-/// Returns the doc of an `Api` trait: what a method that the user leaves out does, and with
-/// `allow_unimplemented` off, the setting that gives each method a `501` default.
-fn api_doc(allow_unimplemented: bool) -> TokenStream {
-    let lines: &[&str] = if allow_unimplemented {
-        &[" The handlers of the API, one method per operation. A method left out answers `501 Not Implemented`."]
-    } else {
-        &[
-            " The handlers of the API, one method per operation.",
-            "",
-            " To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of",
-            " this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`",
-            " until you write it.",
-        ]
-    };
-    quote! { #(#[doc = #lines])* }
-}
-
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
     let (doc, name) = (doc_opt(op.doc.as_deref()), snake_ident(&op.name));
@@ -162,7 +145,6 @@ pub(crate) fn server(
     // types are all allowed dead code. An impl itself is never reported, so the warning hides nothing.
     let live = opts.rust.binary.then(|| quote!(#[warn(dead_code)]));
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
-    let api_doc = api_doc(allow_unimplemented);
     let filled = default_fits(api, space);
     let router = router(api, live.as_ref());
     let credential = credential_enum(api);
@@ -196,20 +178,16 @@ pub(crate) fn server(
     let error_bodies = error_bodies(api, space, twins);
     let problem = sends_problem(api).then(|| {
         quote! {
-            /// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
-            /// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub struct Problem(pub ::honig::Problem);
 
             impl Problem {
-                /// Returns the problem of `status` with what went wrong: `about:blank`, its reason phrase as the title.
                 #[must_use]
                 pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
                     Self(::honig::Problem::new(status, detail))
                 }
             }
 
-            /// The error whose body is the problem, with its status and headers.
             impl From<Problem> for ::honig::ApiError {
                 fn from(problem: Problem) -> Self {
                     ::honig::__private::problem_error(problem.0)
@@ -222,7 +200,6 @@ pub(crate) fn server(
         #ops_import
         #future
 
-        #api_doc
         pub trait Api: Send + Sync + Sized + 'static {
             #schemes
             #error_response
@@ -313,7 +290,6 @@ fn webhooks(
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !is_path(o)).collect();
     (!hooks.is_empty()).then(|| {
         let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
-        let api_doc = api_doc(allow_unimplemented);
         let schemes = scheme_types(api, &hooks);
         let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
         let value = value_type(api, &hooks, "SchemeValue");
@@ -358,7 +334,6 @@ fn webhooks(
             use std::future::Future;
             #scopes
 
-            #api_doc
             pub trait Api: Send + Sync + Sized + 'static {
                 #schemes
                 #error_response

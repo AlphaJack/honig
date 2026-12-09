@@ -26,7 +26,6 @@ pub mod get_certificate {
                 range: None,
             }
         }
-        ///Sets `range`.
         #[must_use]
         pub fn range(mut self, value: impl Into<String>) -> Self {
             self.range = Some(value.into());
@@ -46,7 +45,6 @@ pub mod get_certificate {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The whole certificate
@@ -56,8 +54,6 @@ pub mod get_certificate {
             #[status(::honig::http::StatusCode::PARTIAL_CONTENT)]
             PartialContent { body: ::honig::Blob, content_range: String },
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// No certificate for this batch
@@ -65,9 +61,6 @@ pub mod get_certificate {
             NotFound,
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-            ///
-            /// Several answers are a success, so `Ok` is the response itself.
             pub fn into_result(self) -> Result<Self, ErrorResponse> {
                 match self {
                     success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
@@ -92,8 +85,6 @@ pub mod get_certificate {
         }
     }
     ::honig::value_arg!(String;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -122,8 +113,6 @@ pub mod get_certificate {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {

@@ -3113,16 +3113,43 @@ fn a_checked_default_is_built_by_its_declared_type() {
     assert_eq!(types.matches("BadgeLimit(20i32)").count(), 2, "{types}");
 }
 
-/// `into_result` says what it returns, and why `Ok` is the response itself when several answers are a success.
+/// A description without prose generates no docs: each doc line comes from the description.
 #[test]
-fn into_result_says_what_it_returns() {
-    let ok = |d: &str| json!({"description": d});
-    let get = json!({"get": {"operationId": "a", "responses": {"200": ok("a"), "201": ok("b"), "404": ok("c")}}});
-    let ops = common::generated(&common::spec("3.2.0", &json!({"/a": get}), &json!({})), "operations.rs");
-    for line in [
-        "/// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].",
-        "/// Several answers are a success",
-    ] {
-        assert!(ops.contains(line), "{line} in {ops}");
+fn docs_come_only_from_the_description() {
+    let flows = json!({
+        "password": {"tokenUrl": "/token", "refreshUrl": "/refresh", "scopes": {"read": ""}},
+        "clientCredentials": {"tokenUrl": "/token", "scopes": {}},
+        "authorizationCode": {"authorizationUrl": "/authorize", "tokenUrl": "/token", "scopes": {}},
+        "implicit": {"authorizationUrl": "/authorize", "scopes": {}},
+    });
+    let components = json!({
+        "securitySchemes": {
+            "oauth": {"type": "oauth2", "flows": flows},
+            "session": {"type": "apiKey", "in": "cookie", "name": "session"},
+        },
+        "schemas": {"Login": {"type": "object", "required": ["user"], "properties": {
+            "user": {"type": "string", "maxLength": 8},
+            "password": {"type": "string", "writeOnly": true},
+            "token": {"type": "string", "readOnly": true},
+        }}},
+    });
+    let login = json!({"$ref": "#/components/schemas/Login"});
+    let paths = json!({"/logins": {"post": {
+        "operationId": "login",
+        "security": [{"oauth": ["read"]}, {"session": []}],
+        "parameters": [{"name": "trace", "in": "query", "schema": {"type": "string"}}],
+        "requestBody": {"content": {"application/json": {"schema": login}, "text/plain": {"schema": {"type": "string"}}}},
+        "responses": {
+            "200": {"content": {"application/json": {"schema": login}}},
+            "201": {},
+            "404": {},
+        },
+    }}});
+    let made =
+        common::generate(&common::spec("3.2.0", &paths, &components), &[], &crate::emit::Options::default()).unwrap();
+    for (name, text) in &made.files {
+        let docs: Vec<&str> =
+            text.lines().map(str::trim).filter(|l| l.starts_with("///") || l.starts_with("#[doc =")).collect();
+        assert!(docs.is_empty(), "{name}: {docs:#?}");
     }
 }

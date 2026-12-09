@@ -796,12 +796,10 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
         let t = ty(space, p.ty.non_null(), true);
         let (arg, value) = if converts(space, p.ty.non_null()) { (quote!(impl Into<#t>), quote!(value.into())) } else { (t, quote!(value)) };
         let value = if p.ty.is_option() { quote!(Some(#value)) } else { value };
-        let doc = format!("Sets `{n}`.");
         let dep = p.deprecated.then(|| {
             quote!(#[deprecated] #[allow(clippy::allow_attributes, deprecated, reason = "it sets a deprecated parameter")])
         });
         quote! {
-            #[doc = #doc]
             #dep
             #[must_use]
             pub fn #set(mut self, value: #arg) -> Self {
@@ -813,7 +811,6 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
     let body_setter = op.body.as_ref().filter(|b| !b.required).map(|b| {
         let t = body_ty(space, &b.contents, "Body");
         quote! {
-            /// Sets `body`.
             #[must_use]
             pub fn body(mut self, value: impl Into<#t>) -> Self {
                 self.body = Some(value.into());
@@ -823,7 +820,6 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
     });
     let part_types_setter = chooses_part_types(op).then(|| {
         quote! {
-            /// Sets the media type of each part.
             #[must_use]
             pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
                 self.part_types = value;
@@ -833,7 +829,6 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
     });
     let media_setter = chooses_media(op).then(|| {
         quote! {
-            /// Sets the media type of the body.
             #[must_use]
             pub const fn media(mut self, value: Media) -> Self {
                 self.media = value;
@@ -1082,7 +1077,6 @@ fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx
         });
         items.extend(success.map(|into_result| {
             quote! {
-                /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
                 pub type ErrorResponse = std::convert::Infallible;
                 #into_result
             }
@@ -1093,13 +1087,10 @@ fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx
     let failure_eq = responses_eq(space, failures.iter().map(|(_, r)| *r));
     items.push(quote! {
         ::honig::responses! {
-            /// The declared answers: these successes, then each variant of [`ErrorResponse`].
             #[derive(Debug, Clone, PartialEq, #eq)]
             pub enum Response {
                 #(#oks)*
             }
-            /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-            /// into a `ClientError::ErrorResponse`.
             #[derive(Debug, Clone, PartialEq, #failure_eq)]
             pub enum ErrorResponse {
                 #(#errs)*
@@ -1171,9 +1162,7 @@ fn status_set(op: &Operation, r: &Resp, name: &proc_macro2::Ident) -> TokenStrea
         )
         .collect();
     let classes = (!classes.is_empty()).then(|| quote!(const DECLARED_CLASSES: &'static [u16] = &[#(#classes),*];));
-    let doc = format!("The codes of [`{name}`].");
     quote! {
-        #[doc = #doc]
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub struct #set;
         impl ::honig::__private::StatusSet for #set {
@@ -1285,14 +1274,11 @@ fn into_result(
     infallible: bool,
     bx: &Boxing,
 ) -> Option<(TokenStream, Option<TokenStream>)> {
-    let mut several = None;
     let (success, arm, item) = match successes {
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[*index]),
         _ => {
             let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
-            several =
-                Some(quote!(#[doc = ""] #[doc = " Several answers are a success, so `Ok` is the response itself."]));
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
@@ -1300,8 +1286,6 @@ fn into_result(
     let must_use = infallible.then(|| quote!(#[must_use]));
     let method = quote! {
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
-            #several
             #must_use
             pub fn into_result(self) -> Result<#success, ErrorResponse> {
                 match self { #arm }
@@ -1340,7 +1324,6 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
             let tys: Vec<&Ty> = resp.contents.iter().map(|c| &c.ty).chain(resp.headers.iter().map(|h| &h.ty)).collect();
             let eq = eq_derive(space, &tys);
             let item = quote! {
-                /// The body and the headers of the success, which [`Response::into_result`] returns.
                 #[derive(Debug, Clone, PartialEq, #eq)]
                 pub struct Success { #(pub #names: #types),* }
             };

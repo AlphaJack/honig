@@ -3,11 +3,6 @@ use ::honig::__private;
 use super::operations as ops;
 use ::honig::ApiError;
 use std::future::Future;
-/// The handlers of the API, one method per operation.
-///
-/// To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of
-/// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
-/// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
     type Oauth2: Clone + Send + Sync + 'static;
@@ -119,7 +114,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-/// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     Bearer(&'a str),
@@ -327,18 +321,14 @@ impl<A: Api> SchemeValue<A> {
     }
 }
 use super::operations::{Oauth2Scope, OidcScope};
-/// RFC 9457 problem details: the error body of this API, whose description declares no error schema.
-/// `ApiError::from(Problem::new(StatusCode::NOT_FOUND, "no such order"))`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem(pub ::honig::Problem);
 impl Problem {
-    /// Returns the problem of `status` with what went wrong: `about:blank`, its reason phrase as the title.
     #[must_use]
     pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
         Self(::honig::Problem::new(status, detail))
     }
 }
-/// The error whose body is the problem, with its status and headers.
 impl From<Problem> for ::honig::ApiError {
     fn from(problem: Problem) -> Self {
         __private::problem_error(problem.0)
@@ -399,7 +389,6 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
-/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
 pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
