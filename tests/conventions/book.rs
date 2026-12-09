@@ -735,3 +735,52 @@ fn the_book_says_example_and_never_recipe() {
         .collect();
     assert!(recipes.is_empty(), "pages that say recipe:\n{}", recipes.join("\n"));
 }
+
+/// Each `Params::default()` of `code`, and each `Params::new(value)` with one value that is the whole argument of a
+/// call, such as `client.get_product(ops::get_product::Params::new(id))`, where `client.get_product(id)` compiles.
+fn wrapped(code: &str) -> Vec<&str> {
+    let mut found: Vec<&str> = code.matches("Params::default()").collect();
+    for (start, _) in code.match_indices("Params::new(") {
+        let open = start + "Params::new(".len();
+        let mut depth = 1;
+        let mut comma = false;
+        let close = code.get(open..).unwrap_or_default().char_indices().find_map(|(i, c)| {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                ',' if depth == 1 => comma = true,
+                _ => {}
+            }
+            (depth == 0).then_some(open + i)
+        });
+        let call = close.filter(|&close| close > open && !comma).and_then(|close| code.get(start..=close));
+        let after = close.and_then(|close| code.get(close + 1..)).unwrap_or_default();
+        if let Some(call) = call
+            && after.starts_with(')')
+        {
+            found.push(call);
+        }
+    }
+    found
+}
+
+/// A program of the shop passes one value to a client call as it is, as the book teaches.
+#[test]
+fn a_program_passes_one_value_without_params() {
+    let found: Vec<String> = walk(&root().join("examples").join("shop").join("examples"))
+        .into_iter()
+        .flat_map(|file| {
+            let code = fs::read_to_string(&file).unwrap();
+            wrapped(&code).into_iter().map(|call| format!("{}: `{call}`", file.display())).collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(found.is_empty(), "calls that wrap one value in `Params`:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_wrapped_value_is_found() {
+    let code = "c.get(ops::get::Params::new(id + f(1))).await; c.put(ops::put::Params::new(id, photo)).await;\n\
+                let params = ops::get::Params::new(0); c.list(ops::list::Params::new());\n\
+                c.all(ops::all::Params::default());";
+    assert_eq!(wrapped(code), ["Params::default()", "Params::new(id + f(1))"]);
+}

@@ -30,11 +30,10 @@ async fn main() -> Result<(), api::ClientError> {
     println!("uploaded:   the photo of product {id}");
 
     // `_stream` returns before the body arrives. A `Blob` is a `Stream` of its chunks.
-    let ops::get_product_photo::Response::Ok { body, .. } = client.get_product_photo_stream(id).await? else {
+    let ops::get_product_photo::Response::Ok { mut body, .. } = client.get_product_photo_stream(id).await? else {
         return Ok(());
     };
     let media = body.media().unwrap_or("unknown").to_owned();
-    let mut body = body;
     let mut bytes = 0;
     while let Some(chunk) = body.next().await {
         bytes += chunk?.len();

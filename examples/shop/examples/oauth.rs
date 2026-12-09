@@ -37,6 +37,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let sourced = client.with_bearer(honig::Credential::source(source));
     sourced.list_products(ops::list_products::Params::new()).await?.into_result()?;
-    sourced.export_products(ops::export_products::Params::default()).await?.into_result()?;
+    sourced.export_products(ops::export_products::Params::new()).await?.into_result()?;
     Ok(())
 }
