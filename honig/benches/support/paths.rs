@@ -114,7 +114,7 @@ struct Upload {
 fn upload(size: usize) -> Upload {
     let mut file = runtime::Binary::from(raw(size));
     file.filename = Some("f.bin".into());
-    file.content_type = Some("application/octet-stream".into());
+    file.media = Some("application/octet-stream".into());
     Upload { file, note: MIXED.to_owned() }
 }
 

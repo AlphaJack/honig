@@ -14,12 +14,12 @@ pub struct Unset;
 /// builds one:
 ///
 /// ```compile_fail
-/// let _ = honig::Set(Some(1));
+/// let _ = honig::Checked(Some(1));
 /// ```
 #[derive(Debug, Clone)]
-pub struct Set<T>(Option<T>);
+pub struct Checked<T>(Option<T>);
 
-impl<T> Set<T> {
+impl<T> Checked<T> {
     #[doc(hidden)]
     pub const fn new(value: Option<T>) -> Self {
         Self(value)
@@ -33,9 +33,9 @@ impl<T> Set<T> {
 
 /// A required value that a `plain` builder got.
 #[derive(Debug, Clone)]
-pub struct Given<T>(T);
+pub struct Set<T>(T);
 
-impl<T> Given<T> {
+impl<T> Set<T> {
     #[doc(hidden)]
     pub const fn new(value: T) -> Self {
         Self(value)
@@ -123,7 +123,7 @@ macro_rules! typestate_builder {
             )*
         }
 
-        impl $builder<$($crate::Given<$ty>),*> {
+        impl $builder<$($crate::Set<$ty>),*> {
             /// Returns the value.
             #[must_use]
             pub fn build(self) -> $($target)::+ {
@@ -188,7 +188,7 @@ macro_rules! typestate_builder {
             )*
         }
 
-        impl $builder<$($crate::Set<$ty>),*> {
+        impl $builder<$($crate::Checked<$ty>),*> {
             /// Returns the value: the first one that did not parse, or a rule across fields that it breaks.
             pub fn build(
                 self,
@@ -362,10 +362,10 @@ macro_rules! typestate_builder {
         [$($of:ident),*]
     ) => {
         impl<$($bg,)* $($ag,)*> $builder<$($bg,)* $crate::Unset, $($ag,)*> {
-            pub fn $s(self, value: impl Into<$t>) -> $builder<$($bg,)* $crate::Given<$t>, $($ag,)*> {
+            pub fn $s(self, value: impl Into<$t>) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
                 $builder {
                     $($bf: self.$bf,)*
-                    $f: $crate::Given::new(value.into()),
+                    $f: $crate::Set::new(value.into()),
                     $($af: self.$af,)*
                     $($of: self.$of,)*
                 }
@@ -382,11 +382,11 @@ macro_rules! typestate_builder {
             pub fn $s(
                 self,
                 value: impl TryInto<$t, Error: ::core::fmt::Display>,
-            ) -> $builder<$($bg,)* $crate::Set<$t>, $($ag,)*> {
+            ) -> $builder<$($bg,)* $crate::Checked<$t>, $($ag,)*> {
                 let (value, error) = $crate::__private::put($w, value, self.__error);
                 $builder {
                     $($bf: self.$bf,)*
-                    $f: $crate::Set::new(value),
+                    $f: $crate::Checked::new(value),
                     $($af: self.$af,)*
                     __error: error,
                     $($of: self.$of,)*

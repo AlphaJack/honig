@@ -30,7 +30,7 @@ pub fn parse_query(q: &str) -> Vec<Pair<'_>> {
 ///
 /// # Errors
 /// A name or value is not UTF-8 once percent-decoded.
-pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Reason> {
+pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Rejection> {
     q.split('&')
         .filter(|pair| !pair.is_empty())
         .map(|pair| {
@@ -42,13 +42,13 @@ pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Reason> {
 }
 
 /// Decodes one name or value of a query string: `+` is a space, then percent signs.
-pub(crate) fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Reason> {
+pub(crate) fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Rejection> {
     let decoded = if s.contains('+') {
         percent_encoding::percent_decode_str(&s.replace('+', " ")).decode_utf8().map(|t| Cow::Owned(t.into_owned()))
     } else {
         percent_encoding::percent_decode_str(s).decode_utf8()
     };
-    decoded.map_err(|_utf8| crate::Reason::invalid("/query", "is not UTF-8 once decoded"))
+    decoded.map_err(|_utf8| crate::Rejection::invalid("/query", "is not UTF-8 once decoded"))
 }
 
 /// A decoded name and value of a query string, and the value as sent.

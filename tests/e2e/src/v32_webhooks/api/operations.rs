@@ -105,7 +105,7 @@ pub mod subscribe {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -186,7 +186,7 @@ pub mod new_product {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
@@ -262,7 +262,7 @@ pub mod on_event {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),

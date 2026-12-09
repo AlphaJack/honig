@@ -76,7 +76,7 @@ pub use binary::Binary;
 pub use builder::BuildError;
 #[doc(hidden)]
 pub use builder_typestate::Unset;
-pub use builder_typestate::{Given, Set};
+pub use builder_typestate::{Checked, Set};
 pub use bytes::Bytes;
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
@@ -106,9 +106,9 @@ pub use jiff;
 pub use links::Exchange;
 pub use message::{Request, Response};
 pub use nullable::Nullable;
-pub use reject::{Problem, ProblemError, ProblemSchema, Reason, Rejection};
+pub use reject::{Problem, ProblemError, ProblemSchema, RejectedRequest, Rejection};
 #[cfg(feature = "server")]
-pub use server::auth::{Basic, Granted, PassedSecurity};
+pub use server::auth::{Basic, Granted, SatisfiedSecurity};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
@@ -122,7 +122,7 @@ pub use server::operation_request::OperationRequest;
 #[cfg(feature = "server")]
 pub use server::serve::HandlerRequest;
 #[cfg(feature = "server")]
-pub use server::service::{ApiService, ErrorResponses, Secured, Server, read_body};
+pub use server::service::{ApiService, ErrorResponses, Presents, Server, read_body};
 pub use servers::ServerUrl;
 pub use set_cookie::SetCookie;
 pub use source::{Blob, Body, ByteStream, Sse};

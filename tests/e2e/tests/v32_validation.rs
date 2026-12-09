@@ -93,7 +93,7 @@ async fn not_and_max_contains_reject() {
 }
 
 impl api::Api for Customers {
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.response()
     }
 

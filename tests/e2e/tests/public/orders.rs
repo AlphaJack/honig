@@ -69,7 +69,7 @@ async fn the_feed_shows_the_status_changes_of_the_callers_orders_only() {
         assert_eq!(service.handle(request("POST", "/checkout", creds, Some(CART))).await.status(), 201);
     }
     let client = api::Client::new("", service).unwrap().with_session("s-ann");
-    let Ok(api::Streamed::Ok(mut feed)) = client.order_events().await else { panic!("the feed") };
+    let Ok(api::Streamed::Stream(mut feed)) = client.order_events().await else { panic!("the feed") };
     let changed = |shop: &Shop, id| shop.set_status(id, types::OrderStatus::Shipped).unwrap();
     assert!(changed(&shop, 1), "bob's order");
     assert!(changed(&shop, 0), "ann's order");
@@ -84,7 +84,7 @@ async fn a_feed_that_falls_behind_ends() {
     let service = api::Server::new(Arc::clone(&shop)).into_service();
     assert_eq!(service.handle(request("POST", "/checkout", ann(), Some(CART))).await.status(), 201);
     let client = api::Client::new("", service).unwrap().with_session("s-ann");
-    let Ok(api::Streamed::Ok(feed)) = client.order_events().await else { panic!("the feed") };
+    let Ok(api::Streamed::Stream(feed)) = client.order_events().await else { panic!("the feed") };
     let mut feed = feed.no_reconnect();
     for _ in 0..70 {
         shop.set_status(0, types::OrderStatus::Shipped).unwrap();

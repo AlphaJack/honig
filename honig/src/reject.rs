@@ -10,14 +10,14 @@ use crate::{ApiError, ClientError, Response, checks::Violation, message::Message
 /// unless the server's `max_body_bytes` says otherwise.
 pub const BODY_LIMIT: usize = 16 << 20;
 
-/// Why the server answered with an error. Each reason has its own status. The [`Rejection`] that the server's
+/// Why the server answered with an error. Each rejection has its own status. The [`RejectedRequest`] that the server's
 /// `error_response` renders contains it (default: RFC 9457 `problem+json`).
 ///
 /// A handler that consumes a request body as it arrives gets it as the error of a chunk or an item. `?` turns it into
 /// an [`ApiError`] with the same status.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum Reason {
+pub enum Rejection {
     /// No route matches the path (404).
     NotFound,
     /// The path exists but the method does not (405). It lists the allowed methods.
@@ -28,8 +28,8 @@ pub enum Reason {
     PayloadTooLarge(usize),
     /// The `Content-Type` of the body is none that the operation declares: (sent, declared) (415).
     UnsupportedMediaType(String, String),
-    /// The body does not decode for a reason that points to no place in the request (400).
-    Body(String),
+    /// The body does not decode for a cause that points to no place in the request (400).
+    Decode(String),
     /// The body did not arrive. The connection broke or a timeout of yours passed. It carries why (400).
     Unreadable(String),
     /// What the request carries is wrong (400): a parameter or a value of the body that is missing, does not decode or
@@ -39,14 +39,14 @@ pub enum Reason {
     /// No security requirement was satisfied (401).
     Unauthorized,
     /// One of your layers refused the request.
-    Denied(ApiError),
+    Layer(ApiError),
     /// The handler returned `Err`.
     Handler(ApiError),
     /// The handler's response could not be encoded (500).
     Encode(String),
 }
 
-/// Appends a header that a reason carries. One that is not a valid header is left out.
+/// Appends a header that a rejection carries. One that is not a valid header is left out.
 fn add_header(r: &mut Response, name: &str, value: std::borrow::Cow<'static, str>) {
     // The response still goes out without it: such a header cannot be written on the wire.
     r.set_header(name, value).ok();
@@ -67,21 +67,21 @@ fn reason_phrase(status: u16) -> &'static str {
     crate::status::reason(status).unwrap_or("Error")
 }
 
-impl Reason {
-    /// Returns a response with the status and the headers that the reason carries. That is `Allow` for 405 and the
+impl Rejection {
+    /// Returns a response with the status and the headers that the rejection carries. That is `Allow` for 405 and the
     /// headers of the [`ApiError`] that a layer or your handler returned.
     pub fn head(&self) -> Response {
         let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
-            Self::Denied(e) | Self::Handler(e) => {
+            Self::Layer(e) | Self::Handler(e) => {
                 r.headers_mut().extend(e.headers.as_ref().clone());
             }
             Self::NotFound
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
-            | Self::Body(_)
+            | Self::Decode(_)
             | Self::Unreadable(_)
             | Self::Invalid(_)
             | Self::Unauthorized
@@ -90,12 +90,12 @@ impl Reason {
         r
     }
 
-    /// Returns the violations that the reason carries: one for [`Reason::Invalid`], none otherwise.
+    /// Returns the violations that the rejection carries: one for [`Rejection::Invalid`], none otherwise.
     pub(crate) fn violations(&self) -> &[Violation] {
         if let Self::Invalid(v) = self { std::slice::from_ref(v) } else { &[] }
     }
 
-    /// Returns [`Reason::Invalid`] with one violation: `location` is a JSON pointer into the request (`/query/limit`).
+    /// Returns [`Rejection::Invalid`] with one violation: `location` is a JSON pointer into the request (`/query/limit`).
     #[must_use]
     pub fn invalid(location: impl Into<String>, message: impl Into<String>) -> Self {
         Self::Invalid(Violation { instance_location: location.into(), message: message.into() })
@@ -103,15 +103,15 @@ impl Reason {
 
     /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
     pub fn own(&self, media: &'static str) -> Option<Response> {
-        let (Self::Denied(e) | Self::Handler(e)) = self else { return None };
+        let (Self::Layer(e) | Self::Handler(e)) = self else { return None };
         let bytes = e.body.clone()?;
         let mut r = self.head();
         r.set_body(media, bytes);
         Some(r)
     }
 
-    /// Returns the name of the reason as the request span records it in `error.type` (`not_found`). A refusal of one of
-    /// your layers is `unauthorized` or `forbidden` for that status, else `denied`.
+    /// Returns the name of the rejection as the request span records it in `error.type` (`not_found`). A refusal of one of
+    /// your layers is `unauthorized` or `forbidden` for that status, else `layer_error`.
     #[must_use]
     pub fn name(&self) -> &'static str {
         match self {
@@ -120,12 +120,12 @@ impl Reason {
             Self::NotAcceptable(_) => "not_acceptable",
             Self::PayloadTooLarge(_) => "payload_too_large",
             Self::UnsupportedMediaType(..) => "unsupported_media_type",
-            Self::Body(_) | Self::Unreadable(_) => "bad_request",
+            Self::Decode(_) | Self::Unreadable(_) => "bad_request",
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
-            Self::Denied(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
-            Self::Denied(e) if e.status == http::StatusCode::FORBIDDEN => "forbidden",
-            Self::Denied(_) => "denied",
+            Self::Layer(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
+            Self::Layer(e) if e.status == http::StatusCode::FORBIDDEN => "forbidden",
+            Self::Layer(_) => "layer_error",
             Self::Handler(_) => "api_error",
             Self::Encode(_) => "encode_error",
         }
@@ -141,9 +141,9 @@ impl Reason {
             Self::NotAcceptable(_) => S::NOT_ACCEPTABLE,
             Self::PayloadTooLarge(_) => S::PAYLOAD_TOO_LARGE,
             Self::UnsupportedMediaType(..) => S::UNSUPPORTED_MEDIA_TYPE,
-            Self::Body(_) | Self::Unreadable(_) | Self::Invalid(_) => S::BAD_REQUEST,
+            Self::Decode(_) | Self::Unreadable(_) | Self::Invalid(_) => S::BAD_REQUEST,
             Self::Unauthorized => S::UNAUTHORIZED,
-            Self::Denied(e) | Self::Handler(e) => e.status,
+            Self::Layer(e) | Self::Handler(e) => e.status,
             Self::Encode(_) => S::INTERNAL_SERVER_ERROR,
         }
     }
@@ -152,11 +152,11 @@ impl Reason {
     pub fn detail(&self) -> Option<String> {
         match self {
             Self::NotFound | Self::Unauthorized | Self::MethodNotAllowed(_) => None,
-            Self::Denied(e) | Self::Handler(e) => e.text(),
+            Self::Layer(e) | Self::Handler(e) => e.text(),
             Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
-            | Self::Body(_)
+            | Self::Decode(_)
             | Self::Unreadable(_)
             | Self::Invalid(_)
             | Self::Encode(_) => Some(self.to_string()),
@@ -164,7 +164,7 @@ impl Reason {
     }
 
     /// Returns RFC 9457 problem details: `type`, `title`, `status` and `detail`. Also `errors` for
-    /// [`Reason::Invalid`]. The headers of the reason (`Allow` for 405) go with it.
+    /// [`Rejection::Invalid`]. The headers of the rejection (`Allow` for 405) go with it.
     #[must_use]
     pub fn problem(&self) -> Problem {
         let status = self.status().as_u16();
@@ -180,7 +180,7 @@ impl Reason {
     }
 }
 
-/// RFC 9457 problem details, the body of `application/problem+json`. [`Rejection::problem`] returns the one the
+/// RFC 9457 problem details, the body of `application/problem+json`. [`RejectedRequest::problem`] returns the one the
 /// server would send. Change a member and send it with [`Problem::into_response`].
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 ///
@@ -260,7 +260,7 @@ impl Problem {
     }
 }
 
-/// What a member of the description's error body receives from a [`Reason`]: a member of RFC 9457 `problem+json`
+/// What a member of the description's error body receives from a [`Rejection`]: a member of RFC 9457 `problem+json`
 /// by its name in the RFC, or a required `const`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProblemMember {
@@ -285,7 +285,7 @@ pub fn problem_error(problem: Problem) -> ApiError {
     ApiError { status, headers: Box::new(problem.headers), body, detail: None, cause: None }
 }
 
-/// The error schema of the description as [`Reason::in_schema`] fills it.
+/// The error schema of the description as [`Rejection::in_schema`] fills it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ProblemSchema {
@@ -307,8 +307,8 @@ impl ProblemSchema {
     }
 }
 
-impl Reason {
-    /// Returns the reason in the description's own error schema.
+impl Rejection {
+    /// Returns the rejection in the description's own error schema.
     pub fn in_schema(&self, schema: &ProblemSchema) -> Response {
         let status = self.status().as_u16();
         let detail = self.detail().unwrap_or_else(|| reason_phrase(status).to_owned());
@@ -358,7 +358,7 @@ fn errors_member(violations: &[Violation]) -> Value {
     serde_json::to_value(violations.iter().map(ProblemError::of).collect::<Vec<_>>()).unwrap_or_default()
 }
 
-impl Reason {
+impl Rejection {
     /// Returns `413` past `limit`. `400` when the body did not arrive.
     #[must_use]
     pub fn unread_body(e: crate::source::BodyError, limit: usize) -> Self {
@@ -373,15 +373,15 @@ impl Reason {
 /// leave it out. The body then decodes or not on its own.
 ///
 /// # Errors
-/// [`Reason::UnsupportedMediaType`] with what was sent and what is accepted.
-pub fn check_media(actual: &str, declared: &[&str]) -> Result<(), Reason> {
+/// [`Rejection::UnsupportedMediaType`] with what was sent and what is accepted.
+pub fn check_media(actual: &str, declared: &[&str]) -> Result<(), Rejection> {
     if crate::media::declared_media(actual, declared) {
         return Ok(());
     }
-    Err(Reason::UnsupportedMediaType(actual.to_owned(), declared.join(", ")))
+    Err(Rejection::UnsupportedMediaType(actual.to_owned(), declared.join(", ")))
 }
 
-impl From<ClientError> for Reason {
+impl From<ClientError> for Rejection {
     fn from(e: ClientError) -> Self {
         match e {
             ClientError::Decode { status: None, pointer, message, .. } => {
@@ -394,23 +394,23 @@ impl From<ClientError> for Reason {
             | ClientError::UnexpectedMedia { .. }
             | ClientError::UnexpectedStatus { .. }
             | ClientError::ErrorResponse { .. }
-            | ClientError::MissingCredentials(_)) => Self::Body(other.to_string()),
+            | ClientError::MissingCredentials(_)) => Self::Decode(other.to_string()),
         }
     }
 }
 
 /// `?` on any error of your own code: `500 Internal Server Error`. The span of the request records the message, and
 /// the client gets none of it. A [`BuildError`](crate::BuildError) is `500` with what its schema refuses. A
-/// [`Reason`] or a [`ClientError`] of a body still arriving keeps its status.
+/// [`Rejection`] or a [`ClientError`] of a body still arriving keeps its status.
 impl<E: std::error::Error + Send + Sync + 'static> From<E> for ApiError {
     fn from(e: E) -> Self {
         let mut slot = Some(e);
         let any: &mut dyn std::any::Any = &mut slot;
-        if let Some(reason) = any.downcast_mut::<Option<Reason>>().and_then(Option::take) {
-            return reason.into_error();
+        if let Some(rejection) = any.downcast_mut::<Option<Rejection>>().and_then(Option::take) {
+            return rejection.into_error();
         }
         if let Some(client) = any.downcast_mut::<Option<ClientError>>().and_then(Option::take) {
-            return Reason::from(client).into_error();
+            return Rejection::from(client).into_error();
         }
         if let Some(built) = any.downcast_mut::<Option<crate::BuildError>>().and_then(Option::take) {
             return Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, built.to_string());
@@ -420,17 +420,17 @@ impl<E: std::error::Error + Send + Sync + 'static> From<E> for ApiError {
     }
 }
 
-impl Reason {
-    /// Returns the error of your layer or handler as it was. Any other reason with its status and detail.
+impl Rejection {
+    /// Returns the error of your layer or handler as it was. Any other rejection with its status and detail.
     pub(crate) fn into_error(self) -> ApiError {
         match self {
-            Self::Denied(e) | Self::Handler(e) => e,
+            Self::Layer(e) | Self::Handler(e) => e,
             other @ (Self::NotFound
             | Self::MethodNotAllowed(_)
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
-            | Self::Body(_)
+            | Self::Decode(_)
             | Self::Unreadable(_)
             | Self::Invalid(_)
             | Self::Unauthorized
@@ -439,7 +439,7 @@ impl Reason {
     }
 }
 
-impl fmt::Display for Reason {
+impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFound => f.write_str("no route matches the path"),
@@ -449,24 +449,24 @@ impl fmt::Display for Reason {
             Self::UnsupportedMediaType(sent, declared) => {
                 write!(f, "Content-Type `{sent}` is not one of: {declared}")
             }
-            Self::Body(why) | Self::Encode(why) => f.write_str(why),
+            Self::Decode(why) | Self::Encode(why) => f.write_str(why),
             Self::Unreadable(why) => write!(f, "unreadable request body: {why}"),
             Self::Invalid(v) => write!(f, "{}: {}", v.instance_location, v.message),
             Self::Unauthorized => f.write_str("no security requirement is satisfied"),
-            Self::Denied(e) | Self::Handler(e) => e.fmt(f),
+            Self::Layer(e) | Self::Handler(e) => e.fmt(f),
         }
     }
 }
 
-impl std::error::Error for Reason {}
+impl std::error::Error for Rejection {}
 
 /// A request that the server answers without your handler's response. The server's `error_response` renders it.
 /// `Id` is the generated `Operation` of the API.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct Rejection<Id = ()> {
+pub struct RejectedRequest<Id = ()> {
     /// Why.
-    pub reason: Reason,
+    pub rejection: Rejection,
     /// The operation the request reached; `None` when no route matched.
     pub operation: Option<Id>,
     /// The error schema that the description declares for this operation and status when the generator can fill it.
@@ -480,31 +480,31 @@ pub struct Rejection<Id = ()> {
     pub accept: Option<http::HeaderValue>,
 }
 
-impl<Id> Rejection<Id> {
+impl<Id> RejectedRequest<Id> {
     /// Returns the response for a refused request. Its body is the first of these that applies:
     ///
     /// 1. The body of the [`ApiError`] that your handler or a layer returned.
     /// 2. The error body of the description, when the server can fill it by the names of its properties
-    ///    ([`Rejection::schema`]).
+    ///    ([`RejectedRequest::schema`]).
     /// 3. RFC 9457 `problem+json`.
     ///
     /// It is the default `error_response` of an `Api` whose error bodies the server can all fill.
     pub fn response(&self) -> Response {
         self.own().unwrap_or_else(|| {
-            self.schema.map_or_else(|| self.reason.problem().into_response(), |s| self.reason.in_schema(s))
+            self.schema.map_or_else(|| self.rejection.problem().into_response(), |s| self.rejection.in_schema(s))
         })
     }
 
-    /// Returns `body` as the JSON error body of the reason, with its status and headers. A body that your handler or a
+    /// Returns `body` as the JSON error body of the rejection, with its status and headers. A body that your handler or a
     /// layer returned in its [`ApiError`] goes out instead. A `body` that does not encode gives
-    /// [`Rejection::response`].
+    /// [`RejectedRequest::response`].
     pub fn json<T: serde::Serialize + ?Sized>(&self, body: &T) -> Response {
         if let Some(own) = self.own() {
             return own;
         }
         match serde_json::to_vec(body) {
             Ok(bytes) => {
-                let mut r = self.reason.head();
+                let mut r = self.rejection.head();
                 r.set_body("application/json", bytes);
                 r
             }
@@ -512,13 +512,13 @@ impl<Id> Rejection<Id> {
         }
     }
 
-    /// Returns `text` as the `text/plain` error body of the reason, with its status and headers. A body that your
+    /// Returns `text` as the `text/plain` error body of the rejection, with its status and headers. A body that your
     /// handler or a layer returned in its [`ApiError`] goes out instead.
     pub fn text(&self, text: impl Into<String>) -> Response {
         if let Some(own) = self.own() {
             return own;
         }
-        let mut r = self.reason.head();
+        let mut r = self.rejection.head();
         r.set_body("text/plain; charset=utf-8", text.into());
         r
     }
@@ -531,26 +531,26 @@ impl<Id> Rejection<Id> {
         let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
         let media =
             crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
-        self.reason.own(media.copied().unwrap_or("application/json"))
+        self.rejection.own(media.copied().unwrap_or("application/json"))
     }
 
-    /// Returns what went wrong: the detail of the reason, or the reason phrase of its status.
+    /// Returns what went wrong: the detail of the rejection, or the reason phrase of its status.
     #[must_use]
     pub fn message(&self) -> String {
-        self.reason.detail().unwrap_or_else(|| reason_phrase(self.status().as_u16()).to_owned())
+        self.rejection.detail().unwrap_or_else(|| reason_phrase(self.status().as_u16()).to_owned())
     }
 
-    /// Returns the reason as RFC 9457 problem details. Set `instance` or another member, then send it with
+    /// Returns the rejection as RFC 9457 problem details. Set `instance` or another member, then send it with
     /// [`Problem::into_response`].
     #[must_use]
     pub fn problem(&self) -> Problem {
-        self.reason.problem()
+        self.rejection.problem()
     }
 
     /// Returns the HTTP status.
     #[must_use]
     pub fn status(&self) -> http::StatusCode {
-        self.reason.status()
+        self.rejection.status()
     }
 }
 
@@ -558,9 +558,9 @@ impl<Id> Rejection<Id> {
 mod tests {
     use super::*;
 
-    /// A rejection for `reason` outside any operation.
-    fn rejection(reason: Reason) -> Rejection {
-        Rejection { reason, operation: None, schema: None, media: &[], accept: None }
+    /// A rejected request for `rejection` outside any operation.
+    fn rejected(rejection: Rejection) -> RejectedRequest {
+        RejectedRequest { rejection, operation: None, schema: None, media: &[], accept: None }
     }
 
     /// Returns the `error.type` that the reason phrase of `status` gives: `too_many_requests` for 429.
@@ -568,37 +568,37 @@ mod tests {
         crate::status::reason(status).map(|phrase| phrase.to_lowercase().replace([' ', '-'], "_"))
     }
 
-    /// Every reason with the status, the `error.type` and the problem title that it gives. A reason named after a
+    /// Every rejection with the status, the `error.type` and the problem title that it gives. A rejection named after a
     /// status is named after its own. `covered` stops compiling when a variant is added.
     #[test]
-    fn every_reason_names_its_own_status() {
+    fn every_rejection_names_its_own_status() {
         use http::StatusCode as S;
-        let layer = |status| Reason::Denied(ApiError::detailed(status, "refused"));
-        let unsupported = Reason::UnsupportedMediaType("text/plain".into(), "application/json".into());
+        let layer = |status| Rejection::Layer(ApiError::detailed(status, "refused"));
+        let unsupported = Rejection::UnsupportedMediaType("text/plain".into(), "application/json".into());
         let table = [
-            (Reason::NotFound, 404, "not_found"),
-            (Reason::MethodNotAllowed(vec!["GET"]), 405, "method_not_allowed"),
-            (Reason::NotAcceptable(vec!["application/json"]), 406, "not_acceptable"),
-            (Reason::PayloadTooLarge(10), 413, "payload_too_large"),
+            (Rejection::NotFound, 404, "not_found"),
+            (Rejection::MethodNotAllowed(vec!["GET"]), 405, "method_not_allowed"),
+            (Rejection::NotAcceptable(vec!["application/json"]), 406, "not_acceptable"),
+            (Rejection::PayloadTooLarge(10), 413, "payload_too_large"),
             (unsupported, 415, "unsupported_media_type"),
-            (Reason::Body("no JSON".into()), 400, "bad_request"),
-            (Reason::Unreadable("timed out".into()), 400, "bad_request"),
-            (Reason::invalid("/query/limit", "is not a number"), 400, "invalid"),
-            (Reason::Unauthorized, 401, "unauthorized"),
+            (Rejection::Decode("no JSON".into()), 400, "bad_request"),
+            (Rejection::Unreadable("timed out".into()), 400, "bad_request"),
+            (Rejection::invalid("/query/limit", "is not a number"), 400, "invalid"),
+            (Rejection::Unauthorized, 401, "unauthorized"),
             (layer(S::UNAUTHORIZED), 401, "unauthorized"),
             (layer(S::FORBIDDEN), 403, "forbidden"),
-            (layer(S::TOO_MANY_REQUESTS), 429, "denied"),
-            (layer(S::SERVICE_UNAVAILABLE), 503, "denied"),
-            (Reason::Handler(ApiError::detailed(S::NOT_FOUND, "no such order")), 404, "api_error"),
-            (Reason::Encode("no JSON".into()), 500, "encode_error"),
+            (layer(S::TOO_MANY_REQUESTS), 429, "layer_error"),
+            (layer(S::SERVICE_UNAVAILABLE), 503, "layer_error"),
+            (Rejection::Handler(ApiError::detailed(S::NOT_FOUND, "no such order")), 404, "api_error"),
+            (Rejection::Encode("no JSON".into()), 500, "encode_error"),
         ];
         let named_after_a_status = |name: &str| (100..600).any(|code| phrase_name(code).as_deref() == Some(name));
-        for (reason, status, name) in &table {
-            covered(reason);
-            let shown = format!("{reason:?}");
-            assert_eq!(reason.status().as_u16(), *status, "{shown}");
-            assert_eq!(reason.name(), *name, "{shown}");
-            assert_eq!(reason.problem().title, crate::status::reason(*status).unwrap_or_default(), "{shown}");
+        for (rejection, status, name) in &table {
+            covered(rejection);
+            let shown = format!("{rejection:?}");
+            assert_eq!(rejection.status().as_u16(), *status, "{shown}");
+            assert_eq!(rejection.name(), *name, "{shown}");
+            assert_eq!(rejection.problem().title, crate::status::reason(*status).unwrap_or_default(), "{shown}");
             if named_after_a_status(name) {
                 assert_eq!(phrase_name(*status).as_deref(), Some(*name), "{shown}");
             }
@@ -606,20 +606,20 @@ mod tests {
     }
 
     /// Lists every variant, so a new one fails to compile until the table has it.
-    fn covered(reason: &Reason) {
-        match reason {
-            Reason::NotFound
-            | Reason::MethodNotAllowed(_)
-            | Reason::NotAcceptable(_)
-            | Reason::PayloadTooLarge(_)
-            | Reason::UnsupportedMediaType(..)
-            | Reason::Body(_)
-            | Reason::Unreadable(_)
-            | Reason::Invalid(_)
-            | Reason::Unauthorized
-            | Reason::Denied(_)
-            | Reason::Handler(_)
-            | Reason::Encode(_) => {}
+    fn covered(rejection: &Rejection) {
+        match rejection {
+            Rejection::NotFound
+            | Rejection::MethodNotAllowed(_)
+            | Rejection::NotAcceptable(_)
+            | Rejection::PayloadTooLarge(_)
+            | Rejection::UnsupportedMediaType(..)
+            | Rejection::Decode(_)
+            | Rejection::Unreadable(_)
+            | Rejection::Invalid(_)
+            | Rejection::Unauthorized
+            | Rejection::Layer(_)
+            | Rejection::Handler(_)
+            | Rejection::Encode(_) => {}
         }
     }
 
@@ -638,7 +638,7 @@ mod tests {
         assert_eq!(check_media("", &declared), Ok(()));
         assert_eq!(check_media("application/json; charset=utf-8", &declared), Ok(()));
         let refused =
-            Reason::UnsupportedMediaType("application/xml".to_owned(), "application/json, text/plain".to_owned());
+            Rejection::UnsupportedMediaType("application/xml".to_owned(), "application/json, text/plain".to_owned());
         assert_eq!(check_media("application/xml", &declared), Err(refused));
     }
 
@@ -646,20 +646,23 @@ mod tests {
     #[test]
     fn an_unread_body_is_too_large_or_unreadable() {
         use crate::source::BodyError;
-        assert_eq!(Reason::unread_body(BodyError::TooLarge, 8), Reason::PayloadTooLarge(8));
+        assert_eq!(Rejection::unread_body(BodyError::TooLarge, 8), Rejection::PayloadTooLarge(8));
         let broken = BodyError::Unreadable("reset".to_owned());
-        assert_eq!(Reason::unread_body(broken, 8), Reason::Unreadable("reset".to_owned()));
+        assert_eq!(Rejection::unread_body(broken, 8), Rejection::Unreadable("reset".to_owned()));
     }
 
     /// A client error past decoding: a broken transport is unreadable, a size past the limit is `413`, and the rest is
     /// a body error with its text.
     #[test]
-    fn a_client_error_maps_to_its_reason() {
-        assert_eq!(Reason::from(ClientError::Transport("reset".to_owned())), Reason::Unreadable("reset".to_owned()));
-        assert_eq!(Reason::from(ClientError::TooLarge(8)), Reason::PayloadTooLarge(8));
+    fn a_client_error_maps_to_its_rejection() {
         assert_eq!(
-            Reason::from(ClientError::Encode("no text".to_owned())),
-            Reason::Body("cannot encode request: no text".to_owned())
+            Rejection::from(ClientError::Transport("reset".to_owned())),
+            Rejection::Unreadable("reset".to_owned())
+        );
+        assert_eq!(Rejection::from(ClientError::TooLarge(8)), Rejection::PayloadTooLarge(8));
+        assert_eq!(
+            Rejection::from(ClientError::Encode("no text".to_owned())),
+            Rejection::Decode("cannot encode request: no text".to_owned())
         );
         let response = ClientError::Decode {
             status: Some(http::StatusCode::OK),
@@ -667,28 +670,28 @@ mod tests {
             body: bytes::Bytes::new(),
             pointer: String::new(),
         };
-        assert!(matches!(Reason::from(response), Reason::Body(_)), "a response that does not decode");
+        assert!(matches!(Rejection::from(response), Rejection::Decode(_)), "a response that does not decode");
     }
 
-    /// Each reason says what went wrong in its own words.
+    /// Each rejection says what went wrong in its own words.
     #[test]
-    fn each_reason_displays_its_cause() {
+    fn each_rejection_displays_its_cause() {
         let shown = [
-            (Reason::NotFound, "no route matches the path"),
-            (Reason::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT"),
-            (Reason::NotAcceptable(vec!["application/json"]), "`Accept` matches none of: application/json"),
-            (Reason::PayloadTooLarge(8), "request body exceeds 8 bytes"),
+            (Rejection::NotFound, "no route matches the path"),
+            (Rejection::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT"),
+            (Rejection::NotAcceptable(vec!["application/json"]), "`Accept` matches none of: application/json"),
+            (Rejection::PayloadTooLarge(8), "request body exceeds 8 bytes"),
             (
-                Reason::UnsupportedMediaType("text/csv".to_owned(), "application/json".to_owned()),
+                Rejection::UnsupportedMediaType("text/csv".to_owned(), "application/json".to_owned()),
                 "Content-Type `text/csv` is not one of: application/json",
             ),
-            (Reason::Body("bad json".to_owned()), "bad json"),
-            (Reason::Encode("no text".to_owned()), "no text"),
-            (Reason::Unreadable("reset".to_owned()), "unreadable request body: reset"),
-            (Reason::Unauthorized, "no security requirement is satisfied"),
+            (Rejection::Decode("bad json".to_owned()), "bad json"),
+            (Rejection::Encode("no text".to_owned()), "no text"),
+            (Rejection::Unreadable("reset".to_owned()), "unreadable request body: reset"),
+            (Rejection::Unauthorized, "no security requirement is satisfied"),
         ];
-        for (reason, text) in shown {
-            assert_eq!(reason.to_string(), text);
+        for (rejection, text) in shown {
+            assert_eq!(rejection.to_string(), text);
         }
     }
 
@@ -703,7 +706,7 @@ mod tests {
             ],
             open: false,
         };
-        let r = Reason::invalid("/query/limit", "is required").in_schema(&schema);
+        let r = Rejection::invalid("/query/limit", "is required").in_schema(&schema);
         let body: Value = serde_json::from_slice(r.body().bytes()).unwrap();
         assert_eq!(body, serde_json::json!({"detail": "/query/limit: is required", "object": "error", "version": 2}));
     }
@@ -711,14 +714,14 @@ mod tests {
     #[test]
     fn a_text_error_body_is_the_detail() {
         let schema = ProblemSchema { media: "text/plain", fields: &[], open: false };
-        let r = Reason::invalid("/query/limit", "is required").in_schema(&schema);
+        let r = Rejection::invalid("/query/limit", "is required").in_schema(&schema);
         assert_eq!(r.body().bytes(), b"/query/limit: is required");
         assert_eq!(r.headers().get("content-type").map(|v| v.to_str().unwrap()), Some("text/plain"));
     }
 
     /// A request body that the server fails to decode, as `json_decode(None, body)` reports it.
-    fn undecoded(pointer: &str, message: &str) -> Reason {
-        Reason::from(ClientError::Decode {
+    fn undecoded(pointer: &str, message: &str) -> Rejection {
+        Rejection::from(ClientError::Decode {
             status: None,
             message: message.to_owned(),
             body: bytes::Bytes::new(),
@@ -763,9 +766,9 @@ mod tests {
         struct Item {
             a: u8,
         }
-        let reason = |body: &[u8]| Reason::from(crate::__private::json_decode::<Item>(None, body).unwrap_err());
-        assert_eq!(reason(b"{}").to_string(), "/body/a: is required");
-        assert_eq!(reason(br#"{"a":1,"b":2}"#).to_string(), "/body/b: is not allowed (additionalProperties)");
+        let rejection = |body: &[u8]| Rejection::from(crate::__private::json_decode::<Item>(None, body).unwrap_err());
+        assert_eq!(rejection(b"{}").to_string(), "/body/a: is required");
+        assert_eq!(rejection(br#"{"a":1,"b":2}"#).to_string(), "/body/b: is not allowed (additionalProperties)");
         let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8>(None, b"-7").unwrap_err() else {
             panic!("a decode error")
         };
@@ -774,7 +777,7 @@ mod tests {
 
     #[test]
     fn a_problem_takes_an_instance_and_keeps_its_headers() {
-        let rejection = rejection(Reason::MethodNotAllowed(vec!["GET"]));
+        let rejection = rejected(Rejection::MethodNotAllowed(vec!["GET"]));
         let mut problem = rejection.problem();
         problem.instance = Some("urn:request:7".to_owned());
         let r = problem.into_response();
@@ -790,20 +793,20 @@ mod tests {
     #[test]
     fn a_status_without_a_reason_phrase_is_titled_error() {
         let status = http::StatusCode::from_u16(599).unwrap();
-        let problem = Reason::Handler(ApiError::detailed(status, "upstream")).problem();
+        let problem = Rejection::Handler(ApiError::detailed(status, "upstream")).problem();
         assert_eq!(problem.title, "Error");
     }
 
     #[test]
-    fn a_json_error_body_takes_the_status_and_headers_of_the_reason() {
-        let r = rejection(Reason::MethodNotAllowed(vec!["GET"]));
+    fn a_json_error_body_takes_the_status_and_headers_of_the_rejection() {
+        let r = rejected(Rejection::MethodNotAllowed(vec!["GET"]));
         let resp = r.json(&serde_json::json!({"code": 405, "message": r.message()}));
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body, serde_json::json!({"code": 405, "message": "Method Not Allowed"}));
         let own = problem_error(Problem::new(http::StatusCode::CONFLICT, "taken"));
-        let resp = rejection(Reason::Handler(own)).json(&serde_json::json!({"code": 409}));
+        let resp = rejected(Rejection::Handler(own)).json(&serde_json::json!({"code": 409}));
         let body: Value = serde_json::from_slice(resp.body().bytes()).unwrap();
         assert_eq!(body["detail"], "taken", "the handler's own body goes out");
     }
@@ -812,10 +815,10 @@ mod tests {
     /// that `Accept` prefers, else the first, else `application/json`.
     #[test]
     fn an_own_body_takes_the_declared_media_type() {
-        let own = || Reason::Handler(problem_error(Problem::new(http::StatusCode::CONFLICT, "out of stock")));
+        let own = || Rejection::Handler(problem_error(Problem::new(http::StatusCode::CONFLICT, "out of stock")));
         let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
             let accept = accept.map(http::HeaderValue::from_static);
-            let r = Rejection { media, accept, ..rejection(own()) }.response();
+            let r = RejectedRequest { media, accept, ..rejected(own()) }.response();
             r.headers().get("content-type").map(|v| v.to_str().unwrap().to_owned())
         };
         let both: &[&str] = &["application/problem+json", "application/json"];
@@ -824,10 +827,10 @@ mod tests {
         assert_eq!(answer(&[], None).as_deref(), Some("application/json"));
     }
 
-    /// `text` answers the detail as `text/plain`, with the status and headers of the reason.
+    /// `text` answers the detail as `text/plain`, with the status and headers of the rejection.
     #[test]
-    fn a_text_error_body_takes_the_status_and_headers_of_the_reason() {
-        let rejection = rejection(Reason::MethodNotAllowed(vec!["GET"]));
+    fn a_text_error_body_takes_the_status_and_headers_of_the_rejection() {
+        let rejection = rejected(Rejection::MethodNotAllowed(vec!["GET"]));
         let resp = rejection.text(rejection.message());
         assert_eq!(resp.status(), 405);
         assert_eq!(resp.headers().get("allow").map(|v| v.to_str().unwrap()), Some("GET, OPTIONS"));
@@ -835,12 +838,12 @@ mod tests {
         assert_eq!(resp.body().bytes(), b"Method Not Allowed");
     }
 
-    /// A request is refused at its first violation: the reason carries that one, and the body lists it.
+    /// A request is refused at its first violation: the rejection carries that one, and the body lists it.
     #[test]
     fn an_invalid_request_holds_its_one_violation() {
-        let reason = Reason::invalid("/query/limit", "must be at most 100");
-        let Reason::Invalid(Violation { instance_location, message }) = &reason else { panic!("invalid") };
+        let rejection = Rejection::invalid("/query/limit", "must be at most 100");
+        let Rejection::Invalid(Violation { instance_location, message }) = &rejection else { panic!("invalid") };
         assert_eq!((instance_location.as_str(), message.as_str()), ("/query/limit", "must be at most 100"));
-        assert_eq!(reason.to_string(), "/query/limit: must be at most 100");
+        assert_eq!(rejection.to_string(), "/query/limit: must be at most 100");
     }
 }

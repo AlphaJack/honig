@@ -57,7 +57,7 @@ use shop::api::internal::{self as api, operations as ops, types};
 /// No standard defines its field, so this fills it: the detail goes in `message`. A body that a handler or layer set itself goes
 /// out as it is.
 // ANCHOR: error_response
-pub fn error_body(rejection: &api::Rejection) -> api::Response {
+pub fn error_body(rejection: &api::RejectedRequest) -> api::Response {
     rejection.json(&types::Error { message: rejection.message() })
 }
 // ANCHOR_END: error_response

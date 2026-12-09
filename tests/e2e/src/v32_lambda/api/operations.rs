@@ -140,7 +140,7 @@ pub mod get_item {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, caps, query, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(
@@ -250,7 +250,7 @@ pub mod put_blob {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),

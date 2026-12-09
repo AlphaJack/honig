@@ -249,7 +249,7 @@ impl<'de> Deserializer<'de> for Coerce {
             // A multipart part declared XML arrives as raw bytes. When an object is wanted it is parsed as XML.
             Value::String(s) => match raw_part(&s) {
                 #[cfg(feature = "xml")]
-                Some(raw) if raw.content_type.as_deref().is_some_and(crate::media::is_xml_media) => {
+                Some(raw) if raw.media.as_deref().is_some_and(crate::media::is_xml_media) => {
                     match crate::xml_tree::xml_document_value(&raw.bytes) {
                         Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
                         // An empty root (`<address/>`): an object with no properties set.

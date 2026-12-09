@@ -33,7 +33,7 @@ use std::time::Duration;
 #[derive(Debug)]
 pub enum Streamed<S, R> {
     /// A success status: the body's chunks or items as they arrive.
-    Ok(S),
+    Stream(S),
     /// Another declared status such as an error or a redirect. It is decoded whole.
     Whole(R),
 }

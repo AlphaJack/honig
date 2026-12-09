@@ -272,7 +272,7 @@ impl Client {
             let media = __private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::multipart(Some(status), body, &media),
                 ),
             );
@@ -323,7 +323,7 @@ impl Client {
             let media = __private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::multipart(Some(status), body, &media),
                 ),
             );
@@ -450,7 +450,7 @@ impl Client {
             let ct = __private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     if __private::media_matches(&ct, "application/json-seq") {
                         ::honig::ItemStream::new(
                             Some(status),
@@ -514,7 +514,7 @@ impl Client {
             let ct = __private::Message::content_type(&resp).to_owned();
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     (if __private::media_matches(&ct, "application/json-seq") {
                         ::honig::ItemStream::new(
                             Some(status),

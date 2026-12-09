@@ -664,7 +664,7 @@ pub(crate) fn stream_method(
                 #ct
                 #media
                 let body = resp.into_body().into_stream();
-                return Ok(::honig::Streamed::Ok(#framing));
+                return Ok(::honig::Streamed::Stream(#framing));
             }
             #other
         }

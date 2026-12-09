@@ -132,7 +132,7 @@ pub mod get_event {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, query, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(

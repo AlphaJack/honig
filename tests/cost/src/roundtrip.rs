@@ -287,11 +287,11 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
             }
         },
         Kind::Sse => match c.sse.hive_stream().await.map_err(failed)? {
-            Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
+            Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         Kind::Jsonl => match c.sse.hive_lines().await.map_err(failed)? {
-            Streamed::Ok(items) => Seen::Hives(streamed_hives(items).await?),
+            Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         Kind::Xml => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {

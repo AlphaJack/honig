@@ -240,7 +240,7 @@ pub(crate) fn http_date(text: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::server::auth::SatisfiedSecurity;
+    use crate::server::auth::PresentedCredentials;
 
     #[test]
     fn one_validator_leaves_the_other_out() {
@@ -353,7 +353,7 @@ mod tests {
         for (k, v) in conditions {
             request.set_header(k, *v).unwrap();
         }
-        let ctx = Context::new(request, crate::server::serve::TestOp, SatisfiedSecurity::default());
+        let ctx = Context::new(request, crate::server::serve::TestOp, PresentedCredentials::default());
         ctx.preconditions(current).err().map(|e| format!("{} {}", e.status.as_u16(), e.detail.unwrap_or_default()))
     }
 

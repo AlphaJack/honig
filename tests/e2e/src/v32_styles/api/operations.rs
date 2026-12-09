@@ -120,7 +120,7 @@ pub mod matrix_fs {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::path_param(
@@ -231,7 +231,7 @@ pub mod matrix_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -349,7 +349,7 @@ pub mod matrix_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -467,7 +467,7 @@ pub mod matrix_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -585,7 +585,7 @@ pub mod matrix_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -703,7 +703,7 @@ pub mod label_fs {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::path_param(
@@ -814,7 +814,7 @@ pub mod label_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -932,7 +932,7 @@ pub mod label_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1050,7 +1050,7 @@ pub mod label_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1168,7 +1168,7 @@ pub mod label_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1278,7 +1278,7 @@ pub mod simple_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1388,7 +1388,7 @@ pub mod simple_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1506,7 +1506,7 @@ pub mod simple_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1624,7 +1624,7 @@ pub mod simple_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { caps, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1741,7 +1741,7 @@ pub mod form_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
@@ -1855,7 +1855,7 @@ pub mod form_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -1961,7 +1961,7 @@ pub mod form_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
@@ -2066,7 +2066,7 @@ pub mod form_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2184,7 +2184,7 @@ pub mod space_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
@@ -2298,7 +2298,7 @@ pub mod space_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2413,7 +2413,7 @@ pub mod pipe_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
@@ -2527,7 +2527,7 @@ pub mod pipe_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2642,7 +2642,7 @@ pub mod deep_o {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2750,7 +2750,7 @@ pub mod header_fa {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2857,7 +2857,7 @@ pub mod header_fo {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -2971,7 +2971,7 @@ pub mod header_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -3085,7 +3085,7 @@ pub mod header_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -3201,7 +3201,7 @@ pub mod cookie_ta {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
@@ -3318,7 +3318,7 @@ pub mod cookie_to {
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
+        ) -> Result<Self, ::honig::Rejection> {
             let __private::Incoming { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(

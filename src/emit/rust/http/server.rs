@@ -186,11 +186,14 @@ pub(crate) fn server(
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
     // The enum is in `operations.rs`, which client and server share.
     let operations = (!path_ops.is_empty()).then(|| {
-        let impls =
-            operation_impl(&ident("Operation"), &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        let impls = operation_impl(
+            &ident("Operation"),
+            &path_ops,
+            &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
+        );
         quote!(use super::operations::Operation; #impls)
     });
-    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
+    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(RejectedRequest), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);
     let problem = sends_problem(api).then(|| {
@@ -248,7 +251,7 @@ pub(crate) fn server(
 fn op_call() -> TokenStream {
     quote! {
         type OpCall<A> = ::honig::__private::Call<
-            Option<::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
+            Option<::honig::SatisfiedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
             Operation,
         >;
     }
@@ -285,16 +288,16 @@ fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap
 /// Returns `route` of the webhook server: the operation of a method under the server's webhook, or why there is none.
 fn webhook_route(found: &[TokenStream]) -> TokenStream {
     quote! {
-    fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+    fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Rejection> {
         match (self.webhook, method) {
             #(#found)*
             (webhook, _) => {
                 let allowed: Vec<&'static str> =
                     METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
                 Err(if allowed.is_empty() {
-                    ::honig::Reason::NotFound
+                    ::honig::Rejection::NotFound
                 } else {
-                    ::honig::Reason::MethodNotAllowed(allowed)
+                    ::honig::Rejection::MethodNotAllowed(allowed)
                 })
             }
         }
@@ -317,14 +320,17 @@ fn webhooks(
         let schemes = scheme_types(api, &hooks);
         let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
         let value = value_type(api, &hooks, "SchemeValue");
-        let error_response = error_response_method(&quote!(Rejection), filled);
+        let error_response = error_response_method(&quote!(RejectedRequest), filled);
         let verify = verify_methods(api, &hooks, allow_unimplemented);
         let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
         let hook_enum = hook_variants(&hooks);
         let (found, pairs, arms) = hook_arms(&hook_enum);
         // The enum is in `operations.rs`, which client and server share.
-        let operations =
-            operation_impl(&ident("Operation"), &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        let operations = operation_impl(
+            &ident("Operation"),
+            &hooks,
+            &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
+        );
         let webhook = webhook_enum(&hook_enum);
         let ops = hooks.iter().map(|op| server_op(api, sec, op));
         let op_call = op_call();
@@ -524,7 +530,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
             api: &A,
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
-        ) -> Result<::honig::Response, Box<Rejection>> {
+        ) -> Result<::honig::Response, Box<RejectedRequest>> {
             let req = #arrived;
             let req = req.read_body().await?;
             let req = req.decode()?;

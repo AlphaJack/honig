@@ -275,7 +275,7 @@ fn decoder(
     let bind = quote!(let ::honig::__private::Incoming { #(#read,)* .. } = incoming;);
     quote! {
         impl ::honig::__private::DecodeRequest for #m::Params {
-            fn #f(incoming: ::honig::__private::Incoming<'_>) -> Result<Self, ::honig::Reason> {
+            fn #f(incoming: ::honig::__private::Incoming<'_>) -> Result<Self, ::honig::Rejection> {
                 #bind
                 #media_check
                 Ok(#value)
