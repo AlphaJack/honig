@@ -21,7 +21,7 @@ remote-refs = ["dep:ureq", "dep:rustls", "dep:rustls-graviola"]
 overlays = ["dep:serde_json_path"]
 
 [workspace]
-members = ["honig", "tests/e2e", "tests/cost", "tests/bench-support", "examples/shop", "examples/shop/browser"]
+members = ["honig", "tests/e2e", "tests/cost", "tests/bench-support", "examples/shop", "examples/shop/browser", "docs/playground"]
 exclude = ["reference", "target"]
 
 [workspace.package]
@@ -112,6 +112,13 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 1
+
+# The playground's module: the smallest file the page downloads.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
 
 # The binaries dist builds for a release.
 [profile.dist]

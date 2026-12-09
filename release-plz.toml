@@ -44,7 +44,7 @@ release = false
 name = "shop"
 release = false
 
-# The latest tag predates these two. In git-only mode release-plz looks for each package in that tag, even one it does
+# The latest tag predates these. In git-only mode release-plz looks for each package in that tag, even one it does
 # not release, and stops when it finds none. Unpublished, it is skipped in registry mode.
 [[package]]
 name = "cost"
@@ -53,6 +53,11 @@ git_only = false
 
 [[package]]
 name = "shop-browser"
+release = false
+git_only = false
+
+[[package]]
+name = "honig-playground"
 release = false
 git_only = false
 

@@ -1278,6 +1278,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "honig-playground"
+version = "0.0.0"
+dependencies = [
+ "cargo-honig",
+ "prettyplease",
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 3.0.10",
+ "toml_edit",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

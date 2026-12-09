@@ -87,8 +87,11 @@ jobs:
             version=$(cargo metadata --no-deps --format-version 1 --manifest-path ../../Cargo.toml |
               jq -r '.packages[] | select(.name == "honig") | .version')
             [ "$name" = main ] && build=$(git rev-parse --short HEAD)
-            cargo build --release --target wasm32-unknown-unknown --locked
-            wasm-bindgen --target web --out-dir pkg "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/honig_playground.wasm"
+            # A release before the playground joined the workspace builds it with its own `release` profile.
+            profile=release
+            grep -q '^\[profile.wasm\]' ../../Cargo.toml && profile=wasm
+            cargo build -p honig-playground --profile "$profile" --target wasm32-unknown-unknown --locked
+            wasm-bindgen --target web --out-dir pkg "$CARGO_TARGET_DIR/wasm32-unknown-unknown/$profile/honig_playground.wasm"
             pnpm install --frozen-lockfile
             HONIG_VERSION=$version HONIG_BUILD=$build pnpm exec vp build --outDir "$out" --emptyOutDir
           done

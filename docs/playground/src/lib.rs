@@ -9,8 +9,10 @@ use serde_json::{Value, json};
 use syn::{Fields, Item, Type};
 use wasm_bindgen::prelude::wasm_bindgen;
 
-/// Returns the module generated from `files`, a JSON object of file path to text, as `cargo honig generate` would from
-/// a crate with those files. `Cargo.toml` selects the descriptions, the overlays and the other settings:
+/// Returns the module generated from `files`, a JSON object of file path to text.
+///
+/// It is the module that `cargo honig generate` writes for a crate with those files. `Cargo.toml` selects the
+/// descriptions, the overlays and the other settings:
 ///
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
@@ -28,7 +30,8 @@ pub fn generate(files: &str) -> String {
         Ok(map) => map.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_owned())).collect(),
         Err(e) => return json!({ "files": [], "diagnostics": [{ "level": "error", "pointer": "", "message": e.to_string() }] }).to_string(),
     };
-    let blocking = honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
+    let blocking =
+        honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
     let settings = sources.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
     let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&sources) {
         Ok((g, output, runtime)) => {
@@ -43,8 +46,7 @@ pub fn generate(files: &str) -> String {
         }
         Err(d) => (vec![], d, 0, 0, json!({}), String::new(), None, None),
     };
-    let files: Vec<Value> =
-        files.into_iter().map(|(name, code)| file_json(name, code)).collect();
+    let files: Vec<Value> = files.iter().map(|(name, code)| file_json(name, code)).collect();
     let pointers: Vec<&str> = diagnostics.0.iter().map(|d| d.pointer.as_str()).collect();
     let lines = diagnostic_lines(&pointers, &sources);
     let diagnostics: Vec<Value> = diagnostics
@@ -138,20 +140,17 @@ fn your_code(files: &[(String, String)], handlers: &[(&str, String)], blocking: 
 
 /// The identifiers of `tokens`, groups opened.
 fn idents(tokens: TokenStream) -> impl Iterator<Item = String> {
-    tokens.into_iter().flat_map(flatten).filter_map(|t| match t {
-        TokenTree::Ident(i) => Some(i.to_string()),
-        _ => None,
-    })
+    tokens
+        .into_iter()
+        .flat_map(flatten)
+        .filter_map(|t| if let TokenTree::Ident(i) = t { Some(i.to_string()) } else { None })
 }
 
 /// The names that `mod.rs` re-exports: what your code reaches as `api::Name`.
 fn root_names(root: &syn::File) -> BTreeSet<String> {
     root.items
         .iter()
-        .filter_map(|i| match i {
-            Item::Use(u) => Some(idents(u.to_token_stream())),
-            _ => None,
-        })
+        .filter_map(|i| if let Item::Use(u) = i { Some(idents(u.to_token_stream())) } else { None })
         .flatten()
         .collect()
 }
@@ -188,7 +187,19 @@ impl Paths {
                     let names = idents(u.tree.to_token_stream()).filter(|i| !path.contains(&i.as_str())).collect();
                     (names, if from_ops { &mut ops } else { &mut own })
                 }
-                _ => (vec![], &mut own),
+                Item::Const(_)
+                | Item::ExternCrate(_)
+                | Item::Fn(_)
+                | Item::ForeignMod(_)
+                | Item::Impl(_)
+                | Item::Macro(_)
+                | Item::Mod(_)
+                | Item::Static(_)
+                | Item::Trait(_)
+                | Item::TraitAlias(_)
+                | Item::Union(_)
+                | Item::Verbatim(_)
+                | _ => (vec![], &mut own),
             };
             set.extend(names);
         }
@@ -262,7 +273,11 @@ fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::Imp
                 };
                 groups[group].push(syn::parse_quote!(#sig { todo!() }));
             }
-            _ => {}
+            syn::TraitItem::Fn(_)
+            | syn::TraitItem::Const(_)
+            | syn::TraitItem::Macro(_)
+            | syn::TraitItem::Verbatim(_)
+            | _ => {}
         }
     }
     groups
@@ -270,19 +285,20 @@ fn api_items(api: &syn::ItemTrait, handlers: &[(&str, String)]) -> [Vec<syn::Imp
 
 /// The path of the first server of `operations.rs`, which the routes start with: `/v1` of `https://shop.example.com/v1`.
 fn base_path(ops: &syn::File) -> String {
-    let template = ops.items.iter().find_map(|i| match i {
-        Item::Const(c) if c.ident == "SERVERS" => {
-            c.expr.to_token_stream().into_iter().flat_map(flatten).find_map(|t| match t {
-                TokenTree::Literal(l) => l.to_string().strip_prefix('"')?.strip_suffix('"').map(str::to_owned),
-                _ => None,
-            })
+    let template = ops.items.iter().find_map(|i| {
+        let Item::Const(c) = i else { return None };
+        if c.ident != "SERVERS" {
+            return None;
         }
-        _ => None,
+        c.expr.to_token_stream().into_iter().flat_map(flatten).find_map(|t| {
+            let TokenTree::Literal(l) = t else { return None };
+            l.to_string().strip_prefix('"')?.strip_suffix('"').map(str::to_owned)
+        })
     });
     template
         .as_deref()
         .and_then(|t| t.split_once("://"))
-        .and_then(|(_, rest)| rest.find('/').map(|i| rest[i..].trim_end_matches('/').to_owned()))
+        .and_then(|(_, rest)| rest.find('/').and_then(|i| rest.get(i..)).map(|p| p.trim_end_matches('/').to_owned()))
         .filter(|p| !p.contains('{'))
         .unwrap_or_default()
 }
@@ -291,9 +307,14 @@ fn base_path(ops: &syn::File) -> String {
 /// that the trait requires, each group led by a one-line doc.
 fn server_code(server: &syn::File, handlers: &[(&str, String)], roots: &BTreeSet<String>, base: &str) -> String {
     use syn::visit_mut::VisitMut;
-    let Some(api) = server.items.iter().find_map(|i| match i {
-        Item::Trait(t) if t.ident == "Api" => Some(t),
-        _ => None,
+    let Some(api) = server.items.iter().find_map(|i| {
+        if let Item::Trait(t) = i
+            && t.ident == "Api"
+        {
+            Some(t)
+        } else {
+            None
+        }
     }) else {
         return String::new();
     };
@@ -375,9 +396,14 @@ impl Example {
         let all: Vec<Self> = operations
             .items
             .iter()
-            .filter_map(|i| match i {
-                Item::Mod(m) if m.ident != "tags" => Self::of_module(m),
-                _ => None,
+            .filter_map(|i| {
+                if let Item::Mod(m) = i
+                    && m.ident != "tags"
+                {
+                    Self::of_module(m)
+                } else {
+                    None
+                }
             })
             .collect();
         let first = all.iter().position(|e| e.args.is_empty()).unwrap_or(0);
@@ -386,30 +412,31 @@ impl Example {
 
     fn of_module(m: &syn::ItemMod) -> Option<Self> {
         let items = &m.content.as_ref()?.1;
-        let args = items.iter().find_map(|i| match i {
-            Item::Impl(imp) if matches!(&*imp.self_ty, Type::Path(p) if p.path.is_ident("Params")) => {
-                imp.items.iter().find_map(|f| match f {
-                    syn::ImplItem::Fn(f) if f.sig.ident == "new" => Some(
-                        f.sig
-                            .inputs
-                            .iter()
-                            .filter_map(|a| match a {
-                                syn::FnArg::Typed(t) => Some(t.pat.to_token_stream().to_string()),
-                                syn::FnArg::Receiver(_) => None,
-                            })
-                            .collect(),
-                    ),
-                    _ => None,
-                })
+        let args = items.iter().find_map(|i| {
+            let Item::Impl(imp) = i else { return None };
+            if !matches!(&*imp.self_ty, Type::Path(p) if p.path.is_ident("Params")) {
+                return None;
             }
-            _ => None,
+            imp.items.iter().find_map(|f| {
+                let syn::ImplItem::Fn(f) = f else { return None };
+                (f.sig.ident == "new").then(|| {
+                    f.sig
+                        .inputs
+                        .iter()
+                        .filter_map(|a| match a {
+                            syn::FnArg::Typed(t) => Some(t.pat.to_token_stream().to_string()),
+                            syn::FnArg::Receiver(_) => None,
+                        })
+                        .collect()
+                })
+            })
         })?;
         // An operation whose `Params` has no field is called without an argument.
         let takes_params =
             items.iter().any(|i| matches!(i, Item::Struct(s) if s.ident == "Params" && !s.fields.is_empty()));
-        let into_result = items.iter().any(|i| match i {
-            Item::Impl(imp) => imp.items.iter().any(|f| matches!(f, syn::ImplItem::Fn(f) if f.sig.ident == "into_result")),
-            _ => false,
+        let into_result = items.iter().any(|i| {
+            matches!(i, Item::Impl(imp)
+                if imp.items.iter().any(|f| matches!(f, syn::ImplItem::Fn(f) if f.sig.ident == "into_result")))
         });
         Some(Self { op: m.ident.clone(), args, takes_params, into_result })
     }
@@ -417,16 +444,17 @@ impl Example {
 
 /// The first `with_` method of `Client` in `client.rs` that takes one value: a credential that the client sends.
 fn credential_method(client: &syn::File) -> Option<syn::Ident> {
-    client.items.iter().find_map(|i| match i {
-        Item::Impl(imp) if matches!(&*imp.self_ty, Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == "Client")) => {
-            imp.items.iter().find_map(|m| match m {
-                syn::ImplItem::Fn(f) if f.sig.ident.to_string().starts_with("with_") && f.sig.inputs.len() == 2 => {
-                    Some(f.sig.ident.clone())
-                }
-                _ => None,
-            })
+    client.items.iter().find_map(|i| {
+        let Item::Impl(imp) = i else { return None };
+        let Type::Path(p) = &*imp.self_ty else { return None };
+        if p.path.segments.last().is_none_or(|s| s.ident != "Client") {
+            return None;
         }
-        _ => None,
+        imp.items.iter().find_map(|m| {
+            let syn::ImplItem::Fn(f) = m else { return None };
+            let with = f.sig.ident.to_string().starts_with("with_") && f.sig.inputs.len() == 2;
+            with.then(|| f.sig.ident.clone())
+        })
     })
 }
 
@@ -454,13 +482,18 @@ fn client_code(client: &syn::File, operations: &syn::File, base: &str, blocking:
         ("transport", transport.to_owned()),
         ("base", base.to_owned()),
         ("op", op.to_string()),
-        ("params", params.map(|p| p.to_string()).unwrap_or_default()),
+        ("params", params.map_or_else(String::new, |p| p.to_string())),
         ("into_result", if example.into_result { ".into_result()?" } else { "" }.to_owned()),
     ];
     unparse(fill(include_str!("template/client.rs"), &parts))
 }
 
 /// Returns a template of `template/` with each `/*part*/` and `__part__` replaced by its code.
+#[expect(
+    clippy::disallowed_methods,
+    clippy::expect_used,
+    reason = "fills a template of this crate with code that parses; the tests fill each one"
+)]
 fn fill(template: &str, parts: &[(&str, String)]) -> syn::File {
     let code = parts.iter().fold(template.to_owned(), |code, (part, with)| {
         code.replace(&format!("/*{part}*/"), with).replace(&format!("__{part}__"), with)
@@ -474,7 +507,22 @@ fn unparse(file: syn::File) -> String {
     let kind = |i: &Item| match i {
         Item::Mod(m) if m.content.is_none() => 1,
         Item::Use(_) => 2,
-        _ => 0,
+        Item::Const(_)
+        | Item::Enum(_)
+        | Item::ExternCrate(_)
+        | Item::Fn(_)
+        | Item::ForeignMod(_)
+        | Item::Impl(_)
+        | Item::Macro(_)
+        | Item::Mod(_)
+        | Item::Static(_)
+        | Item::Struct(_)
+        | Item::Trait(_)
+        | Item::TraitAlias(_)
+        | Item::Type(_)
+        | Item::Union(_)
+        | Item::Verbatim(_)
+        | _ => 0,
     };
     let mut out = String::new();
     let mut last = None;
@@ -490,29 +538,31 @@ fn unparse(file: syn::File) -> String {
 }
 
 /// The `T` of a return type `impl Future<Output = T> + …`.
-fn future_output(output: &syn::ReturnType) -> Option<syn::Type> {
+fn future_output(output: &syn::ReturnType) -> Option<Type> {
     let syn::ReturnType::Type(_, ty) = output else { return None };
     let Type::ImplTrait(imp) = &**ty else { return None };
-    imp.bounds.iter().find_map(|b| match b {
-        syn::TypeParamBound::Trait(t) => match &t.path.segments.last()?.arguments {
-            syn::PathArguments::AngleBracketed(a) if t.path.segments.last()?.ident == "Future" => {
-                a.args.iter().find_map(|g| match g {
-                    syn::GenericArgument::AssocType(o) if o.ident == "Output" => Some(o.ty.clone()),
-                    _ => None,
-                })
+    imp.bounds.iter().find_map(|b| {
+        let syn::TypeParamBound::Trait(t) = b else { return None };
+        let last = t.path.segments.last()?;
+        let syn::PathArguments::AngleBracketed(a) = &last.arguments else { return None };
+        if last.ident != "Future" {
+            return None;
+        }
+        a.args.iter().find_map(|g| {
+            if let syn::GenericArgument::AssocType(o) = g
+                && o.ident == "Output"
+            {
+                Some(o.ty.clone())
+            } else {
+                None
             }
-            _ => None,
-        },
-        _ => None,
+        })
     })
 }
 
 /// The tokens of `t`, with the contents of each group in place of the group.
 fn flatten(t: TokenTree) -> Vec<TokenTree> {
-    match t {
-        TokenTree::Group(g) => g.stream().into_iter().flat_map(flatten).collect(),
-        other => vec![other],
-    }
+    if let TokenTree::Group(g) = &t { g.stream().into_iter().flat_map(flatten).collect() } else { vec![t] }
 }
 
 /// One item that the page lists: a type, an operation module or another top-level item, with its `impl` blocks.
@@ -526,13 +576,13 @@ struct Group {
 
 /// Returns a generated file for the page: its name, its code, its items and the names it defines.
 #[expect(clippy::disallowed_methods, reason = "reads a generated file back to list its items")]
-fn file_json(name: String, code: String) -> Value {
-    let Ok(file) = syn::parse_file(&code) else {
+fn file_json(name: &str, code: &str) -> Value {
+    let Ok(file) = syn::parse_file(code) else {
         return json!({ "name": name, "items": [], "definitions": [], "code": code });
     };
     let mut found = vec![];
     definitions(&file.items, "", &mut found);
-    json!({ "name": name, "items": items(&file, &code), "definitions": found, "code": code })
+    json!({ "name": name, "items": items(&file, code), "definitions": found, "code": code })
 }
 
 /// Adds each name that `items` define as its path inside the file and the line of the name, such as
@@ -558,7 +608,7 @@ fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
                     match i {
                         syn::TraitItem::Fn(f) => add(out, &inner, &f.sig.ident),
                         syn::TraitItem::Type(t) => add(out, &inner, &t.ident),
-                        _ => {}
+                        syn::TraitItem::Const(_) | syn::TraitItem::Macro(_) | syn::TraitItem::Verbatim(_) | _ => {}
                     }
                 }
             }
@@ -570,7 +620,7 @@ fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
                     match i {
                         syn::ImplItem::Fn(f) => add(out, &inner, &f.sig.ident),
                         syn::ImplItem::Const(c) => add(out, &inner, &c.ident),
-                        _ => {}
+                        syn::ImplItem::Type(_) | syn::ImplItem::Macro(_) | syn::ImplItem::Verbatim(_) | _ => {}
                     }
                 }
             }
@@ -580,7 +630,14 @@ fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
                     definitions(content, &format!("{prefix}{}::", m.ident), out);
                 }
             }
-            _ => {}
+            Item::ExternCrate(_)
+            | Item::ForeignMod(_)
+            | Item::Impl(_)
+            | Item::TraitAlias(_)
+            | Item::Union(_)
+            | Item::Use(_)
+            | Item::Verbatim(_)
+            | _ => {}
         }
     }
 }
@@ -629,14 +686,12 @@ fn define(item: &Item) -> Option<(&'static str, String)> {
     Some(match item {
         Item::Struct(s) => {
             let name = s.ident.to_string();
+            let union = |ty: &Type| matches!(ty, Type::Path(p) if p.path.segments.last().is_some_and(|l| l.ident == format!("{name}Variants")));
             let kind = match &s.fields {
-                Fields::Unnamed(f) if f.unnamed.len() == 1 => match &f.unnamed[0].ty {
-                    Type::Path(p) if p.path.segments.last().is_some_and(|l| l.ident == format!("{name}Variants")) => {
-                        "union"
-                    }
-                    _ => "newtype",
-                },
-                _ => "struct",
+                Fields::Unnamed(f) if f.unnamed.len() == 1 => {
+                    if f.unnamed.first().is_some_and(|field| union(&field.ty)) { "union" } else { "newtype" }
+                }
+                Fields::Named(_) | Fields::Unnamed(_) | Fields::Unit => "struct",
             };
             (kind, name)
         }
@@ -652,23 +707,46 @@ fn define(item: &Item) -> Option<(&'static str, String)> {
         Item::Macro(m) if m.mac.path.segments.last().is_some_and(|l| l.ident == "object") => {
             ("struct", after_keyword(m.mac.tokens.clone())?.to_string())
         }
-        _ => return None,
+        Item::ExternCrate(_)
+        | Item::ForeignMod(_)
+        | Item::Impl(_)
+        | Item::Macro(_)
+        | Item::TraitAlias(_)
+        | Item::Union(_)
+        | Item::Use(_)
+        | Item::Verbatim(_)
+        | _ => return None,
     })
 }
 
 /// The type that an `impl`, an enum of union branches or a helper macro belongs to.
 fn owner(item: &Item) -> Option<String> {
     match item {
-        Item::Impl(i) => match &*i.self_ty {
-            Type::Path(p) => p.path.segments.last().map(|l| l.ident.to_string()),
-            _ => None,
-        },
+        Item::Impl(i) => {
+            let Type::Path(p) = &*i.self_ty else { return None };
+            p.path.segments.last().map(|l| l.ident.to_string())
+        }
         Item::Enum(e) => Some(e.ident.to_string()),
-        Item::Macro(m) => m.mac.tokens.clone().into_iter().find_map(|t| match t {
-            TokenTree::Ident(i) => Some(i.to_string()),
-            _ => None,
-        }),
-        _ => None,
+        Item::Macro(m) => m
+            .mac
+            .tokens
+            .clone()
+            .into_iter()
+            .find_map(|t| if let TokenTree::Ident(i) = t { Some(i.to_string()) } else { None }),
+        Item::Const(_)
+        | Item::ExternCrate(_)
+        | Item::Fn(_)
+        | Item::ForeignMod(_)
+        | Item::Mod(_)
+        | Item::Static(_)
+        | Item::Struct(_)
+        | Item::Trait(_)
+        | Item::TraitAlias(_)
+        | Item::Type(_)
+        | Item::Union(_)
+        | Item::Use(_)
+        | Item::Verbatim(_)
+        | _ => None,
     }
 }
 
@@ -677,10 +755,8 @@ fn label(item: &Item) -> String {
     let path = |p: &syn::Path| p.segments.iter().map(|s| s.ident.to_string()).collect::<Vec<_>>().join("::");
     match item {
         Item::Impl(i) => {
-            let ty = match &*i.self_ty {
-                Type::Path(p) => path(&p.path),
-                other => other.to_token_stream().to_string(),
-            };
+            let ty =
+                if let Type::Path(p) = &*i.self_ty { path(&p.path) } else { i.self_ty.to_token_stream().to_string() };
             match &i.trait_ {
                 Some((t, _)) => format!("impl {} for {ty}", path(t)),
                 None => format!("impl {ty}"),
@@ -688,7 +764,20 @@ fn label(item: &Item) -> String {
         }
         Item::Use(u) => format!("use {}", u.tree.to_token_stream()).replace(" :: ", "::").replace(" ,", ","),
         Item::Macro(m) => format!("{}!", path(&m.mac.path)),
-        other => other.to_token_stream().into_iter().take(3).map(|t| t.to_string()).collect::<Vec<_>>().join(" "),
+        Item::Const(_)
+        | Item::Enum(_)
+        | Item::ExternCrate(_)
+        | Item::Fn(_)
+        | Item::ForeignMod(_)
+        | Item::Mod(_)
+        | Item::Static(_)
+        | Item::Struct(_)
+        | Item::Trait(_)
+        | Item::TraitAlias(_)
+        | Item::Type(_)
+        | Item::Union(_)
+        | Item::Verbatim(_)
+        | _ => item.to_token_stream().into_iter().take(3).map(|t| t.to_string()).collect::<Vec<_>>().join(" "),
     }
 }
 
@@ -707,6 +796,7 @@ fn after_keyword(tokens: TokenStream) -> Option<proc_macro2::Ident> {
 }
 
 #[cfg(test)]
+#[expect(clippy::disallowed_methods, reason = "the tests read the shop's description and build the page's crate")]
 mod tests {
     use super::{client_code, honig_features, main_code, server_code, space_items, with_description, with_runtime};
 
@@ -717,12 +807,17 @@ mod tests {
                 pub trait Api {}
             ),
             &[],
-            &Default::default(),
+            &std::collections::BTreeSet::default(),
             "",
         );
         assert!(code.contains("api::Server::new(MyApi { db: Db })"), "{code}");
         assert!(code.contains("struct MyApi {\n    db: Db,\n}"), "{code}");
-        assert!(code.contains("let router = axum::Router::new().fallback_service(service);\n    axum::serve(listener, router).await"), "{code}");
+        assert!(
+            code.contains(
+                "let router = axum::Router::new().fallback_service(service);\n    axum::serve(listener, router).await"
+            ),
+            "{code}"
+        );
     }
 
     /// A response that is no success reaches the caller as the `ClientError` of `into_result`.
@@ -766,7 +861,7 @@ mod tests {
                 }
             ),
             &[],
-            &Default::default(),
+            &std::collections::BTreeSet::default(),
             "",
         );
         assert!(code.contains("async fn verify_bearer(\n        &self,\n        credential: &str,"), "{code}");
@@ -776,7 +871,10 @@ mod tests {
     #[test]
     fn main_serves_or_calls() {
         let code = main_code(true, true);
-        assert!(code.contains("server::serve(\"127.0.0.1:3000\")") && code.contains("client::call(\"127.0.0.1:3000\")"), "{code}");
+        assert!(
+            code.contains("server::serve(\"127.0.0.1:3000\")") && code.contains("client::call(\"127.0.0.1:3000\")"),
+            "{code}"
+        );
         assert!(include_str!("template/client.rs").contains("pub async fn call(addr: &str)"));
     }
 
@@ -791,7 +889,9 @@ mod tests {
     #[test]
     fn a_diagnostic_has_the_line_of_its_description() {
         let description = |ty: &str| {
-            format!("openapi: 3.2.0\ninfo:\n  title: Shop\n  version: '1'\npaths: {{}}\ncomponents:\n  schemas:\n    Price:\n      type: {ty}\n")
+            format!(
+                "openapi: 3.2.0\ninfo:\n  title: Shop\n  version: '1'\npaths: {{}}\ncomponents:\n  schemas:\n    Price:\n      type: {ty}\n"
+            )
         };
         let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"billing.yaml\"]\n";
         let files = serde_json::json!({ "Cargo.toml": settings, "public.yaml": description("string"), "billing.yaml": description("integer") });
@@ -805,7 +905,7 @@ mod tests {
     #[test]
     fn a_file_lists_the_paths_it_defines() {
         let code = "pub mod get_product {\n    pub type Request<A> = ();\n}\nimpl Client {\n    pub fn get_product(&self) {}\n}\n";
-        let file = super::file_json("operations.rs".to_owned(), code.to_owned());
+        let file = super::file_json("operations.rs", code);
         let found: Vec<String> = file["definitions"]
             .as_array()
             .unwrap()
@@ -914,7 +1014,10 @@ impl Api for MyApi {
         let workspace = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml")).unwrap();
         let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
         let settings = shop()["settings"].as_str().unwrap().to_owned();
-        assert!(settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"axum\", \"reqwest\", ")), "{settings}");
+        assert!(
+            settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"axum\", \"reqwest\", ")),
+            "{settings}"
+        );
     }
 
     /// The crate that the page builds for the shop's internal API compiles: the module and the code around it.
@@ -979,7 +1082,12 @@ impl Api for MyApi {
             assert!(found.contains(want), "no {want} in {found:#?}");
         }
         let model = |f: &&String| f.starts_with("types.rs ") || f.starts_with("operations.rs ");
-        let other: Vec<&String> = found.iter().filter(model).filter(|f| f.contains(r#" "other" "#) && !f.contains(r#" "use "#)).collect();
-        assert_eq!(other, Vec::<&String>::new(), "items of the model, other than imports, that join no type or operation");
+        let other: Vec<&String> =
+            found.iter().filter(model).filter(|f| f.contains(r#" "other" "#) && !f.contains(r#" "use "#)).collect();
+        assert_eq!(
+            other,
+            Vec::<&String>::new(),
+            "items of the model, other than imports, that join no type or operation"
+        );
     }
 }
