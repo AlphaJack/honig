@@ -1308,7 +1308,7 @@ impl LimitedFormatsUriTemplate {
 );
 ::honig::checked_impls!(LimitedFormatsUriTemplate, ::honig::UriTemplateStr);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         LimitedFormats => super::LimitedFormats;
         required {}

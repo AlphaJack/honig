@@ -849,11 +849,7 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
 /// Returns the `builders` module. Builders sit in a module of their own: `builders::User` cannot clash with a schema
 /// named `UserBuilder`. A builder gets the name of its type: the types are named through `types::`.
 fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStream> {
-    let types_import = names_types.then(|| {
-        quote!(
-            use super as types;
-        )
-    });
+    let types_import = super::syntax::nested_types_import(names_types);
     (!builders.is_empty()).then(|| {
         quote! {
             pub mod builders {

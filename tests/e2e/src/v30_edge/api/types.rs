@@ -626,7 +626,7 @@ impl From<Van> for VehicleVariants {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Money => super::Money;
         required {

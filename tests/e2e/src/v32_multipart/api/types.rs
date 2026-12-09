@@ -169,7 +169,7 @@ impl UploadScanBody {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         plain UploadBody => super::UploadBody;
         required {

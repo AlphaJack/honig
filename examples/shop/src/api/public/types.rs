@@ -816,7 +816,7 @@ impl TryFrom<Vec<CartItem>> for CartItems {
 }
 ::honig::checked_impls!(CartItems, Vec < CartItem >);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Jar => super::Jar;
         required {

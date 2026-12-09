@@ -36,7 +36,7 @@ impl StockJars {
 }
 ::honig::checked_num_impls!(StockJars, i32);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Stock => super::Stock;
         required {

@@ -65,7 +65,7 @@ impl SubscribeBody {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         plain Product => super::Product;
         required {

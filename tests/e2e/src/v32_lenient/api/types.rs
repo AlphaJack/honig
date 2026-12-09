@@ -356,7 +356,7 @@ impl From<Courier> for DeliveryRequestVariants {
     }
 }
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Order => super::Order;
         required {

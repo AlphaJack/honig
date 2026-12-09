@@ -12476,7 +12476,7 @@ impl TryFrom<serde_json::Value> for WalletDependentSchemasCvc {
 }
 ::honig::checked_impls!(WalletDependentSchemasCvc, serde_json::Value);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         plain CardSettings => super::CardSettings;
         required {}

@@ -171,7 +171,7 @@ impl TryFrom<Vec<serde_json::Value>> for ResourceData {
 }
 ::honig::checked_impls!(ResourceData, Vec < serde_json::Value >);
 pub mod builders {
-    use super as types;
+    use super::super::types;
     ::honig::typestate_builder! {
         Resource => super::Resource;
         required {}

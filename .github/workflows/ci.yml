@@ -303,7 +303,9 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Check
-        run: cargo "+$MSRV" check -p cargo-honig -p honig --all-features --locked
+        run: |
+          cargo "+$MSRV" check -p cargo-honig -p honig --all-features --locked
+          cargo "+$MSRV" check -p shop --locked
 
   test:
     if: github.event.pull_request.draft != true
