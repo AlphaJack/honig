@@ -44,103 +44,93 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn list_orders(
+    async fn call<R>(
         &self,
-    ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::ListOrders)
-            .await?;
-        let mut req = ops::list_orders::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::list_orders::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
+    pub async fn list_orders(
+        &self,
+    ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::list_orders::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ListOrders,
+                encode,
+                ops::list_orders::decode_response,
             )
             .await
     }
     pub async fn create_order(
         &self,
     ) -> Result<ops::create_order::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_1, ops::Operation::CreateOrder)
-            .await?;
-        let mut req = ops::create_order::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::create_order::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::create_order::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_1,
+                ops::Operation::CreateOrder,
+                encode,
+                ops::create_order::decode_response,
             )
             .await
     }
     pub async fn list_refunds(
         &self,
     ) -> Result<ops::list_refunds::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_2, ops::Operation::ListRefunds)
-            .await?;
-        let mut req = ops::list_refunds::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::list_refunds::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::list_refunds::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_2,
+                ops::Operation::ListRefunds,
+                encode,
+                ops::list_refunds::decode_response,
             )
             .await
     }
     pub async fn create_refund(
         &self,
     ) -> Result<ops::create_refund::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_3, ops::Operation::CreateRefund)
-            .await?;
-        let mut req = ops::create_refund::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::create_refund::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::create_refund::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_3,
+                ops::Operation::CreateRefund,
+                encode,
+                ops::create_refund::decode_response,
             )
             .await
     }
     pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::Open).await?;
-        let mut req = ops::open::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::open::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
-            .await
+        let encode = |credentials: &Credentials| ops::open::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(&[], ops::Operation::Open, encode, ops::open::decode_response).await
     }
 }
 #[derive(Clone, Default)]

@@ -59,25 +59,41 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn list_orders(
+    async fn call<R>(
         &self,
-        p: impl __private::IntoArg<'_, ops::list_orders::Params>,
-    ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::ListOrders)
-            .await?;
-        let mut req = ops::list_orders::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::list_orders::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
+    pub async fn list_orders(
+        &self,
+        p: impl __private::IntoArg<'_, ops::list_orders::Params>,
+    ) -> Result<ops::list_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::list_orders::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ListOrders,
+                encode,
+                ops::list_orders::decode_response,
             )
             .await
     }
@@ -85,21 +101,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::create_order::Params>,
     ) -> Result<ops::create_order::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::CreateOrder)
-            .await?;
-        let mut req = ops::create_order::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::create_order::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::create_order::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::CreateOrder,
+                encode,
+                ops::create_order::decode_response,
             )
             .await
     }
@@ -107,19 +118,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::get_order::Params>,
     ) -> Result<ops::get_order::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::GetOrder)
-            .await?;
-        let mut req = ops::get_order::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::get_order::decode_response(resp.map(|body| body.into_parts().0))
-                },
+        let encode = |credentials: &Credentials| ops::get_order::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrder,
+                encode,
+                ops::get_order::decode_response,
             )
             .await
     }
@@ -127,25 +135,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::upload_document::Params>,
     ) -> Result<ops::upload_document::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::UploadDocument)
-            .await?;
-        let mut req = ops::upload_document::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::upload_document::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::upload_document::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::UploadDocument,
+                encode,
+                ops::upload_document::decode_response,
             )
             .await
     }
@@ -153,25 +152,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::cookie_form_fa::Params>,
     ) -> Result<ops::cookie_form_fa::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::CookieFormFa)
-            .await?;
-        let mut req = ops::cookie_form_fa::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::cookie_form_fa::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::cookie_form_fa::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::CookieFormFa,
+                encode,
+                ops::cookie_form_fa::decode_response,
             )
             .await
     }
@@ -179,25 +169,16 @@ impl Client {
         &self,
         p: impl __private::IntoArg<'_, ops::cookie_form_fo::Params>,
     ) -> Result<ops::cookie_form_fo::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::CookieFormFo)
-            .await?;
-        let mut req = ops::cookie_form_fo::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::cookie_form_fo::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::cookie_form_fo::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::CookieFormFo,
+                encode,
+                ops::cookie_form_fo::decode_response,
             )
             .await
     }

@@ -67,6 +67,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         api.http.operations.iter().filter(called).filter_map(stream_target).any(|(_, item, _)| mentions(item).0);
     let types_import = types_import(uses_types);
     let ops_import = ops_import(api);
+    let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
     quote! {
         #header
         #ops_import
@@ -101,6 +102,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         }
 
         impl Client {
+            #call
             #(#ops)*
         }
 
@@ -109,6 +111,50 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #oauth
 
         #webhook_client
+    }
+}
+
+/// Returns whether the method of `op` is a [`call_method`] call: its codec does the whole request, with no condition to
+/// check and no stream.
+fn calls(op: &Operation) -> bool {
+    has_codec(op) && sent_condition(op).is_none() && !only_sequence(op)
+}
+
+/// Returns `Client::call`: what each method of an operation with a codec does around its `encode_request` and
+/// `decode_response`.
+fn call_method() -> TokenStream {
+    quote! {
+        async fn call<R>(
+            &self,
+            security: &[&[::honig::__private::Requirement]],
+            operation: ops::Operation,
+            encode: impl FnOnce(&Credentials) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+            decode: fn(::honig::http::Response<::honig::Bytes>) -> Result<R, ::honig::ClientError>,
+        ) -> Result<R, ::honig::ClientError> {
+            let credentials = self.credentials.resolve(security, operation).await?;
+            let mut req = encode(&credentials)?.map(::honig::Body::new);
+            ::honig::__private::propagate_trace(&mut req);
+            let resp = ::honig::send(&self.transport, req).await?;
+            ::honig::__private::limited(self.max_pattern_time, async { decode(resp.map(|body| body.into_parts().0)) })
+                .await
+        }
+    }
+}
+
+/// Returns the body of the method of `op` that [`calls`]: its `encode_request` and `decode_response` passed to
+/// `Client::call`. `params`: the method has the argument `p`.
+fn call_body(
+    op: &Operation,
+    m: &TokenStream,
+    params: bool,
+    security: &TokenStream,
+    operation: &TokenStream,
+) -> TokenStream {
+    let server = (op.servers.len() > 1).then(|| quote!(server,));
+    let p = params.then(|| quote!(p,));
+    quote! {
+        let encode = |credentials: &Credentials| #m::encode_request(&self.base_url, #server #p credentials);
+        self.call(#security, #operation, encode, #m::decode_response).await
     }
 }
 
@@ -478,14 +524,21 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     } else {
         respond(&[])
     };
+    let body = if !hook && calls(op) {
+        call_body(op, &m, arg.is_some(), &security, &operation)
+    } else {
+        quote! {
+            #prelude
+            let resp = ::honig::send(&self.transport, req).await?;
+            ::honig::__private::limited(self.max_pattern_time, async { #finish }).await
+        }
+    };
     let whole = (!sequence).then(|| {
         quote! {
             #doc
             #deprecated
             pub async fn #name(&self, #url_arg #arg) -> Result<#response_ty, ::honig::ClientError> {
-                #prelude
-                let resp = ::honig::send(&self.transport, req).await?;
-                ::honig::__private::limited(self.max_pattern_time, async { #finish }).await
+                #body
             }
         }
     });

@@ -35,48 +35,54 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn no_xml_object(
+    async fn call<R>(
         &self,
-    ) -> Result<ops::no_xml_object::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::NoXmlObject)
-            .await?;
-        let mut req = ops::no_xml_object::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::no_xml_object::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
+    pub async fn no_xml_object(
+        &self,
+    ) -> Result<ops::no_xml_object::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::no_xml_object::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::NoXmlObject,
+                encode,
+                ops::no_xml_object::decode_response,
             )
             .await
     }
     pub async fn no_xml_object_array(
         &self,
     ) -> Result<ops::no_xml_object_array::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::NoXmlObjectArray)
-            .await?;
-        let mut req = ops::no_xml_object_array::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::no_xml_object_array::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::no_xml_object_array::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::NoXmlObjectArray,
+                encode,
+                ops::no_xml_object_array::decode_response,
             )
             .await
     }
@@ -87,265 +93,166 @@ impl Client {
         ops::xml_attribute_prefix_and_namespace::Response,
         ::honig::ClientError,
     > {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlAttributePrefixAndNamespace)
-            .await?;
-        let mut req = ops::xml_attribute_prefix_and_namespace::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_attribute_prefix_and_namespace::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_attribute_prefix_and_namespace::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlAttributePrefixAndNamespace,
+                encode,
+                ops::xml_attribute_prefix_and_namespace::decode_response,
             )
             .await
     }
     pub async fn xml_array_item_names(
         &self,
     ) -> Result<ops::xml_array_item_names::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlArrayItemNames)
-            .await?;
-        let mut req = ops::xml_array_item_names::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_array_item_names::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_array_item_names::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlArrayItemNames,
+                encode,
+                ops::xml_array_item_names::decode_response,
             )
             .await
     }
     pub async fn xml_array_name_without_wrapper(
         &self,
     ) -> Result<ops::xml_array_name_without_wrapper::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlArrayNameWithoutWrapper)
-            .await?;
-        let mut req = ops::xml_array_name_without_wrapper::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_array_name_without_wrapper::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_array_name_without_wrapper::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlArrayNameWithoutWrapper,
+                encode,
+                ops::xml_array_name_without_wrapper::decode_response,
             )
             .await
     }
     pub async fn xml_array_wrapped(
         &self,
     ) -> Result<ops::xml_array_wrapped::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlArrayWrapped)
-            .await?;
-        let mut req = ops::xml_array_wrapped::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_array_wrapped::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_array_wrapped::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlArrayWrapped,
+                encode,
+                ops::xml_array_wrapped::decode_response,
             )
             .await
     }
     pub async fn xml_array_wrapped_item_names(
         &self,
     ) -> Result<ops::xml_array_wrapped_item_names::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlArrayWrappedItemNames)
-            .await?;
-        let mut req = ops::xml_array_wrapped_item_names::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_array_wrapped_item_names::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_array_wrapped_item_names::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlArrayWrappedItemNames,
+                encode,
+                ops::xml_array_wrapped_item_names::decode_response,
             )
             .await
     }
     pub async fn xml_array_wrapped_renamed(
         &self,
     ) -> Result<ops::xml_array_wrapped_renamed::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlArrayWrappedRenamed)
-            .await?;
-        let mut req = ops::xml_array_wrapped_renamed::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_array_wrapped_renamed::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_array_wrapped_renamed::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlArrayWrappedRenamed,
+                encode,
+                ops::xml_array_wrapped_renamed::decode_response,
             )
             .await
     }
     pub async fn elements_with_attributes_and_text(
         &self,
     ) -> Result<ops::elements_with_attributes_and_text::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::ElementsWithAttributesAndText)
-            .await?;
-        let mut req = ops::elements_with_attributes_and_text::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::elements_with_attributes_and_text::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::elements_with_attributes_and_text::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::ElementsWithAttributesAndText,
+                encode,
+                ops::elements_with_attributes_and_text::decode_response,
             )
             .await
     }
     pub async fn referenced_element_with_cdata(
         &self,
     ) -> Result<ops::referenced_element_with_cdata::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::ReferencedElementWithCdata)
-            .await?;
-        let mut req = ops::referenced_element_with_cdata::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::referenced_element_with_cdata::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::referenced_element_with_cdata::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::ReferencedElementWithCdata,
+                encode,
+                ops::referenced_element_with_cdata::decode_response,
             )
             .await
     }
     pub async fn ordered_elements(
         &self,
     ) -> Result<ops::ordered_elements::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::OrderedElements)
-            .await?;
-        let mut req = ops::ordered_elements::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::ordered_elements::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::ordered_elements::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::OrderedElements,
+                encode,
+                ops::ordered_elements::decode_response,
             )
             .await
     }
     pub async fn ordered_elements_and_text(
         &self,
     ) -> Result<ops::ordered_elements_and_text::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::OrderedElementsAndText)
-            .await?;
-        let mut req = ops::ordered_elements_and_text::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::ordered_elements_and_text::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::ordered_elements_and_text::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::OrderedElementsAndText,
+                encode,
+                ops::ordered_elements_and_text::decode_response,
             )
             .await
     }
     pub async fn xml_with_null_values(
         &self,
     ) -> Result<ops::xml_with_null_values::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::XmlWithNullValues)
-            .await?;
-        let mut req = ops::xml_with_null_values::encode_request(
-                &self.base_url,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::xml_with_null_values::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::xml_with_null_values::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::XmlWithNullValues,
+                encode,
+                ops::xml_with_null_values::decode_response,
             )
             .await
     }

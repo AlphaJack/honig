@@ -35,21 +35,37 @@ impl Client {
     }
 }
 impl Client {
-    pub async fn get_stock(
+    async fn call<R>(
         &self,
-        p: impl __private::IntoArg<'_, ops::get_stock::Params>,
-    ) -> Result<ops::get_stock::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::GetStock).await?;
-        let mut req = ops::get_stock::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
         __private::limited(
                 self.max_pattern_time,
-                async {
-                    ops::get_stock::decode_response(resp.map(|body| body.into_parts().0))
-                },
+                async { decode(resp.map(|body| body.into_parts().0)) },
             )
+            .await
+    }
+    pub async fn get_stock(
+        &self,
+        p: impl __private::IntoArg<'_, ops::get_stock::Params>,
+    ) -> Result<ops::get_stock::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_stock::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::GetStock, encode, ops::get_stock::decode_response)
             .await
     }
 }

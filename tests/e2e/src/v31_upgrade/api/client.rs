@@ -35,36 +35,45 @@ impl Client {
     }
 }
 impl Client {
+    async fn call<R>(
+        &self,
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        __private::limited(
+                self.max_pattern_time,
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
     pub async fn get_file(
         &self,
         p: impl __private::IntoArg<'_, ops::get_file::Params>,
     ) -> Result<ops::get_file::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::GetFile).await?;
-        let mut req = ops::get_file::encode_request(&self.base_url, p, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::get_file::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
+        let encode = |credentials: &Credentials| ops::get_file::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::GetFile, encode, ops::get_file::decode_response)
             .await
     }
     pub async fn admin(&self) -> Result<ops::admin::Response, ::honig::ClientError> {
-        let credentials = self.credentials.resolve(&[], ops::Operation::Admin).await?;
-        let mut req = ops::admin::encode_request(&self.base_url, &credentials)?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::admin::decode_response(resp.map(|body| body.into_parts().0))
-                },
-            )
-            .await
+        let encode = |credentials: &Credentials| ops::admin::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(&[], ops::Operation::Admin, encode, ops::admin::decode_response).await
     }
 }
 #[derive(Clone, Default)]

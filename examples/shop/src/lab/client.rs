@@ -35,30 +35,42 @@ impl Client {
     }
 }
 impl Client {
+    async fn call<R>(
+        &self,
+        security: &[&[__private::Requirement]],
+        operation: ops::Operation,
+        encode: impl FnOnce(
+            &Credentials,
+        ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError>,
+        decode: fn(
+            ::honig::http::Response<::honig::Bytes>,
+        ) -> Result<R, ::honig::ClientError>,
+    ) -> Result<R, ::honig::ClientError> {
+        let credentials = self.credentials.resolve(security, operation).await?;
+        let mut req = encode(&credentials)?.map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req).await?;
+        __private::limited(
+                self.max_pattern_time,
+                async { decode(resp.map(|body| body.into_parts().0)) },
+            )
+            .await
+    }
     /// The certificate of analysis of a batch of honey, as PDF
     pub async fn get_certificate(
         &self,
         p: impl __private::IntoArg<'_, ops::get_certificate::Params>,
     ) -> Result<ops::get_certificate::Response, ::honig::ClientError> {
-        let credentials = self
-            .credentials
-            .resolve(&[], ops::Operation::GetCertificate)
-            .await?;
-        let mut req = ops::get_certificate::encode_request(
-                &self.base_url,
-                p,
-                &credentials,
-            )?
-            .map(::honig::Body::new);
-        __private::propagate_trace(&mut req);
-        let resp = ::honig::send(&self.transport, req).await?;
-        __private::limited(
-                self.max_pattern_time,
-                async {
-                    ops::get_certificate::decode_response(
-                        resp.map(|body| body.into_parts().0),
-                    )
-                },
+        let encode = |credentials: &Credentials| ops::get_certificate::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::GetCertificate,
+                encode,
+                ops::get_certificate::decode_response,
             )
             .await
     }
