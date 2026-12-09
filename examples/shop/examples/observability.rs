@@ -64,6 +64,14 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
     tracing_subscriber::registry().with(records).with(metrics).with(spans)
 }
 
+/// Creates a jar and asks for one that does not exist: two requests of one trace.
+async fn checkout(client: &api::Client) -> Result<(), api::ClientError> {
+    let jar = types::JarRequest::new("Acacia honey");
+    let created = client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
+    client.get_product(ops::get_product::Params::new(created.id() + 1)).await?.into_result().ok();
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let metrics = Metrics::default();
@@ -87,14 +95,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The server runs in a task of its own, so its spans have no parent there. The `traceparent` header of each request
     // carries the trace of `checkout` to it.
-    async {
-        let jar = types::JarRequest::new("Acacia honey");
-        let created = client.create_product(ops::create_product::Params::new(jar.into())).await?.into_result()?;
-        client.get_product(ops::get_product::Params::new(created.id() + 1)).await?.into_result().ok();
-        Ok::<_, api::ClientError>(())
-    }
-    .instrument(tracing::info_span!("checkout"))
-    .await?;
+    checkout(&client).instrument(tracing::info_span!("checkout")).await?;
 
     for count in metrics.render().lines().filter(|line| line.contains("_count")) {
         println!("metric:   {count}");
