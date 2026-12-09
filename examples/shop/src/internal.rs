@@ -283,11 +283,14 @@ impl api::Api for Shop {
     }
 
     // ANCHOR: verify-cert
-    /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself. The subject of
-    /// the certificate is who sent the request.
+    /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself, beside the
+    /// secret that only it and the shop know, so a client cannot vouch for itself. The subject of the certificate is
+    /// who sent the request.
     async fn verify_warehouse(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
-        let verified = header("x-client-verify") == Some("SUCCESS");
+        let from_proxy = (self.proxy_secret.as_deref().zip(header("x-proxy-secret")))
+            .is_some_and(|(secret, sent)| bool::from(sent.as_bytes().ct_eq(secret.as_bytes())));
+        let verified = from_proxy && header("x-client-verify") == Some("SUCCESS");
         Ok(header("x-client-subject").filter(|_| verified).map(str::to_owned))
     }
     // ANCHOR_END: verify-cert

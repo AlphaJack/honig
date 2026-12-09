@@ -35,6 +35,8 @@ pub struct Shop {
     token: Option<String>,
     /// The bearer token of a service of the shop. Without it no service token passes.
     service_token: Option<String>,
+    /// The secret of the TLS terminator in front. Without it no client certificate passes.
+    proxy_secret: Option<String>,
     /// The tokens of the staff, from the device flow.
     staff: Mutex<BTreeMap<[u8; 32], Granted<StaffScope>>>,
     /// The jars in stock of each SKU.
@@ -84,6 +86,7 @@ impl Default for Shop {
             catalog: internal::Catalog::default(),
             token: None,
             service_token: None,
+            proxy_secret: None,
             staff: Mutex::default(),
             stock: Mutex::default(),
             labels: Mutex::default(),
@@ -112,6 +115,13 @@ impl Shop {
     #[must_use]
     pub fn with_service_token(mut self, token: String) -> Self {
         self.service_token = Some(token);
+        self
+    }
+
+    /// Sets the secret that the TLS terminator in front sends in `X-Proxy-Secret` with the certificate it verified.
+    #[must_use]
+    pub fn with_proxy_secret(mut self, secret: String) -> Self {
+        self.proxy_secret = Some(secret);
         self
     }
 

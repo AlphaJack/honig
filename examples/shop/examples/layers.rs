@@ -44,10 +44,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Behind the proxy `10.0.0.1` each client has its own count, by the address that the proxy forwarded.
     let proxy = [10, 0, 0, 1];
     let settings = Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() };
-    let behind = router(Arc::new(Shop::default()), settings);
+    let behind = router(Arc::new(Shop::default().with_proxy_secret("proxy-secret".to_owned())), settings);
     let clients = [("203.0.113.7", "cost 5 of 5"), ("203.0.113.7", "cost 10 of 5"), ("203.0.113.8", "cost 5 of 5")];
     for (client, cost) in clients {
         let mut stock = Request::post("/api/internal/v1/stock")
+            .header("x-proxy-secret", "proxy-secret")
             .header("x-client-verify", "SUCCESS")
             .header("x-client-subject", "warehouse")
             .header("x-forwarded-for", client)
