@@ -183,8 +183,7 @@ fn uuid(s: &str) -> bool {
 fn decimal(s: &str) -> bool {
     let s = s.strip_prefix('-').unwrap_or(s);
     let (whole, fraction) = s.split_once('.').unwrap_or((s, "0"));
-    let number = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
-    number(whole) && number(fraction)
+    crate::http_date::is_digits(whole) && crate::http_date::is_digits(fraction)
 }
 
 /// Checks that the decimal number `text` is one that IEEE 754 decimal128 represents exactly (`format: decimal128`).
