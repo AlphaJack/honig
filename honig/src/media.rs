@@ -13,7 +13,7 @@ pub(crate) fn declared_media(actual: &str, declared: &[&str]) -> bool {
     // does this too. No `Content-Type` may contain a wildcard.
     let unnamed = media_essence(actual).eq_ignore_ascii_case("application/octet-stream")
         && declared.iter().any(|d| d.contains('*'));
-    actual.trim().is_empty() || unnamed || declared.iter().any(|d| media_matches(actual, d))
+    actual.trim_ascii().is_empty() || unnamed || declared.iter().any(|d| media_matches(actual, d))
 }
 
 /// Is a response's `Content-Type` one the description declares for its status?
@@ -32,7 +32,7 @@ pub fn check_response_media(
     body: Option<&[u8]>,
     declared: &[&str],
 ) -> Result<(), ClientError> {
-    let fits = if content_type.trim().is_empty() {
+    let fits = if content_type.trim_ascii().is_empty() {
         declared.len() == 1 || body.is_some_and(<[u8]>::is_empty)
     } else {
         declared_media(content_type, declared)
@@ -50,9 +50,9 @@ pub fn check_response_media(
 
 /// Returns whether the `charset` of a `Content-Type` is UTF-8 (or its subset US-ASCII). No `charset` also counts.
 fn utf8_charset(content_type: &str) -> bool {
-    content_type.split(';').skip(1).filter_map(|p| p.trim().split_once('=')).all(|(k, v)| {
-        !k.trim().eq_ignore_ascii_case("charset")
-            || ["utf-8", "utf8", "us-ascii"].iter().any(|ok| v.trim().trim_matches('"').eq_ignore_ascii_case(ok))
+    content_type.split(';').skip(1).filter_map(|p| p.trim_ascii().split_once('=')).all(|(k, v)| {
+        !k.trim_ascii().eq_ignore_ascii_case("charset")
+            || ["utf-8", "utf8", "us-ascii"].iter().any(|ok| v.trim_ascii().trim_matches('"').eq_ignore_ascii_case(ok))
     })
 }
 
@@ -103,14 +103,14 @@ const PLACES: [u16; 3] = [100, 10, 1];
 /// Returns one range of an `Accept` header: type, subtype and quality in thousandths. `None` when it does not parse.
 fn range(part: &str) -> Option<(&str, &str, u16)> {
     let mut params = part.split(';');
-    let (kind, sub) = params.next()?.trim().split_once('/')?;
+    let (kind, sub) = params.next()?.trim_ascii().split_once('/')?;
     if kind.is_empty() || sub.is_empty() {
         return None;
     }
     let mut q = FULL;
     for p in params {
-        if let Some(("q" | "Q", v)) = p.trim().split_once('=') {
-            q = quality(v.trim())?;
+        if let Some(("q" | "Q", v)) = p.trim_ascii().split_once('=') {
+            q = quality(v.trim_ascii())?;
         }
     }
     Some((kind, sub, q))
@@ -133,7 +133,7 @@ fn quality(v: &str) -> Option<u16> {
 /// Returns a media type without its parameters: `Application/XML; charset=utf-8` gives `Application/XML`. Media types
 /// are case-insensitive, so it is compared with `eq_ignore_ascii_case` and not copied in lower case.
 pub(crate) fn media_essence(ct: &str) -> &str {
-    ct.split(';').next().unwrap_or("").trim()
+    ct.split(';').next().unwrap_or("").trim_ascii()
 }
 
 /// Does `text` end with `suffix`, ignoring ASCII case?
@@ -172,9 +172,19 @@ pub(crate) fn is_xml_media(ct: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{media_matches, negotiate};
+    use super::{declared_media, media_matches, negotiate};
 
     const OFFERED: [&str; 2] = ["application/json", "application/jsonl"];
+
+    /// Only spaces and tabs may surround a media type and its parameters (RFC 9110 section 5.6.3). Other white space is
+    /// part of the value.
+    #[test]
+    fn only_spaces_and_tabs_surround_a_media_type() {
+        let declared = ["application/json"];
+        assert!(declared_media(" application/json\t; charset=utf-8", &declared));
+        assert!(!declared_media("application/json\u{a0}", &declared));
+        assert!(!declared_media("application/json; charset=\u{2003}latin1", &declared));
+    }
 
     #[test]
     fn the_preferred_type_wins() {
