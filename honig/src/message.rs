@@ -105,9 +105,13 @@ pub fn new_request(method: &'static str, path: String, query: Vec<String>) -> Re
         path.push(if i == 0 { '?' } else { '&' });
         path.push_str(&q);
     }
-    let encode_error = |e: &dyn std::fmt::Display| ClientError::Encode(format!("request target `{path}`: {e}"));
-    let uri = http::Uri::try_from(path.as_str()).map_err(|e| encode_error(&e))?;
-    let method = http::Method::from_bytes(method.as_bytes()).map_err(|e| encode_error(&e))?;
+    let encode_error = |target: &[u8], e: &dyn std::fmt::Display| {
+        ClientError::Encode(format!("request target `{}`: {e}", String::from_utf8_lossy(target)))
+    };
+    let method = http::Method::from_bytes(method.as_bytes()).map_err(|e| encode_error(path.as_bytes(), &e))?;
+    // The target moves into the `Uri` without a copy. The error shows it from the shared bytes.
+    let target = bytes::Bytes::from(path);
+    let uri = http::Uri::from_maybe_shared(target.clone()).map_err(|e| encode_error(&target, &e))?;
     let mut req = Request::new(Body::default());
     *req.method_mut() = method;
     *req.uri_mut() = uri;
