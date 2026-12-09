@@ -341,8 +341,7 @@ pub mod list_items {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -448,8 +447,7 @@ pub mod upload {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -600,8 +598,7 @@ pub mod tag {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -826,8 +823,7 @@ pub mod rows {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -906,8 +902,7 @@ pub mod list_keys {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,

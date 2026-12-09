@@ -88,7 +88,7 @@ pub mod private {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.mtls()?),
+            0 => Some(values.next()?.mtls()?),
             _ => None,
         }
     }
@@ -97,8 +97,7 @@ pub mod private {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -169,7 +168,7 @@ pub mod token {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -178,8 +177,7 @@ pub mod token {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -270,7 +268,7 @@ pub mod keyed {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => {
+            0 => {
                 Some(
                     Security::BasicAuthAndQueryKey(
                         values.next()?.basic_auth()?,
@@ -286,8 +284,7 @@ pub mod keyed {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

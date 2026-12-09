@@ -230,8 +230,8 @@ pub mod submit_form {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -284,8 +284,7 @@ pub mod submit_form {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -519,8 +518,8 @@ pub mod get_blob {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -556,9 +555,8 @@ pub mod get_blob {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok { body, etag } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -750,8 +748,8 @@ pub mod put_blob {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -798,8 +796,7 @@ pub mod put_blob {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok { body, x_size, x_quota } = resp;
+            let Self::Ok { body, x_size, x_quota } = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 if let Some(h) = __private::encode_header(
@@ -1254,8 +1251,8 @@ pub mod list_products {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -1340,9 +1337,8 @@ pub mod list_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok { body, x_next, x_total } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -1582,7 +1578,7 @@ pub mod create_product {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.oauth2()?),
+            0 => Some(values.next()?.oauth2()?),
             _ => None,
         }
     }
@@ -1656,9 +1652,8 @@ pub mod create_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created => {
                         __private::new_response(::honig::http::StatusCode::CREATED)
                     }
@@ -1824,8 +1819,8 @@ pub mod search_products {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -1866,8 +1861,7 @@ pub mod search_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -2002,8 +1996,8 @@ pub mod copy_products {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2033,8 +2027,7 @@ pub mod copy_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -2169,8 +2162,8 @@ pub mod get_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2201,8 +2194,7 @@ pub mod get_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -2362,8 +2354,8 @@ pub mod put_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2394,8 +2386,7 @@ pub mod put_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -2521,8 +2512,8 @@ pub mod delete_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2553,8 +2544,7 @@ pub mod delete_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -2674,8 +2664,8 @@ pub mod options_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2706,8 +2696,7 @@ pub mod options_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -2827,8 +2816,8 @@ pub mod head_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -2859,8 +2848,7 @@ pub mod head_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -2980,8 +2968,8 @@ pub mod patch_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3012,8 +3000,7 @@ pub mod patch_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -3133,8 +3120,8 @@ pub mod trace_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3165,8 +3152,7 @@ pub mod trace_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -3288,8 +3274,8 @@ pub mod search {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3318,8 +3304,7 @@ pub mod search {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
@@ -3489,8 +3474,8 @@ pub mod search_jars {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3531,8 +3516,7 @@ pub mod search_jars {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -3678,8 +3662,8 @@ pub mod create_receipt {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3715,8 +3699,7 @@ pub mod create_receipt {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created(body) = resp;
+            let Self::Created(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::CREATED,
@@ -3861,8 +3844,8 @@ pub mod create_tasting {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -3898,8 +3881,7 @@ pub mod create_tasting {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created(body) = resp;
+            let Self::Created(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::CREATED,
@@ -4032,8 +4014,8 @@ pub mod move_ {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -4064,8 +4046,7 @@ pub mod move_ {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_blob(&mut r, "application/zip", body);
@@ -4199,8 +4180,8 @@ pub mod match_ {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -4231,8 +4212,7 @@ pub mod match_ {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -4391,8 +4371,8 @@ pub mod get_stock {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -4418,8 +4398,7 @@ pub mod get_stock {
             self,
             media: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 match media {
@@ -4643,8 +4622,8 @@ pub mod get_report {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -4676,9 +4655,8 @@ pub mod get_report {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -4837,8 +4815,8 @@ pub mod get_catalog {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -4879,8 +4857,7 @@ pub mod get_catalog {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -4993,8 +4970,8 @@ pub mod get_catalog_params {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5023,8 +5000,7 @@ pub mod get_catalog_params {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -5124,8 +5100,8 @@ pub mod ping {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5141,8 +5117,7 @@ pub mod ping {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Default { status } = resp;
+            let Self::Default { status } = &self;
             Ok(__private::new_response(status.status_code()))
         }
     }
@@ -5260,8 +5235,8 @@ pub mod archive {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5277,9 +5252,8 @@ pub mod archive {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }
@@ -5408,8 +5382,8 @@ pub mod unarchive {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5425,9 +5399,8 @@ pub mod unarchive {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }
@@ -5635,8 +5608,8 @@ pub mod add_note {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5666,8 +5639,7 @@ pub mod add_note {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created { body, x_count, x_tags } = resp;
+            let Self::Created { body, x_count, x_tags } = &self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::CREATED);
                 if let Some(h) = __private::encode_header(
@@ -5872,8 +5844,8 @@ pub mod find_box {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -5930,8 +5902,7 @@ pub mod find_box {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -6033,8 +6004,8 @@ pub mod new_product {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -6070,8 +6041,7 @@ pub mod new_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -6167,8 +6137,8 @@ pub mod on_sold {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -6204,8 +6174,7 @@ pub mod on_sold {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }
@@ -6282,8 +6251,8 @@ pub mod shared {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            2usize => {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
                 Some(
                     Security::ApiKeyAndOauth2(
                         values.next()?.api_key()?,
@@ -6299,8 +6268,7 @@ pub mod shared {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok = resp;
+            let Self::Ok = &self;
             Ok(__private::new_response(::honig::http::StatusCode::OK))
         }
     }

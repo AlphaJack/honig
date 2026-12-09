@@ -117,9 +117,8 @@ pub mod get_export {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -244,8 +243,7 @@ pub mod get_thumbnail {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_blob_in(&mut r, "image/*", body);
@@ -367,8 +365,7 @@ pub mod count_sections {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -526,9 +523,8 @@ pub mod get_manifest {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok { body, etag, last_modified } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -692,9 +688,8 @@ pub mod replace_manifest {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }

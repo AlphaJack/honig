@@ -169,8 +169,7 @@ pub mod get_event {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,

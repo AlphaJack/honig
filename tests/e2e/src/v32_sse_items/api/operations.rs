@@ -74,9 +74,8 @@ pub mod hive_stream {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -160,8 +159,7 @@ pub mod hive_lines {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
@@ -238,8 +236,7 @@ pub mod hive_updates {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
@@ -320,8 +317,7 @@ pub mod support_stream {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(
@@ -412,8 +408,7 @@ pub mod hive_batch {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -481,8 +476,7 @@ pub mod hive_top {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_items(

@@ -538,7 +538,7 @@ impl NoNote {
     }
 }
 ::honig::checked_str_impls!(NoNote);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct SchemaVersion(pub(super) i64);
 impl TryFrom<i64> for SchemaVersion {
@@ -4133,7 +4133,7 @@ impl Sku {
     }
 }
 ::honig::checked_str_impls!(Sku);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct Quantity(pub(super) i64);
 impl TryFrom<i64> for Quantity {
@@ -5562,7 +5562,7 @@ impl ProductAttrs {
 ::honig::checked_json!(ProductAttrs, ProductAttrsProperties);
 ::honig::checked_impls!(ProductAttrs, ProductAttrsProperties);
 pub type ProductWeight = CandleWeight;
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleId(pub(super) i64);
 impl TryFrom<i64> for CandleId {
@@ -5743,7 +5743,7 @@ impl CandleAttrs {
 }
 ::honig::checked_json!(CandleAttrs, AttrsProperties);
 ::honig::checked_impls!(CandleAttrs, AttrsProperties);
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleWeight(pub(super) f64);
 impl TryFrom<f64> for CandleWeight {
@@ -7270,7 +7270,7 @@ impl MixedBag2Object {
         Self { foo: None }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct PagedLimit(pub(super) i64);
 ::honig::checked_twin!(PagedLimit, Quantity, i64);
@@ -7513,7 +7513,7 @@ impl PutBlobOkXQuota {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {
@@ -8123,7 +8123,7 @@ impl BundleIf {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct BundleIfSize(pub(super) i64);
 impl TryFrom<i64> for BundleIfSize {
@@ -8340,7 +8340,7 @@ impl DimensionThenObject {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct DimensionThenObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionThenObjectValue {
@@ -8402,7 +8402,7 @@ impl DimensionElseObject {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct DimensionElseObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionElseObjectValue {

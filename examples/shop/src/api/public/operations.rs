@@ -171,9 +171,8 @@ pub mod list_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -341,9 +340,8 @@ pub mod get_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -576,9 +574,8 @@ pub mod authorize {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -742,9 +739,8 @@ pub mod token {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -895,9 +891,8 @@ pub mod authorize_device {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -1053,9 +1048,8 @@ pub mod create_account {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::CREATED,
@@ -1246,9 +1240,8 @@ pub mod sign_in {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent { set_cookie, x_csrf_token } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::NO_CONTENT,
@@ -1406,7 +1399,7 @@ pub mod sign_out {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => {
+            0 => {
                 Some(
                     Security::CsrfAndSession(
                         values.next()?.csrf()?,
@@ -1422,9 +1415,8 @@ pub mod sign_out {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent { set_cookie } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::NO_CONTENT,
@@ -1564,7 +1556,7 @@ pub mod list_deals {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            1usize => Some(Security::Session(values.next()?.session()?)),
+            1 => Some(Security::Session(values.next()?.session()?)),
             _ => None,
         }
     }
@@ -1573,9 +1565,8 @@ pub mod list_deals {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -1753,7 +1744,7 @@ pub mod checkout {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => {
+            0 => {
                 Some(
                     Security::CsrfAndSession(
                         values.next()?.csrf()?,
@@ -1783,9 +1774,8 @@ pub mod checkout {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::CREATED,
@@ -1930,8 +1920,8 @@ pub mod list_orders {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Session(values.next()?.session()?)),
-            1usize..=2usize => Some(Security::Account(values.next()?.account()?)),
+            0 => Some(Security::Session(values.next()?.session()?)),
+            1..=2 => Some(Security::Account(values.next()?.account()?)),
             _ => None,
         }
     }
@@ -1940,9 +1930,8 @@ pub mod list_orders {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::OK,
@@ -2064,8 +2053,8 @@ pub mod order_events {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Session(values.next()?.session()?)),
-            1usize => Some(Security::Account(values.next()?.account()?)),
+            0 => Some(Security::Session(values.next()?.session()?)),
+            1 => Some(Security::Account(values.next()?.account()?)),
             _ => None,
         }
     }
@@ -2074,9 +2063,8 @@ pub mod order_events {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -2246,7 +2234,7 @@ pub mod cancel_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => {
+            0 => {
                 Some(
                     Security::CsrfAndSession(
                         values.next()?.csrf()?,
@@ -2254,7 +2242,7 @@ pub mod cancel_order {
                     ),
                 )
             }
-            1usize => Some(Security::Account(values.next()?.account()?)),
+            1 => Some(Security::Account(values.next()?.account()?)),
             _ => None,
         }
     }
@@ -2278,9 +2266,8 @@ pub mod cancel_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }
@@ -2450,7 +2437,7 @@ pub mod set_gift_note {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => {
+            0 => {
                 Some(
                     Security::CsrfAndSession(
                         values.next()?.csrf()?,
@@ -2458,7 +2445,7 @@ pub mod set_gift_note {
                     ),
                 )
             }
-            1usize => Some(Security::Account(values.next()?.account()?)),
+            1 => Some(Security::Account(values.next()?.account()?)),
             _ => None,
         }
     }
@@ -2487,9 +2474,8 @@ pub mod set_gift_note {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }

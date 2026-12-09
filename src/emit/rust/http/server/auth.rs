@@ -227,13 +227,15 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
     }
     let arms = arms.into_iter().map(|(indices, variant, schemes)| {
         let v = ident(variant);
+        let consecutive = indices.windows(2).all(|w| w[1] == w[0] + 1);
         let getters = schemes.iter().map(|s| {
             let g = crate::emit::rust::syntax::snake_ident(&Name::new(s));
             quote!(values.next()?.#g()?)
         });
         // Consecutive alternatives are one range: clippy reports `0 | 1 | 2`.
+        let indices: Vec<_> = indices.into_iter().map(proc_macro2::Literal::usize_unsuffixed).collect();
         let at = match indices.as_slice() {
-            [first, .., last] if last - first + 1 == indices.len() => quote!(#first..=#last),
+            [first, .., last] if consecutive => quote!(#first..=#last),
             _ => quote!(#(#indices)|*),
         };
         if single {

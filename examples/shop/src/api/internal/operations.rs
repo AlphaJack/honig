@@ -269,7 +269,7 @@ pub mod list_products {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -303,9 +303,8 @@ pub mod list_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok { body, x_next } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -472,7 +471,7 @@ pub mod create_product {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -495,9 +494,8 @@ pub mod create_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::CREATED,
@@ -634,7 +632,7 @@ pub mod create_export {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -656,8 +654,7 @@ pub mod create_export {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Accepted(body) = resp;
+            let Self::Accepted(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::ACCEPTED,
@@ -806,7 +803,7 @@ pub mod export_products {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -825,8 +822,7 @@ pub mod export_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 match body {
@@ -925,7 +921,7 @@ pub mod stream_product_events {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -934,9 +930,8 @@ pub mod stream_product_events {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -1159,7 +1154,7 @@ pub mod get_product {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -1188,9 +1183,8 @@ pub mod get_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok { body, etag } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -1342,7 +1336,7 @@ pub mod delete_product {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -1366,9 +1360,8 @@ pub mod delete_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }
@@ -1517,7 +1510,7 @@ pub mod get_product_photo {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -1541,9 +1534,8 @@ pub mod get_product_photo {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok { body, etag } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -1641,7 +1633,7 @@ pub mod put_product_photo {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -1673,9 +1665,8 @@ pub mod put_product_photo {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::NoContent => {
                         __private::new_response(::honig::http::StatusCode::NO_CONTENT)
                     }
@@ -1757,7 +1748,7 @@ pub mod import_products {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.staff()?),
+            0 => Some(values.next()?.staff()?),
             _ => None,
         }
     }
@@ -1784,8 +1775,7 @@ pub mod import_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -1900,7 +1890,7 @@ pub mod put_label {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.staff()?),
+            0 => Some(values.next()?.staff()?),
             _ => None,
         }
     }
@@ -1934,8 +1924,7 @@ pub mod put_label {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -2027,7 +2016,7 @@ pub mod report_stock {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.warehouse()?),
+            0 => Some(values.next()?.warehouse()?),
             _ => None,
         }
     }
@@ -2050,8 +2039,7 @@ pub mod report_stock {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -2116,7 +2104,7 @@ pub mod export_ready {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -2139,8 +2127,7 @@ pub mod export_ready {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

@@ -124,7 +124,7 @@ pub mod list_orders {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize..=1usize => Some(values.next()?.bearer()?),
+            0..=1 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -133,8 +133,7 @@ pub mod list_orders {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -205,7 +204,7 @@ pub mod create_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -214,8 +213,7 @@ pub mod create_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -286,7 +284,7 @@ pub mod list_refunds {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize..=1usize => Some(values.next()?.bearer()?),
+            0..=1 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -295,8 +293,7 @@ pub mod list_refunds {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -367,7 +364,7 @@ pub mod create_refund {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -376,8 +373,7 @@ pub mod create_refund {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -441,8 +437,7 @@ pub mod open {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

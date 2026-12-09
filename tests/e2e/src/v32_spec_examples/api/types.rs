@@ -257,7 +257,7 @@ impl FormDataExtra {
         Self { info: None }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct LogEntryLevel(pub(super) i64);
 ::honig::checked_twin!(LogEntryLevel, EventRetry, i64);
@@ -268,7 +268,7 @@ impl LogEntryLevel {
     }
 }
 ::honig::checked_num_impls!(LogEntryLevel, i64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct EventRetry(pub(super) i64);
 impl TryFrom<i64> for EventRetry {
@@ -350,7 +350,7 @@ impl ParameterExamplesCookie {
         Self { greeting: None, code: None }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ParameterExamplesCookieCode(pub(super) i64);
 ::honig::checked_twin!(ParameterExamplesCookieCode, EventRetry, i64);

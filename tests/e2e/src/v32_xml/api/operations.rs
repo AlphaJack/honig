@@ -172,8 +172,7 @@ pub mod create_shipment {
             self,
             media: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Created(body) = resp;
+            let Self::Created(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::CREATED);
                 match media {
@@ -294,8 +293,7 @@ pub mod list_parcels {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -491,8 +489,7 @@ pub mod label_parcels {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -730,9 +727,8 @@ pub mod get_shipment {
             self,
             media: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
             Ok(
-                match resp {
+                match self {
                     Self::Ok(body) => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,

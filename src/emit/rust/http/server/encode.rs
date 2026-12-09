@@ -157,23 +157,22 @@ fn encode_fn(
     carries: bool,
     by_media: bool,
 ) -> TokenStream {
+    // A response that carries nothing to move out is encoded from a borrow.
+    let resp = if carries { quote!(self) } else { quote!(&self) };
     let (bind, expr) = match groups {
         [(_, pats, arm)] if pats.len() == 1 => {
             let pat = &pats[0];
-            (Some(quote!(let #pat = resp;)), arm.clone())
+            (Some(quote!(let #pat = #resp;)), arm.clone())
         }
         _ => {
             let arms = groups.iter().map(|(_, pats, arm)| crate::emit::rust::syntax::match_arm(pats, arm));
-            (None, quote!(match resp { #(#arms)* }))
+            (None, quote!(match #resp { #(#arms)* }))
         }
     };
-    // A response that carries nothing to move out is encoded from a borrow.
-    let resp = if carries { quote!(self) } else { quote!(&self) };
     let media = if by_media { quote!(media) } else { quote!(_) };
     quote! {
         impl ::honig::__private::EncodeResponse for #op_mod::Response {
             fn #name(self, #media: usize) -> Result<::honig::Response, ::honig::ClientError> {
-                let resp = #resp;
                 #bind
                 Ok(#expr)
             }

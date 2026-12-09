@@ -269,7 +269,7 @@ pub enum ProductEventEvent {
     ProductEventEvent { Created => "created", Deleted => "deleted" }
 );
 pub type StockLineSku = JarSku;
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct StockLineJars(pub(super) i32);
 impl TryFrom<i32> for StockLineJars {
@@ -296,7 +296,7 @@ impl StockLineJars {
     }
 }
 ::honig::checked_num_impls!(StockLineJars, i32);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {

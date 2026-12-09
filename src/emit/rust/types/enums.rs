@@ -300,11 +300,11 @@ pub(super) fn union_deserialize_impl(
 fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &TokenStream) -> TokenStream {
     let keyword = union_keyword(u);
     let arms = u.variants.iter().enumerate().map(|(i, v)| {
-        let name = pascal_ident(&v.name);
+        let (name, i) = (pascal_ident(&v.name), proc_macro2::Literal::usize_unsuffixed(i));
         quote!(Self::#name(_) => #i,)
     });
     let other = has_other(u).then(|| {
-        let i = u.variants.len();
+        let i = proc_macro2::Literal::usize_unsuffixed(u.variants.len());
         quote!(Self::Other(_) => #i,)
     });
     // Only an open union keeps the value: its `Other` stores it.
