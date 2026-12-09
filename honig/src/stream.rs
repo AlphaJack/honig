@@ -836,7 +836,14 @@ pub struct Limits {
 #[doc(hidden)]
 pub fn limit_items<T: Serialize>(status: Option<u16>, items: Vec<T>, limits: Limits) -> Result<Vec<T>, ClientError> {
     let mut out = vec![];
-    crate::checks::check_len(&mut out, &InstanceLocation::Root, items.len(), limits.min, limits.max, "items");
+    crate::checks::check_len(
+        &mut out,
+        &InstanceLocation::Root,
+        items.len(),
+        limits.min,
+        limits.max,
+        crate::checks::Counted::Items,
+    );
     if limits.unique {
         crate::checks::check_unique(&mut out, &InstanceLocation::Root, &items);
     }

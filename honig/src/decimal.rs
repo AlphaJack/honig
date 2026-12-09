@@ -102,7 +102,7 @@ impl FromStr for Decimal {
         if is_json_number(s) {
             Ok(Self(s.to_owned()))
         } else {
-            Err(crate::BuildError::value("is not a decimal number".to_owned()))
+            Err(crate::BuildError::value(crate::Keyword::Type, "is not a decimal number".to_owned()))
         }
     }
 }
@@ -264,7 +264,7 @@ impl TryFrom<Decimal> for Decimal128 {
     fn try_from(d: Decimal) -> Result<Self, crate::BuildError> {
         match decimal128(d.as_str()) {
             Ok(()) => Ok(Self(d)),
-            Err(why) => Err(crate::BuildError::value(format!("the number {why}"))),
+            Err(why) => Err(crate::BuildError::value(crate::Keyword::Format, format!("the number {why}"))),
         }
     }
 }

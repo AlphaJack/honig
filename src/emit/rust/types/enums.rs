@@ -121,8 +121,14 @@ pub(super) fn no_variant(u: &Union) -> TokenStream {
     if has_other(u) {
         quote!(Ok(Self::Other(v.into_value())))
     } else {
-        quote!(Err(serde::de::Error::custom("matches no variant")))
+        let keyword = union_keyword(u);
+        quote!(Err(::honig::__private::fail(#keyword, "matches no variant")))
     }
+}
+
+/// Returns the keyword that a value no variant of `u` accepts breaks: `oneOf` or `anyOf`.
+fn union_keyword(u: &Union) -> TokenStream {
+    if u.exclusive { quote!(::honig::__private::Keyword::OneOf) } else { quote!(::honig::__private::Keyword::AnyOf) }
 }
 
 /// `cyclic`: a value of the union can contain another one, so an untagged one keeps its decisions ([`untagged`]).
@@ -205,7 +211,7 @@ fn every(
                 let v = #buffer;
                 let out = Self { #(#names: v.decode_ref::<#tys>().ok(),)* };
                 if #(out.#names.is_none())&&* {
-                    return Err(serde::de::Error::custom("matches no branch of `anyOf`"));
+                    return Err(::honig::__private::fail(::honig::__private::Keyword::AnyOf, "matches no branch of `anyOf`"));
                 }
                 Ok(out)
             }
@@ -223,6 +229,7 @@ pub(super) fn union_deserialize_impl(
     memo: bool,
 ) -> TokenStream {
     let de = union_deserialize(space, def, u, memo);
+    let keyword = union_keyword(u);
     // A buffered number is an `f64`. So a union that contains a `Decimal` decodes from the JSON text instead. An
     // untagged one pays one parse per branch that it tries. A tagged one parses its tag and then parses the one branch.
     let exact = u.variants.iter().any(|v| space.has_decimal(&v.ty));
@@ -278,7 +285,7 @@ pub(super) fn union_deserialize_impl(
             fn from_tag<D: serde::Deserializer<'de>>(#tag_arg: &str, #d_arg: D) -> Result<Self, D::Error> {
                 match #tag_arg {
                     #(#arms)*
-                    _ => Err(serde::de::Error::custom("unknown discriminator")),
+                    _ => Err(::honig::__private::fail(#keyword, "unknown discriminator")),
                 }
             }
             fn from_content(v: ::honig::__private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -291,6 +298,7 @@ pub(super) fn union_deserialize_impl(
 /// Returns `impl Deserialize` of an untagged union whose values can contain one another. It decides each value once
 /// ([`::honig::__private::Memo`]): a decision made before tries only the branch that won, or fails as it failed.
 fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &TokenStream) -> TokenStream {
+    let keyword = union_keyword(u);
     let arms = u.variants.iter().enumerate().map(|(i, v)| {
         let name = pascal_ident(&v.name);
         quote!(Self::#name(_) => #i,)
@@ -324,7 +332,7 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &Toke
                 let memo = ::honig::__private::Memo::of::<Self>(&v);
                 let decided = memo.decided();
                 if let Some(Err(e)) = &decided {
-                    return Err(serde::de::Error::custom(e));
+                    return Err(::honig::__private::fail(#keyword, e.clone()));
                 }
                 let out = Self::decide(#arg, decided.and_then(Result::ok));
                 memo.decide(out.as_ref().map(Self::branch).map_err(ToString::to_string));
@@ -476,6 +484,7 @@ fn guards(space: &Space<'_>, u: &Union, value: &TokenStream) -> Vec<Option<Token
 /// description changes no decoded value.
 /// `memo`: a decision made before names the one branch to try, `won` ([`remembered`]).
 pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream {
+    let keyword = union_keyword(u);
     // A remembered closed union borrows the value ([`remembered`]).
     let value = if memo && !u.open { quote!(v) } else { quote!(&v) };
     let guards = guards(space, u, &value);
@@ -541,7 +550,7 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
     let end = if u.open {
         quote!(Ok(Self::Other(v.into_value())))
     } else {
-        quote!(Err(serde::de::Error::custom(first.unwrap_or_else(|| "matches no variant".to_owned()))))
+        quote!(Err(::honig::__private::fail(#keyword, first.unwrap_or_else(|| "matches no variant".to_owned()))))
     };
     let (count, counted) = counting(counts);
     let tries = in_order(tries, scores);
@@ -641,7 +650,7 @@ pub(super) fn counting(counts: bool) -> (TokenStream, TokenStream) {
         quote! {
             match (matches, found) {
                 (1, Some(one)) => return Ok(one),
-                (n, Some(_)) => return Err(serde::de::Error::custom(format!("matches {n} of `oneOf`, not exactly one"))),
+                (n, Some(_)) => return Err(::honig::__private::fail(::honig::__private::Keyword::OneOf, format!("matches {n} of `oneOf`, not exactly one"))),
                 (_, None) => {}
             }
         },
@@ -756,7 +765,8 @@ fn by_kind_macro(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> Option
         let fallback = if has_other(u) { quote!(Other) } else { quote!(none) };
         quote!(; #(#ks)|* => #fallback)
     });
-    Some(quote!(::honig::by_kind_deserialize!(#n { #(#arms),* } #rest);))
+    let keyword = if u.exclusive { quote!(OneOf) } else { quote!(AnyOf) };
+    Some(quote!(::honig::by_kind_deserialize!(#n #keyword { #(#arms),* } #rest);))
 }
 
 /// Returns `match v.kind()`: every kind is named and there is no wildcard.

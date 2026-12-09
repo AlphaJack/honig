@@ -14,7 +14,7 @@ impl TryFrom<String> for AddNoteBody {
                     n,
                     None,
                     Some(5),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))

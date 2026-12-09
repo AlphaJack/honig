@@ -47,7 +47,8 @@ mod tests;
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, Bytes, ClientError,
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
-    HandlerRequest, ItemStream, Items, Nullable, OAuthClient, Operation, Pending, Pkce,
-    Presents, ProblemSchema, Refreshing, Rejection, Request, Response, SatisfiedSecurity,
-    ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http, send,
+    HandlerRequest, ItemStream, Items, Keyword, Nullable, OAuthClient, Operation,
+    Pending, Pkce, Presents, ProblemSchema, Refreshing, Rejection, Request, Response,
+    SatisfiedSecurity, ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http,
+    send,
 };

@@ -248,7 +248,7 @@ mod tests {
     /// `?` on a value that a handler built turns its schema's refusal into a `500`.
     #[test]
     fn a_value_that_its_schema_refuses_is_a_server_error() {
-        let e = ApiError::from(crate::BuildError::value("`x` is not a valid uuid".to_owned()));
+        let e = ApiError::from(crate::BuildError::value(crate::Keyword::Format, "`x` is not a valid uuid".to_owned()));
         assert_eq!(e.status, http::StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(e.detail.as_deref(), Some("`x` is not a valid uuid"));
     }

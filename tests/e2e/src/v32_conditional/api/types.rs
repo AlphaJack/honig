@@ -50,7 +50,7 @@ impl<'de> __private::TaggedUnion<'de> for Discriminated {
             "sms" => {
                 <SmsRequest as serde::Deserialize>::deserialize(d).map(Self::SmsRequest)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -62,7 +62,7 @@ impl<'de> __private::TaggedUnion<'de> for Discriminated {
         match which {
             0 => v.decode_into(Self::EmailRequest),
             1 => v.decode_into(Self::SmsRequest),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -95,7 +95,7 @@ impl<'de> __private::TaggedUnion<'de> for Notify {
                 <NotifyEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
             }
             "sms" => <NotifySms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -144,7 +144,7 @@ impl<'de> __private::TaggedUnion<'de> for ConstOneOf {
                 <ConstOneOfEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
             }
             "sms" => <ConstOneOfSms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -156,7 +156,7 @@ impl<'de> __private::TaggedUnion<'de> for ConstOneOf {
         match which {
             0 => v.decode_into(Self::Email),
             1 => v.decode_into(Self::Sms),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -224,7 +224,8 @@ impl<'de> serde::Deserialize<'de> for Delivery {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -232,7 +233,8 @@ impl<'de> serde::Deserialize<'de> for Delivery {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -299,7 +301,8 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -307,7 +310,8 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -353,7 +357,7 @@ impl<'de> __private::TaggedUnion<'de> for Shipping {
     fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
         match tag {
             "US" => <ShippingUs as serde::Deserialize>::deserialize(d).map(Self::Us),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -397,7 +401,7 @@ impl<'de> __private::TaggedUnion<'de> for Contact {
                     .map(Self::EmailOrMail)
             }
             "sms" => <ContactSms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {

@@ -283,7 +283,10 @@ impl<'de, T: Deserialize<'de>, F: Format> Visitor<'de> for TextVisitor<T, F> {
 
     fn visit_str<E: de::Error>(self, v: &str) -> Result<T, E> {
         if !crate::checks::is_format(v, F::NAME) {
-            return Err(E::invalid_value(Unexpected::Str(v), &self));
+            return Err(crate::violation::recorded(
+                crate::Keyword::Format,
+                E::invalid_value(Unexpected::Str(v), &self),
+            ));
         }
         T::deserialize(de::value::StrDeserializer::<E>::new(&F::text(v)))
     }

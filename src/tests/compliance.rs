@@ -372,18 +372,26 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
 #[test]
 fn every_limit_beside_a_type_of_yours_is_checked() {
     let cases = [
-        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,\"characters\""),
-        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),\"characters\""),
+        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,__private::Counted::Characters"),
+        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),__private::Counted::Characters"),
         (json!({"type": "string", "pattern": "^a"}), "check_pattern(", "Pattern::new(\"^a\")"),
         (json!({"type": "integer", "minimum": 1}), "check_decimal_range(", "min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMinimum": 1}), "check_decimal_range(", "exclusive_min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMaximum": 9}), "check_decimal_range(", "exclusive_max:Some(\"9\")"),
         (json!({"type": "integer", "multipleOf": 5}), "check_multiple_text(", "\"5\""),
-        (json!({"type": "array", "items": {"type": "string"}, "minItems": 1}), "check_len(", "Some(1),None,\"items\""),
-        (json!({"type": "array", "items": {"type": "string"}, "maxItems": 3}), "check_len(", "None,Some(3),\"items\""),
+        (
+            json!({"type": "array", "items": {"type": "string"}, "minItems": 1}),
+            "check_len(",
+            "Some(1),None,__private::Counted::Items",
+        ),
+        (
+            json!({"type": "array", "items": {"type": "string"}, "maxItems": 3}),
+            "check_len(",
+            "None,Some(3),__private::Counted::Items",
+        ),
         (json!({"type": "array", "items": {"type": "string"}, "uniqueItems": true}), "check_unique(", "check_unique("),
-        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,\"properties\""),
-        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),\"properties\""),
+        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,__private::Counted::Properties"),
+        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),__private::Counted::Properties"),
     ];
     for (mut schema, check, argument) in cases {
         schema["x-rust-type"] = json!("crate::Mine");

@@ -161,6 +161,7 @@ impl TryFrom<Vec<serde_json::Value>> for ResourceData {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Index(base, index),
+                            __private::Keyword::Not,
                             "matches `not`",
                         );
                     }

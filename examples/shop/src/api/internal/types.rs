@@ -17,7 +17,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match tag {
             "jar" => <Jar as serde::Deserialize>::deserialize(d).map(Self::Jar),
             "course" => <Course as serde::Deserialize>::deserialize(d).map(Self::Course),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -29,7 +29,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -390,7 +390,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
             "course" => {
                 <CourseRequest as serde::Deserialize>::deserialize(d).map(Self::Course)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -402,7 +402,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }

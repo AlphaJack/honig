@@ -14,7 +14,7 @@ impl TryFrom<String> for UploadImageXChecksum {
                     n,
                     Some(4),
                     None,
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))

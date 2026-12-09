@@ -135,6 +135,7 @@ impl Vehicle {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -284,7 +285,7 @@ impl TryFrom<String> for CustomerName {
                     n,
                     Some(1),
                     None,
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -314,7 +315,7 @@ impl TryFrom<String> for CardLast4 {
                     n,
                     Some(4),
                     Some(4),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -372,7 +373,8 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -380,7 +382,8 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -599,7 +602,7 @@ impl<'de> __private::TaggedUnion<'de> for VehicleVariants {
         match tag {
             "car" => <Car as serde::Deserialize>::deserialize(d).map(Self::Car),
             "van" => <Van as serde::Deserialize>::deserialize(d).map(Self::Van),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -611,7 +614,7 @@ impl<'de> __private::TaggedUnion<'de> for VehicleVariants {
         match which {
             0 => v.decode_into(Self::Car),
             1 => v.decode_into(Self::Van),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }

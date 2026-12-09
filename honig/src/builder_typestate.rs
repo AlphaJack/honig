@@ -202,7 +202,7 @@ macro_rules! typestate_builder {
                 let value = $($target)::+ {
                     $($field: match self.$field.into_inner() {
                         Some(v) => v,
-                        None => return Err($crate::BuildError::value(String::new())),
+                        None => return Err($crate::BuildError::value($crate::Keyword::Required, String::new())),
                     },)*
                     $($ofield: match self.$ofield {
                         Some(v) => $crate::typestate_builder!(@wrap $wrap v),

@@ -21,7 +21,7 @@ impl Open {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))
