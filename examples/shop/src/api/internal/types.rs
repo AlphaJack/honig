@@ -317,7 +317,7 @@ impl ListProductsLimit {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(ListProductsLimit, i32);
+::honig::checked_num_impls!(ListProductsLimit, i32, usize);
 pub type PutLabelSku = JarSku;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]

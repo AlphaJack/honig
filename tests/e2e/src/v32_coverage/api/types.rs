@@ -565,7 +565,7 @@ impl SchemaVersion {
         if value == 4 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(SchemaVersion, i64);
+::honig::checked_num_impls!(SchemaVersion, i64, usize);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -7526,7 +7526,7 @@ impl ListProductsLimit {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(ListProductsLimit, i32);
+::honig::checked_num_impls!(ListProductsLimit, i32, usize);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]

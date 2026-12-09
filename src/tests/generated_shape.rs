@@ -466,6 +466,30 @@ fn a_bounded_integer_has_a_const_constructor() {
     assert!(!has("Even"), "{types}");
 }
 
+/// A checked integer that its bounds keep from 0 to `u16::MAX` converts into a `usize`: a count on every target. One
+/// that can be negative or larger does not.
+#[test]
+fn an_integer_within_u16_converts_into_usize() {
+    let doc = common::spec(
+        "3.2.0",
+        &json!({}),
+        &json!({"schemas": {
+            "Limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            "Page": {"type": "integer", "exclusiveMinimum": -1, "exclusiveMaximum": 65536},
+            "Rank": {"type": "integer", "format": "uint8", "maximum": 9},
+            "Unbounded": {"type": "integer", "minimum": 0},
+            "Signed": {"type": "integer", "minimum": -1, "maximum": 100},
+            "Wide": {"type": "integer", "minimum": 0, "maximum": 65536}
+        }}),
+    );
+    let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
+        .to_owned();
+    let counts = |name: &str| types.contains(&format!("::honig::checked_num_impls!({name}, i64, usize);"));
+    assert!(counts("Limit") && counts("Page"), "{types}");
+    assert!(types.contains("::honig::checked_num_impls!(Rank, u8, usize);"), "{types}");
+    assert!(!counts("Unbounded") && !counts("Signed") && !counts("Wide"), "{types}");
+}
+
 /// A `default` response carries a status enum of the registered codes that no other response declares: a status that
 /// a client would decode as another variant has no value.
 #[test]

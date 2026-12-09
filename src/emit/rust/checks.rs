@@ -841,6 +841,31 @@ pub(super) fn integer_range(t: &Ty) -> (i128, i128) {
     if let Ty::Leaf(Leaf::Int(int)) = t { int.range() } else { Int::I64.range() }
 }
 
+/// Does `c` keep every value of integer type `t` from 0 to `u16::MAX`? Then it converts into a `usize`, which has at
+/// least 16 bits, on every target.
+pub(super) fn within_u16(t: &Ty, c: &Constraints) -> bool {
+    let (lo, hi) = integer_span(t, c);
+    lo >= 0 && hi <= i128::from(u16::MAX)
+}
+
+/// Returns the least and the most value of integer type `t` that the bounds of `c` leave.
+fn integer_span(t: &Ty, c: &Constraints) -> (i128, i128) {
+    let (mut lo, mut hi) = integer_range(t);
+    if let Some(n) = &c.minimum {
+        lo = lo.max(whole_bound(n, true));
+    }
+    if let Some(n) = &c.exclusive_minimum {
+        lo = lo.max(whole_bound(n, false).saturating_add(1));
+    }
+    if let Some(n) = &c.maximum {
+        hi = hi.min(whole_bound(n, false));
+    }
+    if let Some(n) = &c.exclusive_maximum {
+        hi = hi.min(whole_bound(n, true).saturating_sub(1));
+    }
+    (lo, hi)
+}
+
 /// Returns what `given`, a bound of kind `bound`, leaves of the values of integer type `t`.
 pub(super) fn integer_bound(given: &Number, bound: Bound, t: &Ty) -> Within {
     let (lo, hi) = integer_range(t);

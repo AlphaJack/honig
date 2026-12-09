@@ -511,7 +511,7 @@ impl DealPercentOff {
         if value >= 1 && value <= 90 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(DealPercentOff, i32);
+::honig::checked_num_impls!(DealPercentOff, i32, usize);
 pub type CartItemSku = JarSku;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]

@@ -442,7 +442,7 @@ impl ListOrdersLimit {
         if value >= 1 && value <= 100 { Some(Self(value)) } else { None }
     }
 }
-::honig::checked_num_impls!(ListOrdersLimit, i32);
+::honig::checked_num_impls!(ListOrdersLimit, i32, usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ListOrdersSort {
     Newest,
