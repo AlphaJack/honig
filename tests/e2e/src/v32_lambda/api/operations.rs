@@ -99,16 +99,26 @@ pub mod get_item {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "tag", &p.tag, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "tag",
+            &p.tag,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
@@ -116,7 +126,7 @@ pub mod get_item {
             &mut cookies,
             "session",
             &p.session,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
@@ -139,12 +149,12 @@ pub mod get_item {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, caps, query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",
@@ -249,16 +259,16 @@ pub mod put_blob {
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/octet-stream"],
             )?;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",

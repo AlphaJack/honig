@@ -53,7 +53,9 @@ impl Client {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;
@@ -84,7 +86,9 @@ impl Client {
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/blob");
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;

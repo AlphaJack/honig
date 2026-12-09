@@ -12,7 +12,7 @@ impl Open {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -21,7 +21,7 @@ impl Open {
                         &__private::InstanceLocation::Root,
                         0,
                     );
-                    __private::violation(out, &at, e.to_string());
+                    __private::violation_of(out, &at, "", e);
                 }
             })
             .map(|()| Self(value))

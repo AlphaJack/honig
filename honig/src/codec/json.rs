@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use serde::Deserialize;
 use serde::Serialize;
-use serde::de::{self, DeserializeOwned, Deserializer};
+use serde::de::{DeserializeOwned, Deserializer};
 use serde_json::Value;
 
 use crate::ClientError;
@@ -91,7 +91,11 @@ pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(),
         }
         _ => false,
     };
-    if same_value(&got, want) || spelt { Ok(()) } else { Err(de::Error::custom(Mismatch { want, got: &got })) }
+    if same_value(&got, want) || spelt {
+        Ok(())
+    } else {
+        Err(crate::violation::fail(crate::Keyword::Const, Mismatch { want, got: &got }))
+    }
 }
 
 /// Is `got` the value `want` as JSON Schema compares them? Scalars compare as they are; only lists and objects need

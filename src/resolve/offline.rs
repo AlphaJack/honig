@@ -9,7 +9,7 @@ pub(super) const REMOTE_REFS: bool = false;
 pub(super) fn download(url: &str) -> Result<String, Error> {
     Err(Error::Fetch {
         url: url.to_owned(),
-        problem: "this build cannot fetch remote references: it was installed without the default `remote-refs` \
+        message: "this build cannot fetch remote references: it was installed without the default `remote-refs` \
             feature, or for an architecture other than x86_64 and aarch64"
             .to_owned(),
     })

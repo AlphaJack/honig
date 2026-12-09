@@ -105,15 +105,15 @@ pub(crate) fn style_variant(style: Style) -> TokenStream {
     quote!(::honig::__private::Style::#s)
 }
 
-/// Returns `::honig::__private::Enc` for a style. A named constant for the common defaults. Otherwise
+/// Returns `::honig::__private::Serialization` for a style. A named constant for the common defaults. Otherwise
 /// a struct literal whose field names say what each flag means.
 pub(crate) fn enc(style: Style, explode: bool, allow_reserved: bool) -> TokenStream {
     match (style, explode, allow_reserved) {
-        (Style::Form, true, false) => quote!(::honig::__private::Enc::FORM),
-        (Style::Simple, false, false) => quote!(::honig::__private::Enc::SIMPLE),
+        (Style::Form, true, false) => quote!(::honig::__private::Serialization::FORM),
+        (Style::Simple, false, false) => quote!(::honig::__private::Serialization::SIMPLE),
         _ => {
             let s = style_variant(style);
-            quote!(::honig::__private::Enc { style: #s, explode: #explode, allow_reserved: #allow_reserved })
+            quote!(::honig::__private::Serialization { style: #s, explode: #explode, allow_reserved: #allow_reserved })
         }
     }
 }

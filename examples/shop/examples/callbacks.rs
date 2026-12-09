@@ -13,7 +13,7 @@ struct Inbox;
 impl api::webhooks::Api for Inbox {
     type Bearer = ();
 
-    fn error_response(rejection: api::webhooks::Rejection) -> api::Response {
+    fn error_response(rejection: api::webhooks::RejectedRequest) -> api::Response {
         rejection.json(&types::Error::new(rejection.message()))
     }
 

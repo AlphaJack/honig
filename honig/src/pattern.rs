@@ -119,7 +119,9 @@ where
 /// Such a name is present.
 pub fn no_other_entries<'de, D: serde::Deserializer<'de>>(d: D, patterns: &[&str]) -> Result<Closed, D::Error> {
     match names(d)?.into_iter().find(|(name, _)| !patterns.iter().any(|p| pattern_matches_dyn(p, name))) {
-        Some((name, _)) => Err(serde::de::Error::custom(format!("`{name}` is not allowed"))),
+        Some((name, _)) => {
+            Err(crate::violation::fail(crate::Keyword::AdditionalProperties, format!("`{name}` is not allowed")))
+        }
         None => Ok(Closed),
     }
 }

@@ -13,7 +13,7 @@ async fn main() -> Result<(), api::ClientError> {
     let client = api::Client::new("", server)?.with_bearer(shop::TOKEN).with_staff("ann-token");
 
     // The feed sends each change from the moment we subscribe, so we subscribe first.
-    let api::Streamed::Ok(feed) = client.stream_product_events().await? else {
+    let api::Streamed::Stream(feed) = client.stream_product_events().await? else {
         return Ok(()); // the declared `204`: the feed has ended
     };
     let mut feed = feed.no_reconnect();

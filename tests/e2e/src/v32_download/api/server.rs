@@ -9,7 +9,7 @@ use std::future::Future;
 /// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
 /// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
-    fn error_response(rejection: Rejection) -> ::honig::Response {
+    fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
     fn get_export(
@@ -36,7 +36,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::GetExport => &GET_EXPORT_OP,
             Self::GetThumbnail => &GET_THUMBNAIL_OP,
@@ -47,7 +47,7 @@ impl ::honig::Operation for Operation {
     }
 }
 pub type Context = ::honig::Context<Operation>;
-pub type Rejection = ::honig::Rejection<Operation>;
+pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
 const fn error_schema(
     _operation: Option<&str>,
     _status: u16,
@@ -117,25 +117,27 @@ pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = ();
     type Operation = Operation;
-    fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+    fn error_response(
+        &self,
+    ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
     }
     fn route(
         &self,
         method: &str,
         target: &str,
-    ) -> Result<(Operation, __private::Spans), ::honig::Reason> {
+    ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
         let (path, _) = __private::split_target(target);
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
-            return Err(::honig::Reason::NotFound);
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
+            return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
-            .ok_or_else(|| ::honig::Reason::MethodNotAllowed(
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
+            .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
     }
@@ -162,10 +164,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -179,7 +181,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     match op {
         Operation::GetExport => Box::pin(get_export(api, routed, call)).await,
         Operation::GetThumbnail => Box::pin(get_thumbnail(api, routed, call)).await,
@@ -189,10 +191,10 @@ async fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = __private::Call<
-    Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
+    Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static GET_EXPORT_OP: __private::Op = __private::Op {
+static GET_EXPORT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/zip"],
     ranges: true,
     ..::honig::op!(ops::get_export, error_schema)
@@ -201,14 +203,14 @@ async fn get_export<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_export).await?;
     done.encode()
 }
-static GET_THUMBNAIL_OP: __private::Op = __private::Op {
+static GET_THUMBNAIL_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["image/*"],
     ranges: true,
     ..::honig::op!(ops::get_thumbnail, error_schema)
@@ -217,28 +219,28 @@ async fn get_thumbnail<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_thumbnail).await?;
     done.encode()
 }
-static COUNT_SECTIONS_OP: __private::Op = ::honig::op!(
+static COUNT_SECTIONS_OP: __private::OperationSpec = ::honig::op!(
     ops::count_sections, error_schema
 );
 async fn count_sections<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::count_sections).await?;
     done.encode()
 }
-static GET_MANIFEST_OP: __private::Op = __private::Op {
+static GET_MANIFEST_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/json"],
     ..::honig::op!(ops::get_manifest, error_schema)
 };
@@ -246,21 +248,21 @@ async fn get_manifest<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_manifest).await?;
     done.encode()
 }
-static REPLACE_MANIFEST_OP: __private::Op = ::honig::op!(
+static REPLACE_MANIFEST_OP: __private::OperationSpec = ::honig::op!(
     ops::replace_manifest, error_schema
 );
 async fn replace_manifest<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).anonymous();
     let req = req.read_body().await?;
     let req = req.decode()?;

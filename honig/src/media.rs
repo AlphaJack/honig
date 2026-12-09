@@ -42,7 +42,7 @@ pub fn check_response_media(
     }
     Err(ClientError::UnexpectedMedia {
         status,
-        content_type: content_type.to_owned(),
+        media: content_type.to_owned(),
         declared: declared.join(", "),
         body: bytes::Bytes::copy_from_slice(body.unwrap_or_default()),
     })

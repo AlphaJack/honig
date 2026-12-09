@@ -17,7 +17,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match tag {
             "jar" => <Jar as serde::Deserialize>::deserialize(d).map(Self::Jar),
             "course" => <Course as serde::Deserialize>::deserialize(d).map(Self::Course),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -29,7 +29,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -323,11 +323,12 @@ pub struct Deal(pub(super) DealProperties);
 impl TryFrom<DealProperties> for Deal {
     type Error = ::honig::BuildError;
     fn try_from(value: DealProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.sale_price.is_none() || value.sale_ends.is_some(),
+                    __private::Keyword::DependentRequired,
                     "`saleEnds` is required when `salePrice` is present",
                 );
             })
@@ -430,7 +431,7 @@ impl JarSku {
 impl TryFrom<String> for JarSku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -459,7 +460,7 @@ pub struct AccountPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for AccountPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -467,7 +468,7 @@ impl TryFrom<String> for AccountPassword {
                     n,
                     Some(12),
                     Some(128),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -493,7 +494,7 @@ pub struct CredentialsPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CredentialsPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -501,7 +502,7 @@ impl TryFrom<String> for CredentialsPassword {
                     n,
                     None,
                     Some(128),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -523,7 +524,7 @@ pub struct DealPercentOff(pub(super) i32);
 impl TryFrom<i32> for DealPercentOff {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -552,7 +553,7 @@ pub struct CartItemQuantity(pub(super) i32);
 impl TryFrom<i32> for CartItemQuantity {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -621,7 +622,7 @@ pub struct SetGiftNoteBody(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for SetGiftNoteBody {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -629,7 +630,7 @@ impl TryFrom<String> for SetGiftNoteBody {
                     n,
                     None,
                     Some(40),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -664,7 +665,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
             "course" => {
                 <CourseRequest as serde::Deserialize>::deserialize(d).map(Self::Course)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -676,7 +677,7 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Course),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -789,7 +790,7 @@ impl CourseRequest {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::DateTime>>>"
         )]
         pub sale_ends: Option<::honig::jiff::Timestamp>,
     }
@@ -801,14 +802,14 @@ pub struct CartItems(pub(super) Vec<CartItem>);
 impl TryFrom<Vec<CartItem>> for CartItems {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<CartItem>) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
                     value.len(),
                     Some(1),
                     None,
-                    "items",
+                    __private::Counted::Items,
                 );
             })
             .map(|()| Self(value))

@@ -312,7 +312,7 @@ pub(crate) fn holds(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
             holds(space, x).map(|h| quote!(#c::Exactly<#h, #n>))
         }
         Ty::Map(x) => holds(space, x).map(|h| quote!(#c::Values<#h>)),
-        Ty::Option(x) => holds(space, x).map(|h| quote!(#c::Maybe<#h>)),
+        Ty::Option(x) => holds(space, x).map(|h| quote!(#c::NullAsNone<#h>)),
         Ty::Indirect(x) => holds(space, x).map(|h| quote!(#c::Boxed<#h>)),
         Ty::Tuple(xs) => {
             let each: Vec<Option<TokenStream>> = xs.iter().map(|x| holds(space, x)).collect();

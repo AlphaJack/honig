@@ -100,11 +100,28 @@ pub mod get_event {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/events/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "on", &p.on, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "above", &p.above, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "below", &p.below, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "on",
+            &p.on,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "above",
+            &p.above,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "below",
+            &p.below,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -131,12 +148,12 @@ pub mod get_event {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, query, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",

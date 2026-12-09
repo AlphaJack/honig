@@ -26,7 +26,7 @@ pub enum ClientError {
         /// HTTP status code.
         status: http::StatusCode,
         /// The response's `Content-Type`; empty when it sent none.
-        content_type: String,
+        media: String,
         /// The media types that the description declares joined with `, `.
         declared: String,
         /// Raw response body. It is empty for a stream because that is left unread.
@@ -84,8 +84,8 @@ impl fmt::Display for ClientError {
             Self::Decode { status: Some(status), message, .. } => {
                 write!(f, "cannot decode {} response: {message}", status.as_u16())
             }
-            Self::UnexpectedMedia { status, content_type, declared, .. } => {
-                let sent = if content_type.is_empty() { "no Content-Type" } else { content_type.as_str() };
+            Self::UnexpectedMedia { status, media, declared, .. } => {
+                let sent = if media.is_empty() { "no Content-Type" } else { media.as_str() };
                 write!(f, "unexpected media type in {} response: {sent}, declared {declared}", status.as_u16())
             }
             Self::UnexpectedStatus { status, body } => {
@@ -248,7 +248,7 @@ mod tests {
     /// `?` on a value that a handler built turns its schema's refusal into a `500`.
     #[test]
     fn a_value_that_its_schema_refuses_is_a_server_error() {
-        let e = ApiError::from(crate::BuildError::value("`x` is not a valid uuid".to_owned()));
+        let e = ApiError::from(crate::BuildError::value(crate::Keyword::Format, "`x` is not a valid uuid".to_owned()));
         assert_eq!(e.status, http::StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(e.detail.as_deref(), Some("`x` is not a valid uuid"));
     }

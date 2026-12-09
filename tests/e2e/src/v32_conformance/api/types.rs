@@ -39,7 +39,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
             "Candle" => {
                 <ProductCandle as serde::Deserialize>::deserialize(d).map(Self::Candle)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -51,7 +51,7 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         match which {
             0 => v.decode_into(Self::Jar),
             1 => v.decode_into(Self::Candle),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }

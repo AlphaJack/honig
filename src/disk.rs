@@ -126,7 +126,7 @@ pub(crate) fn cargo_metadata(path: &Path) -> Result<cargo_metadata::Metadata, Er
         .manifest_path(path)
         .no_deps()
         .exec()
-        .map_err(|e| Error::Metadata { path: path.to_path_buf(), problem: e.to_string() })
+        .map_err(|e| Error::Metadata { path: path.to_path_buf(), message: e.to_string() })
 }
 
 #[cfg(test)]

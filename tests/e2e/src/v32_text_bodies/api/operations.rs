@@ -121,9 +121,9 @@ pub mod add_note {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["text/plain"],
@@ -238,9 +238,9 @@ pub mod set_grade {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["text/plain"],

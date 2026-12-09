@@ -4,6 +4,7 @@ use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
 use honig::Nullable;
+use honig::Rejection;
 use honig::http::HeaderValue;
 use honig::http::header;
 use std::future::Future;
@@ -68,6 +69,63 @@ async fn untyped_keywords_report_each_failure() {
     }
 }
 
+/// Each violation names the keyword that the value breaks, also when the check runs inside decoding.
+#[tokio::test]
+async fn each_violation_names_its_keyword() {
+    let customer = |key: &str, value: serde_json::Value| {
+        let mut body = json!({"name": "Ana", "tier": "gold"});
+        body[key] = value;
+        body
+    };
+    let shipment_with = |key: &str, value: serde_json::Value| {
+        let mut body = json!({"kind": "domestic", "parcels": [{"fragile": true}]});
+        body[key] = value;
+        body
+    };
+    let customers = [
+        (customer("name", json!("A")), "minLength"),
+        (customer("name", json!("Annabella Smith")), "maxLength"),
+        (customer("name", json!("ana")), "pattern"),
+        (customer("name", json!(7)), "type"),
+        (customer("age", json!(-1)), "minimum"),
+        (customer("age", json!(150)), "exclusiveMaximum"),
+        (customer("score", json!(0.3)), "multipleOf"),
+        (customer("tags", json!([])), "minItems"),
+        (customer("tags", json!(["a", "a"])), "uniqueItems"),
+        (customer("tier", json!("silver")), "enum"),
+        (customer("email", json!("not mail")), "format"),
+        (customer("meta", json!({"a": "1", "b": "2", "c": "3"})), "maxProperties"),
+        (customer("loyalty", json!(true)), "oneOf"),
+        (json!({"name": "Ana"}), "required"),
+    ];
+    for (body, keyword) in customers {
+        let r = post("/customers", "application/json", serde_json::to_vec(&body).unwrap()).await;
+        assert_eq!(
+            r.headers().get("x-keyword").map(HeaderValue::as_bytes),
+            Some(keyword.as_bytes()),
+            "{body}: {:?}",
+            violations(&r)
+        );
+    }
+    let shipments = [
+        (shipment_with("insured", json!(true)), "dependentRequired"),
+        (shipment_with("parcels", json!([{"fragile": false}])), "minContains"),
+        (shipment_with("parcels", json!([{"fragile": true}, {"fragile": true}, {"fragile": true}])), "maxContains"),
+        (json!({"kind": "domestic", "customs": "none", "insurer": "acme", "parcels": [{"fragile": true}]}), "not"),
+        (shipment_with("labels", json!({"Upper": "x"})), "pattern"),
+        (shipment_with("scores", json!({"A1": 1})), "additionalProperties"),
+    ];
+    for (body, keyword) in shipments {
+        let r = shipment(&body).await;
+        assert_eq!(
+            r.headers().get("x-keyword").map(HeaderValue::as_bytes),
+            Some(keyword.as_bytes()),
+            "{body}: {:?}",
+            violations(&r)
+        );
+    }
+}
+
 /// `if kind == international then required: [customs]` is typed. `customs` is a
 /// `String` in the `International` variant. So a body without it does not decode.
 #[tokio::test]
@@ -93,8 +151,14 @@ async fn not_and_max_contains_reject() {
 }
 
 impl api::Api for Customers {
-    fn error_response(rejection: api::Rejection) -> api::Response {
-        rejection.response()
+    /// Answers with the problem of the rejection, and names the keyword that the value broke in `x-keyword`.
+    fn error_response(rejected: api::RejectedRequest) -> api::Response {
+        let keyword = if let Rejection::Invalid(v) = &rejected.rejection { Some(v.keyword.as_str()) } else { None };
+        let mut r = rejected.response();
+        if let Some(keyword) = keyword {
+            r.headers_mut().insert("x-keyword", HeaderValue::from_static(keyword));
+        }
+        r
     }
 
     fn login(

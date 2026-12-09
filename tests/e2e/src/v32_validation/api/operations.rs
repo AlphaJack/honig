@@ -223,7 +223,12 @@ pub mod create_customer {
         let mut path = String::from(base_url);
         path.push_str("/customers");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "limit", &p.limit, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "limit",
+            &p.limit,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
             .append(
@@ -232,7 +237,10 @@ pub mod create_customer {
                     "application/json, application/problem+json",
                 ),
             );
-        if let Some(h) = __private::encode_header(&p.x_team, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_team,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Team", h)?;
         }
         __private::Message::set_body(
@@ -275,9 +283,9 @@ pub mod create_customer {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, query, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, query, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -436,9 +444,9 @@ pub mod create_shipment {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -568,9 +576,9 @@ pub mod login {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -693,9 +701,9 @@ pub mod add_customer {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json", "application/x-www-form-urlencoded"],
@@ -832,9 +840,9 @@ pub mod add_closed {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &[
@@ -981,9 +989,9 @@ pub mod add_badge {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json", "application/x-www-form-urlencoded"],

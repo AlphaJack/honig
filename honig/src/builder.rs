@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use crate::violation::Violation;
+use crate::violation::{Keyword, Violation};
 
 /// A value that its schema refuses: the field of a builder whose value did not parse, or a rule of the whole
 /// value. It contains one [`Violation`], as a refused request does.
@@ -15,8 +15,15 @@ impl BuildError {
     /// Returns the error of a built value that breaks a rule of its whole schema (`if`/`then`, `not`, ...). Its path is
     /// empty.
     #[must_use]
-    pub const fn value(message: String) -> Self {
-        Self(Violation { instance_location: String::new(), message })
+    pub fn value(keyword: Keyword, message: String) -> Self {
+        Self::of(Violation::new(String::new(), keyword, message))
+    }
+
+    /// Returns the error of `violation`. This thread records its keyword, which serde does not carry.
+    pub(crate) fn of(violation: Violation) -> Self {
+        let e = Self(violation);
+        crate::violation::record(e.0.keyword, e.to_string());
+        e
     }
 
     /// Returns where and why: the path is a JSON pointer into the value (`/age`), empty for a rule of the whole value.
@@ -34,7 +41,7 @@ impl From<BuildError> for Violation {
 
 impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Violation { instance_location, message } = &self.0;
+        let Violation { instance_location, message, .. } = &self.0;
         if instance_location.is_empty() {
             return f.write_str(message);
         }
@@ -49,14 +56,16 @@ impl std::error::Error for BuildError {}
 /// # Errors
 ///
 /// The value does not parse: the error points to the field.
-pub fn field<F, V>(field: &'static str, value: V) -> Result<F, BuildError>
+pub fn parse_field<F, V>(field: &'static str, value: V) -> Result<F, BuildError>
 where
     V: TryInto<F>,
     V::Error: fmt::Display,
 {
     value.try_into().map_err(|e| {
         let path = format!("/{}", field.replace('~', "~0").replace('/', "~1"));
-        BuildError(Violation { instance_location: path, message: e.to_string() })
+        let message = e.to_string();
+        let keyword = crate::violation::keyword_of(&message);
+        BuildError::of(Violation::new(path, keyword, message))
     })
 }
 
@@ -78,7 +87,7 @@ impl<T> Builder<T> {
         V::Error: fmt::Display,
     {
         let Ok(mut built) = self.0 else { return self };
-        match field(name, value) {
+        match parse_field(name, value) {
             Ok(v) => {
                 put(&mut built, v);
                 Self(Ok(built))
@@ -120,7 +129,7 @@ mod tests {
 
     #[test]
     fn a_rule_of_the_whole_value_has_an_empty_path() {
-        let err = BuildError::value("`customs` is required".to_owned());
+        let err = BuildError::value(Keyword::Required, "`customs` is required".to_owned());
         assert_eq!(
             (err.violation().instance_location.as_str(), err.to_string()),
             ("", "`customs` is required".to_owned())
@@ -129,7 +138,7 @@ mod tests {
 
     #[test]
     fn a_required_field_that_does_not_convert_skips_the_setters() {
-        let start = || Ok(Pair { a: field("a", 256_i64)?, b: 0 });
+        let start = || Ok(Pair { a: parse_field("a", 256_i64)?, b: 0 });
         let err = Builder::start(start).set("b", 1_i64, |p, v| p.b = v).build().expect_err("256 is past u8");
         assert_eq!(err.violation().instance_location, "/a");
     }

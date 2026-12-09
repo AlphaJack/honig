@@ -11,7 +11,7 @@ use honig::__private::new_response;
 use honig::__private::{
     Framing, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
     form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
-    parse_query, pct, pct_decode, set_items, sse_decode, xml_decode, xml_encode,
+    parse_query, pct_decode, percent_encode, set_items, sse_decode, xml_decode, xml_encode,
 };
 use honig::ByteStream;
 use honig::Bytes;
@@ -144,8 +144,8 @@ fn mixed_parts_without_headers_are_text() {
 
 #[test]
 fn percent_encoding_keeps_unreserved_and_reserved_only_when_asked() {
-    assert_eq!(pct("a-._~ b/ü", false), "a-._~%20b%2F%C3%BC");
-    assert_eq!(pct("a/b?c", true), "a/b?c");
+    assert_eq!(percent_encode("a-._~ b/ü", false), "a-._~%20b%2F%C3%BC");
+    assert_eq!(percent_encode("a/b?c", true), "a/b?c");
 }
 
 #[test]
@@ -289,7 +289,7 @@ fn a_required_array_parameter_that_is_not_sent_is_missing() {
     use honig::__private::from_param;
     assert_eq!(
         from_param::<Vec<i64>>(None, "/query/ids").unwrap_err(),
-        honig::Reason::invalid("/query/ids", "is required")
+        honig::Rejection::invalid("/query/ids", "is required")
     );
     assert_eq!(from_param::<Option<Vec<i64>>>(None, "/query/ids").unwrap(), None);
     assert_eq!(from_param::<Vec<i64>>(Some(json!(["1", "2"])), "/query/ids").unwrap(), [1, 2]);
@@ -391,10 +391,10 @@ fn a_transfer_encoded_part_is_decoded_and_a_declared_one_encoded() {
 #[test]
 fn a_one_value_query_parameter_sent_twice_is_refused() {
     use honig::__private::{Shape, Style, decode_query, query_text};
-    use honig::Reason;
+    use honig::Rejection;
     let pairs = parse_query("a=1&a=2&tags=x&tags=y&f%5Bk%5D=1&f%5Bk%5D=2&d=x%20y&d=z");
     // Servers disagree on which value counts (first or last). So none is picked.
-    let twice = Reason::invalid("/query/a", "is sent more than once, but it carries one value");
+    let twice = Rejection::invalid("/query/a", "is sent more than once, but it carries one value");
     assert_eq!(query_text(&pairs, "a", "/query/a").unwrap_err(), twice);
     assert_eq!(decode_query(&pairs, "a", "/query/a", Style::Form, Shape::Primitive, true).unwrap_err(), twice);
     assert!(decode_query(&pairs, "d", "/query/d", Style::SpaceDelimited, Shape::Array, false).is_err());
@@ -420,8 +420,8 @@ fn a_response_of_an_undeclared_media_type_is_refused() {
     let refused =
         check_response_media(StatusCode::NOT_FOUND, "text/plain", Some(b"404 page not found"), &json).unwrap_err();
     assert!(
-        matches!(&refused, ClientError::UnexpectedMedia { status: StatusCode::NOT_FOUND, content_type, declared, body }
-            if content_type == "text/plain" && declared == "application/json" && body == b"404 page not found".as_slice()),
+        matches!(&refused, ClientError::UnexpectedMedia { status: StatusCode::NOT_FOUND, media, declared, body }
+            if media == "text/plain" && declared == "application/json" && body == b"404 page not found".as_slice()),
         "{refused:?}"
     );
     assert_eq!(refused.to_string(), "unexpected media type in 404 response: text/plain, declared application/json");

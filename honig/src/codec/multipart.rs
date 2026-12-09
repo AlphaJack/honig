@@ -281,7 +281,7 @@ fn part_value(
     let (ct, data, file) = match x {
         Value::String(s) => match raw_part(s) {
             Some(raw) => {
-                let ct = raw.content_type.unwrap_or_else(|| "application/octet-stream".to_owned());
+                let ct = raw.media.unwrap_or_else(|| "application/octet-stream".to_owned());
                 (ct, Vec::from(raw.bytes), PartKind::File(raw.filename))
             }
             None => ("text/plain".to_owned(), s.clone().into_bytes(), PartKind::Field),
@@ -396,7 +396,7 @@ mod tests {
         let file = |content_type: Option<&str>| crate::Binary {
             bytes: b"x".to_vec().into(),
             filename: Some(name.to_owned()),
-            content_type: content_type.map(str::to_owned),
+            media: content_type.map(str::to_owned),
         };
         let (ct, body) = multipart_encode(&Upload { file: file(None) }, &[]).unwrap();
         assert!(!String::from_utf8_lossy(&body).contains("\nX-Injected"), "{}", String::from_utf8_lossy(&body));
@@ -439,7 +439,7 @@ mod tests {
             file: crate::Binary,
         }
         for b in [BOUNDARY.to_owned(), format!("{BOUNDARY}-0")] {
-            let file = crate::Binary { bytes: forged(&b).into_bytes().into(), filename: None, content_type: None };
+            let file = crate::Binary { bytes: forged(&b).into_bytes().into(), filename: None, media: None };
             let form = Form { comment: forged(&b), file };
             let (ct, body) = multipart_encode(&form, &[]).unwrap();
             let back: Value = multipart_decode(None, &ct, body.clone()).unwrap();

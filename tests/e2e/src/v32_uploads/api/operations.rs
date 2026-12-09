@@ -66,16 +66,16 @@ pub mod put_file {
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, caps, body, stream, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/octet-stream"],
             )?;
             Ok(Self {
                 name: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/name",

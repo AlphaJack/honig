@@ -211,7 +211,7 @@ fn feed(
 #[tokio::test]
 async fn the_shop_sends_each_change_to_its_feed() {
     let client = shop();
-    let api::Streamed::Ok(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
+    let api::Streamed::Stream(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
     let mut stream = stream.no_reconnect();
     let product = added(&client).await;
     client.delete_product(ops::delete_product::Params::new(product.id())).await.unwrap();
@@ -225,7 +225,7 @@ async fn the_shop_sends_each_change_to_its_feed() {
 #[tokio::test]
 async fn a_feed_that_falls_behind_ends() {
     let client = shop();
-    let api::Streamed::Ok(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
+    let api::Streamed::Stream(stream) = client.stream_product_events().await.unwrap() else { panic!("no feed") };
     let mut stream = stream.no_reconnect();
     for _ in 0..70 {
         added(&client).await;
@@ -269,7 +269,7 @@ fn created(id: i64, name: &str) -> types::ProductEvent {
 
 /// The product events of one connection, decoded as they arrive.
 async fn product_events(client: &api::Client) -> Result<Vec<types::ProductEvent>, api::ClientError> {
-    let api::Streamed::Ok(stream) = client.stream_product_events().await? else {
+    let api::Streamed::Stream(stream) = client.stream_product_events().await? else {
         return Ok(vec![]); // the declared `204`: the feed has ended
     };
     let mut stream = stream.no_reconnect();
@@ -292,7 +292,7 @@ async fn the_feed_is_read_to_its_end() {
 async fn the_feed_sends_its_retry_first_and_each_event_with_its_id() {
     let events = [("e1".to_owned(), created(0, "Acacia honey"))];
     let client = catalog(move |_| std::future::ready(events_response(&events, None, Duration::from_secs(7))));
-    let api::Streamed::Ok(mut stream) = client.stream_product_events().await.unwrap() else {
+    let api::Streamed::Stream(mut stream) = client.stream_product_events().await.unwrap() else {
         panic!("no feed");
     };
     assert_eq!(stream.recv().await.unwrap().unwrap(), created(0, "Acacia honey"));
@@ -315,7 +315,7 @@ async fn follow(
     client: &api::Client,
     mut on_event: impl FnMut(types::ProductEvent),
 ) -> Result<Followed, api::ClientError> {
-    let api::Streamed::Ok(stream) = client.stream_product_events().await? else { return Ok(Followed::Ended) };
+    let api::Streamed::Stream(stream) = client.stream_product_events().await? else { return Ok(Followed::Ended) };
     let mut stream = stream.max_retries(5);
     while let Some(event) = stream.recv().await {
         match event {

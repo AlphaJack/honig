@@ -169,7 +169,7 @@ macro_rules! checked_num_impls {
         impl std::str::FromStr for $n {
             type Err = $crate::BuildError;
             fn from_str(s: &str) -> Result<Self, $crate::BuildError> {
-                let v: $t = s.parse().map_err(|e| $crate::BuildError::value(format!("{e}")))?;
+                let v: $t = s.parse().map_err(|e| $crate::BuildError::value($crate::Keyword::Type, format!("{e}")))?;
                 Self::try_from(v)
             }
         }
@@ -245,7 +245,7 @@ macro_rules! checked_decimal_impls {
         impl std::str::FromStr for $n {
             type Err = $crate::BuildError;
             fn from_str(s: &str) -> Result<Self, $crate::BuildError> {
-                let v: $t = s.parse().map_err(|e| $crate::BuildError::value(format!("{e}")))?;
+                let v: $t = s.parse().map_err(|e| $crate::BuildError::value($crate::Keyword::Type, format!("{e}")))?;
                 Self::try_from(v)
             }
         }
@@ -461,7 +461,8 @@ macro_rules! checked_json {
         impl TryFrom<$base> for $n {
             type Error = $crate::BuildError;
             fn try_from(value: $base) -> Result<Self, $crate::BuildError> {
-                let json = $crate::__private::to_value(&value).map_err(|e| $crate::BuildError::value(e.to_string()))?;
+                let json = $crate::__private::to_value(&value)
+                    .map_err(|e| $crate::BuildError::value($crate::Keyword::Type, e.to_string()))?;
                 Self::checked(value, &$crate::__private::Content::of(&json))
             }
         }
@@ -513,21 +514,21 @@ macro_rules! union_serialize {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! by_kind_deserialize {
-    ($n:ident { $($($k:ident)|+ => $v:ident),* $(,)? } $(; $($r:ident)|+ => $fallback:ident)?) => {
+    ($n:ident $keyword:ident { $($($k:ident)|+ => $v:ident),* $(,)? } $(; $($r:ident)|+ => $fallback:ident)?) => {
         impl<'de> ::serde::Deserialize<'de> for $n {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let v = <$crate::__private::Content<'de> as ::serde::Deserialize>::deserialize(d)?;
                 match v.kind() {
                     $($($crate::__private::Kind::$k)|+ => v.decode_into(Self::$v),)*
-                    $($($crate::__private::Kind::$r)|+ => $crate::by_kind_deserialize!(@rest v $fallback),)?
+                    $($($crate::__private::Kind::$r)|+ => $crate::by_kind_deserialize!(@rest v $keyword $fallback),)?
                 }
             }
         }
     };
-    (@rest $v:ident Other) => {
+    (@rest $v:ident $keyword:ident Other) => {
         Ok(Self::Other($v.into_value()))
     };
-    (@rest $v:ident none) => {
-        Err(::serde::de::Error::custom("matches no variant"))
+    (@rest $v:ident $keyword:ident none) => {
+        Err($crate::__private::fail($crate::Keyword::$keyword, "matches no variant"))
     };
 }

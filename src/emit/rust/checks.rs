@@ -84,7 +84,7 @@ fn receiver(value: &TokenStream) -> TokenStream {
 fn decode_check(value: &TokenStream, t: &TokenStream, at: &TokenStream) -> TokenStream {
     quote! {
         if let Err(e) = #value.decode_ref::<#t>() {
-            ::honig::__private::violation(out, #at, e.to_string());
+            ::honig::__private::violation_of(out, #at, "", e);
         }
     }
 }
@@ -112,7 +112,8 @@ pub(super) fn string_checks(
             Some(n) => pattern_static_of(&quote!(#n::PATTERN)),
             None => pattern_static(p),
         };
-        quote!(::honig::__private::check_pattern(out, #path, #re, #value);)
+        let check = if c.closes { quote!(check_closed_name) } else { quote!(check_pattern) };
+        quote!(::honig::__private::#check(out, #path, #re, #value);)
     });
     if c.min_length.is_none() && c.max_length.is_none() {
         return quote!(#pat);
@@ -130,7 +131,7 @@ pub(super) fn string_checks(
     };
     quote! {
         let n = #r.chars().count();
-        ::honig::__private::check_len(out, #path, n, #min, #max, "characters");
+        ::honig::__private::check_len(out, #path, n, #min, #max, ::honig::__private::Counted::Characters);
         #pat
     }
 }
@@ -152,7 +153,7 @@ pub(super) fn subschema_checks(
         let not = ty(n);
         quote! {
             if json.matches::<#not>() {
-                ::honig::__private::violation(out, #path, "matches `not`");
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::Not, "matches `not`");
             }
         }
     });
@@ -163,7 +164,7 @@ pub(super) fn subschema_checks(
             if json.get(#wire).is_some()
                 && let Err(e) = json.decode_ref::<#dependent>()
             {
-                ::honig::__private::violation(out, #path, format!("{}{e}", #present));
+                ::honig::__private::violation_of(out, #path, #present, e);
             }
         }
     });
@@ -263,7 +264,7 @@ fn contains_bounds(min: u64, max: Option<u64>, path: &TokenStream) -> TokenStrea
         let min = Literal::u64_unsuffixed(min);
         quote! {
             if hits < #min {
-                ::honig::__private::violation(out, #path, format!("must contain at least {} matching item(s), found {hits}", #min));
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::MinContains, format!("must contain at least {} matching item(s), found {hits}", #min));
             }
         }
     });
@@ -271,7 +272,7 @@ fn contains_bounds(min: u64, max: Option<u64>, path: &TokenStream) -> TokenStrea
         let max = Literal::u64_unsuffixed(max);
         quote! {
             if hits > #max {
-                ::honig::__private::violation(out, #path, format!("contains {hits} matching items, more than allowed"));
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::MaxContains, format!("contains {hits} matching items, more than allowed"));
             }
         }
     });
@@ -290,7 +291,7 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
         let re = pattern_static(pattern);
         let matches = quote!(::honig::__private::pattern_matches(#re, name));
         let refuse =
-            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), e.to_string()););
+            quote!(::honig::__private::violation_of(out, &::honig::__private::InstanceLocation::Key(#path, name), "", e););
         // Without `additionalProperties` nothing else happens on a match: one `if` tests both conditions.
         if closed {
             quote! {
@@ -318,17 +319,18 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
             }
             let other = match extra {
                 None => {
-                    let refuse = quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "no value is allowed here"););
+                    let refuse = quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), ::honig::__private::Keyword::AdditionalProperties, "no value is allowed here"););
                     if rest.is_empty() { refuse } else { quote!(if #(#rest)&&* { #refuse }) }
                 }
                 Some(n) => {
                     let t = ty(*n);
                     quote! {
                         if #(#rest &&)* let Err(e) = item.decode_ref::<#t>() {
-                            ::honig::__private::violation(
+                            ::honig::__private::violation_of(
                                 out,
                                 &::honig::__private::InstanceLocation::Key(#path, name),
-                                e.to_string(),
+                                "",
+                                e,
                             );
                         }
                     }
@@ -369,7 +371,7 @@ fn unevaluated_checks(
     let (binding, check) = match leftover {
         Leftover::Refused => (
             quote!(name),
-            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "is not allowed (unevaluatedProperties)");),
+            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), ::honig::__private::Keyword::UnevaluatedProperties, "is not allowed (unevaluatedProperties)");),
         ),
         Leftover::Schema(n) => {
             let t = ty(n);
@@ -412,7 +414,7 @@ fn unevaluated_item_checks(
     let evaluated = evaluated_item_expr(ev, ty, &mut flags);
     let check = match leftover {
         Leftover::Refused => {
-            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, i), "is not allowed (unevaluatedItems)");)
+            quote!(::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, i), ::honig::__private::Keyword::UnevaluatedItems, "is not allowed (unevaluatedItems)");)
         }
         Leftover::Schema(n) => {
             let t = ty(n);
@@ -530,7 +532,7 @@ fn settled_checks(space: &Space<'_>, t: &Ty, c: &Constraints, path: &TokenStream
         return Some(TokenStream::new());
     }
     (c.never && !matches!(t, Ty::Option(_) | Ty::Indirect(_)))
-        .then(|| quote!(::honig::__private::violation(out, #path, "no value is allowed here");))
+        .then(|| quote!(::honig::__private::violation(out, #path, ::honig::__private::Keyword::False, "no value is allowed here");))
 }
 
 /// Checks of `value` (an expression of type `&T` for `t`) at `path`.
@@ -581,7 +583,7 @@ pub(super) fn checks(
             let len = (c.min_items.is_some() || c.max_items.is_some()).then(|| {
                 let (min, max) = (opt_u64(c.min_items), opt_u64(c.max_items));
                 let r = receiver(value);
-                quote!(::honig::__private::check_len(out, #path, #r.len(), #min, #max, "items");)
+                quote!(::honig::__private::check_len(out, #path, #r.len(), #min, #max, ::honig::__private::Counted::Items);)
             });
             let items = item_checks(space, x, c, value, path);
             let contains = contains_checks(space, c, value, path, whole);
@@ -770,7 +772,7 @@ fn struct_count_checks(
     let count = if terms.is_empty() { quote!(0) } else { quote!(#(#terms)+*) };
     let (min, max) = (opt_u64(c.min_properties), opt_u64(c.max_properties));
     Some(quote! {
-        ::honig::__private::check_len(out, #path, #count, #min, #max, "properties");
+        ::honig::__private::check_len(out, #path, #count, #min, #max, ::honig::__private::Counted::Properties);
     })
 }
 
@@ -805,7 +807,7 @@ fn dependent_checks(
                 Some((missing, _)) => quote!(#missing || #has),
                 None => has,
             };
-            Some(quote!(::honig::__private::check(out, #path, #ok, #message);))
+            Some(quote!(::honig::__private::record_unless(out, #path, #ok, ::honig::__private::Keyword::DependentRequired, #message);))
         })
     });
     quote!(#(#checks)*)
@@ -855,18 +857,20 @@ pub(super) fn integer_checks(t: &Ty, c: &Constraints, value: &TokenStream, path:
     let mut none = None;
     let mut bounds: [Option<TokenStream>; 4] = [None, None, None, None];
     let keywords = [
-        ("minimum", c.minimum.as_ref(), Bound::AtLeast),
-        ("maximum", c.maximum.as_ref(), Bound::AtMost),
-        ("exclusiveMinimum", c.exclusive_minimum.as_ref(), Bound::Above),
-        ("exclusiveMaximum", c.exclusive_maximum.as_ref(), Bound::Below),
+        ("minimum", "Minimum", c.minimum.as_ref(), Bound::AtLeast),
+        ("maximum", "Maximum", c.maximum.as_ref(), Bound::AtMost),
+        ("exclusiveMinimum", "ExclusiveMinimum", c.exclusive_minimum.as_ref(), Bound::Above),
+        ("exclusiveMaximum", "ExclusiveMaximum", c.exclusive_maximum.as_ref(), Bound::Below),
     ];
-    for (slot, (keyword, given, bound)) in bounds.iter_mut().zip(keywords) {
+    for (slot, (keyword, variant, given, bound)) in bounds.iter_mut().zip(keywords) {
         let Some(given) = given else { continue };
         match integer_bound(given, bound, t) {
             Within::Every => {}
             Within::No => {
                 none.get_or_insert_with(|| {
-                    lit(&format!("`{keyword}: {given}` leaves no value of this integer type, not even {{got}}"))
+                    let message =
+                        lit(&format!("`{keyword}: {given}` leaves no value of this integer type, not even {{got}}"));
+                    (message, ident(variant))
                 });
             }
             Within::Some(whole) => {
@@ -874,11 +878,11 @@ pub(super) fn integer_checks(t: &Ty, c: &Constraints, value: &TokenStream, path:
             }
         }
     }
-    if let Some(msg) = none {
+    if let Some((msg, keyword)) = none {
         // No value can be valid: the range and `multipleOf` add nothing.
         return quote!({
             let got = #val;
-            ::honig::__private::violation(out, #path, format!(#msg));
+            ::honig::__private::violation(out, #path, ::honig::__private::Keyword::#keyword, format!(#msg));
         });
     }
     let range = bounds.iter().any(Option::is_some).then(|| {
@@ -891,10 +895,10 @@ pub(super) fn integer_checks(t: &Ty, c: &Constraints, value: &TokenStream, path:
             // Every integer is a multiple of `1` and of `0.5`.
             1 => None,
             // Only `0` is a multiple of a modulus past every value of the type.
-            m if m > hi.max(-lo) => Some(quote!(::honig::__private::check(out, #path, #val == 0, #msg);)),
+            m if m > hi.max(-lo) => Some(quote!(::honig::__private::record_unless(out, #path, #val == 0, ::honig::__private::Keyword::MultipleOf, #msg);)),
             m => {
                 let m = Literal::i128_unsuffixed(m);
-                Some(quote!(::honig::__private::check(out, #path, i128::from(#val) % #m == 0, #msg);))
+                Some(quote!(::honig::__private::record_unless(out, #path, i128::from(#val) % #m == 0, ::honig::__private::Keyword::MultipleOf, #msg);))
             }
         }
     });
@@ -1067,7 +1071,7 @@ fn any_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, content:
     let text = string_checks(c, &if content { quote!(text) } else { quote!(text.as_str()) }, path, None);
     let text = quote!(#text #format);
     let number_checks = decimal_checks(c, &quote!(&text), path, c.decimal128);
-    let count = |min: Option<u64>, max: Option<u64>, unit: &str| {
+    let count = |min: Option<u64>, max: Option<u64>, unit: TokenStream| {
         (min.is_some() || max.is_some()).then(|| {
             let (min, max) = (opt_u64(min), opt_u64(max));
             quote!(::honig::__private::check_len(out, #path, n.len(), #min, #max, #unit);)
@@ -1077,12 +1081,12 @@ fn any_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, content:
         let check = if content { quote!(check_unique_content) } else { quote!(check_unique) };
         quote!(::honig::__private::#check(out, #path, n);)
     });
-    let items = count(c.min_items, c.max_items, "items");
+    let items = count(c.min_items, c.max_items, quote!(::honig::__private::Counted::Items));
     let items = (items.is_some() || unique.is_some()).then(|| quote!(#items #unique));
     let has =
         if content { quote!(|name| n.iter().any(|(k, _)| k == name)) } else { quote!(|name| n.contains_key(name)) };
     let required = required_checks(c, &has, path);
-    let properties = count(c.min_properties, c.max_properties, "properties");
+    let properties = count(c.min_properties, c.max_properties, quote!(::honig::__private::Counted::Properties));
     let properties = (properties.is_some() || !required.is_empty()).then(|| quote!(#properties #required));
     // Each kind as (its pattern, its checks): a kind without checks passes.
     let ct = quote!(::honig::__private::Content);
@@ -1169,7 +1173,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
                 && let Err(e) = item.decode_ref::<#t>()
             {
                 let at = ::honig::__private::InstanceLocation::Index(#path, #i);
-                ::honig::__private::violation(out, &at, e.to_string());
+                ::honig::__private::violation_of(out, &at, "", e);
             }
         }
     });
@@ -1178,7 +1182,7 @@ fn tuple_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Token
         Rest::Any => None,
         Rest::Refused => Some(quote! {
             if items.len() > #len {
-                ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, #len), "no value is allowed here");
+                ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Index(#path, #len), ::honig::__private::Keyword::Items, "no value is allowed here");
             }
         }),
         Rest::Schema(n) => {
@@ -1200,7 +1204,7 @@ fn map_checks(c: &Constraints, value: &TokenStream, path: &TokenStream) -> Token
     let r = receiver(value);
     let len = (c.min_properties.is_some() || c.max_properties.is_some()).then(|| {
         let (min, max) = (opt_u64(c.min_properties), opt_u64(c.max_properties));
-        quote!(::honig::__private::check_len(out, #path, #r.len(), #min, #max, "properties");)
+        quote!(::honig::__private::check_len(out, #path, #r.len(), #min, #max, ::honig::__private::Counted::Properties);)
     });
     let names = c.property_names.as_deref().map(|n| name_checks(n, &quote!(#r.keys()), path));
     let required = required_checks(c, &quote!(|name| #r.contains_key(name)), path);
@@ -1217,7 +1221,7 @@ fn object_dependent_checks(
     let checks = dependents.iter().map(|(name, needs)| {
         let needs = needs.iter().map(|need| {
             let (message, need) = (lit(&format!("`{need}` is required when `{name}` is present")), lit(need));
-            quote!(::honig::__private::check(out, #path, #object.contains_key(#need), #message);)
+            quote!(::honig::__private::record_unless(out, #path, #object.contains_key(#need), ::honig::__private::Keyword::DependentRequired, #message);)
         });
         let name = lit(name);
         quote!(if #object.contains_key(#name) { #(#needs)* })
@@ -1232,7 +1236,7 @@ fn value_checks(c: &Constraints, path: &TokenStream) -> TokenStream {
         quote! {
             static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
             if !VALUES.get_or_init(|| vec![#(#values),*]).iter().any(|v| ::honig::__private::content_equal(json, v)) {
-                ::honig::__private::violation(out, #path, "is not one of the allowed values");
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::Enum, "is not one of the allowed values");
             }
         }
     });
@@ -1241,7 +1245,7 @@ fn value_checks(c: &Constraints, path: &TokenStream) -> TokenStream {
         quote! {
             static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
             if !::honig::__private::content_equal(json, VALUE.get_or_init(|| #v)) {
-                ::honig::__private::violation(out, #path, #message);
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::Const, #message);
             }
         }
     });
@@ -1257,7 +1261,7 @@ fn condition_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &T
             let (b, name) = (ty(b), lit(&format!("`{name}`: ")));
             (
                 quote!(let Err(e) = json.decode_ref::<#b>()),
-                quote!(::honig::__private::violation(out, #path, format!("{}{e}", #name));),
+                quote!(::honig::__private::violation_of(out, #path, #name, e);),
             )
         };
         let cond = ty(cond);
@@ -1287,7 +1291,7 @@ fn names_schema_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
         if let Some(object) = json.as_object() {
             for (name, _) in object {
                 if !::honig::__private::Content::Str(name.into()).matches::<#t>() {
-                    ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), "is not an allowed property name");
+                    ::honig::__private::violation(out, &::honig::__private::InstanceLocation::Key(#path, name), ::honig::__private::Keyword::PropertyNames, "is not an allowed property name");
                 }
             }
         }
@@ -1316,7 +1320,7 @@ fn branch_count_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
                 .filter(|hit| *hit)
                 .count();
             if hits != 1 {
-                ::honig::__private::violation(out, #path, format!("matches {hits} of `oneOf`, not exactly one"));
+                ::honig::__private::violation(out, #path, ::honig::__private::Keyword::OneOf, format!("matches {hits} of `oneOf`, not exactly one"));
             }
         }
     });
@@ -1327,7 +1331,7 @@ fn branch_count_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
             let h = hit(b);
             Some(quote! {
                 if !#h {
-                    ::honig::__private::violation(out, #path, "matches none of `anyOf`");
+                    ::honig::__private::violation(out, #path, ::honig::__private::Keyword::AnyOf, "matches none of `anyOf`");
                 }
             })
         }
@@ -1335,7 +1339,7 @@ fn branch_count_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path:
             let branches = branches.iter().map(hit);
             Some(quote! {
                 if !(#(#branches)||*) {
-                    ::honig::__private::violation(out, #path, "matches none of `anyOf`");
+                    ::honig::__private::violation(out, #path, ::honig::__private::Keyword::AnyOf, "matches none of `anyOf`");
                 }
             })
         }

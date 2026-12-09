@@ -132,7 +132,7 @@ async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = (async {
-        let Ok(api::Streamed::Ok(mut items)) = client.hive_top().await else { panic!("the stream") };
+        let Ok(api::Streamed::Stream(mut items)) = client.hive_top().await else { panic!("the stream") };
         let mut read = vec![];
         while let Some(item) = items.next().await {
             read.push(item.map_err(|e| e.to_string()));
@@ -178,7 +178,7 @@ async fn a_declared_error_on_a_reconnection_is_typed() {
         std::future::ready(resp)
     });
     let client = api::Client::new("", transport).unwrap();
-    let Ok(api::Streamed::Ok(mut items)) = client.hive_stream().await else { panic!("the stream") };
+    let Ok(api::Streamed::Stream(mut items)) = client.hive_stream().await else { panic!("the stream") };
     assert_eq!(items.next().await.map(Result::unwrap), Some(hive("a", 1)));
     let Some(Err(api::ClientError::ErrorResponse { status, response })) = items.next().await else {
         panic!("the 409 of the reconnection")
@@ -199,11 +199,11 @@ async fn each_event_arrives_while_its_stream_stays_open() {
     let router = axum::Router::new().fallback_service(api::Server::new(hives).into_service());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap();
-    let Ok(Ok(api::Streamed::Ok(sse))) = tokio::time::timeout(HELD, client.hive_stream()).await else {
+    let Ok(Ok(api::Streamed::Stream(sse))) = tokio::time::timeout(HELD, client.hive_stream()).await else {
         panic!("the head of the SSE stream, while the second hive is held")
     };
     first_while_held(sse, &release).await;
-    let Ok(Ok(api::Streamed::Ok(lines))) = tokio::time::timeout(HELD, client.hive_lines()).await else {
+    let Ok(Ok(api::Streamed::Stream(lines))) = tokio::time::timeout(HELD, client.hive_lines()).await else {
         panic!("the head of the JSON Lines stream, while the second hive is held")
     };
     first_while_held(lines, &release).await;

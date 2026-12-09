@@ -86,7 +86,7 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
             ..opts.clone()
         };
         let generated = crate::generate::generate(&spec, &opts)
-            .map_err(|problems| Error::Fixture { spec: spec.clone(), problems })?;
+            .map_err(|diagnostics| Error::Fixture { spec: spec.clone(), diagnostics })?;
         // The root beside its folder, as `mod_rs = false` writes it: the workspace denies `mod.rs` files.
         let api = Path::new("src").join(&module).join("api");
         let api_root = api.with_extension("rs");

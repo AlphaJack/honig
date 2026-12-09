@@ -108,7 +108,7 @@ pub mod get_certificate {
         let mut path = String::from(base_url);
         path.push_str("/certificates/");
         path.push_str(
-            &__private::encode_path("batch", &p.batch, __private::Enc::SIMPLE)?,
+            &__private::encode_path("batch", &p.batch, __private::Serialization::SIMPLE)?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -117,7 +117,10 @@ pub mod get_certificate {
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/pdf"),
             );
-        if let Some(h) = __private::encode_header(&p.range, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.range,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "Range", h)?;
         }
         let with = super::super::client::Credentials::WITH;

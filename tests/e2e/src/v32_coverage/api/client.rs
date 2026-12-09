@@ -101,10 +101,17 @@ impl Client {
         let base_url = self.base_url.as_str();
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from("/blobs/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let path = __private::operation_path(&[server.url()], path);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "legacy", &p.legacy, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "legacy",
+            &p.legacy,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
@@ -168,10 +175,17 @@ impl Client {
         let base_url = self.base_url.as_str();
         let p = __private::IntoArg::into_arg(p).into_owned();
         let mut path = String::from("/blobs/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let path = __private::operation_path(&[server.url()], path);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "legacy", &p.legacy, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "legacy",
+            &p.legacy,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
@@ -310,7 +324,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(
                         Some(status),
                         body,
@@ -552,7 +566,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared),
                 ),
@@ -921,7 +935,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::client_credentials(
+            __private::exchange_client_credentials(
                     &client.transport,
                     "https://example.com/token",
                     app,
@@ -938,7 +952,7 @@ pub mod oauth {
             password: &str,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::password_grant(
+            __private::exchange_password(
                     &client.transport,
                     "https://example.com/token",
                     username,
@@ -1011,7 +1025,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             scopes: &[ops::Oauth2Scope],
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-            __private::device_authorization(
+            __private::exchange_device_code(
                     &client.transport,
                     "https://example.com/device",
                     app,
@@ -1027,7 +1041,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::device_wait(
+            __private::exchange_device_access_token(
                     &client.transport,
                     "https://example.com/token",
                     app,
@@ -1042,7 +1056,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             refresh_token: &str,
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::refresh_token(
+            __private::exchange_refresh_token(
                     &client.transport,
                     "https://example.com/refresh",
                     refresh_token,

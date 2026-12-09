@@ -283,7 +283,10 @@ impl<'de, T: Deserialize<'de>, F: Format> Visitor<'de> for TextVisitor<T, F> {
 
     fn visit_str<E: de::Error>(self, v: &str) -> Result<T, E> {
         if !crate::checks::is_format(v, F::NAME) {
-            return Err(E::invalid_value(Unexpected::Str(v), &self));
+            return Err(crate::violation::recorded(
+                crate::Keyword::Format,
+                E::invalid_value(Unexpected::Str(v), &self),
+            ));
         }
         T::deserialize(de::value::StrDeserializer::<E>::new(&F::text(v)))
     }
@@ -302,9 +305,9 @@ impl<'de, S: Holds<'de, T>, T> DeserializeSeed<'de> for Seed<S, T> {
 
 /// `S` or `null`: an `Option`.
 #[derive(Debug, Clone, Copy)]
-pub struct Maybe<S>(PhantomData<S>);
+pub struct NullAsNone<S>(PhantomData<S>);
 
-impl<'de, S: Holds<'de, T>, T> Holds<'de, Option<T>> for Maybe<S> {
+impl<'de, S: Holds<'de, T>, T> Holds<'de, Option<T>> for NullAsNone<S> {
     fn read<D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
         d.deserialize_option(OptionVisitor::<S, T>(PhantomData))
     }
@@ -329,15 +332,15 @@ impl<'de, S: Holds<'de, T>, T> Visitor<'de> for OptionVisitor<S, T> {
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Option<T>, D::Error> {
-        Present::<S>::read(d)
+        AbsentAsNone::<S>::read(d)
     }
 }
 
 /// `S` that may not be `null`, in an `Option` that is `None` when the property is absent.
 #[derive(Debug, Clone, Copy)]
-pub struct Present<S>(PhantomData<S>);
+pub struct AbsentAsNone<S>(PhantomData<S>);
 
-impl<'de, S: Holds<'de, T>, T> Holds<'de, Option<T>> for Present<S> {
+impl<'de, S: Holds<'de, T>, T> Holds<'de, Option<T>> for AbsentAsNone<S> {
     fn read<D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
         S::read(d).map(Some)
     }
@@ -349,7 +352,7 @@ pub struct OrNull<S>(PhantomData<S>);
 
 impl<'de, S: Holds<'de, T>, T> Holds<'de, Nullable<T>> for OrNull<S> {
     fn read<D: Deserializer<'de>>(d: D) -> Result<Nullable<T>, D::Error> {
-        Maybe::<S>::read(d).map(|v| v.map_or(Nullable::Null, Nullable::Value))
+        NullAsNone::<S>::read(d).map(|v| v.map_or(Nullable::Null, Nullable::Value))
     }
 }
 
@@ -498,7 +501,7 @@ tuple!(S0 T0, S1 T1, S2 T2, S3 T3, S4 T4, S5 T5, S6 T6, S7 T7, S8 T8, S9 T9, S10
 mod tests {
     use std::borrow::Cow;
 
-    use super::{Exactly, Many, Maybe, Plain, Text, Values, format, nanoseconds};
+    use super::{Exactly, Many, NullAsNone, Plain, Text, Values, format, nanoseconds};
 
     /// A library type that accepts any text: what the check lets through reaches it.
     #[derive(Debug, PartialEq, serde::Deserialize)]
@@ -536,8 +539,8 @@ mod tests {
         let ok = r#"["2024-06-19", "2024-06-20"]"#;
         assert_eq!(read::<Vec<Lenient>, Many<Text<format::Date>>>(ok).unwrap().len(), 2);
         assert!(read::<Vec<Lenient>, Many<Text<format::Date>>>(r#"["2024-06-19", "20240620"]"#).is_err());
-        assert_eq!(read::<Option<Lenient>, Maybe<Text<format::Date>>>("null").unwrap(), None);
-        assert!(read::<Option<Lenient>, Maybe<Text<format::Date>>>(r#""2024-6-9""#).is_err());
+        assert_eq!(read::<Option<Lenient>, NullAsNone<Text<format::Date>>>("null").unwrap(), None);
+        assert!(read::<Option<Lenient>, NullAsNone<Text<format::Date>>>(r#""2024-6-9""#).is_err());
         assert!(
             read::<std::collections::BTreeMap<String, Lenient>, Values<Text<format::Date>>>(r#"{"a": "x"}"#).is_err()
         );

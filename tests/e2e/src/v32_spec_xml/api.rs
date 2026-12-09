@@ -31,10 +31,10 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials};
 pub mod server;
-pub use server::{Api, Context, OperationRequest, Rejection, Server, Problem};
+pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, Problem};
 #[cfg(test)]
 mod tests;
 pub use ::honig::{
-    ApiError, Body, Bytes, ClientError, HandlerRequest, Operation, PassedSecurity,
-    ProblemSchema, Reason, Request, Response, ServerUrl, Transport, http, send,
+    ApiError, Body, Bytes, ClientError, HandlerRequest, Operation, ProblemSchema,
+    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport, http, send,
 };

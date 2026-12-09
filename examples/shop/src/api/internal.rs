@@ -31,13 +31,13 @@ pub mod types;
 pub mod client;
 pub use client::{Client, Credentials, WebhookClient, oauth};
 pub mod server;
-pub use server::{Api, Context, OperationRequest, Rejection, Server, webhooks};
+pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, webhooks};
 #[cfg(test)]
 mod tests;
 pub use ::honig::{
     ApiError, Binary, Blob, Body, BuildError, Bytes, ClientError, Credential, DeviceCode,
     ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Nullable,
-    OAuthClient, Operation, PartTypes, PassedSecurity, Pending, ProblemSchema, Reason,
-    Request, Response, Secured, ServerUrl, Streamed, Token, Transport, Undeclared,
-    UriStr, http, send,
+    OAuthClient, Operation, PartTypes, Pending, Presents, ProblemSchema, Rejection,
+    Request, Response, SatisfiedSecurity, ServerUrl, Streamed, Token, Transport,
+    Undeclared, UriStr, http, send,
 };

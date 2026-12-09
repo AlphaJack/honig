@@ -9,7 +9,8 @@ mod random;
 mod refreshing;
 use crate::auth::HIDDEN;
 use crate::{
-    ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message, params::pct,
+    ClientError, Request, Response, Transport, base64::base64, codec::json_decode, message::Message,
+    params::percent_encode,
 };
 pub use refreshing::Refreshing;
 use std::fmt;
@@ -26,7 +27,7 @@ pub struct Token {
     /// Lifetime in seconds if the server says.
     #[serde(default)]
     pub expires_in: Option<u64>,
-    /// For [`refresh_token`] if the server issued one.
+    /// For [`exchange_refresh_token`] if the server issued one.
     #[serde(default)]
     pub refresh_token: Option<String>,
     /// Granted scopes if they differ from the requested ones.
@@ -91,13 +92,16 @@ async fn token_call<T: Transport>(
     app: &OAuthClient,
 ) -> Result<Token, ClientError> {
     if app.secret.is_none() {
-        fields.push(format!("client_id={}", pct(&app.id, false)));
+        fields.push(format!("client_id={}", percent_encode(&app.id, false)));
     }
     let mut req = token_request(token_url, &fields)?;
     if let Some(secret) = &app.secret {
         req.set_header(
             "Authorization",
-            format!("Basic {}", base64(format!("{}:{}", pct(&app.id, false), pct(secret, false)).as_bytes())),
+            format!(
+                "Basic {}",
+                base64(format!("{}:{}", percent_encode(&app.id, false), percent_encode(secret, false)).as_bytes())
+            ),
         )?;
     }
     let resp = crate::send(transport, req).await?;
@@ -106,12 +110,12 @@ async fn token_call<T: Transport>(
 
 fn scope_field(scopes: impl IntoIterator<Item = &'static str>) -> Option<String> {
     let scopes: Vec<&str> = scopes.into_iter().collect();
-    (!scopes.is_empty()).then(|| format!("scope={}", pct(&scopes.join(" "), false)))
+    (!scopes.is_empty()).then(|| format!("scope={}", percent_encode(&scopes.join(" "), false)))
 }
 
 /// Returns a token from the `OAuth2` password grant (RFC 6749 section 4.3). OAuth 2.1 deprecates it.
 /// Errors: a transport failure or a non-2xx or undecodable token response.
-pub async fn password_grant<T: Transport>(
+pub async fn exchange_password<T: Transport>(
     transport: &T,
     token_url: &str,
     username: &str,
@@ -121,8 +125,8 @@ pub async fn password_grant<T: Transport>(
 ) -> Result<Token, ClientError> {
     let mut fields = vec![
         "grant_type=password".to_owned(),
-        format!("username={}", pct(username, false)),
-        format!("password={}", pct(password, false)),
+        format!("username={}", percent_encode(username, false)),
+        format!("password={}", percent_encode(password, false)),
     ];
     fields.extend(scope_field(scopes));
     token_call(transport, token_url, fields, app).await
@@ -132,13 +136,14 @@ pub async fn password_grant<T: Transport>(
 ///
 /// The token keeps `refresh` when the server issues no new one.
 /// Errors: a transport failure or a non-2xx or undecodable token response.
-pub async fn refresh_token<T: Transport>(
+pub async fn exchange_refresh_token<T: Transport>(
     transport: &T,
     token_url: &str,
     refresh: &str,
     app: &OAuthClient,
 ) -> Result<Token, ClientError> {
-    let fields = vec!["grant_type=refresh_token".to_owned(), format!("refresh_token={}", pct(refresh, false))];
+    let fields =
+        vec!["grant_type=refresh_token".to_owned(), format!("refresh_token={}", percent_encode(refresh, false))];
     let mut token = token_call(transport, token_url, fields, app).await?;
     token.refresh_token.get_or_insert_with(|| refresh.to_owned());
     Ok(token)
@@ -154,7 +159,7 @@ pub fn refreshing<T: Transport>(transport: T, token_url: &'static str, app: OAut
             let refresh = expiring
                 .refresh_token
                 .ok_or_else(|| ClientError::MissingCredentials("a refresh token: sign in again".to_owned()))?;
-            refresh_token(&transport, token_url, &refresh, &app).await
+            exchange_refresh_token(&transport, token_url, &refresh, &app).await
         }
     })
 }
@@ -218,10 +223,10 @@ pub fn authorization_url(
 ) -> String {
     let mut q = vec![
         "response_type=code".to_owned(),
-        format!("client_id={}", pct(&app.id, false)),
-        format!("redirect_uri={}", pct(redirect_uri, false)),
-        format!("state={}", pct(state, false)),
-        format!("code_challenge={}", pct(&pkce.challenge, false)),
+        format!("client_id={}", percent_encode(&app.id, false)),
+        format!("redirect_uri={}", percent_encode(redirect_uri, false)),
+        format!("state={}", percent_encode(state, false)),
+        format!("code_challenge={}", percent_encode(&pkce.challenge, false)),
         "code_challenge_method=S256".to_owned(),
     ];
     q.extend(scope_field(scopes));
@@ -239,9 +244,9 @@ pub fn implicit_url(
 ) -> String {
     let mut q = vec![
         "response_type=token".to_owned(),
-        format!("client_id={}", pct(&app.id, false)),
-        format!("redirect_uri={}", pct(redirect_uri, false)),
-        format!("state={}", pct(state, false)),
+        format!("client_id={}", percent_encode(&app.id, false)),
+        format!("redirect_uri={}", percent_encode(redirect_uri, false)),
+        format!("state={}", percent_encode(state, false)),
     ];
     q.extend(scope_field(scopes));
     format!("{base}{}{}", if base.contains('?') { '&' } else { '?' }, q.join("&"))
@@ -260,9 +265,9 @@ pub async fn exchange_code<T: Transport>(
 ) -> Result<Token, ClientError> {
     let fields = vec![
         "grant_type=authorization_code".to_owned(),
-        format!("code={}", pct(code, false)),
-        format!("redirect_uri={}", pct(redirect_uri, false)),
-        format!("code_verifier={}", pct(&pkce.verifier, false)),
+        format!("code={}", percent_encode(code, false)),
+        format!("redirect_uri={}", percent_encode(redirect_uri, false)),
+        format!("code_verifier={}", percent_encode(&pkce.verifier, false)),
     ];
     token_call(transport, token_url, fields, app).await
 }
@@ -303,7 +308,7 @@ pub async fn discover<T: Transport>(transport: &T, url: &str) -> Result<AuthMeta
 /// Returns a token from the `OAuth2` client credentials grant (RFC 6749 section 4.4). The grant is for a client
 /// with a secret.
 /// Errors: a transport failure or a non-2xx or undecodable token response.
-pub async fn client_credentials<T: Transport>(
+pub async fn exchange_client_credentials<T: Transport>(
     transport: &T,
     token_url: &str,
     app: &OAuthClient,
@@ -315,7 +320,7 @@ pub async fn client_credentials<T: Transport>(
 }
 
 /// A device authorization response (RFC 8628 section 3.2). Show `user_code` and
-/// `verification_uri` to the user. Then wait for the token with [`device_wait`]. Its `Debug` hides the device code.
+/// `verification_uri` to the user. Then wait for the token with [`exchange_device_access_token`]. Its `Debug` hides the device code.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DeviceCode {
@@ -371,13 +376,13 @@ enum DevicePoll {
 
 /// Starts the `OAuth2` device authorization grant (RFC 8628 section 3.1).
 /// Errors: a transport failure or a non-2xx or undecodable response.
-pub async fn device_authorization<T: Transport>(
+pub async fn exchange_device_code<T: Transport>(
     transport: &T,
     device_url: &str,
     app: &OAuthClient,
     scopes: impl IntoIterator<Item = &'static str>,
 ) -> Result<DeviceCode, ClientError> {
-    let mut form = vec![format!("client_id={}", pct(&app.id, false))];
+    let mut form = vec![format!("client_id={}", percent_encode(&app.id, false))];
     form.extend(scope_field(scopes));
     let request = token_request(device_url, &form)?;
     let resp = crate::send(transport, request).await?;
@@ -394,7 +399,7 @@ struct OAuthError {
 ///
 /// It waits the `interval` of the code before each poll and 5 seconds more after each `slow_down`.
 /// Errors: a transport failure, a denied or expired code or an undecodable response.
-pub async fn device_wait<T: Transport>(
+pub async fn exchange_device_access_token<T: Transport>(
     transport: &T,
     token_url: &str,
     app: &OAuthClient,
@@ -420,9 +425,9 @@ async fn device_token<T: Transport>(
     device_code: &str,
 ) -> Result<DevicePoll, ClientError> {
     let form = [
-        format!("grant_type={}", pct("urn:ietf:params:oauth:grant-type:device_code", false)),
-        format!("device_code={}", pct(device_code, false)),
-        format!("client_id={}", pct(&app.id, false)),
+        format!("grant_type={}", percent_encode("urn:ietf:params:oauth:grant-type:device_code", false)),
+        format!("device_code={}", percent_encode(device_code, false)),
+        format!("client_id={}", percent_encode(&app.id, false)),
     ];
     let request = token_request(token_url, &form)?;
     let resp = crate::send(transport, request).await?;
@@ -598,7 +603,7 @@ mod tests {
     #[test]
     fn the_password_grant_sends_the_client_in_the_form_or_as_basic_auth() {
         let (transport, sent) = endpoint(200, TOKEN);
-        let grant = |secret| password_grant(&transport, "https://id.example/token", "ann", "p&w", secret, ["read"]);
+        let grant = |secret| exchange_password(&transport, "https://id.example/token", "ann", "p&w", secret, ["read"]);
         let (public, confidential) = (OAuthClient::new("app"), OAuthClient::new("app").with_secret("s"));
         assert_eq!(crate::block_on(grant(&public)).unwrap().access_token, "at");
         crate::block_on(grant(&confidential)).unwrap();
@@ -633,7 +638,7 @@ mod tests {
     #[test]
     fn client_credentials_authenticate_by_basic_auth() {
         let (transport, sent) = endpoint(200, TOKEN);
-        crate::block_on(client_credentials(
+        crate::block_on(exchange_client_credentials(
             &transport,
             "https://id.example/token",
             &OAuthClient::new("app").with_secret("s"),
@@ -652,7 +657,7 @@ mod tests {
     fn a_device_poll_waits_slows_down_or_ends() {
         let (transport, sent) =
             endpoint(200, r#"{"device_code": "d", "user_code": "u", "verification_uri": "v", "expires_in": 9}"#);
-        let code = crate::block_on(device_authorization(
+        let code = crate::block_on(exchange_device_code(
             &transport,
             "https://id.example/device",
             &OAuthClient::new("app"),

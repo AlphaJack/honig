@@ -96,7 +96,7 @@ impl Delivery {
         value: DeliveryVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if !matches!(value, DeliveryVariants::Other(_)) {
                     let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
                         .into_iter()
@@ -106,6 +106,7 @@ impl Delivery {
                         __private::violation(
                             out,
                             &__private::InstanceLocation::Root,
+                            __private::Keyword::OneOf,
                             format!("matches {hits} of `oneOf`, not exactly one"),
                         );
                     }
@@ -215,7 +216,7 @@ impl DeliveryRequest {
         value: DeliveryRequestVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Pickup>(), json.matches::<Courier>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -224,6 +225,7 @@ impl DeliveryRequest {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -258,7 +260,12 @@ impl TryFrom<i64> for OrderPriorityRequest {
             2 => Ok(Self::N2),
             3 => Ok(Self::N3),
             _ => {
-                Err(::honig::BuildError::value("is not one of `1`, `2`, `3`".to_owned()))
+                Err(
+                    ::honig::BuildError::value(
+                        ::honig::Keyword::Enum,
+                        "is not one of `1`, `2`, `3`".to_owned(),
+                    ),
+                )
             }
         }
     }
@@ -283,7 +290,7 @@ impl<'de> __private::TaggedUnion<'de> for DeliveryVariants {
             "courier" => {
                 <Courier as serde::Deserialize>::deserialize(d).map(Self::Courier)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -297,7 +304,7 @@ impl<'de> __private::TaggedUnion<'de> for DeliveryVariants {
             0 => v.decode_into(Self::Pickup),
             1 => v.decode_into(Self::Courier),
             3 => Ok(Self::Other(v.into_value())),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -329,7 +336,7 @@ impl<'de> __private::TaggedUnion<'de> for DeliveryRequestVariants {
             "courier" => {
                 <Courier as serde::Deserialize>::deserialize(d).map(Self::Courier)
             }
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -341,7 +348,7 @@ impl<'de> __private::TaggedUnion<'de> for DeliveryRequestVariants {
         match which {
             0 => v.decode_into(Self::Pickup),
             1 => v.decode_into(Self::Courier),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }

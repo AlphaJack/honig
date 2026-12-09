@@ -156,14 +156,14 @@ pub struct Log(pub(super) Vec<LogEntry>);
 impl TryFrom<Vec<LogEntry>> for Log {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<LogEntry>) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
                     value.len(),
                     None,
                     Some(100),
-                    "items",
+                    __private::Counted::Items,
                 );
             })
             .map(|()| Self(value))
@@ -234,7 +234,7 @@ impl FormDataCode2 {
 impl TryFrom<String> for FormDataCode2 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -288,7 +288,7 @@ pub struct EventRetry(pub(super) i64);
 impl TryFrom<i64> for EventRetry {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -324,7 +324,7 @@ impl EventRetry {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::Uri>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::Uri>>>"
         )]
         pub anchor: Option<::honig::url::Url>,
         #[serde(flatten)]
@@ -527,7 +527,7 @@ pub enum MultipartFormWithEncodingObjectsBodyAlias {
 }
 ::honig::union_serialize!(MultipartFormWithEncodingObjectsBodyAlias { Array, String });
 ::honig::by_kind_deserialize!(
-    MultipartFormWithEncodingObjectsBodyAlias {
+    MultipartFormWithEncodingObjectsBodyAlias AnyOf {
         String => String,
         Array => Array,
     };
@@ -553,7 +553,7 @@ impl MultipartFormWithEncodingObjectsBodyAliasString {
 impl TryFrom<String> for MultipartFormWithEncodingObjectsBodyAliasString {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -634,7 +634,7 @@ impl ServerSentEventStreamsBodyItem {
         value: ServerSentEventStreamsBodyItemVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [
                     json.matches::<ServerSentEventStreamsBodyItemAllOf1OneOf2>(),
                     json.matches::<ServerSentEventStreamsBodyItemAllOf1OneOf1>(),
@@ -647,6 +647,7 @@ impl ServerSentEventStreamsBodyItem {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -827,7 +828,7 @@ impl FormDataCodeAllOf1 {
 impl TryFrom<String> for FormDataCodeAllOf1 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -851,7 +852,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf2 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf2 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf2 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf2 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -896,7 +897,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf1 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf1 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf1 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf1 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -948,7 +949,7 @@ pub enum ServerSentEventStreamsBodyItemAllOf1OneOf0 {
 }
 ::honig::union_serialize!(ServerSentEventStreamsBodyItemAllOf1OneOf0 { Object, Other });
 ::honig::by_kind_deserialize!(
-    ServerSentEventStreamsBodyItemAllOf1OneOf0 {
+    ServerSentEventStreamsBodyItemAllOf1OneOf0 AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other
@@ -1032,7 +1033,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("event", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -1050,7 +1051,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("event", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -1068,7 +1069,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                 ],
             );
         let fit_2 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("event", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -1125,7 +1126,8 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -1133,7 +1135,8 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -1166,19 +1169,21 @@ impl FormDataCodeChecked {
         value: FormDataCode,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<FormDataCode2>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
                 if let Err(e) = json.decode_ref::<FormDataCodeAllOf1>() {
-                    __private::violation(
+                    __private::violation_of(
                         out,
                         &__private::InstanceLocation::Root,
-                        e.to_string(),
+                        "",
+                        e,
                     );
                 }
             })
@@ -1199,7 +1204,7 @@ impl TryFrom<serde_json::Value>
 for ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::String(text) = &value {
                     __private::check_format(
                         out,

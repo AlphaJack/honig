@@ -18,7 +18,7 @@ impl Note {
 impl TryFrom<String> for Note {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -126,7 +126,7 @@ impl Vehicle {
         value: VehicleVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Car>(), json.matches::<Van>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -135,6 +135,7 @@ impl Vehicle {
                     __private::violation(
                         out,
                         &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
                         format!("matches {hits} of `oneOf`, not exactly one"),
                     );
                 }
@@ -253,7 +254,7 @@ impl MoneyCurrency {
 impl TryFrom<String> for MoneyCurrency {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -276,7 +277,7 @@ pub struct CustomerName(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CustomerName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -284,7 +285,7 @@ impl TryFrom<String> for CustomerName {
                     n,
                     Some(1),
                     None,
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -306,7 +307,7 @@ pub struct CardLast4(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CardLast4 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -314,7 +315,7 @@ impl TryFrom<String> for CardLast4 {
                     n,
                     Some(4),
                     Some(4),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value.into()))
@@ -340,9 +341,12 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("last4", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("last4", true, &[__private::Kind::String])],
+            );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("iban", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("iban", true, &[__private::Kind::String])]);
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
@@ -372,7 +376,8 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -380,7 +385,8 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -433,7 +439,7 @@ pub struct ListOrdersLimit(pub(super) i32);
 impl TryFrom<i32> for ListOrdersLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -470,7 +476,7 @@ impl ListOrdersCursor {
 impl TryFrom<String> for ListOrdersCursor {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -599,7 +605,7 @@ impl<'de> __private::TaggedUnion<'de> for VehicleVariants {
         match tag {
             "car" => <Car as serde::Deserialize>::deserialize(d).map(Self::Car),
             "van" => <Van as serde::Deserialize>::deserialize(d).map(Self::Van),
-            _ => Err(serde::de::Error::custom("unknown discriminator")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
@@ -611,7 +617,7 @@ impl<'de> __private::TaggedUnion<'de> for VehicleVariants {
         match which {
             0 => v.decode_into(Self::Car),
             1 => v.decode_into(Self::Van),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }

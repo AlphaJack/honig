@@ -131,7 +131,7 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
     quote! {
         impl ::honig::__private::Sealed for #name {}
         impl ::honig::Operation for #name {
-            fn op(self) -> &'static ::honig::__private::Op {
+            fn op(self) -> &'static ::honig::__private::OperationSpec {
                 match self { #(#arms)* }
             }
         }
@@ -186,11 +186,14 @@ pub(crate) fn server(
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
     // The enum is in `operations.rs`, which client and server share.
     let operations = (!path_ops.is_empty()).then(|| {
-        let impls =
-            operation_impl(&ident("Operation"), &path_ops, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        let impls = operation_impl(
+            &ident("Operation"),
+            &path_ops,
+            &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
+        );
         quote!(use super::operations::Operation; #impls)
     });
-    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(Rejection), filled));
+    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(RejectedRequest), filled));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);
     let problem = sends_problem(api).then(|| {
@@ -248,7 +251,7 @@ pub(crate) fn server(
 fn op_call() -> TokenStream {
     quote! {
         type OpCall<A> = ::honig::__private::Call<
-            Option<::honig::PassedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
+            Option<::honig::SatisfiedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
             Operation,
         >;
     }
@@ -285,16 +288,16 @@ fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap
 /// Returns `route` of the webhook server: the operation of a method under the server's webhook, or why there is none.
 fn webhook_route(found: &[TokenStream]) -> TokenStream {
     quote! {
-    fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Reason> {
+    fn route(&self, method: &str, _: &str) -> Result<(Operation, ::honig::__private::Spans), ::honig::Rejection> {
         match (self.webhook, method) {
             #(#found)*
             (webhook, _) => {
                 let allowed: Vec<&'static str> =
                     METHODS.iter().filter(|(w, _)| *w == webhook).map(|(_, m)| *m).collect();
                 Err(if allowed.is_empty() {
-                    ::honig::Reason::NotFound
+                    ::honig::Rejection::NotFound
                 } else {
-                    ::honig::Reason::MethodNotAllowed(allowed)
+                    ::honig::Rejection::MethodNotAllowed(allowed)
                 })
             }
         }
@@ -317,14 +320,17 @@ fn webhooks(
         let schemes = scheme_types(api, &hooks);
         let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
         let value = value_type(api, &hooks, "SchemeValue");
-        let error_response = error_response_method(&quote!(Rejection), filled);
+        let error_response = error_response_method(&quote!(RejectedRequest), filled);
         let verify = verify_methods(api, &hooks, allow_unimplemented);
         let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
         let hook_enum = hook_variants(&hooks);
         let (found, pairs, arms) = hook_arms(&hook_enum);
         // The enum is in `operations.rs`, which client and server share.
-        let operations =
-            operation_impl(&ident("Operation"), &hooks, &[("Context", "Context"), ("Rejection", "Rejection")]);
+        let operations = operation_impl(
+            &ident("Operation"),
+            &hooks,
+            &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
+        );
         let webhook = webhook_enum(&hook_enum);
         let ops = hooks.iter().map(|op| server_op(api, sec, op));
         let op_call = op_call();
@@ -335,7 +341,7 @@ fn webhooks(
                 let api = &*self.api;
                 let uri = req.uri().clone();
                 let raw_query = uri.query().unwrap_or_default();
-                let routed = ::honig::__private::Routed { request: &mut req, caps: &[], raw_query };
+                let routed = ::honig::__private::Routed { request: &mut req, captures: &[], raw_query };
                 let error_renderer = call.error_renderer();
                 let served = match (self.webhook, routed.request.method().as_str()) {
                     #(#arms)*
@@ -461,7 +467,7 @@ fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2
         .collect()
 }
 
-/// Returns the handler of one operation: its `::honig::__private::Op` and what `::honig::__private::serve` calls to decode, run and encode
+/// Returns the handler of one operation: its `::honig::__private::OperationSpec` and what `::honig::__private::serve` calls to decode, run and encode
 /// it. Does the server answer `Range` for `op`? Yes for a `GET` whose success response is binary. Not if it declares a
 /// `206` (or `2XX`) or a `Range` parameter. Then its handler answers ranges itself.
 fn serves_ranges(op: &Operation) -> bool {
@@ -502,7 +508,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
     } else {
         quote!(::honig::__private::Arrived::new(routed, call).signed_in(#m::security)?)
     };
-    // Only what differs from `Op::new`.
+    // Only what differs from `OperationSpec::new`.
     let produces: Vec<proc_macro2::Literal> = produces.collect();
     let set: Vec<TokenStream> = (!op.security.is_empty())
         .then(|| quote!(security: #security,))
@@ -513,18 +519,18 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         .chain(error_media(op))
         .collect();
     let new = if op.path.is_empty() {
-        quote!(::honig::__private::Op::new(#op_name, #method, #route, #span, error_schema))
+        quote!(::honig::__private::OperationSpec::new(#op_name, #method, #route, #span, error_schema))
     } else {
         quote!(::honig::op!(#m, error_schema))
     };
-    let op_value = if set.is_empty() { new } else { quote!(::honig::__private::Op { #(#set)* ..#new }) };
+    let op_value = if set.is_empty() { new } else { quote!(::honig::__private::OperationSpec { #(#set)* ..#new }) };
     quote! {
-        static #info: ::honig::__private::Op = #op_value;
+        static #info: ::honig::__private::OperationSpec = #op_value;
         async fn #name<A: #tr>(
             api: &A,
             routed: ::honig::__private::Routed<'_>,
             call: OpCall<A>,
-        ) -> Result<::honig::Response, Box<Rejection>> {
+        ) -> Result<::honig::Response, Box<RejectedRequest>> {
             let req = #arrived;
             let req = req.read_body().await?;
             let req = req.decode()?;

@@ -6,7 +6,7 @@ use std::fmt;
 use serde::Serialize;
 use serde_json::Value;
 
-pub use crate::violation::Violation;
+pub use crate::violation::{Keyword, Violation, fail};
 
 /// Where a value is in a request. It is a JSON pointer that is formatted only on a violation.
 #[derive(Debug, Clone, Copy)]
@@ -29,29 +29,16 @@ impl fmt::Display for InstanceLocation<'_> {
     }
 }
 
-/// Returns the first violation as the error of a checked type's `try_from`: its message, after its pointer when it is
-/// inside the value (`/2: at least 1 characters required, found 0`).
-///
-/// # Errors
-///
-/// `violations` is not empty.
-pub fn first(violations: Vec<Violation>) -> Result<(), String> {
-    match violations.into_iter().next() {
-        None => Ok(()),
-        Some(v) if v.instance_location.is_empty() => Err(v.message),
-        Some(v) => Err(format!("{}: {}", v.instance_location, v.message)),
-    }
-}
-
-/// Runs `checks` on a value of a checked type and returns its [`first`] violation as the error.
+/// Runs `checks` on a value of a checked type and returns its first violation as the error. Its message follows its
+/// pointer when it is inside the value (`/2: at least 1 characters required, found 0`).
 ///
 /// # Errors
 ///
 /// `checks` records a violation.
-pub fn checked(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
+pub fn collect_violations(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
     let mut violations = Vec::new();
     checks(&mut violations);
-    first(violations).map_err(crate::BuildError::value)
+    violations.into_iter().next().map_or(Ok(()), |v| Err(crate::BuildError::of(v)))
 }
 
 /// Encodes the object `v` with the property `property` set to `tag`: a variant of a tagged union whose struct does
@@ -76,12 +63,25 @@ pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
 #[must_use]
 pub fn not_one_of(allowed: &[&str]) -> crate::BuildError {
     let allowed: Vec<String> = allowed.iter().map(|a| format!("`{a}`")).collect();
-    crate::BuildError::value(format!("is not one of {}", allowed.join(", ")))
+    crate::BuildError::value(Keyword::Enum, format!("is not one of {}", allowed.join(", ")))
 }
 
 /// Records a violation.
-pub fn violation(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, message: impl Into<String>) {
-    out.push(Violation { instance_location: location.to_string(), message: message.into() });
+pub fn violation(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    keyword: Keyword,
+    message: impl Into<String>,
+) {
+    out.push(Violation::new(location.to_string(), keyword, message));
+}
+
+/// Records that the value at `location` did not decode: `prefix`, then the error `e`, with the keyword that `e` breaks.
+/// An error that serde made itself, such as a wrong type, breaks `type`.
+pub fn violation_of(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, prefix: &str, e: impl fmt::Display) {
+    let text = e.to_string();
+    let keyword = crate::violation::keyword_of(&text);
+    violation(out, location, keyword, format!("{prefix}{text}"));
 }
 
 /// Checks a string `format` the crate has no library type for: what parsing into that type would refuse.
@@ -95,7 +95,7 @@ pub fn violation(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, mess
 )]
 pub fn check_format(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, value: &str, format: &str) {
     if !is_format(value, format) {
-        violation(out, location, format!("is not a valid {format}"));
+        violation(out, location, Keyword::Format, format!("is not a valid {format}"));
     }
 }
 
@@ -186,14 +186,20 @@ fn decimal(s: &str) -> bool {
 /// Checks that the decimal number `text` is one that IEEE 754 decimal128 represents exactly (`format: decimal128`).
 pub fn check_decimal128(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, text: &str) {
     if let Err(why) = decimal128(text) {
-        violation(out, location, why);
+        violation(out, location, Keyword::Format, why);
     }
 }
 
 /// Records `message` at `location` unless `ok`.
-pub fn check(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, ok: bool, message: &str) {
+pub fn record_unless(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    ok: bool,
+    keyword: Keyword,
+    message: &str,
+) {
     if !ok {
-        violation(out, location, message);
+        violation(out, location, keyword, message);
     }
 }
 
@@ -205,7 +211,29 @@ pub fn check_required(
     names: &[&str],
 ) {
     for name in names.iter().filter(|name| !has(name)) {
-        violation(out, &InstanceLocation::Key(location, name), "is required");
+        violation(out, &InstanceLocation::Key(location, name), Keyword::Required, "is required");
+    }
+}
+
+/// What [`check_len`] counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counted {
+    /// The characters of a text: `minLength` and `maxLength`.
+    Characters,
+    /// The items of an array: `minItems` and `maxItems`.
+    Items,
+    /// The members of an object: `minProperties` and `maxProperties`.
+    Properties,
+}
+
+impl Counted {
+    /// Returns the word for them and the keywords of their least and largest count.
+    const fn parts(self) -> (&'static str, Keyword, Keyword) {
+        match self {
+            Self::Characters => ("characters", Keyword::MinLength, Keyword::MaxLength),
+            Self::Items => ("items", Keyword::MinItems, Keyword::MaxItems),
+            Self::Properties => ("properties", Keyword::MinProperties, Keyword::MaxProperties),
+        }
     }
 }
 
@@ -216,14 +244,15 @@ pub fn check_len(
     len: usize,
     min: Option<u64>,
     max: Option<u64>,
-    unit: &str,
+    counted: Counted,
 ) {
+    let (unit, least, most) = counted.parts();
     let len = u64::try_from(len).unwrap_or(u64::MAX);
     if let Some(m) = min.filter(|m| len < *m) {
-        violation(out, location, format!("at least {m} {unit} required, found {len}"));
+        violation(out, location, least, format!("at least {m} {unit} required, found {len}"));
     }
     if let Some(m) = max.filter(|m| len > *m) {
-        violation(out, location, format!("at most {m} {unit} allowed, found {len}"));
+        violation(out, location, most, format!("at most {m} {unit} allowed, found {len}"));
     }
 }
 
@@ -288,6 +317,19 @@ impl<T> Bounds<T> {
     pub const NONE: Self = Self { min: None, max: None, exclusive_min: None, exclusive_max: None };
 }
 
+/// Checks that the name `s` matches `re`, the one pattern of an object closed by `additionalProperties: false`.
+#[cfg(feature = "regress")]
+pub fn check_closed_name(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    re: &crate::pattern::Pattern,
+    s: &str,
+) {
+    if !crate::pattern::pattern_matches(re, s) {
+        violation(out, location, Keyword::AdditionalProperties, "is not allowed (additionalProperties)");
+    }
+}
+
 /// Checks that `s` matches `re`, with the pattern in the message. `s` is a text or a format type.
 #[cfg(feature = "pattern")]
 pub fn check_pattern(
@@ -297,7 +339,7 @@ pub fn check_pattern(
     s: &(impl AsRef<str> + ?Sized),
 ) {
     if !crate::pattern::pattern_matches(re, s.as_ref()) {
-        violation(out, location, format!("does not match `{}`", crate::pattern::pattern_text(re)));
+        violation(out, location, Keyword::Pattern, format!("does not match `{}`", crate::pattern::pattern_text(re)));
     }
 }
 
@@ -311,20 +353,20 @@ pub fn check_range<T: PartialOrd + fmt::Display + Copy + JsonNumber>(
     let Bounds { min, max, exclusive_min: xmin, exclusive_max: xmax } = bounds;
     // `NaN` compares false with every bound. An infinity passes the bound on its own side.
     if !v.is_json_number() {
-        violation(out, location, "is not a number");
+        violation(out, location, Keyword::Type, "is not a number");
         return;
     }
     if let Some(m) = min.filter(|m| v < *m) {
-        violation(out, location, format!("is less than the minimum {m}"));
+        violation(out, location, Keyword::Minimum, format!("is less than the minimum {m}"));
     }
     if let Some(m) = max.filter(|m| v > *m) {
-        violation(out, location, format!("is greater than the maximum {m}"));
+        violation(out, location, Keyword::Maximum, format!("is greater than the maximum {m}"));
     }
     if let Some(m) = xmin.filter(|m| v <= *m) {
-        violation(out, location, format!("must be greater than {m}"));
+        violation(out, location, Keyword::ExclusiveMinimum, format!("must be greater than {m}"));
     }
     if let Some(m) = xmax.filter(|m| v >= *m) {
-        violation(out, location, format!("must be less than {m}"));
+        violation(out, location, Keyword::ExclusiveMaximum, format!("must be less than {m}"));
     }
 }
 
@@ -343,7 +385,7 @@ pub fn check_multiple<T: fmt::LowerExp + JsonNumber + Copy>(
     }
     match value.multiple_of(of) {
         Some(true) => {}
-        Some(false) => violation(out, location, format!("is not a multiple of {of}")),
+        Some(false) => violation(out, location, Keyword::MultipleOf, format!("is not a multiple of {of}")),
         None => {
             let mut text = StackText::default();
             if fmt::Write::write_fmt(&mut text, format_args!("{value:e}")).is_ok() {
@@ -382,7 +424,7 @@ impl fmt::Write for StackText {
 /// not positive, is no multiple: validation refuses such an `of` before generation.
 pub fn check_multiple_text(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, value: &str, of: &str) {
     if !crate::exact::is_multiple(value, of).unwrap_or(false) {
-        violation(out, location, format!("is not a multiple of {of}"));
+        violation(out, location, Keyword::MultipleOf, format!("is not a multiple of {of}"));
     }
 }
 
@@ -398,16 +440,16 @@ pub fn check_decimal_range(
     let Bounds { min, max, exclusive_min: xmin, exclusive_max: xmax } = bounds;
     let cmp = |b: &str| crate::exact::compare(value, b);
     if let Some(m) = min.filter(|m| cmp(m) == Some(Less)) {
-        violation(out, location, format!("is less than the minimum {m}"));
+        violation(out, location, Keyword::Minimum, format!("is less than the minimum {m}"));
     }
     if let Some(m) = max.filter(|m| cmp(m) == Some(Greater)) {
-        violation(out, location, format!("is greater than the maximum {m}"));
+        violation(out, location, Keyword::Maximum, format!("is greater than the maximum {m}"));
     }
     if let Some(m) = xmin.filter(|m| cmp(m) != Some(Greater)) {
-        violation(out, location, format!("must be greater than {m}"));
+        violation(out, location, Keyword::ExclusiveMinimum, format!("must be greater than {m}"));
     }
     if let Some(m) = xmax.filter(|m| cmp(m) != Some(Less)) {
-        violation(out, location, format!("must be less than {m}"));
+        violation(out, location, Keyword::ExclusiveMaximum, format!("must be less than {m}"));
     }
 }
 
@@ -460,7 +502,7 @@ pub fn content_equal(a: &crate::tagged::Content<'_>, b: &Value) -> bool {
 /// Checks `uniqueItems`.
 pub fn check_unique<T: Serialize>(out: &mut Vec<Violation>, location: &InstanceLocation<'_>, items: &[T]) {
     if has_duplicates(items) {
-        violation(out, location, "items must be unique");
+        violation(out, location, Keyword::UniqueItems, "items must be unique");
     }
 }
 
@@ -471,7 +513,7 @@ pub fn check_unique_content(
     items: &[crate::tagged::Content<'_>],
 ) {
     if repeats(items.iter().map(crate::canonical::content_text).collect()) {
-        violation(out, location, "items must be unique");
+        violation(out, location, Keyword::UniqueItems, "items must be unique");
     }
 }
 
@@ -671,7 +713,10 @@ mod mail {
                 EmailStr::try_from("ann@example.com").map(EmailStr::into_inner),
                 Ok("ann@example.com".to_owned())
             );
-            assert_eq!(EmailStr::try_from("x"), Err(crate::BuildError::value("is not a valid email".to_owned())));
+            assert_eq!(
+                EmailStr::try_from("x"),
+                Err(crate::BuildError::value(crate::Keyword::Format, "is not a valid email".to_owned()))
+            );
             let decoded: Result<EmailStr, _> = serde_json::from_str("\"x\"");
             assert!(decoded.unwrap_err().to_string().contains("is not a valid email"));
             let site: IdnHostnameStr = serde_json::from_str("\"bücher.example\"").unwrap();
@@ -862,7 +907,7 @@ mod tests {
     /// A length on a bound is within it. Each bound that it crosses is one violation in the unit of the value.
     #[test]
     fn a_length_crosses_only_its_own_bound() {
-        let len = |len| messages(|out, at| super::check_len(out, at, len, Some(2), Some(4), "items"));
+        let len = |len| messages(|out, at| super::check_len(out, at, len, Some(2), Some(4), super::Counted::Items));
         assert!(len(2).is_empty() && len(4).is_empty());
         assert_eq!(len(1), ["at least 2 items required, found 1"]);
         assert_eq!(len(5), ["at most 4 items allowed, found 5"]);
@@ -957,21 +1002,26 @@ mod tests {
     #[test]
     fn check_records_its_message_only_when_not_ok() {
         let mut out = vec![];
-        super::check(&mut out, &super::InstanceLocation::Root, true, "fine");
-        super::check(&mut out, &super::InstanceLocation::Root, false, "must match ^a");
+        super::record_unless(&mut out, &super::InstanceLocation::Root, true, crate::Keyword::Pattern, "fine");
+        super::record_unless(&mut out, &super::InstanceLocation::Root, false, crate::Keyword::Pattern, "must match ^a");
         let messages: Vec<&str> = out.iter().map(|v| v.message.as_str()).collect();
         assert_eq!(messages, ["must match ^a"]);
     }
 
     #[test]
-    fn the_first_violation_is_the_error_with_its_pointer_inside_the_value() {
-        assert_eq!(super::first(vec![]), Ok(()));
-        let at = |location: &str, message: &str| super::Violation {
-            instance_location: location.to_owned(),
-            message: message.to_owned(),
-        };
-        assert_eq!(super::first(vec![at("", "too short"), at("/1", "later")]), Err("too short".to_owned()));
-        assert_eq!(super::first(vec![at("/2", "not a uuid")]), Err("/2: not a uuid".to_owned()));
+    fn the_first_violation_is_the_error_with_its_pointer_and_keyword() {
+        assert_eq!(super::collect_violations(|_| {}), Ok(()));
+        let e = super::collect_violations(|out| {
+            super::violation(
+                out,
+                &super::InstanceLocation::Index(&super::InstanceLocation::Root, 2),
+                crate::Keyword::Format,
+                "not a uuid",
+            );
+            super::violation(out, &super::InstanceLocation::Root, crate::Keyword::MinLength, "later");
+        })
+        .unwrap_err();
+        assert_eq!((e.to_string().as_str(), e.violation().keyword), ("/2: not a uuid", crate::Keyword::Format));
     }
 
     #[test]

@@ -228,7 +228,10 @@ fn the_webhook_side_is_a_module_with_the_names_of_the_main_side() {
     doc["webhooks"] = json!({"ping": {"post": ok}});
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let root = common::squash(common::file(&files, "mod.rs"));
-    assert!(root.contains("pubuseserver::{Api,Context,OperationRequest,Rejection,Server,Problem,webhooks};"), "{root}");
+    assert!(
+        root.contains("pubuseserver::{Api,Context,OperationRequest,RejectedRequest,Server,Problem,webhooks};"),
+        "{root}"
+    );
     let server = common::squash(common::file(&files, "server.rs"));
     for item in ["pubmodwebhooks{", "pubtraitApi:", "pubenumWebhook{", "pubfnserve<A:Api>", "pubtypeContext="] {
         assert!(server.matches(item).count() >= 1, "{item} in {server}");
@@ -1405,13 +1408,13 @@ fn an_xml_field_names_only_what_differs() {
     assert!(types.contains(r#",__private::XmlField::new("title")"#), "{types}");
 }
 
-/// A server operation states only what differs from `Op::new`: an operation without security, body or ranges is the
+/// A server operation states only what differs from `OperationSpec::new`: an operation without security, body or ranges is the
 /// call alone.
 #[test]
 fn a_server_operation_names_only_what_differs() {
     let files = wide_binary("op-defaults", false);
     let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("staticWIDE_OP:__private::Op=__private::Op{security:"), "{server}");
+    assert!(server.contains("staticWIDE_OP:__private::OperationSpec=__private::OperationSpec{security:"), "{server}");
     assert!(!server.contains("takes_body:false") && !server.contains("ranges:false"), "{server}");
 }
 
@@ -2034,7 +2037,7 @@ fn a_struct_counts_its_properties() {
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     let flat = common::squash(&types);
-    assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("\"properties\""), "{types}");
+    assert!(flat.contains("usize::from(value.a.is_some())") && flat.contains("Counted::Properties"), "{types}");
 }
 
 /// A list component with keywords that `Vec` does not carry is a checked type of it, and a field of it needs no

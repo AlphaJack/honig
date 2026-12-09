@@ -193,7 +193,7 @@ impl<'de> Content<'de> {
 /// union checks a branch with it before decoding the branch. A branch that cannot fit is skipped, and its nested values
 /// are not decoded only to fail at a field after them. A value that is not an object (raw text) is left to the decoder.
 #[must_use]
-pub fn fits(v: &Content<'_>, fields: &[(&str, bool, &[Kind])]) -> bool {
+pub fn fits_fields(v: &Content<'_>, fields: &[(&str, bool, &[Kind])]) -> bool {
     let Content::Map(_) = v else { return true };
     fields.iter().all(|(name, present, kinds)| match v.get(name) {
         None => !present,
@@ -206,11 +206,11 @@ pub fn fits(v: &Content<'_>, fields: &[(&str, bool, &[Kind])]) -> bool {
 /// A branch keeps the members in `declared`, or every one when it keeps the rest too (`all`). An `anyOf` tries the
 /// branch that keeps the most first, so no member that a matching branch declares is lost.
 #[must_use]
-pub fn kept(v: &Content<'_>, declared: &[&str], all: bool) -> usize {
+pub fn kept_members(v: &Content<'_>, declared: &[&str], all: bool) -> usize {
     // Raw text keeps its numbers exact. Its names are counted from a buffered copy.
     if let Content::Raw(text) = v {
         return serde_json::from_slice::<Content<'_>>(text.as_bytes())
-            .map_or(0, |buffered| kept(&buffered, declared, all));
+            .map_or(0, |buffered| kept_members(&buffered, declared, all));
     }
     v.as_object().map_or(0, |members| members.filter(|(k, _)| all || declared.contains(k)).count())
 }
@@ -998,11 +998,11 @@ mod tests {
         let buffered: Content<'_> = serde_json::from_str(text).unwrap();
         let raw = Content::exact(&mut serde_json::Deserializer::from_str(text)).unwrap();
         for v in [&buffered, &raw] {
-            assert_eq!(kept(v, &["name"], false), 1);
-            assert_eq!(kept(v, &["name", "price"], false), 2);
-            assert_eq!(kept(v, &[], true), 2);
+            assert_eq!(kept_members(v, &["name"], false), 1);
+            assert_eq!(kept_members(v, &["name", "price"], false), 2);
+            assert_eq!(kept_members(v, &[], true), 2);
         }
-        assert_eq!(kept(&Content::Str("x".into()), &["name"], true), 0, "no object");
+        assert_eq!(kept_members(&Content::Str("x".into()), &["name"], true), 0, "no object");
     }
 
     #[derive(Debug, Deserialize)]

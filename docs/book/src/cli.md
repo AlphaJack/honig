@@ -82,7 +82,7 @@ Each diagnostic starts with a JSON pointer into the document, so you know where 
 
 ## Options
 
-Two options work with every command: `--manifest <PATH>` selects another `Cargo.toml`, and `--quiet` prints only errors.
+Two options work with every command: `--manifest-path <PATH>` selects another `Cargo.toml`, and `--quiet` prints only errors.
 
 `--deny-warnings` is an option of `validate` and `generate`. It makes them fail on a warning as on an error, which is handy in CI. [OpenAPI upgrades](upgrading.md) lists the warnings that `--quiet` hides during an upgrade.
 

@@ -81,7 +81,9 @@ pub mod get_export {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -111,11 +113,16 @@ pub mod get_export {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -201,7 +208,9 @@ pub mod get_thumbnail {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/thumbnail");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -231,11 +240,16 @@ pub mod get_thumbnail {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -309,14 +323,16 @@ pub mod count_sections {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/sections");
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
             "names",
             &p.names,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -342,12 +358,12 @@ pub mod count_sections {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, query, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",
@@ -456,7 +472,9 @@ pub mod get_manifest {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/manifest");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -522,11 +540,16 @@ pub mod get_manifest {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -544,13 +567,13 @@ pub mod get_manifest {
                         );
                         if let Some(h) = __private::encode_header(
                             &etag,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "ETag", h)?;
                         }
                         if let Some(h) = __private::encode_header(
                             &last_modified,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "Last-Modified", h)?;
                         }
@@ -653,11 +676,16 @@ pub mod replace_manifest {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/exports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/manifest");
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;
-        if let Some(h) = __private::encode_header(&p.if_match, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.if_match,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "If-Match", h)?;
         }
         __private::Message::set_body(
@@ -684,9 +712,9 @@ pub mod replace_manifest {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, caps, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -698,7 +726,7 @@ pub mod replace_manifest {
                     "/header/If-Match",
                 )?,
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",

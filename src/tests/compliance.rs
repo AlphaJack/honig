@@ -26,7 +26,7 @@ fn operations_of(d: &Value) -> String {
     common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
-/// The `security` of every `__private::Op` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
+/// The `security` of every `__private::OperationSpec` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
 /// is shown as `operations.rs` declares it.
 fn security_consts(files: &[(String, String)]) -> Vec<String> {
     let (server, ops) =
@@ -35,12 +35,14 @@ fn security_consts(files: &[(String, String)]) -> Vec<String> {
         let decl = format!("pubconst{name}:&[&[__private::Requirement]]=");
         ops.split_once(&decl).and_then(|(_, rest)| rest.split_once(';')).expect("declared").0.to_owned()
     };
-    // `security` is the first member that an `Op` sets; one without it has none.
+    // `security` is the first member that an `OperationSpec` sets; one without it has none.
     server
-        .split("__private::Op=")
+        .split("__private::OperationSpec=")
         .skip(1)
         .map(|rest| {
-            rest.strip_prefix("__private::Op{security:").and_then(|r| r.split_once(',')).map_or("&[]", |(s, _)| s)
+            rest.strip_prefix("__private::OperationSpec{security:")
+                .and_then(|r| r.split_once(','))
+                .map_or("&[]", |(s, _)| s)
         })
         .map(|s| s.strip_prefix("ops::").map_or_else(|| s.to_owned(), value))
         .collect()
@@ -372,18 +374,26 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
 #[test]
 fn every_limit_beside_a_type_of_yours_is_checked() {
     let cases = [
-        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,\"characters\""),
-        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),\"characters\""),
+        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,__private::Counted::Characters"),
+        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),__private::Counted::Characters"),
         (json!({"type": "string", "pattern": "^a"}), "check_pattern(", "Pattern::new(\"^a\")"),
         (json!({"type": "integer", "minimum": 1}), "check_decimal_range(", "min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMinimum": 1}), "check_decimal_range(", "exclusive_min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMaximum": 9}), "check_decimal_range(", "exclusive_max:Some(\"9\")"),
         (json!({"type": "integer", "multipleOf": 5}), "check_multiple_text(", "\"5\""),
-        (json!({"type": "array", "items": {"type": "string"}, "minItems": 1}), "check_len(", "Some(1),None,\"items\""),
-        (json!({"type": "array", "items": {"type": "string"}, "maxItems": 3}), "check_len(", "None,Some(3),\"items\""),
+        (
+            json!({"type": "array", "items": {"type": "string"}, "minItems": 1}),
+            "check_len(",
+            "Some(1),None,__private::Counted::Items",
+        ),
+        (
+            json!({"type": "array", "items": {"type": "string"}, "maxItems": 3}),
+            "check_len(",
+            "None,Some(3),__private::Counted::Items",
+        ),
         (json!({"type": "array", "items": {"type": "string"}, "uniqueItems": true}), "check_unique(", "check_unique("),
-        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,\"properties\""),
-        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),\"properties\""),
+        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,__private::Counted::Properties"),
+        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),__private::Counted::Properties"),
     ];
     for (mut schema, check, argument) in cases {
         schema["x-rust-type"] = json!("crate::Mine");
@@ -1427,7 +1437,7 @@ fn an_unfillable_error_body_requires_error_response() {
     let generated = common::generate(&d, &[], &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
     let server = common::squash(common::file(&generated.files, "server.rs"));
-    assert!(server.contains("fnerror_response(rejection:Rejection)->::honig::Response;"), "{server}");
+    assert!(server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response;"), "{server}");
 }
 
 /// `allOf: [$ref: Base, {type: object, properties: ...}]` merges into one struct that contains every member: its fields
@@ -1473,7 +1483,7 @@ fn a_problem_json_error_body_needs_no_error_response() {
     );
     let server = common::squash(&server_of(&d));
     assert!(
-        server.contains("fnerror_response(rejection:Rejection)->::honig::Response{rejection.response()}"),
+        server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response{rejection.response()}"),
         "{server}"
     );
 }

@@ -107,7 +107,7 @@ fn below_api(dir: &Path) {
 
 fn in_crate(dir: &Path, args: &[&str]) -> (Option<i32>, String, String) {
     let manifest = dir.join("Cargo.toml");
-    let out = run(&[args, &["--manifest", manifest.to_str().unwrap()]].concat());
+    let out = run(&[args, &["--manifest-path", manifest.to_str().unwrap()]].concat());
     (out.status.code(), String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
 }
 

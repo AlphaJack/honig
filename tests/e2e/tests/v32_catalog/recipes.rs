@@ -120,7 +120,7 @@ impl api::Api for OnDisk {
 
     type Bearer = ();
 
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         super::error_body(&rejection)
     }
 

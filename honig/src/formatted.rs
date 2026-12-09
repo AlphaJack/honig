@@ -46,7 +46,7 @@ impl<F: Format> TryFrom<String> for Formatted<F> {
         if crate::checks::is_format(&value, F::NAME) {
             Ok(Self(value, PhantomData))
         } else {
-            Err(BuildError::value(format!("is not a valid {}", F::NAME)))
+            Err(BuildError::value(crate::Keyword::Format, format!("is not a valid {}", F::NAME)))
         }
     }
 }
@@ -225,7 +225,7 @@ mod tests {
         assert_eq!(id.as_str().len(), 36);
         assert_eq!(
             UuidStr::try_from("{01234567-89ab-4def-8123-456789abcdef}"),
-            Err(BuildError::value("is not a valid uuid".to_owned()))
+            Err(BuildError::value(crate::Keyword::Format, "is not a valid uuid".to_owned()))
         );
         assert!("P1M".parse::<DurationStr>().is_ok());
         assert!("1 month".parse::<DurationStr>().is_err());

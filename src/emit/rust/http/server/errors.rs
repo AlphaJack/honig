@@ -129,7 +129,7 @@ fn const_value<'s>(space: &'s Space<'_>, ty: &Ty) -> Option<&'s serde_json::Valu
     }
 }
 
-/// Returns the `error_media` of the `::honig::__private::Op` of `op`: the JSON media types that its error responses
+/// Returns the `error_media` of the `::honig::__private::OperationSpec` of `op`: the JSON media types that its error responses
 /// declare, by status. `None` when they declare none: an error body of a handler then goes out as `application/json`.
 pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream> {
     let by_status: Vec<(Status, TokenStream)> = op
@@ -151,7 +151,7 @@ pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream
 }
 
 /// Returns `error_schema`: the error schema that the description declares for an operation and status.
-/// `::honig::Rejection::response` fills it. `None` gives RFC 9457.
+/// `::honig::RejectedRequest::response` fills it. `None` gives RFC 9457.
 pub(crate) fn error_schema_fn(api: &Api, space: &Space<'_>) -> TokenStream {
     let mut schemas: Vec<String> = vec![];
     let mut consts = vec![];

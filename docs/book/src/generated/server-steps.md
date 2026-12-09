@@ -10,10 +10,10 @@ out in the error schema of the description:
    body.
 3. Credentials. The server calls the `verify_` method of the `Api` for each scheme in the `security` of the
    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
-   a scope is missing. The alternative that passed is a `PassedSecurity`.
+   a scope is missing. The alternative that passed is a `SatisfiedSecurity`.
 4. Operation layers. The layers of `Server::operation_layer` run in the order that you add them. The first
    one is the outermost. Each gets an `OperationRequest`: the generated `Operation`, the credentials
-   (`Secured`) and the `PassedSecurity` alternative. The body is not consumed yet, so a refused request never
+   (`Presents`) and the `SatisfiedSecurity` alternative. The body is not consumed yet, so a refused request never
    consumes its body. `read_body` buffers it for a layer that needs it. A layer refuses with an `ApiError`.
 5. Body. The server buffers the body up to `max_body_bytes` and refuses a larger one with 413. An operation
    that streams its body skips this step.

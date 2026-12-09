@@ -12,7 +12,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
     type Staff: Clone + Send + Sync + 'static;
     type Warehouse: Clone + Send + Sync + 'static;
-    fn error_response(rejection: Rejection) -> ::honig::Response;
+    fn error_response(rejection: RejectedRequest) -> ::honig::Response;
     fn verify_bearer(
         &self,
         credential: &str,
@@ -86,7 +86,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::CreateProduct => &CREATE_PRODUCT_OP,
@@ -104,7 +104,7 @@ impl ::honig::Operation for Operation {
     }
 }
 pub type Context = ::honig::Context<Operation>;
-pub type Rejection = ::honig::Rejection<Operation>;
+pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
 /// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
@@ -125,7 +125,7 @@ impl std::fmt::Debug for Credential<'_> {
     }
 }
 #[must_use]
-pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential<'_>> {
+pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
     request
         .credentials()
         .iter()
@@ -209,7 +209,7 @@ pub mod webhooks {
     /// until you write it.
     pub trait Api: Send + Sync + Sized + 'static {
         type Bearer: Clone + Send + Sync + 'static;
-        fn error_response(rejection: Rejection) -> ::honig::Response;
+        fn error_response(rejection: RejectedRequest) -> ::honig::Response;
         fn verify_bearer(
             &self,
             credential: &str,
@@ -247,14 +247,14 @@ pub mod webhooks {
     }
     impl __private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
-        fn op(self) -> &'static __private::Op {
+        fn op(self) -> &'static __private::OperationSpec {
             match self {
                 Self::ExportReady => &EXPORT_READY_OP,
             }
         }
     }
     pub type Context = ::honig::Context<Operation>;
-    pub type Rejection = ::honig::Rejection<Operation>;
+    pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
     pub enum SchemeValue<A: Api> {
         Bearer(A::Bearer),
     }
@@ -289,14 +289,14 @@ pub mod webhooks {
         type Operation = Operation;
         fn error_response(
             &self,
-        ) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+        ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
         }
         fn route(
             &self,
             method: &str,
             _: &str,
-        ) -> Result<(Operation, __private::Spans), ::honig::Reason> {
+        ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
             match (self.webhook, method) {
                 (Webhook::ExportReady, "POST") => {
                     Ok((Operation::ExportReady, __private::Spans::default()))
@@ -309,9 +309,9 @@ pub mod webhooks {
                         .collect();
                     Err(
                         if allowed.is_empty() {
-                            ::honig::Reason::NotFound
+                            ::honig::Rejection::NotFound
                         } else {
-                            ::honig::Reason::MethodNotAllowed(allowed)
+                            ::honig::Rejection::MethodNotAllowed(allowed)
                         },
                     )
                 }
@@ -362,7 +362,7 @@ pub mod webhooks {
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = __private::Routed {
                     request: &mut req,
-                    caps: &[],
+                    captures: &[],
                     raw_query,
                 };
                 let error_renderer = call.error_renderer();
@@ -380,12 +380,12 @@ pub mod webhooks {
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::ExportReady, "POST")];
     type OpCall<A> = __private::Call<
-        Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
+        Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
         Operation,
     >;
-    static EXPORT_READY_OP: __private::Op = __private::Op {
+    static EXPORT_READY_OP: __private::OperationSpec = __private::OperationSpec {
         security: ops::SECURITY_0,
-        ..__private::Op::new(
+        ..__private::OperationSpec::new(
             "export_ready",
             "POST",
             "exportReady",
@@ -397,7 +397,7 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> Result<::honig::Response, Box<Rejection>> {
+    ) -> Result<::honig::Response, Box<RejectedRequest>> {
         let req = __private::Arrived::new(routed, call)
             .signed_in(ops::export_ready::security)?;
         let req = req.read_body().await?;
@@ -457,14 +457,16 @@ pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;
     type Operation = Operation;
-    fn error_response(&self) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+    fn error_response(
+        &self,
+    ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
         |rejection| A::error_response(rejection)
     }
     fn route(
         &self,
         method: &str,
         target: &str,
-    ) -> Result<(Operation, __private::Spans), ::honig::Reason> {
+    ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
         let (path, _) = __private::split_target(target);
         let path = __private::normalize_path(path);
         let path: &str = &path;
@@ -478,13 +480,13 @@ impl<A: Api> __private::Operations for Routes<A> {
             .map(|rest| if rest.is_empty() { "/" } else { rest })
             .and_then(|rest| __private::route(ROUTES, rest))
             .or_else(|| __private::route(ROUTES, path));
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
-            return Err(::honig::Reason::NotFound);
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
+            return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
-            .ok_or_else(|| ::honig::Reason::MethodNotAllowed(
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
+            .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
     }
@@ -554,10 +556,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -571,7 +573,7 @@ async fn dispatch<A: Api>(
     op: Operation,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     match op {
         Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
         Operation::CreateProduct => Box::pin(create_product(api, routed, call)).await,
@@ -594,10 +596,10 @@ async fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = __private::Call<
-    Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
+    Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static LIST_PRODUCTS_OP: __private::Op = __private::Op {
+static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -607,7 +609,7 @@ async fn list_products<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::list_products::security)?;
     let req = req.read_body().await?;
@@ -615,7 +617,7 @@ async fn list_products<A: Api>(
     let done = req.call(api, A::list_products).await?;
     done.encode()
 }
-static CREATE_PRODUCT_OP: __private::Op = __private::Op {
+static CREATE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -625,7 +627,7 @@ async fn create_product<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::create_product::security)?;
     let req = req.read_body().await?;
@@ -633,7 +635,7 @@ async fn create_product<A: Api>(
     let done = req.call(api, A::create_product).await?;
     done.encode()
 }
-static CREATE_EXPORT_OP: __private::Op = __private::Op {
+static CREATE_EXPORT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     ..::honig::op!(ops::create_export, error_schema)
@@ -642,7 +644,7 @@ async fn create_export<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::create_export::security)?;
     let req = req.read_body().await?;
@@ -650,7 +652,7 @@ async fn create_export<A: Api>(
     let done = req.call(api, A::create_export).await?;
     done.encode()
 }
-static EXPORT_PRODUCTS_OP: __private::Op = __private::Op {
+static EXPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "text/csv"],
     ..::honig::op!(ops::export_products, error_schema)
@@ -659,7 +661,7 @@ async fn export_products<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::export_products::security)?;
     let req = req.read_body().await?;
@@ -667,7 +669,7 @@ async fn export_products<A: Api>(
     let done = req.call(api, A::export_products).await?;
     done.encode()
 }
-static STREAM_PRODUCT_EVENTS_OP: __private::Op = __private::Op {
+static STREAM_PRODUCT_EVENTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
     ..::honig::op!(ops::stream_product_events, error_schema)
@@ -676,7 +678,7 @@ async fn stream_product_events<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::stream_product_events::security)?;
     let req = req.read_body().await?;
@@ -684,7 +686,7 @@ async fn stream_product_events<A: Api>(
     let done = req.call(api, A::stream_product_events).await?;
     done.encode()
 }
-static GET_PRODUCT_OP: __private::Op = __private::Op {
+static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |status| match status {
@@ -697,7 +699,7 @@ async fn get_product<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::get_product::security)?;
     let req = req.read_body().await?;
@@ -705,7 +707,7 @@ async fn get_product<A: Api>(
     let done = req.call(api, A::get_product).await?;
     done.encode()
 }
-static DELETE_PRODUCT_OP: __private::Op = __private::Op {
+static DELETE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |status| match status {
         404 => &["application/json"],
@@ -717,7 +719,7 @@ async fn delete_product<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::delete_product::security)?;
     let req = req.read_body().await?;
@@ -725,7 +727,7 @@ async fn delete_product<A: Api>(
     let done = req.call(api, A::delete_product).await?;
     done.encode()
 }
-static GET_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
+static GET_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["image/*"],
     ranges: true,
@@ -735,7 +737,7 @@ async fn get_product_photo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::get_product_photo::security)?;
     let req = req.read_body().await?;
@@ -743,7 +745,7 @@ async fn get_product_photo<A: Api>(
     let done = req.call(api, A::get_product_photo).await?;
     done.encode()
 }
-static PUT_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
+static PUT_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     takes_body: true,
     ..::honig::op!(ops::put_product_photo, error_schema)
@@ -752,7 +754,7 @@ async fn put_product_photo<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::put_product_photo::security)?;
     let req = req.read_body().await?;
@@ -760,7 +762,7 @@ async fn put_product_photo<A: Api>(
     let done = req.call(api, A::put_product_photo).await?;
     done.encode()
 }
-static IMPORT_PRODUCTS_OP: __private::Op = __private::Op {
+static IMPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     takes_body: true,
     produces: &["application/json"],
@@ -770,7 +772,7 @@ async fn import_products<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::import_products::security)?;
     let req = req.read_body().await?;
@@ -778,7 +780,7 @@ async fn import_products<A: Api>(
     let done = req.call(api, A::import_products).await?;
     done.encode()
 }
-static PUT_LABEL_OP: __private::Op = __private::Op {
+static PUT_LABEL_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     ..::honig::op!(ops::put_label, error_schema)
 };
@@ -786,14 +788,14 @@ async fn put_label<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call).signed_in(ops::put_label::security)?;
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::put_label).await?;
     done.encode()
 }
-static REPORT_STOCK_OP: __private::Op = __private::Op {
+static REPORT_STOCK_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
     ..::honig::op!(ops::report_stock, error_schema)
 };
@@ -801,7 +803,7 @@ async fn report_stock<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<Rejection>> {
+) -> Result<::honig::Response, Box<RejectedRequest>> {
     let req = __private::Arrived::new(routed, call)
         .signed_in(ops::report_stock::security)?;
     let req = req.read_body().await?;

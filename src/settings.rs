@@ -179,7 +179,7 @@ fn local_version(path: &Path) -> Result<String, Error> {
         .packages
         .iter()
         .find(|p| crate::disk::canonical(p.manifest_path.clone().into_std_path_buf()) == here)
-        .ok_or_else(|| Error::Metadata { path: path.to_path_buf(), problem: "is no package".to_owned() })?;
+        .ok_or_else(|| Error::Metadata { path: path.to_path_buf(), message: "is no package".to_owned() })?;
     Ok(package.version.to_string())
 }
 
@@ -380,24 +380,24 @@ pub(crate) fn modules<'a>(manifest: &'a Manifest, path: &Path) -> Result<Vec<Mod
     let mut out = vec![];
     for (name, item) in table.iter() {
         let Some(module_table) = item.as_table_like().filter(|_| !keys().any(|k| k == name)) else {
-            let problem = if keys().any(|k| k == name) {
+            let message = if keys().any(|k| k == name) {
                 format!("`{name}` is a setting of one module. Move it to [{ROOT}.{DEFAULT_MODULE}] or another module")
             } else if FEATURES.iter().any(|(f, _)| *f == name) {
                 format!("`{name}` is a feature of honig. List it in the `features` of the `honig` dependency")
             } else {
                 format!("`{name}` is not a module table. Write [{ROOT}.{name}] with its `descriptions`")
             };
-            return Err(Error::Module { table: ROOT.to_owned(), problem });
+            return Err(Error::Module { table: ROOT.to_owned(), message });
         };
         let module = Module { manifest, name, table: Some(module_table) };
-        if let Some(problem) = unfit_name(name) {
-            return Err(Error::Module { table: module.path(), problem });
+        if let Some(message) = unfit_name(name) {
+            return Err(Error::Module { table: module.path(), message });
         }
         out.push(module);
     }
     if out.is_empty() {
-        let problem = format!("has no module. Add [{ROOT}.{DEFAULT_MODULE}] with its `descriptions`");
-        return Err(Error::Module { table: ROOT.to_owned(), problem });
+        let message = format!("has no module. Add [{ROOT}.{DEFAULT_MODULE}] with its `descriptions`");
+        return Err(Error::Module { table: ROOT.to_owned(), message });
     }
     Ok(out)
 }
@@ -412,8 +412,8 @@ pub(crate) fn ensure_module(modules: &[Module<'_>], only: Option<&str>) -> Resul
         return Ok(());
     }
     let names: Vec<String> = modules.iter().map(|m| format!("`{}`", m.name)).collect();
-    let problem = format!("has no module `{only}`. The modules are {}", names.join(", "));
-    Err(Error::Module { table: ROOT.to_owned(), problem })
+    let message = format!("has no module `{only}`. The modules are {}", names.join(", "));
+    Err(Error::Module { table: ROOT.to_owned(), message })
 }
 
 /// Returns `item` as the manifest writes it for an error message.
@@ -447,8 +447,8 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
     };
     if let Some((key, _)) = table.iter().find(|(k, _)| !keys().any(|known| known == *k)) {
         if FEATURES.iter().any(|(f, _)| *f == key) {
-            let problem = format!("`{key}` is a feature of honig. List it in the `features` of the `honig` dependency");
-            return Err(Error::Module { table: name, problem });
+            let message = format!("`{key}` is a feature of honig. List it in the `features` of the `honig` dependency");
+            return Err(Error::Module { table: name, message });
         }
         return Err(Error::UnknownSetting { table: name, key: key.to_owned(), known: keys().collect() });
     }

@@ -378,7 +378,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
             pub struct #check;
             impl ::honig::__private::formats::Check for #check {
                 fn check(json: &serde_json::Value) -> Result<(), ::honig::BuildError> {
-                    ::honig::__private::checked(|out| { #checks })
+                    ::honig::__private::collect_violations(|out| { #checks })
                 }
             }
         });
@@ -583,13 +583,13 @@ fn field(space: &Space<'_>, f: &Field, owner: &str) -> TokenStream {
     }
     if f.null_as_absent {
         // serde's own `Option`: `null` and absent both decode as `None`.
-        if let Some(read) = checked(&f.ty, "Maybe") {
+        if let Some(read) = checked(&f.ty, "NullAsNone") {
             return plain(quote!(default, skip_serializing_if = "Option::is_none", #read));
         }
         return plain(quote!(default, skip_serializing_if = "Option::is_none"));
     }
     // `null` is no value of a property that is not nullable whether it is absent or not.
-    if let Some(read) = checked(&f.ty, "Present") {
+    if let Some(read) = checked(&f.ty, "AbsentAsNone") {
         return plain(quote!(default, skip_serializing_if = "Option::is_none", #read));
     }
     plain(quote!(default, skip_serializing_if = "Option::is_none", deserialize_with = "::honig::__private::not_null"))
@@ -977,7 +977,11 @@ fn int_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def: &TypeDef, valu
     let (unknown, unknown_value, other) = if def.lenient {
         (quote!(Other(i64),), quote!(Self::Other(v) => v,), quote!(other => Ok(Self::Other(other)),))
     } else {
-        (TokenStream::new(), TokenStream::new(), quote!(_ => Err(::honig::BuildError::value(#allowed.to_owned())),))
+        (
+            TokenStream::new(),
+            TokenStream::new(),
+            quote!(_ => Err(::honig::BuildError::value(::honig::Keyword::Enum, #allowed.to_owned())),),
+        )
     };
     let plain = enums::plain();
     items.push(quote! {
@@ -1232,7 +1236,7 @@ fn checked_text(
         quote! {
             impl #n {
                 fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-                    ::honig::__private::checked(|out| { #checks })
+                    ::honig::__private::collect_violations(|out| { #checks })
                 }
             }
         }
@@ -1267,7 +1271,7 @@ fn checked_try_from(
     let body = if quote!(#subschemas #checks).is_empty() {
         quote!(Ok(Self(#value)))
     } else {
-        quote!(::honig::__private::checked(|out| { #subschemas #checks }).map(|()| Self(#value)))
+        quote!(::honig::__private::collect_violations(|out| { #subschemas #checks }).map(|()| Self(#value)))
     };
     if !reads_json {
         return quote! {

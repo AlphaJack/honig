@@ -42,7 +42,7 @@ pub mod webhooks {
     /// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
     /// until you write it.
     pub trait Api: Send + Sync + Sized + 'static {
-        fn error_response(rejection: Rejection) -> ::honig::Response {
+        fn error_response(rejection: RejectedRequest) -> ::honig::Response {
             rejection.response()
         }
         fn order_shipped(
@@ -72,14 +72,14 @@ pub mod webhooks {
     }
     impl __private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
-        fn op(self) -> &'static __private::Op {
+        fn op(self) -> &'static __private::OperationSpec {
             match self {
                 Self::OrderShipped => &ORDER_SHIPPED_OP,
             }
         }
     }
     pub type Context = ::honig::Context<Operation>;
-    pub type Rejection = ::honig::Rejection<Operation>;
+    pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
     /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
     pub type OperationRequest = ::honig::OperationRequest<Operation, ()>;
     impl<A: Api> __private::Operations for Routes<A> {
@@ -87,14 +87,14 @@ pub mod webhooks {
         type Operation = Operation;
         fn error_response(
             &self,
-        ) -> fn(::honig::Rejection<Operation>) -> ::honig::Response {
+        ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
             |rejection| A::error_response(rejection)
         }
         fn route(
             &self,
             method: &str,
             _: &str,
-        ) -> Result<(Operation, __private::Spans), ::honig::Reason> {
+        ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
             match (self.webhook, method) {
                 (Webhook::OrderShipped, "POST") => {
                     Ok((Operation::OrderShipped, __private::Spans::default()))
@@ -107,9 +107,9 @@ pub mod webhooks {
                         .collect();
                     Err(
                         if allowed.is_empty() {
-                            ::honig::Reason::NotFound
+                            ::honig::Rejection::NotFound
                         } else {
-                            ::honig::Reason::MethodNotAllowed(allowed)
+                            ::honig::Rejection::MethodNotAllowed(allowed)
                         },
                     )
                 }
@@ -140,7 +140,7 @@ pub mod webhooks {
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = __private::Routed {
                     request: &mut req,
-                    caps: &[],
+                    captures: &[],
                     raw_query,
                 };
                 let error_renderer = call.error_renderer();
@@ -158,10 +158,10 @@ pub mod webhooks {
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::OrderShipped, "POST")];
     type OpCall<A> = __private::Call<
-        Option<::honig::PassedSecurity<<Routes<A> as __private::Operations>::Value>>,
+        Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
         Operation,
     >;
-    static ORDER_SHIPPED_OP: __private::Op = __private::Op::new(
+    static ORDER_SHIPPED_OP: __private::OperationSpec = __private::OperationSpec::new(
         "order_shipped",
         "POST",
         "orderShipped",
@@ -172,7 +172,7 @@ pub mod webhooks {
         api: &A,
         routed: __private::Routed<'_>,
         call: OpCall<A>,
-    ) -> Result<::honig::Response, Box<Rejection>> {
+    ) -> Result<::honig::Response, Box<RejectedRequest>> {
         let req = __private::Arrived::new(routed, call).anonymous();
         let req = req.read_body().await?;
         let req = req.decode()?;

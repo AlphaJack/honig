@@ -179,7 +179,7 @@ pub mod submit_form {
                 &[
                     (
                         "tags",
-                        __private::Enc {
+                        __private::Serialization {
                             style: __private::Style::PipeDelimited,
                             explode: false,
                             allow_reserved: false,
@@ -187,7 +187,7 @@ pub mod submit_form {
                     ),
                     (
                         "filter",
-                        __private::Enc {
+                        __private::Serialization {
                             style: __private::Style::DeepObject,
                             explode: true,
                             allow_reserved: false,
@@ -195,7 +195,7 @@ pub mod submit_form {
                     ),
                     (
                         "note",
-                        __private::Enc {
+                        __private::Serialization {
                             style: __private::Style::Form,
                             explode: true,
                             allow_reserved: true,
@@ -225,7 +225,7 @@ pub mod submit_form {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -244,9 +244,9 @@ pub mod submit_form {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
@@ -445,7 +445,7 @@ pub mod put_blob {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -464,16 +464,23 @@ pub mod put_blob {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, caps, query, body, stream, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput {
+                request: req,
+                captures,
+                query,
+                body,
+                stream,
+                ..
+            } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/octet-stream"],
             )?;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",
@@ -497,7 +504,7 @@ pub mod put_blob {
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 if let Some(h) = __private::encode_header(
                     &x_size,
-                    __private::Enc::SIMPLE,
+                    __private::Serialization::SIMPLE,
                 )? {
                     __private::Message::set_header(&mut r, "X-Size", h)?;
                 }
@@ -803,12 +810,17 @@ pub mod list_products {
         let path = String::from("/products");
         let path = __private::operation_path(SERVERS, path);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "limit", &p.limit, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "limit",
+            &p.limit,
+            __private::Serialization::FORM,
+        )?;
         __private::encode_query(
             &mut query,
             "tags",
             &p.tags,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -818,7 +830,7 @@ pub mod list_products {
             &mut query,
             "filter",
             &p.filter,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::DeepObject,
                 explode: true,
                 allow_reserved: false,
@@ -828,7 +840,7 @@ pub mod list_products {
             &mut query,
             "empty",
             &p.empty,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: true,
                 allow_reserved: true,
@@ -851,10 +863,16 @@ pub mod list_products {
                     }
                 },
             );
-        if let Some(h) = __private::encode_header(&p.x_rate, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_rate,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Rate", h)?;
         }
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
@@ -862,7 +880,7 @@ pub mod list_products {
             &mut cookies,
             "session",
             &p.session,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Cookie,
                 explode: true,
                 allow_reserved: false,
@@ -959,7 +977,7 @@ pub mod list_products {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -978,9 +996,9 @@ pub mod list_products {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, query, media, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, query, media, .. } = incoming;
             Ok(Self {
                 limit: __private::from_text(
                     __private::query_text(query, "limit", "/query/limit")?,
@@ -1059,13 +1077,13 @@ pub mod list_products {
                         );
                         if let Some(h) = __private::encode_header(
                             &x_next,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "X-Next", h)?;
                         }
                         if let Some(h) = __private::encode_header(
                             &x_total,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "X-Total", h)?;
                         }
@@ -1227,13 +1245,16 @@ pub mod create_product {
         let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
         if let Some(h) = __private::encode_header(
             &p.meta_x_part,
-            __private::Enc::SIMPLE,
+            __private::Serialization::SIMPLE,
         )? {
             parts.push(("meta", "X-Part", h));
         }
@@ -1293,7 +1314,7 @@ pub mod create_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1304,9 +1325,9 @@ pub mod create_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json", "multipart/form-data", "multipart/mixed"],
@@ -1506,7 +1527,10 @@ pub mod search_products {
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         if let Some(body) = &p.body {
@@ -1538,7 +1562,7 @@ pub mod search_products {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1557,9 +1581,9 @@ pub mod search_products {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -1692,7 +1716,10 @@ pub mod copy_products {
         let path = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("COPY", path, query)?;
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let with = super::super::client::Credentials::WITH;
@@ -1716,7 +1743,7 @@ pub mod copy_products {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1735,9 +1762,9 @@ pub mod copy_products {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 x_trace: __private::from_text(
                     __private::joined_header(req.headers(), "X-Trace")
@@ -1852,7 +1879,11 @@ pub mod get_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -1882,7 +1913,7 @@ pub mod get_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1901,12 +1932,12 @@ pub mod get_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2044,7 +2075,11 @@ pub mod put_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;
@@ -2074,7 +2109,7 @@ pub mod put_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2093,12 +2128,12 @@ pub mod put_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2206,7 +2241,11 @@ pub mod delete_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("DELETE", path, query)?;
@@ -2230,7 +2269,7 @@ pub mod delete_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2249,12 +2288,12 @@ pub mod delete_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2356,7 +2395,11 @@ pub mod options_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("OPTIONS", path, query)?;
@@ -2380,7 +2423,7 @@ pub mod options_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2399,12 +2442,12 @@ pub mod options_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2506,7 +2549,11 @@ pub mod head_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("HEAD", path, query)?;
@@ -2530,7 +2577,7 @@ pub mod head_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2549,12 +2596,12 @@ pub mod head_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2656,7 +2703,11 @@ pub mod patch_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("PATCH", path, query)?;
@@ -2680,7 +2731,7 @@ pub mod patch_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2699,12 +2750,12 @@ pub mod patch_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2806,7 +2857,11 @@ pub mod trace_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("TRACE", path, query)?;
@@ -2830,7 +2885,7 @@ pub mod trace_product {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2849,12 +2904,12 @@ pub mod trace_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -2983,7 +3038,7 @@ pub mod search {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3002,9 +3057,9 @@ pub mod search {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { raw_query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 q: __private::from_param(
                     __private::decode_querystring(raw_query, "/query/q", true)?,
@@ -3146,11 +3201,26 @@ pub mod search_jars {
             &mut query,
             "organic",
             &p.organic,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
-        __private::encode_query(&mut query, "raw", &p.raw, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "local", &p.local, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "sealed", &p.sealed, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "raw",
+            &p.raw,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "local",
+            &p.local,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "sealed",
+            &p.sealed,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -3178,7 +3248,7 @@ pub mod search_jars {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3197,9 +3267,9 @@ pub mod search_jars {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 organic: __private::from_text(
                     __private::query_text(query, "organic", "/query/organic")?,
@@ -3372,7 +3442,7 @@ pub mod create_receipt {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3391,9 +3461,9 @@ pub mod create_receipt {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -3560,7 +3630,7 @@ pub mod create_tasting {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3579,9 +3649,9 @@ pub mod create_tasting {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -3700,7 +3770,9 @@ pub mod move_ {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/jars/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/move");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
@@ -3730,7 +3802,7 @@ pub mod move_ {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3749,11 +3821,16 @@ pub mod move_ {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -3863,7 +3940,9 @@ pub mod match_ {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/jars/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/match");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -3893,7 +3972,7 @@ pub mod match_ {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3912,11 +3991,16 @@ pub mod match_ {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -4082,7 +4166,7 @@ pub mod get_stock {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4101,9 +4185,9 @@ pub mod get_stock {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { media, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { media, .. } = incoming;
             Ok(Self {
                 media: Media::from_index(media),
             })
@@ -4279,7 +4363,9 @@ pub mod get_report {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/reports/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -4343,7 +4429,7 @@ pub mod get_report {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4362,12 +4448,12 @@ pub mod get_report {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { caps, media, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, media, .. } = incoming;
             Ok(Self {
                 id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/id",
@@ -4510,14 +4596,14 @@ pub mod get_catalog {
         let mut path = String::from(base_url);
         path.push_str("/catalog");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "q", &p.q, __private::Enc::FORM)?;
+        __private::encode_query(&mut query, "q", &p.q, __private::Serialization::FORM)?;
         let default = 4.5f64;
         if p.rating.to_bits() != default.to_bits() {
             __private::encode_query(
                 &mut query,
                 "rating",
                 &p.rating,
-                __private::Enc::FORM,
+                __private::Serialization::FORM,
             )?;
         }
         let mut req = __private::new_request("GET", path, query)?;
@@ -4541,7 +4627,7 @@ pub mod get_catalog {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4560,9 +4646,9 @@ pub mod get_catalog {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 q: __private::from_text(
                     __private::query_text(query, "q", "/query/q")?,
@@ -4682,7 +4768,7 @@ pub mod get_catalog_params {
         let mut path = String::from(base_url);
         path.push_str("/catalog/params");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "q", &p.q, __private::Enc::FORM)?;
+        __private::encode_query(&mut query, "q", &p.q, __private::Serialization::FORM)?;
         let mut req = __private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
@@ -4704,7 +4790,7 @@ pub mod get_catalog_params {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4723,9 +4809,9 @@ pub mod get_catalog_params {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 q: __private::from_text(
                     __private::query_text(query, "q", "/query/q")?,
@@ -4840,7 +4926,7 @@ pub mod ping {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4990,7 +5076,7 @@ pub mod archive {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5152,7 +5238,7 @@ pub mod unarchive {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5383,7 +5469,7 @@ pub mod add_note {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5402,9 +5488,9 @@ pub mod add_note {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -5425,13 +5511,13 @@ pub mod add_note {
                 let mut r = __private::new_response(::honig::http::StatusCode::CREATED);
                 if let Some(h) = __private::encode_header(
                     &x_count,
-                    __private::Enc::SIMPLE,
+                    __private::Serialization::SIMPLE,
                 )? {
                     __private::Message::set_header(&mut r, "X-Count", h)?;
                 }
                 if let Some(h) = __private::encode_header(
                     &x_tags,
-                    __private::Enc {
+                    __private::Serialization {
                         style: __private::Style::Simple,
                         explode: true,
                         allow_reserved: false,
@@ -5549,14 +5635,54 @@ pub mod find_box {
         let mut path = String::from(base_url);
         path.push_str("/boxes");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "width", &p.width, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "height", &p.height, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "depth", &p.depth, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "weight", &p.weight, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "color", &p.color, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "shelf", &p.shelf, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "row", &p.row, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "bin", &p.bin, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "width",
+            &p.width,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "height",
+            &p.height,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "depth",
+            &p.depth,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "weight",
+            &p.weight,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "color",
+            &p.color,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "shelf",
+            &p.shelf,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "row",
+            &p.row,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "bin",
+            &p.bin,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -5584,7 +5710,7 @@ pub mod find_box {
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
-        passed: Option<::honig::PassedSecurity<super::super::server::SchemeValue<A>>>,
+        passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5603,9 +5729,9 @@ pub mod find_box {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { query, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 width: __private::from_text(
                     __private::query_text(query, "width", "/query/width")?,
@@ -5746,7 +5872,7 @@ pub mod new_product {
     #[must_use]
     pub fn security<A: super::super::server::webhooks::Api>(
         passed: Option<
-            ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
+            ::honig::SatisfiedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
@@ -5766,9 +5892,9 @@ pub mod new_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -5882,7 +6008,7 @@ pub mod on_sold {
     #[must_use]
     pub fn security<A: super::super::server::webhooks::Api>(
         passed: Option<
-            ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
+            ::honig::SatisfiedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
@@ -5902,9 +6028,9 @@ pub mod on_sold {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
-        ) -> Result<Self, ::honig::Reason> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -5998,7 +6124,7 @@ pub mod shared {
     #[must_use]
     pub fn security<A: super::super::server::webhooks::Api>(
         passed: Option<
-            ::honig::PassedSecurity<super::super::server::webhooks::SchemeValue<A>>,
+            ::honig::SatisfiedSecurity<super::super::server::webhooks::SchemeValue<A>>,
         >,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };

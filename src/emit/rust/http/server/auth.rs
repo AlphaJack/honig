@@ -253,7 +253,7 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
         /// Returns who sent a request from what the server verified. `None` is `401`.
         #[must_use]
         pub fn security<A: super::super::server::#tr>(
-            passed: Option<::honig::PassedSecurity<super::super::server::#value<A>>>,
+            passed: Option<::honig::SatisfiedSecurity<super::super::server::#value<A>>>,
         ) -> Option<Security<A>> {
             #take
             let mut values = passed.values.into_iter();
@@ -393,7 +393,7 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
         }
 
         #[must_use]
-        pub fn credentials(request: &impl ::honig::Secured) -> Vec<Credential #elided> {
+        pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential #elided> {
             request
                 .credentials()
                 .iter()

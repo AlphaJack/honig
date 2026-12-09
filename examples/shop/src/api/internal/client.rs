@@ -180,7 +180,7 @@ impl Client {
             )?;
             let body = resp.into_body().into_stream();
             return Ok(
-                ::honig::Streamed::Ok(
+                ::honig::Streamed::Stream(
                     ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
                         .reconnecting(self.transport.clone(), again, declared),
                 ),
@@ -316,12 +316,19 @@ impl Client {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         path.push_str("/photo");
         let query = Vec::new();
         let mut req = __private::new_request("PUT", path, query)?;
-        if let Some(h) = __private::encode_header(&p.if_match, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.if_match,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "If-Match", h)?;
         }
         __private::set_blob_in(&mut req, "image/*", p.body);
@@ -494,7 +501,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             scopes: &[ops::StaffScope],
         ) -> Result<::honig::DeviceCode, ::honig::ClientError> {
-            __private::device_authorization(
+            __private::exchange_device_code(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/device",
                     app,
@@ -509,7 +516,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             code: &::honig::DeviceCode,
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::device_wait(
+            __private::exchange_device_access_token(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/token",
                     app,

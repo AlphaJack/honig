@@ -213,7 +213,7 @@ async fn an_event_stream_outlives_the_timeouts_of_the_client() -> Result<(), Box
     let base_url = format!("http://{}/api/internal/v1", listener.local_addr()?);
     tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback_service(service)).await });
     let client = client(&base_url)?;
-    let api::Streamed::Ok(stream) = client.stream_product_events().await? else { panic!("no feed") };
+    let api::Streamed::Stream(stream) = client.stream_product_events().await? else { panic!("no feed") };
     let mut stream = stream.no_reconnect();
     tokio::time::pause();
     tokio::time::sleep(Duration::from_secs(11)).await;

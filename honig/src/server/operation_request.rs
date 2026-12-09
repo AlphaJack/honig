@@ -3,7 +3,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::server::serve::MatchedOperation;
-use crate::{PassedSecurity, Request};
+use crate::{Request, SatisfiedSecurity};
 
 /// A request inside [`Server::operation_layer`](super::service::Server::operation_layer): routed to its operation,
 /// with its credentials verified. It dereferences to the [`Request`]. The generated `api::OperationRequest<A>` names
@@ -14,7 +14,7 @@ use crate::{PassedSecurity, Request};
 pub struct OperationRequest<Id, V> {
     pub(crate) request: Request,
     pub(crate) operation: Id,
-    pub(crate) passed: Option<PassedSecurity<V>>,
+    pub(crate) passed: Option<SatisfiedSecurity<V>>,
     pub(crate) matched: MatchedOperation,
 }
 
@@ -42,7 +42,7 @@ impl<Id: Copy, V> OperationRequest<Id, V> {
     }
 
     /// Returns the alternative of the operation's `security` that passed. `None` for an anonymous request.
-    pub fn security(&self) -> Option<&PassedSecurity<V>> {
+    pub fn security(&self) -> Option<&SatisfiedSecurity<V>> {
         self.passed.as_ref()
     }
 }

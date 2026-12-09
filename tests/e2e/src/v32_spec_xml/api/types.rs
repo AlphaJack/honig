@@ -343,7 +343,7 @@ pub enum ElementsWithAttributesAndTextOkItem {
 }
 ::honig::union_serialize!(ElementsWithAttributesAndTextOkItem { Object, Other });
 ::honig::by_kind_deserialize!(
-    ElementsWithAttributesAndTextOkItem {
+    ElementsWithAttributesAndTextOkItem AnyOf {
         Object => Object,
     };
     Null | Bool | Integer | Number | String | Array => Other

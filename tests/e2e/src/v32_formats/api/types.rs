@@ -296,19 +296,19 @@ impl StoreNetwork {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::Uri>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::Uri>>>"
         )]
         pub home: Option<::honig::url::Url>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::Ipv4Cidr>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::Ipv4Cidr>>>"
         )]
         pub net4: Option<::honig::ipnet::Ipv4Net>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::Present<::honig::__private::formats::Text<::honig::__private::formats::format::Ipv6Cidr>>>"
+            deserialize_with = "::honig::__private::formats::read::<_, _, ::honig::__private::formats::AbsentAsNone<::honig::__private::formats::Text<::honig::__private::formats::format::Ipv6Cidr>>>"
         )]
         pub net6: Option<::honig::ipnet::Ipv6Net>,
         #[serde(
@@ -463,7 +463,7 @@ pub struct EventPort(pub(super) u16);
 impl TryFrom<u16> for EventPort {
     type Error = ::honig::BuildError;
     fn try_from(value: u16) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -495,9 +495,9 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = __private::Content::exact(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("refund", true, &[])]);
+            && __private::fits_fields(&v, &[("refund", true, &[])]);
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("fee", true, &[])]);
+            && __private::fits_fields(&v, &[("fee", true, &[])]);
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
@@ -527,7 +527,8 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
                 return Err(
-                    serde::de::Error::custom(
+                    __private::fail(
+                        __private::Keyword::OneOf,
                         format!("matches {n} of `oneOf`, not exactly one"),
                     ),
                 );
@@ -535,7 +536,8 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
             (_, None) => {}
         }
         Err(
-            serde::de::Error::custom(
+            __private::fail(
+                __private::Keyword::OneOf,
                 first.unwrap_or_else(|| "matches no variant".to_owned()),
             ),
         )
@@ -598,7 +600,7 @@ impl<'de> serde::Deserialize<'de> for EventPayment {
         match which {
             0 => v.decode_into(Self::Card),
             1 => v.decode_into(Self::Transfer),
-            _ => Err(serde::de::Error::custom("matches no variant")),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
 }
@@ -636,7 +638,7 @@ pub struct InvoiceFloor(pub(super) ::honig::Decimal128);
 impl TryFrom<::honig::Decimal128> for InvoiceFloor {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal128) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_decimal_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -663,7 +665,7 @@ pub struct CardAmount(pub(super) ::honig::Decimal);
 impl TryFrom<::honig::Decimal> for CardAmount {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_decimal_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -690,7 +692,7 @@ pub type TransferAmount = CardAmount;
 pub struct LimitedFormatsUuid(pub(super) ::honig::UuidStr);
 impl LimitedFormatsUuid {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -698,7 +700,7 @@ impl LimitedFormatsUuid {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -710,7 +712,7 @@ impl LimitedFormatsUuid {
 pub struct LimitedFormatsDateTime(pub(super) ::honig::DateTimeStr);
 impl LimitedFormatsDateTime {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -718,7 +720,7 @@ impl LimitedFormatsDateTime {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -732,7 +734,7 @@ impl LimitedFormatsDateTime {
 pub struct LimitedFormatsDate(pub(super) ::honig::DateStr);
 impl LimitedFormatsDate {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -740,7 +742,7 @@ impl LimitedFormatsDate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -754,7 +756,7 @@ pub struct LimitedFormatsIpv4(pub(super) std::net::Ipv4Addr);
 impl TryFrom<std::net::Ipv4Addr> for LimitedFormatsIpv4 {
     type Error = ::honig::BuildError;
     fn try_from(value: std::net::Ipv4Addr) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -763,7 +765,7 @@ impl TryFrom<std::net::Ipv4Addr> for LimitedFormatsIpv4 {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -777,7 +779,7 @@ pub struct LimitedFormatsIpv6(pub(super) std::net::Ipv6Addr);
 impl TryFrom<std::net::Ipv6Addr> for LimitedFormatsIpv6 {
     type Error = ::honig::BuildError;
     fn try_from(value: std::net::Ipv6Addr) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -786,7 +788,7 @@ impl TryFrom<std::net::Ipv6Addr> for LimitedFormatsIpv6 {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -800,7 +802,7 @@ pub struct LimitedFormatsTime(pub(super) ::honig::FullTime);
 impl TryFrom<::honig::FullTime> for LimitedFormatsTime {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::FullTime) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -809,7 +811,7 @@ impl TryFrom<::honig::FullTime> for LimitedFormatsTime {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -823,7 +825,7 @@ pub struct LimitedFormatsBase64url(pub(super) ::honig::Base64Url);
 impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Base64Url) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -832,7 +834,7 @@ impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -844,7 +846,7 @@ impl TryFrom<::honig::Base64Url> for LimitedFormatsBase64url {
 pub struct LimitedFormatsDecimal(pub(super) ::honig::DecimalStr);
 impl LimitedFormatsDecimal {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -852,7 +854,7 @@ impl LimitedFormatsDecimal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -866,7 +868,7 @@ impl LimitedFormatsDecimal {
 pub struct LimitedFormatsDecimal128(pub(super) ::honig::Decimal128Str);
 impl LimitedFormatsDecimal128 {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -874,7 +876,7 @@ impl LimitedFormatsDecimal128 {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -890,7 +892,7 @@ pub struct LimitedFormatsChar(pub(super) char);
 impl TryFrom<char> for LimitedFormatsChar {
     type Error = ::honig::BuildError;
     fn try_from(value: char) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -899,7 +901,7 @@ impl TryFrom<char> for LimitedFormatsChar {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -911,7 +913,7 @@ impl TryFrom<char> for LimitedFormatsChar {
 pub struct LimitedFormatsDateTimeLocal(pub(super) ::honig::DateTimeLocalStr);
 impl LimitedFormatsDateTimeLocal {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -919,7 +921,7 @@ impl LimitedFormatsDateTimeLocal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -933,7 +935,7 @@ impl LimitedFormatsDateTimeLocal {
 pub struct LimitedFormatsTimeLocal(pub(super) ::honig::TimeLocalStr);
 impl LimitedFormatsTimeLocal {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -941,7 +943,7 @@ impl LimitedFormatsTimeLocal {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -959,7 +961,7 @@ pub struct LimitedFormatsUri(pub(super) ::honig::url::Url);
 impl TryFrom<::honig::url::Url> for LimitedFormatsUri {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::url::Url) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -968,7 +970,7 @@ impl TryFrom<::honig::url::Url> for LimitedFormatsUri {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -984,7 +986,7 @@ pub struct LimitedFormatsIpv4Cidr(pub(super) ::honig::ipnet::Ipv4Net);
 impl TryFrom<::honig::ipnet::Ipv4Net> for LimitedFormatsIpv4Cidr {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::ipnet::Ipv4Net) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -993,7 +995,7 @@ impl TryFrom<::honig::ipnet::Ipv4Net> for LimitedFormatsIpv4Cidr {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -1009,7 +1011,7 @@ pub struct LimitedFormatsIpv6Cidr(pub(super) ::honig::ipnet::Ipv6Net);
 impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::ipnet::Ipv6Net) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let text = __private::format_text(&value);
                 let n = (text.as_str()).chars().count();
                 __private::check_len(
@@ -1018,7 +1020,7 @@ impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
                     n,
                     Some(1),
                     Some(400),
-                    "characters",
+                    __private::Counted::Characters,
                 );
             })
             .map(|()| Self(value))
@@ -1030,7 +1032,7 @@ impl TryFrom<::honig::ipnet::Ipv6Net> for LimitedFormatsIpv6Cidr {
 pub struct LimitedFormatsEmail(pub(super) ::honig::EmailStr);
 impl LimitedFormatsEmail {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1038,7 +1040,7 @@ impl LimitedFormatsEmail {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1050,7 +1052,7 @@ impl LimitedFormatsEmail {
 pub struct LimitedFormatsIdnEmail(pub(super) ::honig::IdnEmailStr);
 impl LimitedFormatsIdnEmail {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1058,7 +1060,7 @@ impl LimitedFormatsIdnEmail {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1072,7 +1074,7 @@ impl LimitedFormatsIdnEmail {
 pub struct LimitedFormatsHostname(pub(super) ::honig::HostnameStr);
 impl LimitedFormatsHostname {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1080,7 +1082,7 @@ impl LimitedFormatsHostname {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1094,7 +1096,7 @@ impl LimitedFormatsHostname {
 pub struct LimitedFormatsIdnHostname(pub(super) ::honig::IdnHostnameStr);
 impl LimitedFormatsIdnHostname {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1102,7 +1104,7 @@ impl LimitedFormatsIdnHostname {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1116,7 +1118,7 @@ impl LimitedFormatsIdnHostname {
 pub struct LimitedFormatsHttpDate(pub(super) ::honig::HttpDateStr);
 impl LimitedFormatsHttpDate {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1124,7 +1126,7 @@ impl LimitedFormatsHttpDate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1138,7 +1140,7 @@ impl LimitedFormatsHttpDate {
 pub struct LimitedFormatsDuration(pub(super) ::honig::DurationStr);
 impl LimitedFormatsDuration {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1146,7 +1148,7 @@ impl LimitedFormatsDuration {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1160,7 +1162,7 @@ impl LimitedFormatsDuration {
 pub struct LimitedFormatsUriReference(pub(super) ::honig::UriReferenceStr);
 impl LimitedFormatsUriReference {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1168,7 +1170,7 @@ impl LimitedFormatsUriReference {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1182,7 +1184,7 @@ impl LimitedFormatsUriReference {
 pub struct LimitedFormatsIri(pub(super) ::honig::IriStr);
 impl LimitedFormatsIri {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1190,7 +1192,7 @@ impl LimitedFormatsIri {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1202,7 +1204,7 @@ impl LimitedFormatsIri {
 pub struct LimitedFormatsIriReference(pub(super) ::honig::IriReferenceStr);
 impl LimitedFormatsIriReference {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1210,7 +1212,7 @@ impl LimitedFormatsIriReference {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1224,7 +1226,7 @@ impl LimitedFormatsIriReference {
 pub struct LimitedFormatsJsonPointer(pub(super) ::honig::JsonPointerStr);
 impl LimitedFormatsJsonPointer {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1232,7 +1234,7 @@ impl LimitedFormatsJsonPointer {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1246,7 +1248,7 @@ impl LimitedFormatsJsonPointer {
 pub struct LimitedFormatsRelativeJsonPointer(pub(super) ::honig::RelativeJsonPointerStr);
 impl LimitedFormatsRelativeJsonPointer {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1254,7 +1256,7 @@ impl LimitedFormatsRelativeJsonPointer {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1270,7 +1272,7 @@ impl LimitedFormatsRelativeJsonPointer {
 pub struct LimitedFormatsRegex(pub(super) ::honig::RegexStr);
 impl LimitedFormatsRegex {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1278,7 +1280,7 @@ impl LimitedFormatsRegex {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }
@@ -1290,7 +1292,7 @@ impl LimitedFormatsRegex {
 pub struct LimitedFormatsUriTemplate(pub(super) ::honig::UriTemplateStr);
 impl LimitedFormatsUriTemplate {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             let n = text.chars().count();
             __private::check_len(
                 out,
@@ -1298,7 +1300,7 @@ impl LimitedFormatsUriTemplate {
                 n,
                 Some(1),
                 Some(400),
-                "characters",
+                __private::Counted::Characters,
             );
         })
     }

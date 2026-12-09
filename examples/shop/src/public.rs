@@ -209,7 +209,7 @@ impl api::Api for Shop {
     // ANCHOR: problem-instance
     /// The body of a handler or a layer as it is. Else the default problem with the trace ID of the request as its
     /// `instance`: a log line or a trace of the request then leads to the answer.
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         use opentelemetry::trace::TraceContextExt as _;
         use tracing_opentelemetry::OpenTelemetrySpanExt as _;
         if let Some(own) = rejection.own() {

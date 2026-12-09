@@ -62,7 +62,7 @@ pub fn allowed_methods<T>(methods: &[(&'static str, T)]) -> Vec<&'static str> {
 #[derive(Debug)]
 pub struct Node {
     /// Literal segments sorted by length and then bytes with their child.
-    pub lits: &'static [(&'static str, u32)],
+    pub literals: &'static [(&'static str, u32)],
     /// Segments mixing text and variables (`{name}.{ext}`) and their child,
     /// most specific first.
     pub mixed: &'static [(&'static [Part], u32)],
@@ -81,12 +81,12 @@ impl Node {
 /// template that ends here. It is positional so that a generated table stays one line per node.
 #[must_use]
 pub const fn node(
-    lits: &'static [(&'static str, u32)],
+    literals: &'static [(&'static str, u32)],
     mixed: &'static [(&'static [Part], u32)],
     var: u32,
     leaf: u32,
 ) -> Node {
-    Node { lits, mixed, var, leaf }
+    Node { literals, mixed, var, leaf }
 }
 
 /// Routes a request path through the trie with the root first.
@@ -98,9 +98,9 @@ pub const fn node(
 /// specificity order. Returns the template and the raw variable
 /// values in path order.
 pub fn route<'p>(nodes: &[Node], path: &'p str) -> Option<(usize, Captures<'p>)> {
-    let mut caps = Captures::default();
-    let leaf = walk(nodes, 0, Some(path.strip_prefix('/').unwrap_or(path)), &mut caps)?;
-    Some((leaf as usize, caps))
+    let mut captures = Captures::default();
+    let leaf = walk(nodes, 0, Some(path.strip_prefix('/').unwrap_or(path)), &mut captures)?;
+    Some((leaf as usize, captures))
 }
 
 /// The raw path variables of a route in path order. They are stored inline (no
@@ -160,34 +160,34 @@ impl<'p> std::ops::Deref for Captures<'p> {
 pub struct Spans(Vec<std::ops::Range<usize>>);
 
 impl Spans {
-    /// Returns where `caps`, slices of `path`, are in it.
+    /// Returns where `captures`, slices of `path`, are in it.
     #[must_use]
-    pub fn of(path: &str, caps: &[&str]) -> Self {
+    pub fn of(path: &str, captures: &[&str]) -> Self {
         let start = path.as_ptr().addr();
-        Self(caps.iter().map(|c| c.as_ptr().addr() - start..c.as_ptr().addr() - start + c.len()).collect())
+        Self(captures.iter().map(|c| c.as_ptr().addr() - start..c.as_ptr().addr() - start + c.len()).collect())
     }
 
     /// Returns the variables in `path`, the path that was routed.
     #[must_use]
     pub fn captures<'p>(&self, path: &'p str) -> Captures<'p> {
-        let mut caps = Captures::default();
+        let mut captures = Captures::default();
         for r in &self.0 {
-            caps.push(path.get(r.clone()).unwrap_or_default());
+            captures.push(path.get(r.clone()).unwrap_or_default());
         }
-        caps
+        captures
     }
 }
 
 /// Literal children this few are scanned; more are binary searched.
 const SCAN: usize = 8;
 
-fn find_lit(lits: &[(&'static str, u32)], seg: &str) -> Option<u32> {
-    if lits.len() <= SCAN {
-        lits.iter().find(|(l, _)| *l == seg).map(|(_, c)| *c)
+fn find_lit(literals: &[(&'static str, u32)], seg: &str) -> Option<u32> {
+    if literals.len() <= SCAN {
+        literals.iter().find(|(l, _)| *l == seg).map(|(_, c)| *c)
     } else {
         // Sorted by length and then bytes. Most steps compare an integer.
-        let k = lits.binary_search_by(|(l, _)| l.len().cmp(&seg.len()).then_with(|| (*l).cmp(seg))).ok()?;
-        Some(lits[k].1)
+        let k = literals.binary_search_by(|(l, _)| l.len().cmp(&seg.len()).then_with(|| (*l).cmp(seg))).ok()?;
+        Some(literals[k].1)
     }
 }
 
@@ -195,7 +195,7 @@ fn find_lit(lits: &[(&'static str, u32)], seg: &str) -> Option<u32> {
 /// segment is consumed (`/a/` keeps its empty last segment). It loops while
 /// there is one way on. It recurses only where a later child could still
 /// match after a dead end.
-fn walk<'p>(nodes: &[Node], mut i: u32, mut rest: Option<&'p str>, caps: &mut Captures<'p>) -> Option<u32> {
+fn walk<'p>(nodes: &[Node], mut i: u32, mut rest: Option<&'p str>, captures: &mut Captures<'p>) -> Option<u32> {
     loop {
         let node = nodes.get(i as usize)?;
         let Some(p) = rest else {
@@ -207,56 +207,56 @@ fn walk<'p>(nodes: &[Node], mut i: u32, mut rest: Option<&'p str>, caps: &mut Ca
         };
         // A variable spans at least one char.
         let var = node.var != Node::NONE && !seg.is_empty();
-        if let Some(c) = find_lit(node.lits, seg) {
+        if let Some(c) = find_lit(node.literals, seg) {
             if node.mixed.is_empty() && !var {
                 (i, rest) = (c, tail);
                 continue;
             }
-            let n = caps.len();
-            if let Some(leaf) = walk(nodes, c, tail, caps) {
+            let n = captures.len();
+            if let Some(leaf) = walk(nodes, c, tail, captures) {
                 return Some(leaf);
             }
-            caps.truncate(n);
+            captures.truncate(n);
         }
         // Mixed siblings can both match (`{a}.json` and `{a}.{b}`). The more
         // specific template may be under either. So every match is walked and
         // the lowest leaf wins. Leaves are numbered most specific first.
         let mut best: Option<(u32, Vec<&'p str>)> = None;
         for (parts, child) in node.mixed {
-            let n = caps.len();
-            if match_from(parts, seg, caps)
-                && let Some(leaf) = walk(nodes, *child, tail, caps)
+            let n = captures.len();
+            if match_from(parts, seg, captures)
+                && let Some(leaf) = walk(nodes, *child, tail, captures)
             {
                 if node.mixed.len() == 1 {
                     return Some(leaf);
                 }
                 if best.as_ref().is_none_or(|(b, _)| leaf < *b) {
-                    best = Some((leaf, caps[n..].to_vec()));
+                    best = Some((leaf, captures[n..].to_vec()));
                 }
             }
-            caps.truncate(n);
+            captures.truncate(n);
         }
         if let Some((leaf, found)) = best {
             for c in found {
-                caps.push(c);
+                captures.push(c);
             }
             return Some(leaf);
         }
         if !var {
             return None;
         }
-        caps.push(seg);
+        captures.push(seg);
         (i, rest) = (node.var, tail);
     }
 }
 
 /// Matches `seg` against `parts` from the end. Each variable starts after the last place of the literal before it that
 /// leaves the text before a match, so the first variable is the longest. One search per part: linear in `seg`.
-fn match_from<'p>(parts: &[Part], seg: &'p str, caps: &mut Captures<'p>) -> bool {
+fn match_from<'p>(parts: &[Part], seg: &'p str, captures: &mut Captures<'p>) -> bool {
     match parts.split_last() {
         // Exact: `/a/` and `/a//` are different paths in a description.
         None => seg.is_empty(),
-        Some((Part::Lit(l), rest)) => seg.strip_suffix(l).is_some_and(|s| match_from(rest, s, caps)),
+        Some((Part::Lit(l), rest)) => seg.strip_suffix(l).is_some_and(|s| match_from(rest, s, captures)),
         Some((Part::Var, rest)) => {
             // A variable spans at least one char.
             let Some((last, _)) = seg.char_indices().next_back() else { return false };
@@ -272,10 +272,10 @@ fn match_from<'p>(parts: &[Part], seg: &'p str, caps: &mut Captures<'p>) -> bool
                 },
             };
             let (head, var) = seg.split_at(start);
-            if !match_from(rest, head, caps) {
+            if !match_from(rest, head, captures) {
                 return false;
             }
-            caps.push(var);
+            captures.push(var);
             true
         }
     }
@@ -299,10 +299,10 @@ mod tests {
         for depth in [1, 8, 9, 12] {
             let nodes = chain(depth);
             let path: String = (0..depth).map(|i| ["/v", &i.to_string()].concat()).collect();
-            let (leaf, caps) = route(&nodes, &path).expect("routes");
+            let (leaf, captures) = route(&nodes, &path).expect("routes");
             assert_eq!(leaf, 0);
             let want: Vec<String> = (0..depth).map(|i| format!("v{i}")).collect();
-            assert_eq!(caps.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>(), want, "depth {depth}");
+            assert_eq!(captures.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>(), want, "depth {depth}");
         }
     }
 
@@ -325,8 +325,8 @@ mod tests {
             (&[Lit("a"), Var, Lit("a")], "aa", &[]),
         ];
         for (parts, seg, want) in cases {
-            let mut caps = Captures::default();
-            let got = if match_from(parts, seg, &mut caps) { caps.to_vec() } else { vec![] };
+            let mut captures = Captures::default();
+            let got = if match_from(parts, seg, &mut captures) { captures.to_vec() } else { vec![] };
             assert_eq!(got, *want, "{parts:?} on {seg:?}");
         }
     }

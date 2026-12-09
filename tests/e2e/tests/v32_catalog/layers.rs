@@ -141,7 +141,7 @@ struct Named;
 impl api::Api for Named {
     type Bearer = ();
 
-    fn error_response(rejection: api::Rejection) -> api::Response {
+    fn error_response(rejection: api::RejectedRequest) -> api::Response {
         NAMED.lock().unwrap().push(rejection.operation);
         super::error_body(&rejection)
     }
