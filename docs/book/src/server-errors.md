@@ -34,8 +34,6 @@ Each of these answers goes out before or without your handler:
 | `503` | A generic tower layer added with `operation_layer` failed, such as a timeout. |
 | Any | A handler or an operation layer of yours returned `Err(api::ApiError)` with that status. |
 
-Three answers have no body, so there is nothing to format: `204` to an `OPTIONS` request on a path that declares none, `304 Not Modified` and `416 Range Not Satisfiable`.
-
 ## Decide whether to write `error_response`
 
 | Error bodies of the description | `error_response` |
@@ -50,17 +48,15 @@ Honig fills an error body only where a standard defines the members: RFC 9457 `a
 
 The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
-`rejection.json(&body)` sends the body as `application/json`. Use a media type that the description declares: a strict client refuses any other.
-
-`rejection.reason` is the refusal's `honig::Reason`, such as `NotFound`. `rejection.schema` is the error body's `honig::ProblemSchema`, when the server can fill that body by the names of its properties.
+`rejection.json(&body)` sends the body as `application/json`. [`honig::Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) also gives the refusal's `honig::Reason` and the error body's `honig::ProblemSchema`.
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body: a type of one of your description's error schemas. Each one implements `honig::ErrorBody`, so a plain text is no body. An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details. The body goes out in the media type that the description declares for the operation and status, and `application/json` when it declares none. The request span records it as `error.detail`.
+Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `api::ApiError::from(api::Problem::new(status, detail))` sends RFC 9457 problem details.
 
 If the operation declares the response, return its variant, as the public API does with its `404`. Keep `ApiError` for the failures that the operation doesn't declare.
 
-`?` converts any error of your own code, such as a database or file error, into a `500`. The client gets a fixed message and the request span records the cause. A value that your handler built and its schema refuses is also a `500`. An error in a chunk or item of a streamed body keeps its own status.
+`?` converts any error of your own code, such as a database or file error, into a `500`. The client gets a fixed message and the request span records the cause.
 
 ## Change the default problem body
 
@@ -69,8 +65,6 @@ If the operation declares the response, return its variant, as the public API do
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}
 ```
-
-`error_response` runs inside the request span. [`Rejection`](https://docs.rs/honig/latest/honig/struct.Rejection.html) says why it carries no other request header.
 
 ## Make every layer answer in the same format
 
