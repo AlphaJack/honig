@@ -7,9 +7,9 @@ use super::{api, ops, types};
 /// The code under test: the name of a product, or `None` when the catalog has no such product.
 async fn product_name(client: &api::Client, id: i64) -> Result<Option<String>, api::ClientError> {
     Ok(match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok { body: types::Product::Jar(jar), .. } => Some(jar.name),
-        ops::get_product::Response::Ok { body: types::Product::Course(course), .. } => Some(course.name),
-        ops::get_product::Response::NotModified { .. } | ops::get_product::Response::NotFound(_) => None,
+        ops::get_product::Response::Ok(types::Product::Jar(jar)) => Some(jar.name),
+        ops::get_product::Response::Ok(types::Product::Course(course)) => Some(course.name),
+        ops::get_product::Response::NotFound(_) => None,
     })
 }
 
@@ -23,7 +23,7 @@ impl api::Api for SingleJar {
         req: ops::get_product::HandlerRequest<Self>,
     ) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(match req.params.product_id {
-            7 => ops::get_product::Response::Ok { body: types::Jar::new(7, "Acacia honey").into(), etag: None },
+            7 => ops::get_product::Response::Ok(types::Jar::new(7, "Acacia honey").into()),
             _ => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         })
     }

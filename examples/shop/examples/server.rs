@@ -29,9 +29,11 @@ async fn main() -> Result<(), Error> {
         println!("{label:<10} {}", shown(server.handle(export)).await);
     }
 
-    // The handler sets an `ETag`. A client that already has that version gets `304`, with no body.
-    let again = request(Method::GET, "/products/0", &[("authorization", &staff), ("if-none-match", "\"0\"")], "")?;
-    println!("again:     {}", shown(server.handle(again)).await);
+    // The photo handler sets an `ETag`. A client that already has that version gets `304`, with no body.
+    let png = [("authorization", staff.as_str()), ("content-type", "image/png")];
+    println!("photo:     {}", shown(server.handle(request(Method::PUT, "/products/0/photo", &png, "PNG")?)).await);
+    let current = [("authorization", staff.as_str()), ("if-none-match", "\"v1\"")];
+    println!("again:     {}", shown(server.handle(request(Method::GET, "/products/0/photo", &current, "")?)).await);
 
     // A path that the description does not have, and a request without credentials.
     println!("nowhere:   {}", shown(server.handle(request(Method::GET, "/nowhere", &[], "")?)).await);

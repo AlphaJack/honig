@@ -17,7 +17,7 @@ mod products {
 
     pub(super) fn get(catalog: &Split, params: &ops::get_product::Params) -> ops::get_product::Response {
         match catalog.products.get(&params.product_id) {
-            Some(body) => ops::get_product::Response::Ok { body: body.clone(), etag: None },
+            Some(product) => ops::get_product::Response::Ok(product.clone()),
             None => ops::get_product::Response::NotFound(types::Error::new("no such product")),
         }
     }

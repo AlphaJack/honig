@@ -136,7 +136,7 @@ async fn a_call_with_one_required_value_takes_the_value() {
     let client = sign_in(&cli(Arc::clone(&shop))).await.unwrap().with_bearer(shop::TOKEN);
     let created = client.create_product(types::JarRequest::new("Acacia honey")).await.unwrap().into_result().unwrap();
     let found = client.get_product(created.id()).await.unwrap().into_result().unwrap();
-    assert_eq!(found.body.id(), created.id());
+    assert_eq!(found.id(), created.id());
     let line = types::StockLine::builder().sku("ACA-0500").jars(120).build().unwrap();
     assert_eq!(client.import_products(vec![line]).await.unwrap().into_result().unwrap().lines, 1);
 }

@@ -115,7 +115,7 @@ impl api::Api for OnDisk {
     ) -> Result<ops::get_product::Response, api::ApiError> {
         let row = r#"{"id": 7, "name": "#;
         let jar: types::Jar = serde_json::from_str(row)?;
-        Ok(ops::get_product::Response::Ok { body: jar.into(), etag: None })
+        Ok(ops::get_product::Response::Ok(jar.into()))
     }
 
     type Bearer = ();

@@ -27,8 +27,8 @@ async fn create_and_read(
         types::Product::Course(course) => course.id,
     };
     Ok(match client.get_product(ops::get_product::Params::new(id)).await? {
-        ops::get_product::Response::Ok { body, .. } => Some(body),
-        ops::get_product::Response::NotFound(_) | ops::get_product::Response::NotModified { .. } => None,
+        ops::get_product::Response::Ok(product) => Some(product),
+        ops::get_product::Response::NotFound(_) => None,
     })
 }
 // ANCHOR_END: calls

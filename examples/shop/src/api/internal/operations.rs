@@ -958,20 +958,13 @@ pub mod get_product {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub product_id: i64,
-        pub if_none_match: Option<String>,
     }
     impl Params {
         #[must_use]
         pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
                 product_id: product_id.into(),
-                if_none_match: None,
             }
-        }
-        #[must_use]
-        pub fn if_none_match(mut self, value: impl Into<String>) -> Self {
-            self.if_none_match = Some(value.into());
-            self
         }
     }
     pub mod builders {
@@ -980,55 +973,35 @@ pub mod get_product {
             required {
                 product_id: R0: i64 = "productId",
             }
-            optional {
-                if_none_match: String = "If-None-Match",
-            }
+            optional {}
             fixed {}
         }
     }
     ::honig::built_arg!(i64);
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Success {
-        pub body: types::Product,
-        pub etag: Option<String>,
-    }
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A product
             #[status(http::StatusCode::OK)]
             #[show_body]
-            Ok {
-                body: types::Product,
-                /// The version of the product. Send it back as `If-None-Match`
-                etag: Option<String>,
-            },
+            Ok(types::Product),
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
-            #[status(http::StatusCode::NOT_MODIFIED)]
-            NotModified {
-                /// The version of the product. Send it back as `If-None-Match`
-                etag: Option<String>,
-            },
             /// Not found
             #[status(http::StatusCode::NOT_FOUND)]
             #[show_body]
             NotFound(types::Error),
         }
         impl Response {
-            pub fn into_result(self) -> Result<Success, ErrorResponse> {
+            pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
                 match self {
-                    Self::Ok { body, etag } => Ok(Success { body, etag }),
+                    Self::Ok(body) => Ok(body),
                 }
             }
             #[must_use]
-            pub const fn ok(body: types::Product, etag: Option<String>) -> Self {
-                Self::Ok { body, etag }
-            }
-            #[must_use]
-            pub const fn not_modified(etag: Option<String>) -> Self {
-                Self::NotModified { etag }
+            pub const fn ok(body: types::Product) -> Self {
+                Self::Ok(body)
             }
             #[must_use]
             pub const fn not_found(body: types::Error) -> Self {
@@ -1075,12 +1048,6 @@ pub mod get_product {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(
-            &p.if_none_match,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "If-None-Match", h)?;
-        }
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
@@ -1093,45 +1060,7 @@ pub mod get_product {
         match head.status {
             http::StatusCode::OK => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
-                Ok(Response::Ok {
-                    body: __private::json_decode(Some(status), &body)?,
-                    etag: __private::from_param(
-                            __private::decode_header(
-                                    __private::joined_header(&head.headers, "ETag").as_deref(),
-                                    "/header/ETag",
-                                    __private::Style::Simple,
-                                    __private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| __private::header_error(
-                                    head.status,
-                                    &body,
-                                    e,
-                                ))?,
-                            "/header/ETag",
-                        )
-                        .map_err(|e| __private::header_error(head.status, &body, e))?,
-                })
-            }
-            http::StatusCode::NOT_MODIFIED => {
-                Ok(Response::NotModified {
-                    etag: __private::from_param(
-                            __private::decode_header(
-                                    __private::joined_header(&head.headers, "ETag").as_deref(),
-                                    "/header/ETag",
-                                    __private::Style::Simple,
-                                    __private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| __private::header_error(
-                                    head.status,
-                                    &body,
-                                    e,
-                                ))?,
-                            "/header/ETag",
-                        )
-                        .map_err(|e| __private::header_error(head.status, &body, e))?,
-                })
+                __private::json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => {
                 __private::check_media_of(&head, &body, &["application/json"])?;
@@ -1155,18 +1084,13 @@ pub mod get_product {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
                     captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
-                )?,
-                if_none_match: __private::from_text(
-                    __private::joined_header(req.headers(), "If-None-Match")
-                        .map(__private::trimmed_header),
-                    "/header/If-None-Match",
                 )?,
             })
         }
@@ -1178,32 +1102,12 @@ pub mod get_product {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             Ok(
                 match &self {
-                    Self::Ok { body, etag } => {
-                        let mut r = __private::new_response(http::StatusCode::OK);
-                        if let Some(h) = __private::encode_header(
-                            &etag,
-                            __private::Serialization::SIMPLE,
-                        )? {
-                            __private::Message::set_header(&mut r, "ETag", h)?;
-                        }
-                        __private::Message::set_body(
-                            &mut r,
+                    Self::Ok(body) => {
+                        __private::body_response(
+                            http::StatusCode::OK,
                             "application/json",
                             __private::json_encode_unchecked(body)?,
-                        );
-                        r
-                    }
-                    Self::NotModified { etag } => {
-                        let mut r = __private::new_response(
-                            http::StatusCode::NOT_MODIFIED,
-                        );
-                        if let Some(h) = __private::encode_header(
-                            &etag,
-                            __private::Serialization::SIMPLE,
-                        )? {
-                            __private::Message::set_header(&mut r, "ETag", h)?;
-                        }
-                        r
+                        )
                     }
                     Self::NotFound(body) => {
                         __private::body_response(
@@ -1381,13 +1285,20 @@ pub mod get_product_photo {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub product_id: i64,
+        pub if_none_match: Option<String>,
     }
     impl Params {
         #[must_use]
         pub fn new(product_id: impl Into<i64>) -> Self {
             Self {
                 product_id: product_id.into(),
+                if_none_match: None,
             }
+        }
+        #[must_use]
+        pub fn if_none_match(mut self, value: impl Into<String>) -> Self {
+            self.if_none_match = Some(value.into());
+            self
         }
     }
     pub mod builders {
@@ -1396,7 +1307,9 @@ pub mod get_product_photo {
             required {
                 product_id: R0: i64 = "productId",
             }
-            optional {}
+            optional {
+                if_none_match: String = "If-None-Match",
+            }
             fixed {}
         }
     }
@@ -1411,10 +1324,19 @@ pub mod get_product_photo {
         pub enum Response {
             /// The photo of the product, in whatever image format it was uploaded
             #[status(http::StatusCode::OK)]
-            Ok { body: ::honig::Blob, etag: Option<String> },
+            Ok {
+                body: ::honig::Blob,
+                /// The version of the photo. Send it back as `If-None-Match`
+                etag: Option<String>,
+            },
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
+            #[status(http::StatusCode::NOT_MODIFIED)]
+            NotModified {
+                /// The version of the photo. Send it back as `If-None-Match`
+                etag: Option<String>,
+            },
             /// No photo
             #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
@@ -1428,6 +1350,10 @@ pub mod get_product_photo {
             #[must_use]
             pub const fn ok(body: ::honig::Blob, etag: Option<String>) -> Self {
                 Self::Ok { body, etag }
+            }
+            #[must_use]
+            pub const fn not_modified(etag: Option<String>) -> Self {
+                Self::NotModified { etag }
             }
         }
     }
@@ -1458,6 +1384,12 @@ pub mod get_product_photo {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(http::header::ACCEPT, http::HeaderValue::from_static("image/*"));
+        if let Some(h) = __private::encode_header(
+            &p.if_none_match,
+            __private::Serialization::SIMPLE,
+        )? {
+            __private::Message::set_header(&mut req, "If-None-Match", h)?;
+        }
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
@@ -1473,6 +1405,26 @@ pub mod get_product_photo {
                 Ok(Response::Ok {
                     body: ::honig::Blob::from_response(body.clone(), stream)
                         .with_content_type(ct),
+                    etag: __private::from_param(
+                            __private::decode_header(
+                                    __private::joined_header(&head.headers, "ETag").as_deref(),
+                                    "/header/ETag",
+                                    __private::Style::Simple,
+                                    __private::Shape::Primitive,
+                                    false,
+                                )
+                                .map_err(|e| __private::header_error(
+                                    head.status,
+                                    &body,
+                                    e,
+                                ))?,
+                            "/header/ETag",
+                        )
+                        .map_err(|e| __private::header_error(head.status, &body, e))?,
+                })
+            }
+            http::StatusCode::NOT_MODIFIED => {
+                Ok(Response::NotModified {
                     etag: __private::from_param(
                             __private::decode_header(
                                     __private::joined_header(&head.headers, "ETag").as_deref(),
@@ -1510,13 +1462,18 @@ pub mod get_product_photo {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
                     captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
+                )?,
+                if_none_match: __private::from_text(
+                    __private::joined_header(req.headers(), "If-None-Match")
+                        .map(__private::trimmed_header),
+                    "/header/If-None-Match",
                 )?,
             })
         }
@@ -1537,6 +1494,18 @@ pub mod get_product_photo {
                             __private::Message::set_header(&mut r, "ETag", h)?;
                         }
                         __private::set_blob_in(&mut r, "image/*", body);
+                        r
+                    }
+                    Self::NotModified { etag } => {
+                        let mut r = __private::new_response(
+                            http::StatusCode::NOT_MODIFIED,
+                        );
+                        if let Some(h) = __private::encode_header(
+                            &etag,
+                            __private::Serialization::SIMPLE,
+                        )? {
+                            __private::Message::set_header(&mut r, "ETag", h)?;
+                        }
                         r
                     }
                     Self::NotFound => {
