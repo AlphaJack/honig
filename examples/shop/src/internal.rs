@@ -8,7 +8,7 @@ use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
 use crate::api::internal::{self as api, operations as ops, types};
-use crate::{Label, Shop, TOKEN, digest, lock};
+use crate::{Label, Shop, TOKEN, digest, lock, unexpired};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
@@ -279,7 +279,7 @@ impl api::Api for Shop {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, ops::StaffScope>>, api::ApiError> {
-        Ok(lock(&self.staff)?.get(&digest(token)).cloned())
+        Ok(unexpired(&mut *lock(&self.staff)?, &digest(token)))
     }
 
     // ANCHOR: verify-cert
