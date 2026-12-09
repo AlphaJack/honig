@@ -3,11 +3,6 @@ use ::honig::__private;
 use super::operations as ops;
 use ::honig::ApiError;
 use std::future::Future;
-/// The handlers of the API, one method per operation.
-///
-/// To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of
-/// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
-/// until you write it.
 pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
     type ApiKey: Clone + Send + Sync + 'static;
@@ -196,7 +191,6 @@ impl ::honig::Operation for Operation {
 }
 pub type Context = ::honig::Context<Operation>;
 pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-/// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Credential<'a> {
     Bearer(&'a str),
@@ -308,11 +302,6 @@ pub mod webhooks {
     use ::honig::ApiError;
     use std::future::Future;
     use super::super::operations::Oauth2Scope;
-    /// The handlers of the API, one method per operation.
-    ///
-    /// To implement them one at a time, set `server = { allow_unimplemented = true }` in the table of
-    /// this module under `[package.metadata.honig]`. Each method then answers `501 Not Implemented`
-    /// until you write it.
     pub trait Api: Send + Sync + Sized + 'static {
         type Bearer: Clone + Send + Sync + 'static;
         type ApiKey: Clone + Send + Sync + 'static;
@@ -433,7 +422,6 @@ pub mod webhooks {
             }
         }
     }
-    /// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
     pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
     impl<A: Api> __private::Operations for Routes<A> {
         type Value = SchemeValue<A>;
@@ -708,7 +696,6 @@ impl<A: Api> From<A> for Routes<A> {
         Self(std::sync::Arc::new(api))
     }
 }
-/// A request inside `Server::operation_layer`: its operation and what each `verify_` method returned.
 pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
 impl<A: Api> __private::Operations for Routes<A> {
     type Value = SchemeValue<A>;

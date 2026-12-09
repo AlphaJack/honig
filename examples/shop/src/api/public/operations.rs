@@ -97,7 +97,6 @@ pub mod list_products {
     }
     ::honig::default_from_new!(Params);
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Every product
@@ -105,8 +104,6 @@ pub mod list_products {
             #[show_body]
             Ok(Vec<types::Product>),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -114,7 +111,6 @@ pub mod list_products {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -134,8 +130,6 @@ pub mod list_products {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -153,8 +147,6 @@ pub mod list_products {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -230,7 +222,6 @@ pub mod get_product {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A product
@@ -238,8 +229,6 @@ pub mod get_product {
             #[show_body]
             Ok(types::Product),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Not found
@@ -251,7 +240,6 @@ pub mod get_product {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -259,7 +247,6 @@ pub mod get_product {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -282,8 +269,6 @@ pub mod get_product {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -310,8 +295,6 @@ pub mod get_product {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -421,7 +404,6 @@ pub mod authorize {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The page where the shopper signs in and grants the app its scopes
@@ -429,8 +411,6 @@ pub mod authorize {
             #[show_body]
             Ok(String),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -438,7 +418,6 @@ pub mod authorize {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<String, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -446,7 +425,6 @@ pub mod authorize {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -464,8 +442,6 @@ pub mod authorize {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -527,8 +503,6 @@ pub mod authorize {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -652,7 +626,6 @@ pub mod token {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// A token
@@ -660,8 +633,6 @@ pub mod token {
             #[show_body]
             Ok(types::Token),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The grant is wrong, expired or still pending
@@ -673,7 +644,6 @@ pub mod token {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -681,7 +651,6 @@ pub mod token {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -704,8 +673,6 @@ pub mod token {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::TokenRequest;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -730,8 +697,6 @@ pub mod token {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -834,7 +799,6 @@ pub mod authorize_device {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The code that the user types on another device
@@ -842,8 +806,6 @@ pub mod authorize_device {
             #[show_body]
             Ok(types::DeviceCode),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -851,7 +813,6 @@ pub mod authorize_device {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -872,8 +833,6 @@ pub mod authorize_device {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AuthorizeDeviceBody;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -898,8 +857,6 @@ pub mod authorize_device {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -988,7 +945,6 @@ pub mod create_account {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The new account
@@ -996,8 +952,6 @@ pub mod create_account {
             #[show_body]
             Created(types::Account),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// An account has this email already
@@ -1008,7 +962,6 @@ pub mod create_account {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
                 match self {
                     Self::Created(body) => Ok(body),
@@ -1016,7 +969,6 @@ pub mod create_account {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -1035,8 +987,6 @@ pub mod create_account {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AccountRequest;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1061,8 +1011,6 @@ pub mod create_account {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1157,14 +1105,12 @@ pub mod sign_in {
             fixed {}
         }
     }
-    /// The body and the headers of the success, which [`Response::into_result`] returns.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub set_cookie: ::honig::SetCookie,
         pub x_csrf_token: String,
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Signed in. The cookie is the session
@@ -1175,8 +1121,6 @@ pub mod sign_in {
                 x_csrf_token: String,
             },
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Wrong email or password
@@ -1187,7 +1131,6 @@ pub mod sign_in {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<Success, ErrorResponse> {
                 match self {
                     Self::NoContent { set_cookie, x_csrf_token } => {
@@ -1200,7 +1143,6 @@ pub mod sign_in {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -1215,8 +1157,6 @@ pub mod sign_in {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Credentials;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1241,8 +1181,6 @@ pub mod sign_in {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1357,15 +1295,12 @@ pub mod sign_out {
     }
     ::honig::default_from_new!(Params);
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Signed out. The cookie is cleared
             #[status(::honig::http::StatusCode::NO_CONTENT)]
             NoContent { set_cookie: ::honig::SetCookie },
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -1373,7 +1308,6 @@ pub mod sign_out {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
                 match self {
                     Self::NoContent { set_cookie, .. } => Ok(set_cookie),
@@ -1381,7 +1315,6 @@ pub mod sign_out {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -1424,8 +1357,6 @@ pub mod sign_out {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -1443,8 +1374,6 @@ pub mod sign_out {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1470,7 +1399,6 @@ pub mod sign_out {
             })
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1534,7 +1462,6 @@ pub mod list_deals {
     }
     ::honig::default_from_new!(Params);
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The deals of today
@@ -1542,8 +1469,6 @@ pub mod list_deals {
             #[show_body]
             Ok(Vec<types::Deal>),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -1551,7 +1476,6 @@ pub mod list_deals {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -1597,8 +1521,6 @@ pub mod list_deals {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -1616,8 +1538,6 @@ pub mod list_deals {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1637,7 +1557,6 @@ pub mod list_deals {
             })
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1704,7 +1623,6 @@ pub mod checkout {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The order of the shopper
@@ -1712,8 +1630,6 @@ pub mod checkout {
             #[show_body]
             Created(types::Order),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The promo code is unknown or has expired
@@ -1725,7 +1641,6 @@ pub mod checkout {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
                 match self {
                     Self::Created(body) => Ok(body),
@@ -1733,7 +1648,6 @@ pub mod checkout {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -1781,8 +1695,6 @@ pub mod checkout {
         super::Operation,
     >;
     ::honig::value_arg!(types::Cart;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1807,8 +1719,6 @@ pub mod checkout {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -1836,7 +1746,6 @@ pub mod checkout {
             }
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -1919,7 +1828,6 @@ pub mod list_orders {
     }
     ::honig::default_from_new!(Params);
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// The orders of the account
@@ -1927,8 +1835,6 @@ pub mod list_orders {
             #[show_body]
             Ok(Vec<types::Order>),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -1936,7 +1842,6 @@ pub mod list_orders {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
                 match self {
                     Self::Ok(body) => Ok(body),
@@ -1982,8 +1887,6 @@ pub mod list_orders {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -2001,8 +1904,6 @@ pub mod list_orders {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -2022,7 +1923,6 @@ pub mod list_orders {
             })
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -2078,15 +1978,12 @@ pub mod order_events {
     }
     ::honig::default_from_new!(Params);
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// One event each time an order of the account changes status
             #[status(::honig::http::StatusCode::OK)]
             Ok(::honig::Items<types::OrderEventsOkItem>),
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// Error
@@ -2094,7 +1991,6 @@ pub mod order_events {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(
                 self,
             ) -> Result<::honig::Items<types::OrderEventsOkItem>, ErrorResponse> {
@@ -2142,8 +2038,6 @@ pub mod order_events {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request(
         base_url: &str,
         credentials: &super::super::client::Credentials,
@@ -2163,7 +2057,6 @@ pub mod order_events {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -2235,15 +2128,12 @@ pub mod cancel_order {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Cancelled
             #[status(::honig::http::StatusCode::NO_CONTENT)]
             NoContent,
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The account has no such order
@@ -2254,7 +2144,6 @@ pub mod cancel_order {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<(), ErrorResponse> {
                 match self {
                     Self::NoContent => Ok(()),
@@ -2262,7 +2151,6 @@ pub mod cancel_order {
             }
         }
     }
-    ///The codes of [`DefaultStatus`].
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct DefaultStatusSet;
     impl __private::StatusSet for DefaultStatusSet {
@@ -2305,8 +2193,6 @@ pub mod cancel_order {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2333,8 +2219,6 @@ pub mod cancel_order {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_4, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -2355,7 +2239,6 @@ pub mod cancel_order {
             }
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,
@@ -2449,15 +2332,12 @@ pub mod set_gift_note {
         }
     }
     ::honig::responses! {
-        /// The declared answers: these successes, then each variant of [`ErrorResponse`].
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
             /// Stored
             #[status(::honig::http::StatusCode::NO_CONTENT)]
             NoContent,
         }
-        /// A declared answer that is no success: what [`Response::into_result`] returns as `Err`. `?` turns it
-        /// into a `ClientError::ErrorResponse`.
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
             /// The account has no such order
@@ -2468,7 +2348,6 @@ pub mod set_gift_note {
             Default { status: DefaultStatus, body: types::Error },
         }
         impl Response {
-            /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
             pub fn into_result(self) -> Result<(), ErrorResponse> {
                 match self {
                     Self::NoContent => Ok(()),
@@ -2512,8 +2391,6 @@ pub mod set_gift_note {
         Security<A>,
         super::Operation,
     >;
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2546,8 +2423,6 @@ pub mod set_gift_note {
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_4, with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -2568,7 +2443,6 @@ pub mod set_gift_note {
             }
         }
     }
-    /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
         passed: Option<::honig::SatisfiedSecurity<super::super::server::SchemeValue<A>>>,

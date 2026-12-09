@@ -16,12 +16,6 @@ impl std::fmt::Debug for Client {
     }
 }
 impl Client {
-    /// Returns a client that sends each request to `base_url` and the path of its operation, through
-    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
-    /// origin of the page, and a service in the same process needs no host.
-    ///
-    /// # Errors
-    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
     pub fn new(
         base_url: impl Into<String>,
         transport: impl ::honig::Transport,
@@ -48,8 +42,6 @@ impl Client {
         self.credentials.values.insert("cookie_key".to_owned(), Some(value.into()));
         self
     }
-    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
-    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
     #[must_use]
     pub fn with_cookie_key_from_transport(mut self) -> Self {
         self.credentials.values.insert("cookie_key".to_owned(), None);
@@ -186,7 +178,6 @@ impl Client {
         ops::filter::decode_response(resp.map(|body| body.into_parts().0))
     }
 }
-/// The credentials that the client sends, by security scheme.
 #[derive(Clone, Default)]
 pub struct Credentials {
     pub(super) values: __private::Credentials<ops::Operation>,
@@ -197,7 +188,6 @@ impl std::fmt::Debug for Credentials {
     }
 }
 impl Credentials {
-    /// Returns no credentials.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -206,8 +196,6 @@ impl Credentials {
         ("bearer", "Client::with_bearer"),
         ("cookie_key", "Client::with_cookie_key"),
     ];
-    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
-    /// gives it for `operation`.
     pub(super) async fn resolve(
         &self,
         requirements: &[&[__private::Requirement]],
@@ -245,8 +233,6 @@ impl Credentials {
         self.values.insert("cookie_key".to_owned(), Some(value.into()));
         self
     }
-    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
-    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
     #[must_use]
     pub fn with_cookie_key_from_transport(mut self) -> Self {
         self.values.insert("cookie_key".to_owned(), None);

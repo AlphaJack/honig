@@ -25,8 +25,6 @@ pub(crate) struct Space<'a> {
     sizes: Vec<usize>,
     /// Which definitions lie on a cycle of references by `TypeId`.
     cyclic: Vec<bool>,
-    /// The other type of each definition that splits by direction, by `TypeId`, and whether this one is the request's.
-    twins: Vec<Option<(TypeId, bool)>>,
     /// The earlier checked type of the same base and keywords that checks for each checked type, by `TypeId`.
     checked_firsts: Vec<Option<TypeId>>,
     /// The serde traits of each definition by `TypeId`: both until [`Space::set_sides`].
@@ -58,18 +56,6 @@ fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
     types.defs.iter().enumerate().map(first).collect()
 }
 
-/// The other type of each definition that splits by direction, and whether it is the request's: see [`Space::twin`].
-fn twins(types: &TypeSpace) -> Vec<Option<(TypeId, bool)>> {
-    let mut twins = vec![None; types.defs.len()];
-    for (base, request) in types.request_of.iter().enumerate() {
-        if let Some(request) = *request {
-            twins[base] = Some((request, false));
-            twins[request.0] = Some((TypeId(base), true));
-        }
-    }
-    twins
-}
-
 /// Returns the mark of the definition `id` in `marks`, one per `TypeId`.
 fn marked(marks: &[bool], id: TypeId) -> bool {
     marks.get(id.0).copied().unwrap_or_default()
@@ -97,7 +83,6 @@ impl<'a> Space<'a> {
             kinds: types.kinds(),
             sizes: def_sizes(types),
             cyclic: on_cycle(&types.defs),
-            twins: twins(types),
             checked_firsts: checked_firsts(types),
             sides: vec![Sides::BOTH; types.defs.len()],
             declared: BTreeMap::new(),
@@ -121,12 +106,6 @@ impl<'a> Space<'a> {
     /// The serde traits of `id`.
     pub(crate) fn sides(&self, id: TypeId) -> Sides {
         self.sides[id.0]
-    }
-
-    /// The other type of `id` when it splits by direction ([`TypeSpace::split_directions`]), and whether `id` is the
-    /// type of a request.
-    pub(crate) fn twin(&self, id: TypeId) -> Option<(TypeId, bool)> {
-        self.twins.get(id.0).copied().flatten()
     }
 
     /// The earlier checked type of the same base and keywords as the checked type `id`: its checks serve `id`.

@@ -27,8 +27,6 @@
     }
 }
 impl GetItemOk {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>, tags: Vec<String>) -> Self {
         Self {

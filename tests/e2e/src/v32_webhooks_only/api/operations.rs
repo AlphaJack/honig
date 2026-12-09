@@ -39,10 +39,8 @@ pub mod order_shipped {
             NoContent,
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {

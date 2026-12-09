@@ -81,12 +81,6 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #client_debug
 
         impl Client {
-            /// Returns a client that sends each request to `base_url` and the path of its operation, through
-            /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
-            /// origin of the page, and a service in the same process needs no host.
-            ///
-            /// # Errors
-            /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
             pub fn new(
                 base_url: impl Into<String>,
                 transport: impl ::honig::Transport,
@@ -119,8 +113,6 @@ fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: 
     // Only a client that sends operations asks its sources.
     let resolve = with.is_some().then(|| {
         quote! {
-            /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
-            /// gives it for `operation`.
             pub(super) async fn resolve(
                 &self,
                 requirements: &[&[::honig::__private::Requirement]],
@@ -134,7 +126,6 @@ fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: 
         }
     });
     quote! {
-        /// The credentials that the client sends, by security scheme.
         #[derive(Clone, Default)]
         pub struct Credentials {
             pub(super) values: ::honig::__private::Credentials<#op_enum>,
@@ -147,7 +138,6 @@ fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: 
         }
 
         impl Credentials {
-            /// Returns no credentials.
             #[must_use]
             pub fn new() -> Self {
                 Self::default()
@@ -384,8 +374,6 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     let response = client_response(space, op, &m, &bx, &[], false);
     let decode = (!only_sequence(op)).then(|| {
         quote! {
-            /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-            /// error.
             pub fn decode_response(
                 resp: ::honig::http::Response<::honig::Bytes>,
             ) -> Result<#m::Response, ::honig::ClientError> {
@@ -394,8 +382,6 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
         }
     });
     Some(quote! {
-        /// Returns the request that the client sends to `base_url` and the path of this operation, with
-        /// `credentials`. A token source is asked only by the async method of the client.
         pub fn encode_request #lifetime (
             base_url: &str,
             #server

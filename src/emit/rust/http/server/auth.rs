@@ -250,7 +250,6 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
     let value =
         if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(webhooks::SchemeValue) };
     quote! {
-        /// Returns who sent a request from what the server verified. `None` is `401`.
         #[must_use]
         pub fn security<A: super::super::server::#tr>(
             passed: Option<::honig::SatisfiedSecurity<super::super::server::#value<A>>>,
@@ -380,7 +379,6 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
         }
     });
     Some(quote! {
-        /// A credential that the request presented, as `credentials` returns it. Its `Debug` hides the secrets.
         #[derive(Clone, Copy, PartialEq, Eq)]
         pub enum Credential #lifetime {
             #(#variants)*

@@ -44,8 +44,6 @@ impl Open {
     }
 }
 impl Route {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(start: Point, stops: Vec<Point>) -> Self {
         Self { start, stops, tags: None }

@@ -6,13 +6,13 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use std::collections::BTreeMap;
 
-use super::syntax::{Member, doc_opt, docs, has_float, holds, ident, lit, ty};
+use super::syntax::{Member, doc_opt, has_float, holds, ident, lit, ty};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::{Name, shortest_first};
-use crate::ir::types::{Access, Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
 pub(crate) mod defaults;
@@ -50,7 +50,7 @@ pub(super) fn emit(
             continue;
         }
         let name = type_ident(&def.name);
-        let doc = type_doc(space, id);
+        let doc = doc_opt(space.types.get(id).doc.as_deref());
         if let Some(&first) = aliases.get(&i) {
             let first = type_ident(&space.types.defs[first].name);
             // A unit struct is a value too: `use` brings in both, where `type` brings in only the type.
@@ -108,33 +108,6 @@ pub(super) fn emit(
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
     let builders = builders_mod(&builders, builders_name_types);
     quote! { #header #(#items)* #builders }
-}
-
-/// The doc of type `id`: for a type that splits by direction, a line that says its direction and links the other type
-/// with the properties that only one of them has, then the text of the description.
-fn type_doc(space: &Space<'_>, id: TypeId) -> TokenStream {
-    let own = doc_opt(space.types.get(id).doc.as_deref());
-    let Some((twin, request)) = space.twin(id) else { return own };
-    let (base, req) = if request { (twin, id) } else { (id, twin) };
-    let only = |of: TypeId, access: Access| -> Vec<String> {
-        let Kind::Struct(s) = &space.types.get(of).kind else { return vec![] };
-        s.fields.iter().filter(|f| f.access == access).map(|f| format!("`{}`", f.wire)).collect()
-    };
-    let (read_only, write_only) = (only(base, Access::ReadOnly), only(req, Access::WriteOnly));
-    // What the other type has that this one lacks, and the reverse.
-    let (more, fewer) = if request { (read_only, write_only) } else { (write_only, read_only) };
-    let mut differences = vec![];
-    for (has, names) in [("with", &more), ("without", &fewer)] {
-        if let Some(access) = names.first().map(|_| if (has == "with") == request { "readOnly" } else { "writeOnly" }) {
-            differences.push(format!(", {has} {} (`{access}`)", names.join(", ")));
-        }
-    }
-    let (this, other) = if request { ("request", "A response") } else { ("response", "A request") };
-    let other_name = type_name(&space.types.get(twin).name);
-    let paragraph = if own.is_empty() { "" } else { "\n\n" };
-    let line =
-        docs(&format!("What a {this} carries. {other} carries [`{other_name}`]{}.{paragraph}", differences.concat()));
-    quote!(#line #own)
 }
 
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
@@ -826,8 +799,6 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
     .then(|| quote!(const));
     quote! {
         impl #name {
-            /// Returns the value of the required properties, in the order of the description. Each other property
-            /// is left out or takes its default.
             #[must_use]
             pub #constness fn new(#(#args),*) -> Self {
                 #many
@@ -1104,8 +1075,6 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constra
     };
     quote! {
         impl #n {
-            /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-            /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
             #[must_use]
             pub const fn from_static(value: &'static str) -> Option<Self> {
                 #body
@@ -1333,7 +1302,6 @@ fn structured_constant(items: &mut Vec<TokenStream>, def: &TypeDef, value: &serd
         #[derive(#(#plain,)* Default)]
         pub struct #n;
         impl #n {
-            /// The one value of this type.
             #[must_use]
             pub fn value() -> &'static serde_json::Value {
                 static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();

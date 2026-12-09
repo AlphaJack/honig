@@ -14,8 +14,6 @@ use ::honig::__private;
     }
 }
 impl Closed {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { a: None }
@@ -79,8 +77,6 @@ impl From<ProductCandle> for Product {
     }
 }
 impl Jar {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -103,8 +99,6 @@ impl Jar {
     }
 }
 impl Candle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -128,8 +122,6 @@ impl Candle {
     }
 }
 impl ProductJar {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -154,8 +146,6 @@ pub use JarKind as ProductJarKind;
     }
 }
 impl ProductCandle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -214,8 +204,6 @@ impl CandleKind {
     }
 }
 impl UploadBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -240,8 +228,6 @@ impl UploadBody {
     }
 }
 impl UploadBodyMeta {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { x: None }

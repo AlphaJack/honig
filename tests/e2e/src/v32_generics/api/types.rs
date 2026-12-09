@@ -13,8 +13,6 @@ use ::honig::__private;
     }
 }
 impl Resource {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { data: None }
@@ -28,8 +26,6 @@ impl Resource {
     }
 }
 impl Product {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self { name: name.into() }
@@ -49,8 +45,6 @@ impl Product {
     }
 }
 impl Page {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(items: Vec<serde_json::Value>) -> Self {
         Self { items, next: None }
@@ -70,8 +64,6 @@ impl Page {
     }
 }
 impl ProductPage {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(items: Vec<Product>) -> Self {
         Self { items, next: None }
@@ -91,8 +83,6 @@ impl ProductPage {
     }
 }
 impl Tree {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(value: impl Into<String>) -> Self {
         Self {
@@ -115,8 +105,6 @@ impl Tree {
     }
 }
 impl StringTree {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(value: impl Into<String>) -> Self {
         Self {
@@ -138,8 +126,6 @@ impl StringTree {
     }
 }
 impl OrderPageOk {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { data: None }

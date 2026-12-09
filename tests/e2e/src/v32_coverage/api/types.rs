@@ -108,8 +108,6 @@ impl<'de> serde::Deserialize<'de> for CardOptions {
     }
 }
 impl CardSettings {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -137,8 +135,6 @@ impl CardSettings {
     }
 }
 impl CardClientSettings {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -147,8 +143,6 @@ impl CardClientSettings {
         }
     }
 }
-/// What a response carries. A request carries [`ProductRequest`].
-///
 /// Product
 ///
 /// A product
@@ -180,7 +174,6 @@ impl Product {
 }
 ::honig::checked_json!(Product, ProductProperties);
 ::honig::checked_impls!(Product, ProductProperties);
-/// What a response carries. A request carries [`CandleRequest`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Candle(pub(super) CandleProperties);
@@ -207,7 +200,6 @@ impl Candle {
 }
 ::honig::checked_json!(Candle, CandleProperties);
 ::honig::checked_impls!(Candle, CandleProperties);
-/// What a response carries. A request carries [`JarRequest`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Jar(pub(super) Product);
@@ -275,7 +267,6 @@ impl Owner {
 }
 ::honig::checked_json!(Owner, OwnerProperties);
 ::honig::checked_impls!(Owner, OwnerProperties);
-/// What a response carries. A request carries [`ShapeRequest`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Shape(pub(super) ShapeVariants);
@@ -331,8 +322,6 @@ impl Shape {
     }
 }
 impl Error {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { code: None, message: None }
@@ -505,8 +494,6 @@ impl TextNote {
     }
 }
 impl SalesReport {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(store: impl Into<String>) -> Self {
         Self {
@@ -544,8 +531,6 @@ impl TryFrom<String> for NoNote {
     }
 }
 impl NoNote {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -597,8 +582,6 @@ impl SchemaVersion {
     }
 }
 impl ProductLaunch {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(new: bool, build: impl Into<String>, iter: impl Into<i64>) -> Self {
         Self {
@@ -629,8 +612,6 @@ impl TryFrom<Vec<ShelvesItem>> for Shelves {
     }
 }
 impl GiftCard {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -704,8 +685,6 @@ impl Seal {
     }
 }
 impl Stock {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { jars: None }
@@ -984,23 +963,18 @@ impl From<PaymentLoan> for Payment {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`ReceiptRequest`], without `number` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Receipt {
         pub number: String,
     }
 }
 impl Receipt {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(number: impl Into<String>) -> Self {
         Self { number: number.into() }
     }
 }
 impl Receipt {
-    /// Returns the response that carries every value of the request, with the properties that only a
-    /// response has.
     #[must_use]
     pub fn from_request(_: ReceiptRequest, number: String) -> Self {
         Self { number }
@@ -1237,8 +1211,6 @@ impl LabelTags {
     }
 }
 impl LabelTags {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3695,7 +3667,6 @@ pub enum StoreCode {
 );
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`TastingRequest`].
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Tasting {
         #[serde(
@@ -3713,8 +3684,6 @@ pub enum StoreCode {
     }
 }
 impl Tasting {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { judges: None, lot: None }
@@ -3740,8 +3709,6 @@ impl Tasting {
     }
 }
 impl Listing {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -3800,8 +3767,6 @@ impl From<String> for Tender {
     }
 }
 impl ImageNote {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(url: impl Into<String>) -> Self {
         Self {
@@ -4161,8 +4126,6 @@ impl TryFrom<String> for Sku {
     }
 }
 impl Sku {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -4241,8 +4204,6 @@ impl Pack {
     }
 }
 impl Bottle {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(kind: impl Into<String>) -> Self {
         Self { kind: kind.into() }
@@ -4262,8 +4223,6 @@ impl Bottle {
     }
 }
 impl Tin {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(kind: impl Into<String>) -> Self {
         Self {
@@ -4330,8 +4289,6 @@ impl TryFrom<RefundProperties> for Refund {
     }
 }
 impl Swatch {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { colors: None }
@@ -4376,8 +4333,6 @@ impl Gift {
     }
 }
 impl BundleBase {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { id: None }
@@ -4440,8 +4395,6 @@ impl Bundle {
     }
 }
 impl Shelf {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { slots: None }
@@ -4538,8 +4491,6 @@ impl Dimension {
     }
 }
 impl Coupon {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { code: None }
@@ -4558,8 +4509,6 @@ impl Coupon {
     }
 }
 impl Pairing {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { pair: None }
@@ -4578,8 +4527,6 @@ impl Pairing {
     }
 }
 impl Tagging {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { tags: None }
@@ -4624,8 +4571,6 @@ impl Build {
     }
 }
 impl Weight {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { grams: None }
@@ -4758,8 +4703,6 @@ impl Weight {
     }
 }
 impl Untyped {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4797,8 +4740,6 @@ impl Untyped {
     }
 }
 impl Badged {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { tags: None }
@@ -4844,8 +4785,6 @@ impl Contact {
     }
 }
 impl OfferA {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4868,8 +4807,6 @@ impl OfferA {
     }
 }
 impl OfferB {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -4915,8 +4852,6 @@ impl Offer {
     }
 }
 impl Basket {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { list: None }
@@ -4967,8 +4902,6 @@ impl Lockbox {
     }
 }
 impl Mixed {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { list: None, bag: None }
@@ -4976,7 +4909,6 @@ impl Mixed {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`StockedRequest`], without `count` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Stocked {
         #[serde(
@@ -4988,8 +4920,6 @@ impl Mixed {
     }
 }
 impl Stocked {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { count: None }
@@ -5008,8 +4938,6 @@ impl Stocked {
     }
 }
 impl Paged {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { limit: None }
@@ -5164,8 +5092,6 @@ impl Scores {
     }
 }
 impl Labels {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { tags: None }
@@ -5204,8 +5130,6 @@ impl Labels {
     }
 }
 impl Allowed {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -5249,8 +5173,6 @@ impl Wrapped {
     }
 }
 impl WrappedB {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(b: impl Into<String>) -> Self {
         Self { b: b.into() }
@@ -5264,8 +5186,6 @@ impl WrappedB {
     }
 }
 impl WrappedC {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(c: impl Into<i64>) -> Self {
         Self { c: c.into() }
@@ -5459,8 +5379,6 @@ impl From<LookupA> for LookupFlipped {
     }
 }
 impl LookupA {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(a: impl Into<String>) -> Self {
         Self { a: a.into() }
@@ -5474,8 +5392,6 @@ impl LookupA {
     }
 }
 impl LookupB {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(b: impl Into<String>) -> Self {
         Self { b: b.into() }
@@ -5929,8 +5845,6 @@ pub use TextNoteKind as NoteTextNoteKind;
     }
 }
 impl NoteImageNote {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(url: impl Into<String>) -> Self {
         Self {
@@ -6032,8 +5946,6 @@ impl ShelvesItem {
     }
 }
 impl ShelvesItemArrayItem {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(sku: impl Into<String>) -> Self {
         Self { sku: sku.into() }
@@ -6048,8 +5960,6 @@ pub type SealBatch = String;
     }
 }
 impl PaymentCard {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(card: impl Into<String>) -> Self {
         Self { card: card.into() }
@@ -6063,8 +5973,6 @@ impl PaymentCard {
     }
 }
 impl PaymentBank {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(bank: impl Into<String>) -> Self {
         Self { bank: bank.into() }
@@ -6078,8 +5986,6 @@ impl PaymentBank {
     }
 }
 impl PaymentCash {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(cash: impl Into<String>) -> Self {
         Self { cash: cash.into() }
@@ -6093,8 +5999,6 @@ impl PaymentCash {
     }
 }
 impl PaymentVoucher {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(voucher: impl Into<String>) -> Self {
         Self { voucher: voucher.into() }
@@ -6108,8 +6012,6 @@ impl PaymentVoucher {
     }
 }
 impl PaymentGift {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(gift: impl Into<String>) -> Self {
         Self { gift: gift.into() }
@@ -6123,8 +6025,6 @@ impl PaymentGift {
     }
 }
 impl PaymentCrypto {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(crypto: impl Into<String>) -> Self {
         Self { crypto: crypto.into() }
@@ -6138,8 +6038,6 @@ impl PaymentCrypto {
     }
 }
 impl PaymentCheque {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(cheque: impl Into<String>) -> Self {
         Self { cheque: cheque.into() }
@@ -6153,8 +6051,6 @@ impl PaymentCheque {
     }
 }
 impl PaymentWallet {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(wallet: impl Into<String>) -> Self {
         Self { wallet: wallet.into() }
@@ -6168,8 +6064,6 @@ impl PaymentWallet {
     }
 }
 impl PaymentInvoice {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(invoice: impl Into<String>) -> Self {
         Self { invoice: invoice.into() }
@@ -6183,8 +6077,6 @@ impl PaymentInvoice {
     }
 }
 impl PaymentPoints {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(points: impl Into<String>) -> Self {
         Self { points: points.into() }
@@ -6198,8 +6090,6 @@ impl PaymentPoints {
     }
 }
 impl PaymentLoan {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(loan: impl Into<String>) -> Self {
         Self { loan: loan.into() }
@@ -6218,8 +6108,6 @@ impl PaymentLoan {
     }
 }
 impl BinId {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { id: None }
@@ -6228,7 +6116,6 @@ impl BinId {
 pub type BinTagsId = BinId;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`TastingJudgesValueRequest`], without `signedAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingJudgesValue {
         #[serde(rename = "signedAt")]
@@ -6241,8 +6128,6 @@ pub type BinTagsId = BinId;
     }
 }
 impl TastingJudgesValue {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { signed_at: None }
@@ -6250,7 +6135,6 @@ impl TastingJudgesValue {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`TastingLotRequest`], without `bottledAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingLot {
         #[serde(rename = "bottledAt")]
@@ -6263,8 +6147,6 @@ impl TastingJudgesValue {
     }
 }
 impl TastingLot {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { bottled_at: None }
@@ -6463,8 +6345,6 @@ pub enum ListingEstoque {
     }
 }
 impl TenderObject1 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(holder: impl Into<String>) -> Self {
         Self {
@@ -6526,8 +6406,6 @@ impl ImageNoteKind {
     }
 }
 impl ImageNoteFrame {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { color: None, width: None }
@@ -6590,8 +6468,6 @@ impl From<CropOffsetPoint> for CropOffset {
     }
 }
 impl CropOffsetPoint {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { x: None, y: None }
@@ -6611,8 +6487,6 @@ impl CropOffsetPoint {
     }
 }
 impl OverlapNamed {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None }
@@ -6638,8 +6512,6 @@ impl OverlapNamed {
     }
 }
 impl OverlapPriced {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, price: None }
@@ -6659,8 +6531,6 @@ impl OverlapPriced {
     }
 }
 impl PricedOverlapNamedAmount {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None }
@@ -6686,8 +6556,6 @@ impl PricedOverlapNamedAmount {
     }
 }
 impl PricedOverlapAmount {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, amount: None }
@@ -6707,8 +6575,6 @@ impl PricedOverlapAmount {
     }
 }
 impl OneOfOverlapNamedOnly {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None }
@@ -6734,8 +6600,6 @@ impl OneOfOverlapNamedOnly {
     }
 }
 impl OneOfOverlapPricedOnly {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, price: None }
@@ -6760,8 +6624,6 @@ impl OneOfOverlapPricedOnly {
     }
 }
 impl TieObject1 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, color: None }
@@ -6786,8 +6648,6 @@ impl TieObject1 {
     }
 }
 impl TieObject2 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None, price: None }
@@ -6810,8 +6670,6 @@ pub type LineQuantity = Quantity;
     }
 }
 impl BuildObject1 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(build_type: impl Into<String>) -> Self {
         Self {
@@ -6835,8 +6693,6 @@ impl BuildObject1 {
     }
 }
 impl BuildObject2 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(source: impl Into<String>) -> Self {
         Self {
@@ -6859,8 +6715,6 @@ impl BuildObject2 {
     }
 }
 impl ParcelSized {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(unit: impl Into<String>) -> Self {
         Self {
@@ -6962,8 +6816,6 @@ impl UntypedPatternsObject {
     }
 }
 impl UntypedPatternsObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7017,8 +6869,6 @@ impl UntypedShapeContains {
     }
 }
 impl UntypedShapeContainsObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { a: None }
@@ -7120,8 +6970,6 @@ impl UntypedShapeRequired {
     }
 }
 impl UntypedShapeRequiredObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(a: impl Into<i64>) -> Self {
         Self { a: a.into() }
@@ -7312,8 +7160,6 @@ impl TryFrom<String> for UntypedCode2 {
     }
 }
 impl UntypedCode2 {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -7342,8 +7188,6 @@ impl TryFrom<String> for ContactName {
     }
 }
 impl ContactName {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -7421,8 +7265,6 @@ impl From<MixedBag2Object> for MixedBag2 {
     }
 }
 impl MixedBag2Object {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { foo: None }
@@ -7465,8 +7307,6 @@ impl LabelsTags {
     }
 }
 impl LabelsTags {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7526,8 +7366,6 @@ pub type WrappedWrappedC = WrappedC;
     }
 }
 impl CandlesObject1 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(batch: impl Into<String>) -> Self {
         Self {
@@ -7551,8 +7389,6 @@ impl CandlesObject1Kind {
     }
 }
 impl CandlesObject2 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(serial: impl Into<String>) -> Self {
         Self {
@@ -7590,8 +7426,6 @@ pub use CandlesObject1Kind as CandlesObject2Kind;
     }
 }
 impl SubmitFormBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(tags: Vec<String>, priority: SubmitFormBodyPriority) -> Self {
         Self {
@@ -7617,8 +7451,6 @@ impl SubmitFormBody {
     }
 }
 impl SubmitFormBodyFilter {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(a: impl Into<String>) -> Self {
         Self { a: a.into(), b: None }
@@ -7673,8 +7505,6 @@ impl TryFrom<i64> for SubmitFormBodyPriority {
     }
 }
 impl PutBlobOkXQuota {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(limit: impl Into<i64>) -> Self {
         Self {
@@ -7713,7 +7543,6 @@ impl ListProductsLimit {
 ::honig::checked_num_impls!(ListProductsLimit, i32);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`CreateProductBodyRequest`].
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct CreateProductBody {
         #[serde(
@@ -7731,8 +7560,6 @@ impl ListProductsLimit {
     }
 }
 impl CreateProductBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { meta: None, photo: None }
@@ -7755,8 +7582,6 @@ impl CreateProductBody {
     }
 }
 impl PutProductOk {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7790,8 +7615,6 @@ impl PutProductOk {
     }
 }
 impl SearchQ {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7803,7 +7626,6 @@ impl SearchQ {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a response carries. A request carries [`SearchOkItemRequest`].
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct SearchOkItem {
         #[serde(
@@ -7828,8 +7650,6 @@ impl SearchQ {
     }
 }
 impl SearchOkItem {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(data: SearchOkItemData) -> Self {
         Self {
@@ -7840,7 +7660,6 @@ impl SearchOkItem {
         }
     }
 }
-/// What a response carries. A request carries [`SearchOkItemDataRequest`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchOkItemData(pub Product);
 ::honig::json_text_impls!(SearchOkItemData);
@@ -7911,8 +7730,6 @@ pub struct SearchOkItemData(pub Product);
     }
 }
 impl GetReportOk {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -7938,8 +7755,6 @@ impl GetReportOk {
     }
 }
 impl ArchiveConflict {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(code: impl Into<i64>, message: impl Into<String>) -> Self {
         Self {
@@ -7968,8 +7783,6 @@ pub type UnarchiveConflict = ArchiveConflict;
     }
 }
 impl AddNoteCreatedXTags {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { a: None, b: None }
@@ -8014,8 +7827,6 @@ impl From<JarIfObject> for JarIf {
     }
 }
 impl JarIfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8063,8 +7874,6 @@ impl From<TextNoteThenObject> for TextNoteThen {
     }
 }
 impl TextNoteThenObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8106,8 +7915,6 @@ impl From<TextNoteElseObject> for TextNoteElse {
     }
 }
 impl TextNoteElseObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8127,8 +7934,6 @@ impl TextNoteElseObject {
     }
 }
 impl ShelvesItemItems {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(sku: impl Into<String>) -> Self {
         Self {
@@ -8153,8 +7958,6 @@ impl ShelvesItemItems {
     }
 }
 impl SealAllOf0 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8189,7 +7992,6 @@ impl From<BinCommonB> for BinCommon {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct BinCommonObject1;
 impl BinCommonObject1 {
-    /// The one value of this type.
     #[must_use]
     pub fn value() -> &'static serde_json::Value {
         static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
@@ -8277,8 +8079,6 @@ impl BinTagsCommonObject {
     }
 }
 impl BinTagsCommonObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8315,8 +8115,6 @@ pub enum SwatchColorsPropertyNames {
     }
 }
 impl BundleIf {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8368,8 +8166,6 @@ impl BundleIfSize {
     }
 }
 impl BundleThen {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8421,8 +8217,6 @@ impl EngravingDependentSchemasText {
     }
 }
 impl EngravingDependentSchemasTextObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8471,8 +8265,6 @@ impl From<DimensionIfObject> for DimensionIf {
     }
 }
 impl DimensionIfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8540,8 +8332,6 @@ impl From<DimensionThenObject> for DimensionThen {
     }
 }
 impl DimensionThenObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8604,8 +8394,6 @@ impl From<DimensionElseObject> for DimensionElse {
     }
 }
 impl DimensionElseObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8696,8 +8484,6 @@ impl UntypedConditionalIf {
     }
 }
 impl UntypedConditionalIfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8745,8 +8531,6 @@ impl From<UntypedConditionalThenObject> for UntypedConditionalThen {
     }
 }
 impl UntypedConditionalThenObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8788,8 +8572,6 @@ impl From<UntypedConditionalElseObject> for UntypedConditionalElse {
     }
 }
 impl UntypedConditionalElseObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8819,8 +8601,6 @@ impl TryFrom<String> for UntypedCodeAllOf0 {
     }
 }
 impl UntypedCodeAllOf0 {
-    /// Returns the value of a fixed text, or `None` when its length breaks the schema. In a `const` the check
-    /// runs when the crate builds: `const NOTE: Note = Note::from_static("..").expect("a note");`.
     #[must_use]
     pub const fn from_static(value: &'static str) -> Option<Self> {
         let n = __private::char_count(value) as u64;
@@ -8861,8 +8641,6 @@ impl From<ContactIfObject> for ContactIf {
     }
 }
 impl ContactIfObject {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -8972,8 +8750,6 @@ impl From<ScoresAllOf1Object> for ScoresAllOf1 {
     }
 }
 impl ScoresAllOf1Object {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9028,8 +8804,6 @@ impl ScoresAllOf0Object {
     }
 }
 impl ScoresAllOf0Object {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9055,8 +8829,6 @@ pub type WrappedAllOf0Common = WrappedAllOf0Common2;
     }
 }
 impl WrappedAllOf0Common2 {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9072,8 +8844,6 @@ impl ShortKeysPropertyNamesNot {
 }
 ::honig::const_impls!(ShortKeysPropertyNamesNot, VALUE);
 pub use PalletContains as PalletCommonContains;
-/// What a request carries. A response carries [`Product`].
-///
 /// Product
 ///
 /// A product
@@ -9105,7 +8875,6 @@ impl ProductRequest {
 }
 ::honig::checked_json!(ProductRequest, ProductRequestProperties);
 ::honig::checked_impls!(ProductRequest, ProductRequestProperties);
-/// What a request carries. A response carries [`Candle`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleRequest(pub(super) CandleRequestProperties);
@@ -9132,7 +8901,6 @@ impl CandleRequest {
 }
 ::honig::checked_json!(CandleRequest, CandleRequestProperties);
 ::honig::checked_impls!(CandleRequest, CandleRequestProperties);
-/// What a request carries. A response carries [`Jar`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct JarRequest(pub(super) ProductRequest);
@@ -9176,7 +8944,6 @@ impl JarRequest {
 }
 ::honig::checked_json!(JarRequest, ProductRequest);
 ::honig::checked_impls!(JarRequest, ProductRequest);
-/// What a request carries. A response carries [`Shape`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShapeRequest(pub(super) ShapeRequestVariants);
@@ -9215,13 +8982,10 @@ impl ShapeRequest {
 ::honig::checked_impls!(ShapeRequest, ShapeRequestVariants);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Receipt`], with `number` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ReceiptRequest {}
 }
 impl ReceiptRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -9229,7 +8993,6 @@ impl ReceiptRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Tasting`].
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingRequest {
         #[serde(
@@ -9247,8 +9010,6 @@ impl ReceiptRequest {
     }
 }
 impl TastingRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { judges: None, lot: None }
@@ -9256,13 +9017,10 @@ impl TastingRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`Stocked`], with `count` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct StockedRequest {}
 }
 impl StockedRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -9270,13 +9028,10 @@ impl StockedRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`TastingJudgesValue`], with `signedAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingJudgesValueRequest {}
 }
 impl TastingJudgesValueRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -9284,13 +9039,10 @@ impl TastingJudgesValueRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`TastingLot`], with `bottledAt` (`readOnly`).
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingLotRequest {}
 }
 impl TastingLotRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {}
@@ -9298,7 +9050,6 @@ impl TastingLotRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`CreateProductBody`].
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
     pub struct CreateProductBodyRequest {
         #[serde(
@@ -9316,8 +9067,6 @@ impl TastingLotRequest {
     }
 }
 impl CreateProductBodyRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { meta: None, photo: None }
@@ -9325,7 +9074,6 @@ impl CreateProductBodyRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
-    /// What a request carries. A response carries [`SearchOkItem`].
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct SearchOkItemRequest {
         #[serde(
@@ -9350,8 +9098,6 @@ impl CreateProductBodyRequest {
     }
 }
 impl SearchOkItemRequest {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(data: SearchOkItemDataRequest) -> Self {
         Self {
@@ -9362,7 +9108,6 @@ impl SearchOkItemRequest {
         }
     }
 }
-/// What a request carries. A response carries [`SearchOkItemData`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchOkItemDataRequest(pub ProductRequest);
 ::honig::json_text_impls!(SearchOkItemDataRequest);
@@ -9488,8 +9233,6 @@ pub struct SearchOkItemDataRequest(pub ProductRequest);
     }
 }
 impl OwnerProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { children: None }
@@ -9587,8 +9330,6 @@ impl From<Jar> for ShapeVariants {
     }
 }
 impl TextNoteProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
@@ -9613,8 +9354,6 @@ impl TextNoteProperties {
     }
 }
 impl SealProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { batch: None }
@@ -9642,8 +9381,6 @@ impl SealProperties {
     }
 }
 impl PageProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9666,8 +9403,6 @@ impl PageProperties {
     }
 }
 impl TopShelfProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { level: None }
@@ -9867,8 +9602,6 @@ impl From<Tin> for PackVariants {
     }
 }
 impl CheckoutProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9896,8 +9629,6 @@ impl CheckoutProperties {
     }
 }
 impl RefundProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { card: None, cvc: None }
@@ -9919,8 +9650,6 @@ impl RefundProperties {
     }
 }
 impl GiftProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9951,8 +9680,6 @@ impl GiftProperties {
     }
 }
 impl BundleProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -9978,8 +9705,6 @@ impl BundleProperties {
     }
 }
 impl EngravingProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10007,8 +9732,6 @@ impl EngravingProperties {
     }
 }
 impl DimensionProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { unit: None, value: None }
@@ -10107,8 +9830,6 @@ impl From<BuildObject2> for BuildVariants {
     }
 }
 impl ContactProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { kind: None, name: None }
@@ -10170,8 +9891,6 @@ impl From<OfferB> for OfferVariants {
     }
 }
 impl LockboxProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { a: None }
@@ -10196,8 +9915,6 @@ impl LockboxProperties {
     }
 }
 impl WalletProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { card: None, cvc: None }
@@ -10231,8 +9948,6 @@ pub type OrderedProperties = SealedProperties;
     }
 }
 impl ScoresProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10334,8 +10049,6 @@ impl AttrsProperties {
     }
 }
 impl AttrsProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10377,8 +10090,6 @@ impl AttrsProperties {
     }
 }
 impl NoteTextNoteProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
@@ -10420,8 +10131,6 @@ impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
     }
 }
 impl ParcelPlainProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { grams: None }
@@ -10510,8 +10219,6 @@ impl UntypedShapeDependsObjectProperties {
     }
 }
 impl UntypedShapeDependsObjectProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -10693,8 +10400,6 @@ impl From<ContactThenObject> for ContactThenVariants {
     }
 }
 impl ContactThenObjectProperties {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self {

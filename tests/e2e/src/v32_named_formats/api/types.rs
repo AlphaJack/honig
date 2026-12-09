@@ -10,8 +10,6 @@
     }
 }
 impl Stamp {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new(at: String) -> Self {
         Self { at }

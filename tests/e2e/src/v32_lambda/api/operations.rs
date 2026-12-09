@@ -28,19 +28,16 @@ pub mod get_item {
                 session: None,
             }
         }
-        ///Sets `tag`.
         #[must_use]
         pub fn tag(mut self, value: Vec<String>) -> Self {
             self.tag = Some(value);
             self
         }
-        ///Sets `x_trace`.
         #[must_use]
         pub fn x_trace(mut self, value: impl Into<String>) -> Self {
             self.x_trace = Some(value.into());
             self
         }
-        ///Sets `session`.
         #[must_use]
         pub fn session(mut self, value: impl Into<String>) -> Self {
             self.session = Some(value.into());
@@ -70,10 +67,8 @@ pub mod get_item {
             Ok(types::GetItemOk),
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<types::GetItemOk, ErrorResponse> {
             match self {
@@ -89,8 +84,6 @@ pub mod get_item {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    /// Returns the request that the client sends to `base_url` and the path of this operation, with
-    /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -133,8 +126,6 @@ pub mod get_item {
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    /// Returns the response that a whole `resp` is. A status that the description does not declare is an
-    /// error.
     pub fn decode_response(
         resp: ::honig::http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
@@ -241,10 +232,8 @@ pub mod put_blob {
             Ok(::honig::Blob),
         }
     }
-    /// No declared answer is a failure: [`Response::into_result`] never returns `Err`.
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
-        /// Returns the success as `Ok` and any other declared answer as [`ErrorResponse`].
         #[must_use]
         pub fn into_result(self) -> Result<::honig::Blob, ErrorResponse> {
             match self {

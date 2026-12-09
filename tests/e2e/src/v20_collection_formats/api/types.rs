@@ -12,8 +12,6 @@
     }
 }
 impl Key {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(id: impl Into<String>) -> Self {
         Self {
@@ -32,8 +30,6 @@ impl Key {
     }
 }
 impl Owner {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { name: None }
@@ -49,8 +45,6 @@ impl Owner {
     }
 }
 impl UploadBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub fn new(file: impl Into<::honig::Binary>) -> Self {
         Self {
@@ -70,8 +64,6 @@ impl UploadBody {
     }
 }
 impl TagBody {
-    /// Returns the value of the required properties, in the order of the description. Each other property
-    /// is left out or takes its default.
     #[must_use]
     pub const fn new() -> Self {
         Self { ids: None, pipes: None }

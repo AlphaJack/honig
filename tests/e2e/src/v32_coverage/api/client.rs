@@ -17,12 +17,6 @@ impl std::fmt::Debug for Client {
     }
 }
 impl Client {
-    /// Returns a client that sends each request to `base_url` and the path of its operation, through
-    /// `transport`. A path such as `/api`, or `""`, is a base URL too: a browser resolves it against the
-    /// origin of the page, and a service in the same process needs no host.
-    ///
-    /// # Errors
-    /// The base URL is neither a URL with a scheme and a host nor a path, or it has a query or a fragment.
     pub fn new(
         base_url: impl Into<String>,
         transport: impl ::honig::Transport,
@@ -812,7 +806,6 @@ impl Client {
         ops::find_box::decode_response(resp.map(|body| body.into_parts().0))
     }
 }
-/// The credentials that the client sends, by security scheme.
 #[derive(Clone, Default)]
 pub struct Credentials {
     pub(super) values: __private::Credentials<ops::Operation>,
@@ -823,7 +816,6 @@ impl std::fmt::Debug for Credentials {
     }
 }
 impl Credentials {
-    /// Returns no credentials.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -835,8 +827,6 @@ impl Credentials {
         ("oidc", "Client::with_oidc"),
         ("oauth2", "Client::with_oauth2"),
     ];
-    /// Returns these credentials with a value in place of each source that `requirements` needs, as the source
-    /// gives it for `operation`.
     pub(super) async fn resolve(
         &self,
         requirements: &[&[__private::Requirement]],
@@ -902,14 +892,10 @@ impl Credentials {
         self
     }
 }
-/// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
-/// none of its credentials.
 pub mod oauth {
-    ///The flows of the scheme `oidc`.
     pub mod oidc {
         use ::honig::__private;
         use super::super::Client;
-        /// Fetches the metadata of the authorization server.
         pub async fn discover(
             client: &Client,
         ) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
@@ -920,12 +906,10 @@ pub mod oauth {
                 .await
         }
     }
-    ///The flows of the scheme `oauth2`.
     pub mod oauth2 {
         use ::honig::__private;
         use super::super::Client;
         use super::super::ops;
-        /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_client_credentials(
             client: &Client,
@@ -940,7 +924,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Fetches a token with the password grant. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_password(
             client: &Client,
@@ -959,7 +942,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Returns the page of the authorization code flow to send the user to. It sends nothing.
         #[deprecated = "the security scheme is deprecated"]
         #[must_use]
         pub fn authorization_url(
@@ -978,8 +960,6 @@ pub mod oauth {
                 pkce,
             )
         }
-        /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
-        /// the scheme.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_code(
             client: &Client,
@@ -998,7 +978,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Returns the page of the implicit flow to send the user to. It sends nothing.
         #[deprecated = "the security scheme is deprecated"]
         #[must_use]
         pub fn implicit_url(
@@ -1015,7 +994,6 @@ pub mod oauth {
                 state,
             )
         }
-        /// Starts the device flow: the code that the user enters elsewhere.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_device_code(
             client: &Client,
@@ -1030,8 +1008,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
-        /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_device_access_token(
             client: &Client,
@@ -1046,7 +1022,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn exchange_refresh_token(
             client: &Client,
@@ -1061,10 +1036,6 @@ pub mod oauth {
                 )
                 .await
         }
-        /// Returns a source that sends `token` and renews it with its refresh token before it expires.
-        ///
-        /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
-        /// `ClientError::MissingCredentials`.
         #[deprecated = "the security scheme is deprecated"]
         #[must_use]
         pub fn refreshing(
@@ -1079,7 +1050,6 @@ pub mod oauth {
                 token,
             )
         }
-        /// Fetches the metadata of the authorization server.
         #[deprecated = "the security scheme is deprecated"]
         pub async fn discover(
             client: &Client,

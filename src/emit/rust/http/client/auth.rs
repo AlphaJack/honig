@@ -68,8 +68,6 @@ pub(crate) fn credential_setters(api: &Api, op: &TokenStream, map: &TokenStream)
                         #map.insert(#n.to_owned(), Some(value.into()));
                         self
                     }
-                    /// The transport sends this cookie: the browser, the cookie store of the HTTP client or one of its
-                    /// layers. The client sends no `Cookie` of its own, and the requirement counts as met.
                     #dep
                     #[must_use]
                     pub fn #from_transport(mut self) -> Self {
@@ -104,7 +102,6 @@ fn scopes(api: &Api, s: &SecurityScheme) -> (Option<TokenStream>, TokenStream) {
 /// Returns the password grant function of a scheme whose token URL is `url`.
 fn password_flow(dep: Option<&TokenStream>, sp: Option<&TokenStream>, sa: &TokenStream, url: &Literal) -> TokenStream {
     quote! {
-        /// Fetches a token with the password grant. Pass its `access_token` to the setter of the scheme.
         #dep
         pub async fn exchange_password(
             client: &Client,
@@ -135,7 +132,6 @@ fn code_flow(
     token_url: &Literal,
 ) -> TokenStream {
     quote! {
-        /// Returns the page of the authorization code flow to send the user to. It sends nothing.
         #dep
         #[must_use]
         pub fn authorization_url(
@@ -148,8 +144,6 @@ fn code_flow(
             ::honig::__private::authorization_url(#auth, app, redirect_uri, #sa, state, pkce)
         }
 
-        /// Exchanges the code that the user came back with for a token. Pass its `access_token` to the setter of
-        /// the scheme.
         #dep
         pub async fn exchange_code(
             client: &Client,
@@ -180,7 +174,6 @@ fn device_flow(
     turl: &Literal,
 ) -> TokenStream {
     quote! {
-        /// Starts the device flow: the code that the user enters elsewhere.
         #dep
         pub async fn exchange_device_code(
             client: &Client,
@@ -190,8 +183,6 @@ fn device_flow(
             ::honig::__private::exchange_device_code(&client.transport, #durl, app, #sa).await
         }
 
-        /// Waits until the user entered the code and returns the token. It polls at the interval of the server and
-        /// slower after each `slow_down`. Pass its `access_token` to the setter of the scheme.
         #dep
         pub async fn exchange_device_access_token(
             client: &Client,
@@ -213,7 +204,6 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
     if let Some(url) = &s.token_url {
         let url = lit(url);
         out.push(quote! {
-            /// Fetches a token with the client credentials grant. Pass its `access_token` to the setter of the scheme.
             #dep
             pub async fn exchange_client_credentials(
                 client: &Client,
@@ -235,7 +225,6 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
     if let Some(auth) = &s.implicit_url {
         let auth = lit(auth);
         out.push(quote! {
-            /// Returns the page of the implicit flow to send the user to. It sends nothing.
             #dep
             #[must_use]
             pub fn implicit_url(app: &::honig::OAuthClient, redirect_uri: &str, #sp state: &str) -> String {
@@ -251,7 +240,6 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
     if let Some(url) = s.refresh_url.as_ref().filter(|_| refreshes) {
         let url = lit(url);
         out.push(quote! {
-            /// Fetches a new token with `refresh_token`. Pass its `access_token` to the setter of the scheme.
             #dep
             pub async fn exchange_refresh_token(
                 client: &Client,
@@ -261,10 +249,6 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
                 ::honig::__private::exchange_refresh_token(&client.transport, #url, refresh_token, app).await
             }
 
-            /// Returns a source that sends `token` and renews it with its refresh token before it expires.
-            ///
-            /// Pass it to the setter of the scheme. A renewal without a refresh token fails with
-            /// `ClientError::MissingCredentials`.
             #dep
             #[must_use]
             pub fn refreshing(
@@ -279,7 +263,6 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
     if let Some(url) = &s.discovery_url {
         let url = lit(url);
         out.push(quote! {
-            /// Fetches the metadata of the authorization server.
             #dep
             pub async fn discover(client: &Client) -> Result<::honig::AuthMetadata, ::honig::ClientError> {
                 ::honig::__private::discover(&client.transport, #url).await
@@ -301,7 +284,6 @@ pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
                 return None;
             }
             let module = snake_ident(&Name::new(&s.name));
-            let doc = lit(&format!("The flows of the scheme `{}`.", s.name));
             // Every flow but discovery and refresh accepts scopes. Every flow but the URLs sends through a client.
             let scoped = s.token_url.is_some()
                 || s.password_url.is_some()
@@ -324,7 +306,6 @@ pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
                 )
             });
             Some(quote! {
-                #[doc = #doc]
                 pub mod #module {
                     #client
                     #ops
@@ -336,8 +317,6 @@ pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
         .collect();
     (!schemes.is_empty()).then(|| {
         quote! {
-            /// The `OAuth2` flows of each scheme. Each function uses only the transport of the client and changes
-            /// none of its credentials.
             pub mod oauth {
                 #(#schemes)*
             }
