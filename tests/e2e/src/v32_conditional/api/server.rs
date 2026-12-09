@@ -28,7 +28,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::A => &A_OP,
             Self::B => &B_OP,
@@ -113,12 +113,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -146,10 +146,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -174,7 +174,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static A_OP: __private::Op = ::honig::op!(ops::a, error_schema);
+static A_OP: __private::OperationSpec = ::honig::op!(ops::a, error_schema);
 async fn a<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -186,7 +186,7 @@ async fn a<A: Api>(
     let done = req.call(api, A::a).await?;
     done.encode()
 }
-static B_OP: __private::Op = ::honig::op!(ops::b, error_schema);
+static B_OP: __private::OperationSpec = ::honig::op!(ops::b, error_schema);
 async fn b<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -198,7 +198,7 @@ async fn b<A: Api>(
     let done = req.call(api, A::b).await?;
     done.encode()
 }
-static C_OP: __private::Op = ::honig::op!(ops::c, error_schema);
+static C_OP: __private::OperationSpec = ::honig::op!(ops::c, error_schema);
 async fn c<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

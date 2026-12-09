@@ -35,7 +35,7 @@ impl __private::XmlShape for Listing {
 pub struct LegacyId(pub(super) ::honig::UuidStr);
 impl LegacyId {
     fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             __private::check_pattern(
                 out,
                 &__private::InstanceLocation::Root,
@@ -55,7 +55,7 @@ pub type Cents = i64;
 pub struct CentsLimits;
 impl __private::formats::Check for CentsLimits {
     fn check(json: &serde_json::Value) -> Result<(), ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
             if let serde_json::Value::Number(n) = json {
                 let text = n.to_string();
                 __private::check_decimal_range(
@@ -106,7 +106,7 @@ impl Token {
         value: ::honig::Binary,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Str(text) = json {
                     let text: &str = text;
                     let n = text.chars().count();
@@ -134,7 +134,7 @@ impl Tagged {
         value: TaggedVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if !(json.matches::<TaggedLabel>() || json.matches::<TaggedColour>()) {
                     __private::violation(
                         out,
@@ -178,7 +178,7 @@ impl Implied {
         value: ImpliedVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 match json {
                     __private::Content::Str(text) => {
                         let text: &str = text;
@@ -240,7 +240,7 @@ impl Reach {
         value: ReachVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [
                     (json.as_object().is_none() || json.contains_key("email")),
                     (json.as_object().is_none() || json.contains_key("phone")),
@@ -545,7 +545,7 @@ impl Kinded {
         value: KindedProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<KindedIf>()
                     && let Err(e) = json.decode_ref::<KindedThen>()
                 {
@@ -571,7 +571,7 @@ impl TwoElses {
         value: TwoElsesProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<TwoElsesAllOf0If>() {
                     if let Err(e) = json.decode_ref::<TwoElsesAllOf0Then>() {
                         __private::violation_of(
@@ -622,12 +622,12 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[("kind", false, &[__private::Kind::String, __private::Kind::Null])],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("kind", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -636,8 +636,8 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["kind"], false), 0),
-            (__private::kept(&v, &["kind", "n"], false), 1),
+            (__private::kept_members(&v, &["kind"], false), 0),
+            (__private::kept_members(&v, &["kind", "n"], false), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
@@ -739,7 +739,7 @@ impl Tree {
         won: Option<usize>,
     ) -> Result<Self, E> {
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 v,
                 &[
                     ("items", true, &[__private::Kind::Array]),
@@ -747,7 +747,7 @@ impl Tree {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 v,
                 &[
                     ("items", true, &[__private::Kind::Array]),
@@ -808,13 +808,13 @@ impl Tree {
 impl<'de> serde::Deserialize<'de> for Tree {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
-        let memo = __private::Memo::of::<Self>(&v);
-        let decided = memo.decided();
+        let memo = __private::Memo::open::<Self>(&v);
+        let decided = memo.recorded();
         if let Some(Err(e)) = &decided {
             return Err(__private::fail(__private::Keyword::OneOf, e.clone()));
         }
         let out = Self::decide(&v, decided.and_then(Result::ok));
-        memo.decide(out.as_ref().map(Self::branch).map_err(ToString::to_string));
+        memo.record(out.as_ref().map(Self::branch).map_err(ToString::to_string));
         out
     }
 }
@@ -849,7 +849,7 @@ impl Bundle {
         won: Option<usize>,
     ) -> Result<Self, E> {
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 v,
                 &[
                     (
@@ -861,7 +861,7 @@ impl Bundle {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 v,
                 &[
                     (
@@ -934,13 +934,13 @@ impl Bundle {
 impl<'de> serde::Deserialize<'de> for Bundle {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
-        let memo = __private::Memo::of::<Self>(&v);
-        let decided = memo.decided();
+        let memo = __private::Memo::open::<Self>(&v);
+        let decided = memo.recorded();
         if let Some(Err(e)) = &decided {
             return Err(__private::fail(__private::Keyword::OneOf, e.clone()));
         }
         let out = Self::decide(&v, decided.and_then(Result::ok));
-        memo.decide(out.as_ref().map(Self::branch).map_err(ToString::to_string));
+        memo.record(out.as_ref().map(Self::branch).map_err(ToString::to_string));
         out
     }
 }
@@ -1325,7 +1325,7 @@ impl Shipment {
         value: ShipmentVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ShipmentNot>() {
                     __private::violation(
                         out,
@@ -1380,7 +1380,7 @@ impl Voucher {
         value: VoucherProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("code").is_some()
                     && let Err(e) = json.decode_ref::<VoucherDependentSchemasCode>()
                 {
@@ -1404,15 +1404,15 @@ pub struct Payment(pub(super) PaymentProperties);
 impl TryFrom<PaymentProperties> for Payment {
     type Error = ::honig::BuildError;
     fn try_from(value: PaymentProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || value.cvc.is_some(),
                     __private::Keyword::DependentRequired,
                     "`cvc` is required when `card` is present",
                 );
-                __private::check(
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || !value.holder.is_absent(),
@@ -1464,7 +1464,7 @@ impl TryFrom<std::collections::BTreeMap<String, String>> for Labels {
     fn try_from(
         value: std::collections::BTreeMap<String, String>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.keys() {
                     let n = name.chars().count();
                     __private::check_len(
@@ -1507,7 +1507,7 @@ pub struct Pair(pub(super) PairProperties);
 impl TryFrom<PairProperties> for Pair {
     type Error = ::honig::BuildError;
     fn try_from(value: PairProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -1592,7 +1592,7 @@ pub struct Profile(pub(super) ProfileProperties);
 impl TryFrom<ProfileProperties> for Profile {
     type Error = ::honig::BuildError;
     fn try_from(value: ProfileProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if value.name.is_some() {
                     let name = "name";
                     __private::check_pattern(
@@ -1690,7 +1690,7 @@ impl TryFrom<std::collections::BTreeMap<String, ScoresValue>> for Scores {
     fn try_from(
         value: std::collections::BTreeMap<String, ScoresValue>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.keys() {
                     __private::check_closed_name(
                         out,
@@ -2119,7 +2119,7 @@ impl CodeWordCode {
 impl TryFrom<String> for CodeWordCode {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2142,7 +2142,7 @@ pub struct ExactTenth(pub(super) ::honig::Decimal);
 impl TryFrom<::honig::Decimal> for ExactTenth {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_decimal_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2163,7 +2163,7 @@ pub struct ExactCents(pub(super) ::honig::Decimal);
 impl TryFrom<::honig::Decimal> for ExactCents {
     type Error = ::honig::BuildError;
     fn try_from(value: ::honig::Decimal) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_multiple_text(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2181,7 +2181,7 @@ pub struct DegenerateHuge(pub(super) i64);
 impl TryFrom<i64> for DegenerateHuge {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let got = value;
                 __private::violation(
                     out,
@@ -2208,8 +2208,8 @@ pub struct DegenerateFives(pub(super) i64);
 impl TryFrom<i64> for DegenerateFives {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     i128::from(value) % 5 == 0,
@@ -2227,8 +2227,8 @@ pub struct DegenerateZero(pub(super) u8);
 impl TryFrom<u8> for DegenerateZero {
     type Error = ::honig::BuildError;
     fn try_from(value: u8) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value == 0,
@@ -2246,7 +2246,7 @@ pub struct DegenerateHalf(pub(super) i64);
 impl TryFrom<i64> for DegenerateHalf {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2514,7 +2514,7 @@ pub struct LineNote(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for LineNote {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -2556,7 +2556,7 @@ pub struct BadgeLabel(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for BadgeLabel {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -2586,7 +2586,7 @@ pub struct LoginPassword(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for LoginPassword {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -2621,7 +2621,7 @@ impl ShipmentInternational {
         value: ShipmentInternationalProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ShipmentInternationalNot>() {
                     __private::violation(
                         out,
@@ -2630,7 +2630,7 @@ impl ShipmentInternational {
                         "matches `not`",
                     );
                 }
-                __private::check(
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.insured.is_none() || value.insurer.is_some(),
@@ -2667,7 +2667,7 @@ impl TryFrom<ShipmentInternationalLabelsProperties> for ShipmentInternationalLab
     fn try_from(
         value: ShipmentInternationalLabelsProperties,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.additional_properties.keys() {
                     __private::check_pattern(
                         out,
@@ -2717,7 +2717,7 @@ impl ShipmentElse {
         value: ShipmentElseProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ShipmentElseNot>() {
                     __private::violation(
                         out,
@@ -2726,7 +2726,7 @@ impl ShipmentElse {
                         "matches `not`",
                     );
                 }
-                __private::check(
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.insured.is_none() || value.insurer.is_some(),
@@ -2801,7 +2801,7 @@ pub struct ShipmentElseLabel(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for ShipmentElseLabel {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -2863,7 +2863,7 @@ pub struct ShipmentElsePriority(pub(super) f64);
 impl TryFrom<f64> for ShipmentElsePriority {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2885,7 +2885,7 @@ pub struct ShipmentElseWeight(pub(super) i64);
 impl TryFrom<i64> for ShipmentElseWeight {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -2913,7 +2913,7 @@ pub struct ShipmentElseLabels(pub(super) LabelsProperties);
 impl TryFrom<LabelsProperties> for ShipmentElseLabels {
     type Error = ::honig::BuildError;
     fn try_from(value: LabelsProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.additional_properties.keys() {
                     __private::check_pattern(
                         out,
@@ -2983,7 +2983,7 @@ pub struct ScoresValue(pub(super) i64);
 impl TryFrom<i64> for ScoresValue {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3010,7 +3010,7 @@ pub struct PriceAmount(pub(super) f64);
 impl TryFrom<f64> for PriceAmount {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_multiple(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3031,7 +3031,7 @@ impl CustomerName {
 impl TryFrom<String> for CustomerName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -3068,7 +3068,7 @@ impl CustomerHandle {
 impl TryFrom<String> for CustomerHandle {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -3102,7 +3102,7 @@ pub struct CustomerAge(pub(super) i64);
 impl TryFrom<i64> for CustomerAge {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3130,7 +3130,7 @@ pub struct CustomerScore(pub(super) f64);
 impl TryFrom<f64> for CustomerScore {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_multiple(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3191,7 +3191,7 @@ pub struct CustomerLoyaltyInteger1(pub(super) i64);
 impl TryFrom<i64> for CustomerLoyaltyInteger1 {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3254,7 +3254,7 @@ pub struct CreateCustomerLimit(pub(super) i64);
 impl TryFrom<i64> for CreateCustomerLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -3421,7 +3421,7 @@ impl ShipmentInternationalParcelsContains {
         value: ShipmentInternationalParcelsContainsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -3495,7 +3495,7 @@ impl ShipmentInternationalNot {
         value: ShipmentInternationalNotVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -3521,7 +3521,7 @@ impl ShipmentElseNot {
         value: ShipmentElseNotVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -3547,7 +3547,7 @@ impl ShipmentNot {
         value: NotVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -3616,7 +3616,7 @@ impl VoucherDependentSchemasCode {
         value: VoucherDependentSchemasCodeVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -3727,7 +3727,7 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("label", true, &[__private::Kind::String]),
@@ -3743,7 +3743,7 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("colour", true, &[__private::Kind::String]),
@@ -3760,8 +3760,8 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["colour", "size"], true), 0),
-            (__private::kept(&v, &["label", "size"], true), 1),
+            (__private::kept_members(&v, &["colour", "size"], true), 0),
+            (__private::kept_members(&v, &["label", "size"], true), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
@@ -3830,7 +3830,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("email", true, &[__private::Kind::String]),
@@ -3838,7 +3838,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("email", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -4564,7 +4564,7 @@ pub struct EntryLinesChecked(pub(super) EntryLines);
 impl TryFrom<EntryLines> for EntryLinesChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: EntryLines) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -4587,7 +4587,7 @@ impl BadgeHolders {
         value: Vec<String>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -4616,7 +4616,7 @@ pub struct LooseV(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for LooseV {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 match &value {
                     serde_json::Value::String(text) => {
                         let n = (text.as_str()).chars().count();
@@ -4658,7 +4658,7 @@ pub struct CustomerTags(pub(super) Vec<CustomerTagsItem>);
 impl TryFrom<Vec<CustomerTagsItem>> for CustomerTags {
     type Error = ::honig::BuildError;
     fn try_from(value: Vec<CustomerTagsItem>) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -4684,7 +4684,7 @@ impl TryFrom<std::collections::BTreeMap<String, String>> for CustomerMeta {
     fn try_from(
         value: std::collections::BTreeMap<String, String>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -4707,7 +4707,7 @@ pub struct VoucherDependentSchemasCodeObjectAmount(pub(super) serde_json::Value)
 impl TryFrom<serde_json::Value> for VoucherDependentSchemasCodeObjectAmount {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_decimal_range(
@@ -4740,7 +4740,7 @@ impl ShipmentInternationalParcels {
         value: Vec<ShipmentInternationalParcelsItem>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -4790,7 +4790,7 @@ for ShipmentInternationalScores {
     fn try_from(
         value: std::collections::BTreeMap<String, ShipmentInternationalScoresValue>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.keys() {
                     __private::check_closed_name(
                         out,
@@ -4821,7 +4821,7 @@ pub struct ShipmentElseRating(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ShipmentElseRating {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_decimal_range(
@@ -4848,7 +4848,7 @@ impl ShipmentElseParcels {
         value: Vec<ParcelsItem>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -4894,7 +4894,7 @@ for ShipmentElseScores {
     fn try_from(
         value: std::collections::BTreeMap<String, ShipmentElseScoresValue>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 for name in value.keys() {
                     __private::check_closed_name(
                         out,
@@ -4925,7 +4925,7 @@ pub struct KindedThen(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for KindedThen {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -4947,7 +4947,7 @@ pub struct TwoElsesAllOf0Else(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TwoElsesAllOf0Else {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -4968,7 +4968,7 @@ pub struct TwoElsesAllOf1Then(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TwoElsesAllOf1Then {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,

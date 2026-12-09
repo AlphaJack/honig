@@ -18,7 +18,7 @@ impl Note {
 impl TryFrom<String> for Note {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -126,7 +126,7 @@ impl Vehicle {
         value: VehicleVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Car>(), json.matches::<Van>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -254,7 +254,7 @@ impl MoneyCurrency {
 impl TryFrom<String> for MoneyCurrency {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -277,7 +277,7 @@ pub struct CustomerName(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CustomerName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -307,7 +307,7 @@ pub struct CardLast4(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for CardLast4 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -341,9 +341,12 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("last4", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("last4", true, &[__private::Kind::String])],
+            );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("iban", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("iban", true, &[__private::Kind::String])]);
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
@@ -436,7 +439,7 @@ pub struct ListOrdersLimit(pub(super) i32);
 impl TryFrom<i32> for ListOrdersLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -473,7 +476,7 @@ impl ListOrdersCursor {
 impl TryFrom<String> for ListOrdersCursor {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,

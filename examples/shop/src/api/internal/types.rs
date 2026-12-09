@@ -259,7 +259,7 @@ impl JarSku {
 impl TryFrom<String> for JarSku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -297,7 +297,7 @@ pub struct StockLineJars(pub(super) i32);
 impl TryFrom<i32> for StockLineJars {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -324,7 +324,7 @@ pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,

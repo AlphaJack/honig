@@ -69,7 +69,9 @@ pub mod get_order {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -97,11 +99,16 @@ pub mod get_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -203,9 +210,9 @@ pub mod put_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],

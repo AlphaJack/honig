@@ -88,7 +88,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::NoXmlObject => &NO_XML_OBJECT_OP,
             Self::NoXmlObjectArray => &NO_XML_OBJECT_ARRAY_OP,
@@ -226,12 +226,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -259,10 +259,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -319,7 +319,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static NO_XML_OBJECT_OP: __private::Op = __private::Op {
+static NO_XML_OBJECT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::no_xml_object, error_schema)
 };
@@ -334,7 +334,7 @@ async fn no_xml_object<A: Api>(
     let done = req.call(api, A::no_xml_object).await?;
     done.encode()
 }
-static NO_XML_OBJECT_ARRAY_OP: __private::Op = __private::Op {
+static NO_XML_OBJECT_ARRAY_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::no_xml_object_array, error_schema)
 };
@@ -349,7 +349,7 @@ async fn no_xml_object_array<A: Api>(
     let done = req.call(api, A::no_xml_object_array).await?;
     done.encode()
 }
-static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::Op = ::honig::op!(
+static XML_ATTRIBUTE_PREFIX_AND_NAMESPACE_OP: __private::OperationSpec = ::honig::op!(
     ops::xml_attribute_prefix_and_namespace, error_schema
 );
 async fn xml_attribute_prefix_and_namespace<A: Api>(
@@ -363,7 +363,7 @@ async fn xml_attribute_prefix_and_namespace<A: Api>(
     let done = req.call(api, A::xml_attribute_prefix_and_namespace).await?;
     done.encode()
 }
-static XML_ARRAY_ITEM_NAMES_OP: __private::Op = __private::Op {
+static XML_ARRAY_ITEM_NAMES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_array_item_names, error_schema)
 };
@@ -378,7 +378,7 @@ async fn xml_array_item_names<A: Api>(
     let done = req.call(api, A::xml_array_item_names).await?;
     done.encode()
 }
-static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::Op = __private::Op {
+static XML_ARRAY_NAME_WITHOUT_WRAPPER_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_array_name_without_wrapper, error_schema)
 };
@@ -393,7 +393,7 @@ async fn xml_array_name_without_wrapper<A: Api>(
     let done = req.call(api, A::xml_array_name_without_wrapper).await?;
     done.encode()
 }
-static XML_ARRAY_WRAPPED_OP: __private::Op = __private::Op {
+static XML_ARRAY_WRAPPED_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_array_wrapped, error_schema)
 };
@@ -408,7 +408,7 @@ async fn xml_array_wrapped<A: Api>(
     let done = req.call(api, A::xml_array_wrapped).await?;
     done.encode()
 }
-static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::Op = __private::Op {
+static XML_ARRAY_WRAPPED_ITEM_NAMES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_array_wrapped_item_names, error_schema)
 };
@@ -423,7 +423,7 @@ async fn xml_array_wrapped_item_names<A: Api>(
     let done = req.call(api, A::xml_array_wrapped_item_names).await?;
     done.encode()
 }
-static XML_ARRAY_WRAPPED_RENAMED_OP: __private::Op = __private::Op {
+static XML_ARRAY_WRAPPED_RENAMED_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_array_wrapped_renamed, error_schema)
 };
@@ -438,7 +438,7 @@ async fn xml_array_wrapped_renamed<A: Api>(
     let done = req.call(api, A::xml_array_wrapped_renamed).await?;
     done.encode()
 }
-static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::Op = __private::Op {
+static ELEMENTS_WITH_ATTRIBUTES_AND_TEXT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::elements_with_attributes_and_text, error_schema)
 };
@@ -453,7 +453,7 @@ async fn elements_with_attributes_and_text<A: Api>(
     let done = req.call(api, A::elements_with_attributes_and_text).await?;
     done.encode()
 }
-static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::Op = __private::Op {
+static REFERENCED_ELEMENT_WITH_CDATA_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::referenced_element_with_cdata, error_schema)
 };
@@ -468,7 +468,7 @@ async fn referenced_element_with_cdata<A: Api>(
     let done = req.call(api, A::referenced_element_with_cdata).await?;
     done.encode()
 }
-static ORDERED_ELEMENTS_OP: __private::Op = __private::Op {
+static ORDERED_ELEMENTS_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::ordered_elements, error_schema)
 };
@@ -483,7 +483,7 @@ async fn ordered_elements<A: Api>(
     let done = req.call(api, A::ordered_elements).await?;
     done.encode()
 }
-static ORDERED_ELEMENTS_AND_TEXT_OP: __private::Op = __private::Op {
+static ORDERED_ELEMENTS_AND_TEXT_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::ordered_elements_and_text, error_schema)
 };
@@ -498,7 +498,7 @@ async fn ordered_elements_and_text<A: Api>(
     let done = req.call(api, A::ordered_elements_and_text).await?;
     done.encode()
 }
-static XML_WITH_NULL_VALUES_OP: __private::Op = __private::Op {
+static XML_WITH_NULL_VALUES_OP: __private::OperationSpec = __private::OperationSpec {
     produces: &["application/xml"],
     ..::honig::op!(ops::xml_with_null_values, error_schema)
 };

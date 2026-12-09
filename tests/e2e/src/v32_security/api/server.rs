@@ -103,7 +103,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::Public => &PUBLIC_OP,
             Self::Me => &ME_OP,
@@ -424,12 +424,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -540,10 +540,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -574,7 +574,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static PUBLIC_OP: __private::Op = ::honig::op!(ops::public, error_schema);
+static PUBLIC_OP: __private::OperationSpec = ::honig::op!(ops::public, error_schema);
 async fn public<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,
@@ -586,7 +586,7 @@ async fn public<A: Api>(
     let done = req.call(api, A::public).await?;
     done.encode()
 }
-static ME_OP: __private::Op = __private::Op {
+static ME_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     ..::honig::op!(ops::me, error_schema)
 };
@@ -601,7 +601,7 @@ async fn me<A: Api>(
     let done = req.call(api, A::me).await?;
     done.encode()
 }
-static LIST_DEALS_OP: __private::Op = __private::Op {
+static LIST_DEALS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     ..::honig::op!(ops::list_deals, error_schema)
 };
@@ -617,7 +617,7 @@ async fn list_deals<A: Api>(
     let done = req.call(api, A::list_deals).await?;
     done.encode()
 }
-static READ_OP: __private::Op = __private::Op {
+static READ_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     ..::honig::op!(ops::read, error_schema)
 };
@@ -632,7 +632,7 @@ async fn read<A: Api>(
     let done = req.call(api, A::read).await?;
     done.encode()
 }
-static WRITE_OP: __private::Op = __private::Op {
+static WRITE_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
     ..::honig::op!(ops::write, error_schema)
 };
@@ -647,7 +647,7 @@ async fn write<A: Api>(
     let done = req.call(api, A::write).await?;
     done.encode()
 }
-static CHECKOUT_OP: __private::Op = __private::Op {
+static CHECKOUT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_4,
     ..::honig::op!(ops::checkout, error_schema)
 };
@@ -662,7 +662,7 @@ async fn checkout<A: Api>(
     let done = req.call(api, A::checkout).await?;
     done.encode()
 }
-static LOGIN_OP: __private::Op = __private::Op {
+static LOGIN_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_5,
     ..::honig::op!(ops::login, error_schema)
 };
@@ -677,7 +677,7 @@ async fn login<A: Api>(
     let done = req.call(api, A::login).await?;
     done.encode()
 }
-static CERT_OP: __private::Op = __private::Op {
+static CERT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_6,
     ..::honig::op!(ops::cert, error_schema)
 };
@@ -692,7 +692,7 @@ async fn cert<A: Api>(
     let done = req.call(api, A::cert).await?;
     done.encode()
 }
-static OIDC_OP: __private::Op = __private::Op {
+static OIDC_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_7,
     ..::honig::op!(ops::oidc, error_schema)
 };

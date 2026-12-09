@@ -2,7 +2,7 @@
 //! the same on every machine. It is its own test binary because the allocator is process-wide.
 
 use bench_support::counting::{self, Counting};
-use honig::__private::{Enc, Style, encode_path, encode_query};
+use honig::__private::{Serialization, Style, encode_path, encode_query};
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
@@ -19,7 +19,7 @@ fn allocations(encode: impl FnOnce()) -> u64 {
 
 #[test]
 fn a_list_is_written_into_one_string() {
-    let enc = |style| Enc { style, explode: false, allow_reserved: false };
+    let enc = |style| Serialization { style, explode: false, allow_reserved: false };
     let path = allocations(|| drop(encode_path("sku", &SKUS, enc(Style::Label)).unwrap()));
     let mut out = Vec::with_capacity(1);
     let query = allocations(|| encode_query(&mut out, "sku", &SKUS, enc(Style::Form)).unwrap());

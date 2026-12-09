@@ -807,7 +807,7 @@ fn dependent_checks(
                 Some((missing, _)) => quote!(#missing || #has),
                 None => has,
             };
-            Some(quote!(::honig::__private::check(out, #path, #ok, ::honig::__private::Keyword::DependentRequired, #message);))
+            Some(quote!(::honig::__private::record_unless(out, #path, #ok, ::honig::__private::Keyword::DependentRequired, #message);))
         })
     });
     quote!(#(#checks)*)
@@ -895,10 +895,10 @@ pub(super) fn integer_checks(t: &Ty, c: &Constraints, value: &TokenStream, path:
             // Every integer is a multiple of `1` and of `0.5`.
             1 => None,
             // Only `0` is a multiple of a modulus past every value of the type.
-            m if m > hi.max(-lo) => Some(quote!(::honig::__private::check(out, #path, #val == 0, ::honig::__private::Keyword::MultipleOf, #msg);)),
+            m if m > hi.max(-lo) => Some(quote!(::honig::__private::record_unless(out, #path, #val == 0, ::honig::__private::Keyword::MultipleOf, #msg);)),
             m => {
                 let m = Literal::i128_unsuffixed(m);
-                Some(quote!(::honig::__private::check(out, #path, i128::from(#val) % #m == 0, ::honig::__private::Keyword::MultipleOf, #msg);))
+                Some(quote!(::honig::__private::record_unless(out, #path, i128::from(#val) % #m == 0, ::honig::__private::Keyword::MultipleOf, #msg);))
             }
         }
     });
@@ -1221,7 +1221,7 @@ fn object_dependent_checks(
     let checks = dependents.iter().map(|(name, needs)| {
         let needs = needs.iter().map(|need| {
             let (message, need) = (lit(&format!("`{need}` is required when `{name}` is present")), lit(need));
-            quote!(::honig::__private::check(out, #path, #object.contains_key(#need), ::honig::__private::Keyword::DependentRequired, #message);)
+            quote!(::honig::__private::record_unless(out, #path, #object.contains_key(#need), ::honig::__private::Keyword::DependentRequired, #message);)
         });
         let name = lit(name);
         quote!(if #object.contains_key(#name) { #(#needs)* })

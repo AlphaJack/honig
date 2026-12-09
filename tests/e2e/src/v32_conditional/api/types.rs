@@ -180,7 +180,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("pickup", true, &[__private::Kind::Bool]),
@@ -188,7 +188,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("street", true, &[__private::Kind::String]),
@@ -269,9 +269,12 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("pickup", true, &[__private::Kind::Bool])]);
+            && __private::fits_fields(&v, &[("pickup", true, &[__private::Kind::Bool])]);
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("street", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("street", true, &[__private::Kind::String])],
+            );
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;

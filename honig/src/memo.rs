@@ -129,7 +129,7 @@ thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
 }
 
-/// The decision of union `U` for one value: [`Memo::decided`] finds one made before, [`Memo::decide`] records it.
+/// The decision of union `U` for one value: [`Memo::recorded`] finds one made before, [`Memo::record`] records it.
 ///
 /// The values and decisions last while a `Memo` is alive on the thread, so for one outermost decode, and go with the
 /// last one, on an error or a panic too.
@@ -141,7 +141,7 @@ pub struct Memo {
 impl Memo {
     /// Opens the decision of union `U` for `value`.
     #[must_use]
-    pub fn of<U: 'static>(value: &Content<'_>) -> Self {
+    pub fn open<U: 'static>(value: &Content<'_>) -> Self {
         STATE.with_borrow_mut(|state| {
             let state = state.get_or_insert_with(State::default);
             state.open += 1;
@@ -152,12 +152,12 @@ impl Memo {
 
     /// Returns the decision made for this value before: the index of the branch that won, or the error.
     #[must_use]
-    pub fn decided(&self) -> Option<Result<usize, String>> {
+    pub fn recorded(&self) -> Option<Result<usize, String>> {
         STATE.with_borrow(|state| state.as_ref()?.decisions.get(&self.at).cloned())
     }
 
     /// Records the decision for this value.
-    pub fn decide(&self, decision: Result<usize, String>) {
+    pub fn record(&self, decision: Result<usize, String>) {
         STATE.with_borrow_mut(|state| {
             if let Some(state) = state {
                 state.decisions.insert(self.at.clone(), decision);
@@ -188,20 +188,20 @@ mod tests {
     fn equal_values_are_one() {
         let inner = Content::Map(vec![("sku".into(), Content::Str("BOOK-1".into()))]);
         let outer = Content::Map(vec![("child".into(), inner.clone())]);
-        let (a, b) = (Memo::of::<u8>(&inner), Memo::of::<u8>(&outer));
+        let (a, b) = (Memo::open::<u8>(&inner), Memo::open::<u8>(&outer));
         let Shape::Map(members) = &*b.at.1.0 else { panic!("an object") };
         assert!(members[0].1 == a.at.1, "the member is the stored value");
-        a.decide(Ok(1));
-        assert_eq!(Memo::of::<u8>(&inner.clone()).decided(), Some(Ok(1)));
-        assert_eq!(Memo::of::<u16>(&inner).decided(), None, "another union decides on its own");
+        a.record(Ok(1));
+        assert_eq!(Memo::open::<u8>(&inner.clone()).recorded(), Some(Ok(1)));
+        assert_eq!(Memo::open::<u16>(&inner).recorded(), None, "another union decides on its own");
     }
 
     /// The decisions go with the last `Memo` of the thread.
     #[test]
     fn decisions_go_with_the_last_memo() {
         let v = Content::U64(1);
-        Memo::of::<u8>(&v).decide(Err("no".to_owned()));
-        assert_eq!(Memo::of::<u8>(&v).decided(), None);
+        Memo::open::<u8>(&v).record(Err("no".to_owned()));
+        assert_eq!(Memo::open::<u8>(&v).recorded(), None);
         STATE.with_borrow(|state| assert!(state.is_none()));
     }
 }

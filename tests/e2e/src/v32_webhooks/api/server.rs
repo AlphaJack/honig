@@ -20,7 +20,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::Subscribe => &SUBSCRIBE_OP,
         }
@@ -99,7 +99,7 @@ pub mod webhooks {
     }
     impl __private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
-        fn op(self) -> &'static __private::Op {
+        fn op(self) -> &'static __private::OperationSpec {
             match self {
                 Self::NewProduct => &NEW_PRODUCT_OP,
                 Self::OnEvent => &ON_EVENT_OP,
@@ -171,7 +171,7 @@ pub mod webhooks {
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = __private::Routed {
                     request: &mut req,
-                    caps: &[],
+                    captures: &[],
                     raw_query,
                 };
                 let error_renderer = call.error_renderer();
@@ -194,7 +194,7 @@ pub mod webhooks {
         Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
         Operation,
     >;
-    static NEW_PRODUCT_OP: __private::Op = __private::Op::new(
+    static NEW_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec::new(
         "new_product",
         "POST",
         "newProduct",
@@ -212,7 +212,7 @@ pub mod webhooks {
         let done = req.call(api, A::new_product).await?;
         done.encode()
     }
-    static ON_EVENT_OP: __private::Op = __private::Op::new(
+    static ON_EVENT_OP: __private::OperationSpec = __private::OperationSpec::new(
         "on_event",
         "POST",
         "onEvent",
@@ -277,12 +277,12 @@ impl<A: Api> __private::Operations for Routes<A> {
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -310,10 +310,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -336,7 +336,9 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static SUBSCRIBE_OP: __private::Op = ::honig::op!(ops::subscribe, error_schema);
+static SUBSCRIBE_OP: __private::OperationSpec = ::honig::op!(
+    ops::subscribe, error_schema
+);
 async fn subscribe<A: Api>(
     api: &A,
     routed: __private::Routed<'_>,

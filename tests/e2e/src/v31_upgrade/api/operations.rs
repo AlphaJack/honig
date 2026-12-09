@@ -90,13 +90,15 @@ pub mod get_file {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/files/");
-        path.push_str(&__private::encode_path("path", &p.path, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("path", &p.path, __private::Serialization::SIMPLE)?,
+        );
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
             "filter",
             &p.filter,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: true,
                 allow_reserved: true,
@@ -108,7 +110,10 @@ pub mod get_file {
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(&p.x_trace, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_trace,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Trace", h)?;
         }
         let with = super::super::client::Credentials::WITH;
@@ -131,12 +136,12 @@ pub mod get_file {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, query, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
                 path: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/path",

@@ -506,7 +506,9 @@ pub mod get_shipment {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()

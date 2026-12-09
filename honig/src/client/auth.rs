@@ -9,7 +9,7 @@ use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::base64;
 use crate::transport::{MaybeSend, MaybeSync, Pending};
-use crate::{ClientError, Request, message::Message, params::pct};
+use crate::{ClientError, Request, message::Message, params::percent_encode};
 
 /// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
 /// store sends itself. `Op` is the generated enum of the operations that the client sends.
@@ -201,7 +201,7 @@ pub fn apply_auth<Op>(
                 let mut parts = std::mem::take(req.uri_mut()).into_parts();
                 let old = parts.path_and_query.as_ref().map_or("/", http::uri::PathAndQuery::as_str);
                 let sep = if old.contains('?') { '&' } else { '?' };
-                let target = format!("{old}{sep}{}={}", pct(p, false), pct(c, false));
+                let target = format!("{old}{sep}{}={}", percent_encode(p, false), percent_encode(c, false));
                 let encode = |e: &dyn std::fmt::Display| ClientError::Encode(e.to_string());
                 parts.path_and_query = Some(http::uri::PathAndQuery::try_from(target).map_err(|e| encode(&e))?);
                 *req.uri_mut() = http::Uri::from_parts(parts).map_err(|e| encode(&e))?;

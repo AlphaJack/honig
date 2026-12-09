@@ -91,7 +91,7 @@ pub mod matrix_fs {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Matrix,
                     explode: false,
                     allow_reserved: false,
@@ -119,12 +119,12 @@ pub mod matrix_fs {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Matrix,
                     "/path/color",
@@ -202,7 +202,7 @@ pub mod matrix_fa {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Matrix,
                     explode: false,
                     allow_reserved: false,
@@ -230,12 +230,12 @@ pub mod matrix_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -320,7 +320,7 @@ pub mod matrix_fo {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Matrix,
                     explode: false,
                     allow_reserved: false,
@@ -348,12 +348,12 @@ pub mod matrix_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -438,7 +438,7 @@ pub mod matrix_ta {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Matrix,
                     explode: true,
                     allow_reserved: false,
@@ -466,12 +466,12 @@ pub mod matrix_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -556,7 +556,7 @@ pub mod matrix_to {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Matrix,
                     explode: true,
                     allow_reserved: false,
@@ -584,12 +584,12 @@ pub mod matrix_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -674,7 +674,7 @@ pub mod label_fs {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Label,
                     explode: false,
                     allow_reserved: false,
@@ -702,12 +702,12 @@ pub mod label_fs {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Label,
                     "/path/color",
@@ -785,7 +785,7 @@ pub mod label_fa {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Label,
                     explode: false,
                     allow_reserved: false,
@@ -813,12 +813,12 @@ pub mod label_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -903,7 +903,7 @@ pub mod label_fo {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Label,
                     explode: false,
                     allow_reserved: false,
@@ -931,12 +931,12 @@ pub mod label_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1021,7 +1021,7 @@ pub mod label_ta {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Label,
                     explode: true,
                     allow_reserved: false,
@@ -1049,12 +1049,12 @@ pub mod label_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1139,7 +1139,7 @@ pub mod label_to {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Label,
                     explode: true,
                     allow_reserved: false,
@@ -1167,12 +1167,12 @@ pub mod label_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1254,7 +1254,7 @@ pub mod simple_fa {
         let mut path = String::from(base_url);
         path.push_str("/simple-f-a/");
         path.push_str(
-            &__private::encode_path("color", &p.color, __private::Enc::SIMPLE)?,
+            &__private::encode_path("color", &p.color, __private::Serialization::SIMPLE)?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -1277,12 +1277,12 @@ pub mod simple_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1364,7 +1364,7 @@ pub mod simple_fo {
         let mut path = String::from(base_url);
         path.push_str("/simple-f-o/");
         path.push_str(
-            &__private::encode_path("color", &p.color, __private::Enc::SIMPLE)?,
+            &__private::encode_path("color", &p.color, __private::Serialization::SIMPLE)?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -1387,12 +1387,12 @@ pub mod simple_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1477,7 +1477,7 @@ pub mod simple_ta {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Simple,
                     explode: true,
                     allow_reserved: false,
@@ -1505,12 +1505,12 @@ pub mod simple_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1595,7 +1595,7 @@ pub mod simple_to {
             &__private::encode_path(
                 "color",
                 &p.color,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::Simple,
                     explode: true,
                     allow_reserved: false,
@@ -1623,12 +1623,12 @@ pub mod simple_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -1714,7 +1714,7 @@ pub mod form_fa {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -1740,9 +1740,9 @@ pub mod form_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
                     __private::query_list(
@@ -1828,7 +1828,7 @@ pub mod form_fo {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -1854,9 +1854,9 @@ pub mod form_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_query(
@@ -1939,7 +1939,12 @@ pub mod form_ta {
         let mut path = String::from(base_url);
         path.push_str("/form-t-a");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "color", &p.color, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "color",
+            &p.color,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -1960,9 +1965,9 @@ pub mod form_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
                     __private::query_list(
@@ -2044,7 +2049,12 @@ pub mod form_to {
         let mut path = String::from(base_url);
         path.push_str("/form-t-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "color", &p.color, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "color",
+            &p.color,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -2065,9 +2075,9 @@ pub mod form_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::without_keys(
@@ -2157,7 +2167,7 @@ pub mod space_fa {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -2183,9 +2193,9 @@ pub mod space_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
                     __private::query_list(
@@ -2271,7 +2281,7 @@ pub mod space_fo {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -2297,9 +2307,9 @@ pub mod space_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_query(
@@ -2386,7 +2396,7 @@ pub mod pipe_fa {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -2412,9 +2422,9 @@ pub mod pipe_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_list(
                     __private::query_list(
@@ -2500,7 +2510,7 @@ pub mod pipe_fo {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -2526,9 +2536,9 @@ pub mod pipe_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_query(
@@ -2615,7 +2625,7 @@ pub mod deep_o {
             &mut query,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::DeepObject,
                 explode: true,
                 allow_reserved: false,
@@ -2641,9 +2651,9 @@ pub mod deep_o {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_query(
@@ -2727,7 +2737,10 @@ pub mod header_fa {
         path.push_str("/header-f-a");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(&p.color, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.color,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
@@ -2749,9 +2762,9 @@ pub mod header_fa {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_header(
@@ -2834,7 +2847,10 @@ pub mod header_fo {
         path.push_str("/header-f-o");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(&p.color, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.color,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "color", h)?;
         }
         let with = super::super::client::Credentials::WITH;
@@ -2856,9 +2872,9 @@ pub mod header_fo {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_header(
@@ -2943,7 +2959,7 @@ pub mod header_ta {
         let mut req = __private::new_request("GET", path, query)?;
         if let Some(h) = __private::encode_header(
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Simple,
                 explode: true,
                 allow_reserved: false,
@@ -2970,9 +2986,9 @@ pub mod header_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_header(
@@ -3057,7 +3073,7 @@ pub mod header_to {
         let mut req = __private::new_request("GET", path, query)?;
         if let Some(h) = __private::encode_header(
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Simple,
                 explode: true,
                 allow_reserved: false,
@@ -3084,9 +3100,9 @@ pub mod header_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_header(
@@ -3174,7 +3190,7 @@ pub mod cookie_ta {
             &mut cookies,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Cookie,
                 explode: true,
                 allow_reserved: false,
@@ -3200,9 +3216,9 @@ pub mod cookie_ta {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_cookie(
@@ -3291,7 +3307,7 @@ pub mod cookie_to {
             &mut cookies,
             "color",
             &p.color,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Cookie,
                 explode: true,
                 allow_reserved: false,
@@ -3317,9 +3333,9 @@ pub mod cookie_to {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, .. } = incoming;
+            let __private::DecoderInput { request: req, .. } = incoming;
             Ok(Self {
                 color: __private::from_param(
                     __private::decode_cookie(

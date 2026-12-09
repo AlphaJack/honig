@@ -14,7 +14,8 @@ use crate::params::{Pair, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{decode_err, decode_err_at, utf8_text};
 use crate::{
-    ClientError, coerce::Coerce, params::Enc, params::Shape, params::Style, params::decode_query, params::parse_query,
+    ClientError, coerce::Coerce, params::Serialization, params::Shape, params::Style, params::decode_query,
+    params::parse_query,
 };
 
 /// Returns the text of a form field in its `encoding.contentType`. That is XML elements or JSON or else
@@ -68,7 +69,7 @@ pub fn form_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
 /// Returns [`form_encode`] where fields with a `style` encode like query parameters.
 /// Fields follow the schema's property order.
 /// Errors: the value does not encode.
-pub fn form_encode_styled<T: Serialize>(v: &T, styles: &[(&str, Enc)]) -> Result<Vec<u8>, ClientError> {
+pub fn form_encode_styled<T: Serialize>(v: &T, styles: &[(&str, Serialization)]) -> Result<Vec<u8>, ClientError> {
     form_encode_with(v, styles, &[])
 }
 
@@ -78,7 +79,7 @@ pub fn form_encode_styled<T: Serialize>(v: &T, styles: &[(&str, Enc)]) -> Result
 /// Errors: the value does not encode.
 pub fn form_encode_with<T: Serialize>(
     v: &T,
-    styles: &[(&str, Enc)],
+    styles: &[(&str, Serialization)],
     types: &[(&str, &str)],
 ) -> Result<Vec<u8>, ClientError> {
     let mut parts = vec![];
@@ -342,7 +343,7 @@ pub fn encode_querystring(out: &mut Vec<String>, v: &Value, form: bool) {
             out.push(String::from_utf8_lossy(&body).into_owned());
         }
     } else if !v.is_null() {
-        out.push(crate::params::pct(&v.to_string(), false));
+        out.push(crate::params::percent_encode(&v.to_string(), false));
     }
 }
 

@@ -26,7 +26,7 @@ fn operations_of(d: &Value) -> String {
     common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
-/// The `security` of every `__private::Op` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
+/// The `security` of every `__private::OperationSpec` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
 /// is shown as `operations.rs` declares it.
 fn security_consts(files: &[(String, String)]) -> Vec<String> {
     let (server, ops) =
@@ -35,12 +35,14 @@ fn security_consts(files: &[(String, String)]) -> Vec<String> {
         let decl = format!("pubconst{name}:&[&[__private::Requirement]]=");
         ops.split_once(&decl).and_then(|(_, rest)| rest.split_once(';')).expect("declared").0.to_owned()
     };
-    // `security` is the first member that an `Op` sets; one without it has none.
+    // `security` is the first member that an `OperationSpec` sets; one without it has none.
     server
-        .split("__private::Op=")
+        .split("__private::OperationSpec=")
         .skip(1)
         .map(|rest| {
-            rest.strip_prefix("__private::Op{security:").and_then(|r| r.split_once(',')).map_or("&[]", |(s, _)| s)
+            rest.strip_prefix("__private::OperationSpec{security:")
+                .and_then(|r| r.split_once(','))
+                .map_or("&[]", |(s, _)| s)
         })
         .map(|s| s.strip_prefix("ops::").map_or_else(|| s.to_owned(), value))
         .collect()

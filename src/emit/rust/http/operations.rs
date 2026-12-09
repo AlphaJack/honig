@@ -971,7 +971,7 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
     let (media_field, media_enum) = (media_field(op), media_enum(op));
     let new = conveniences.then(|| params_new(space, op)).filter(|_| params_new_is_safe(space, op));
     let builder = conveniences.then(|| params_builder(space, op)).flatten();
-    // The server builds its `Op` of a path operation from them.
+    // The server builds its `OperationSpec` of a path operation from them.
     let name = lit(&snake(&op.name));
     let consts = (conveniences || serves)
         .then(|| quote!(pub const NAME: &str = #name; pub const METHOD: &str = #method; pub const PATH: &str = #path;));

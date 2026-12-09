@@ -56,7 +56,7 @@ impl std::error::Error for BuildError {}
 /// # Errors
 ///
 /// The value does not parse: the error points to the field.
-pub fn field<F, V>(field: &'static str, value: V) -> Result<F, BuildError>
+pub fn parse_field<F, V>(field: &'static str, value: V) -> Result<F, BuildError>
 where
     V: TryInto<F>,
     V::Error: fmt::Display,
@@ -87,7 +87,7 @@ impl<T> Builder<T> {
         V::Error: fmt::Display,
     {
         let Ok(mut built) = self.0 else { return self };
-        match field(name, value) {
+        match parse_field(name, value) {
             Ok(v) => {
                 put(&mut built, v);
                 Self(Ok(built))
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn a_required_field_that_does_not_convert_skips_the_setters() {
-        let start = || Ok(Pair { a: field("a", 256_i64)?, b: 0 });
+        let start = || Ok(Pair { a: parse_field("a", 256_i64)?, b: 0 });
         let err = Builder::start(start).set("b", 1_i64, |p, v| p.b = v).build().expect_err("256 is past u8");
         assert_eq!(err.violation().instance_location, "/a");
     }

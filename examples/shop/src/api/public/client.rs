@@ -455,7 +455,7 @@ pub mod oauth {
             app: &::honig::OAuthClient,
             refresh_token: &str,
         ) -> Result<::honig::Token, ::honig::ClientError> {
-            __private::refresh_token(
+            __private::exchange_refresh_token(
                     &client.transport,
                     "https://shop.example.com/api/v1/oauth/token",
                     refresh_token,

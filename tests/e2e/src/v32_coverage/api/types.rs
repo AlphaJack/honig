@@ -163,7 +163,7 @@ impl Product {
         value: ProductProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -190,7 +190,7 @@ impl Candle {
         value: CandleProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -217,7 +217,7 @@ impl Jar {
         value: Product,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -260,7 +260,7 @@ impl Owner {
         value: OwnerProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<OwnerNot>() {
                     __private::violation(
                         out,
@@ -285,7 +285,7 @@ impl Shape {
         value: ShapeVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -419,7 +419,7 @@ impl TextNote {
         value: TextNoteProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         __private::violation_of(
@@ -529,7 +529,7 @@ pub struct NoNote(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for NoNote {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -559,7 +559,7 @@ pub struct SchemaVersion(pub(super) i64);
 impl TryFrom<i64> for SchemaVersion {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -661,7 +661,7 @@ impl Seal {
         value: SealProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !["batch"].contains(&name) {
@@ -744,27 +744,45 @@ impl<'de> serde::Deserialize<'de> for Payment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_00 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("card", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("card", true, &[__private::Kind::String])]);
         let fit_01 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("bank", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("bank", true, &[__private::Kind::String])]);
         let fit_02 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("cash", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("cash", true, &[__private::Kind::String])]);
         let fit_03 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("voucher", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("voucher", true, &[__private::Kind::String])],
+            );
         let fit_04 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("gift", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("gift", true, &[__private::Kind::String])]);
         let fit_05 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("crypto", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("crypto", true, &[__private::Kind::String])],
+            );
         let fit_06 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("cheque", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("cheque", true, &[__private::Kind::String])],
+            );
         let fit_07 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("wallet", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("wallet", true, &[__private::Kind::String])],
+            );
         let fit_08 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("invoice", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("invoice", true, &[__private::Kind::String])],
+            );
         let fit_09 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("points", true, &[__private::Kind::String])]);
+            && __private::fits_fields(
+                &v,
+                &[("points", true, &[__private::Kind::String])],
+            );
         let fit_10 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("loan", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("loan", true, &[__private::Kind::String])]);
         let mut first: Option<String> = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
@@ -997,7 +1015,7 @@ impl Page {
         value: PageProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "next" | "size")) {
@@ -1241,7 +1259,7 @@ impl ShelfSide {
         value: std::collections::BTreeMap<String, serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -1283,7 +1301,7 @@ impl TopShelf {
         value: TopShelfProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
                 if !__private::content_equal(
                     json,
@@ -1316,7 +1334,7 @@ impl ShortKeys {
         value: ShortKeysProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !__private::Content::Str(name.into())
@@ -1349,7 +1367,7 @@ impl Bin {
         value: BinVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<BinCommon>() {
                     __private::violation_of(
                         out,
@@ -1373,7 +1391,7 @@ impl BinTags {
         value: BinTagsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -1421,7 +1439,7 @@ impl Crate {
         value: CrateVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     let matched_0 = json.matches::<CrateAnyOf0>();
                     for (i, _) in items.iter().enumerate() {
@@ -1453,7 +1471,7 @@ impl Pallet {
         value: PalletVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<PalletCommon>() {
                     __private::violation_of(
                         out,
@@ -3843,7 +3861,7 @@ impl Crop {
         value: CropVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<String>(), json.matches::<CropOffset>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -3872,12 +3890,12 @@ impl<'de> serde::Deserialize<'de> for Overlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[("name", false, &[__private::Kind::String, __private::Kind::Null])],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("name", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -3894,8 +3912,8 @@ impl<'de> serde::Deserialize<'de> for Overlap {
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["name"], false), 0),
-            (__private::kept(&v, &["name", "price"], false), 1),
+            (__private::kept_members(&v, &["name"], false), 0),
+            (__private::kept_members(&v, &["name", "price"], false), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
@@ -3947,19 +3965,19 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = __private::Content::exact(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[("name", false, &[__private::Kind::String, __private::Kind::Null])],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[("name", false, &[__private::Kind::String, __private::Kind::Null])],
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["name", "amount"], false), 0),
-            (__private::kept(&v, &["name"], false), 1),
+            (__private::kept_members(&v, &["name", "amount"], false), 0),
+            (__private::kept_members(&v, &["name"], false), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
@@ -4011,12 +4029,12 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[("name", false, &[__private::Kind::String, __private::Kind::Null])],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("name", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -4127,7 +4145,7 @@ pub struct Sku(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for Sku {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -4157,7 +4175,7 @@ pub struct Quantity(pub(super) i64);
 impl TryFrom<i64> for Quantity {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -4195,7 +4213,7 @@ impl Pack {
         value: PackVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Bottle>(), json.matches::<Tin>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -4262,9 +4280,9 @@ impl Checkout {
         value: CheckoutProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.contains_key("card") {
-                    __private::check(
+                    __private::record_unless(
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("cvc"),
@@ -4285,8 +4303,8 @@ pub struct Refund(pub(super) RefundProperties);
 impl TryFrom<RefundProperties> for Refund {
     type Error = ::honig::BuildError;
     fn try_from(value: RefundProperties) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
-                __private::check(
+        __private::collect_violations(|out| {
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || value.cvc.is_some(),
@@ -4327,7 +4345,7 @@ impl Gift {
         value: GiftProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("wrap").is_some()
                     && let Err(e) = json.decode_ref::<GiftDependentSchemasWrap>()
                 {
@@ -4373,7 +4391,7 @@ impl Bundle {
         value: BundleProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<BundleIf>()
                     && let Err(e) = json.decode_ref::<BundleThen>()
                 {
@@ -4437,7 +4455,7 @@ impl Engraving {
         value: EngravingProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("text").is_some()
                     && let Err(e) = json.decode_ref::<EngravingDependentSchemasText>()
                 {
@@ -4482,7 +4500,7 @@ impl Dimension {
         value: DimensionProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<DimensionIf>() {
                     if let Err(e) = json.decode_ref::<DimensionThen>() {
                         __private::violation_of(
@@ -4575,7 +4593,7 @@ impl Build {
         value: BuildVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if !((json.as_object().is_none() || json.contains_key("buildType"))
                     || (json.as_object().is_none() || json.contains_key("source")))
                 {
@@ -4794,7 +4812,7 @@ impl Contact {
         value: ContactProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ContactIf>()
                     && let Err(e) = json.decode_ref::<ContactThen>()
                 {
@@ -4868,7 +4886,7 @@ impl Offer {
         value: OfferVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<OfferCommon>() {
                     __private::violation_of(
                         out,
@@ -4912,7 +4930,7 @@ impl Lockbox {
         value: LockboxProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("b").is_some()
                     && let Err(e) = json.decode_ref::<LockboxDependentSchemasB>()
                 {
@@ -5005,7 +5023,7 @@ impl Wallet {
         value: WalletProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("cvc").is_some()
                     && let Err(e) = json.decode_ref::<WalletDependentSchemasCvc>()
                 {
@@ -5016,7 +5034,7 @@ impl Wallet {
                         e,
                     );
                 }
-                __private::check(
+                __private::record_unless(
                     out,
                     &__private::InstanceLocation::Root,
                     value.card.is_none() || value.cvc.is_some(),
@@ -5038,7 +5056,7 @@ impl Ordered {
         value: OrderedProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -5078,7 +5096,7 @@ impl Sealed {
         value: SealedProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(matches!(name, "sku" | "name")) {
@@ -5109,7 +5127,7 @@ impl Scores {
         value: ScoresProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<ScoresAllOf1>() {
                     __private::violation_of(
                         out,
@@ -5207,7 +5225,7 @@ impl Wrapped {
         value: WrappedVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<WrappedAllOf0Common>() {
                     __private::violation_of(
                         out,
@@ -5264,15 +5282,15 @@ impl<'de> serde::Deserialize<'de> for Lookup {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("a", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("a", true, &[__private::Kind::String])]);
         let fit_1 = v.kind() == __private::Kind::String;
         let fit_2 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("b", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("b", true, &[__private::Kind::String])]);
         let fit_3 = v.kind() == __private::Kind::String;
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["a"], false), 0),
-            (__private::kept(&v, &["b"], false), 1),
+            (__private::kept_members(&v, &["a"], false), 0),
+            (__private::kept_members(&v, &["b"], false), 1),
             (0usize, 2),
             (0usize, 3),
         ];
@@ -5355,14 +5373,14 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::String;
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("b", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("b", true, &[__private::Kind::String])]);
         let fit_2 = v.kind() == __private::Kind::String;
         let fit_3 = v.kind() == __private::Kind::Object
-            && __private::fits(&v, &[("a", true, &[__private::Kind::String])]);
+            && __private::fits_fields(&v, &[("a", true, &[__private::Kind::String])]);
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["a"], false), 0),
-            (__private::kept(&v, &["b"], false), 1),
+            (__private::kept_members(&v, &["a"], false), 0),
+            (__private::kept_members(&v, &["b"], false), 1),
             (0usize, 2),
             (0usize, 3),
         ];
@@ -5472,7 +5490,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("kind", true, &[__private::Kind::String]),
@@ -5480,7 +5498,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("kind", true, &[__private::Kind::String]),
@@ -5554,7 +5572,7 @@ impl ProductAttrs {
         value: ProductAttrsProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(__private::pattern_matches(
@@ -5631,7 +5649,7 @@ pub struct CandleId(pub(super) i64);
 impl TryFrom<i64> for CandleId {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -5666,7 +5684,7 @@ impl CandleName {
 impl TryFrom<String> for CandleName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -5709,7 +5727,7 @@ impl CandleAttrs {
         value: AttrsProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(__private::pattern_matches(
@@ -5785,7 +5803,7 @@ pub struct CandleWeight(pub(super) f64);
 impl TryFrom<f64> for CandleWeight {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -5816,7 +5834,7 @@ impl NoteTextNote {
         value: NoteTextNoteProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<TextNoteIf>() {
                     if let Err(e) = json.decode_ref::<TextNoteThen>() {
                         __private::violation_of(
@@ -5954,7 +5972,7 @@ impl ShelvesItem {
         value: ShelvesItemVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<ShelvesItemItems>() {
@@ -6829,7 +6847,7 @@ impl ParcelPlain {
         value: ParcelPlainProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ParcelPlainNot>() {
                     __private::violation(
                         out,
@@ -6853,7 +6871,7 @@ impl UntypedPatterns {
         value: UntypedPatternsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -6932,7 +6950,7 @@ impl UntypedShapeContains {
         value: UntypedShapeContainsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -6984,7 +7002,7 @@ impl UntypedShapeDepends {
         value: UntypedShapeDependsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -7010,7 +7028,7 @@ impl UntypedShapeDepends {
                     }
                 }
                 if json.contains_key("a") {
-                    __private::check(
+                    __private::record_unless(
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
@@ -7048,7 +7066,7 @@ impl UntypedShapeRequired {
         value: UntypedShapeRequiredVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -7087,7 +7105,7 @@ impl UntypedShapeMinItems {
         value: UntypedShapeMinItemsVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
@@ -7129,7 +7147,7 @@ impl UntypedList {
         value: UntypedListVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItems>() {
@@ -7159,7 +7177,7 @@ impl UntypedPair {
         value: UntypedPairVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<i64>()
@@ -7185,7 +7203,7 @@ impl UntypedMap {
         value: UntypedMapVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<i64>() {
@@ -7216,7 +7234,7 @@ impl UntypedNamed {
         value: UntypedNamedVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(object) = json {
                     for name in object.iter().map(|(k, _)| &**k) {
                         __private::check_closed_name(
@@ -7248,7 +7266,7 @@ pub struct UntypedCode2(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UntypedCode2 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -7278,7 +7296,7 @@ pub struct ContactName(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for ContactName {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -7324,7 +7342,7 @@ impl MixedList2 {
         value: MixedList2Variants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<MixedList2PrefixItems0>()
@@ -7640,7 +7658,7 @@ pub struct ListProductsLimit(pub(super) i32);
 impl TryFrom<i32> for ListProductsLimit {
     type Error = ::honig::BuildError;
     fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8168,7 +8186,7 @@ impl BinTagsCommon {
         value: BinTagsCommonVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -8282,7 +8300,7 @@ pub struct BundleIfSize(pub(super) i64);
 impl TryFrom<i64> for BundleIfSize {
     type Error = ::honig::BuildError;
     fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8342,7 +8360,7 @@ impl EngravingDependentSchemasText {
         value: EngravingDependentSchemasTextVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -8441,7 +8459,7 @@ impl DimensionIfObjectUnit {
 impl TryFrom<String> for DimensionIfObjectUnit {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8507,7 +8525,7 @@ pub struct DimensionThenObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionThenObjectValue {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8571,7 +8589,7 @@ pub struct DimensionElseObjectValue(pub(super) f64);
 impl TryFrom<f64> for DimensionElseObjectValue {
     type Error = ::honig::BuildError;
     fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8595,7 +8613,7 @@ impl CouponCodeNot {
 impl TryFrom<String> for CouponCodeNot {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_pattern(
                     out,
                     &__private::InstanceLocation::Root,
@@ -8621,7 +8639,7 @@ impl UntypedConditionalIf {
         value: UntypedConditionalIfVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_required(
                         out,
@@ -8755,7 +8773,7 @@ pub struct UntypedCodeAllOf0(pub(super) ::std::borrow::Cow<'static, str>);
 impl TryFrom<String> for UntypedCodeAllOf0 {
     type Error = ::honig::BuildError;
     fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (value.as_str()).chars().count();
                 __private::check_len(
                     out,
@@ -8837,7 +8855,7 @@ impl ContactThen {
         value: ContactThenVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let __private::Content::Map(n) = json {
                     __private::check_len(
                         out,
@@ -8863,7 +8881,7 @@ impl TryFrom<ContactThenObjectProperties> for ContactThenObject {
     fn try_from(
         value: ContactThenObjectProperties,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -9039,7 +9057,7 @@ impl ProductRequest {
         value: ProductRequestProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9066,7 +9084,7 @@ impl CandleRequest {
         value: CandleRequestProperties,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9093,7 +9111,7 @@ impl JarRequest {
         value: ProductRequest,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.get("secret").is_some()
                     && let Err(e) = json.decode_ref::<ProductDependentSchemasSecret>()
                 {
@@ -9137,7 +9155,7 @@ impl ShapeRequest {
         value: ShapeRequestVariants,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let hits = [json.matches::<Candle>(), json.matches::<Jar>()]
                     .into_iter()
                     .filter(|hit| *hit)
@@ -9961,7 +9979,7 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("source", false, &[__private::Kind::String, __private::Kind::Null]),
@@ -9969,7 +9987,7 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                 ],
             );
         let fit_1 = v.kind() == __private::Kind::Object
-            && __private::fits(
+            && __private::fits_fields(
                 &v,
                 &[
                     ("source", true, &[__private::Kind::String]),
@@ -9982,8 +10000,8 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
             );
         let mut first: Option<String> = None;
         let mut ranked = [
-            (__private::kept(&v, &["source", "buildType"], false), 0),
-            (__private::kept(&v, &["source", "buildType"], false), 1),
+            (__private::kept_members(&v, &["source", "buildType"], false), 0),
+            (__private::kept_members(&v, &["source", "buildType"], false), 1),
         ];
         ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
         for (_, branch) in ranked {
@@ -10820,7 +10838,7 @@ pub struct LineSkuChecked(pub(super) LineSku);
 impl TryFrom<LineSku> for LineSkuChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: LineSku) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
                 __private::check_len(
                     out,
@@ -10842,7 +10860,7 @@ pub struct LineQuantityChecked(pub(super) LineQuantity);
 impl TryFrom<LineQuantity> for LineQuantityChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: LineQuantity) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_range(
                     out,
                     &__private::InstanceLocation::Root,
@@ -10869,7 +10887,7 @@ impl SwatchColors {
         value: std::collections::BTreeMap<String, String>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !__private::Content::Str(name.into())
@@ -10902,7 +10920,7 @@ impl ShelfSlots {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     for (i, item) in items.iter().enumerate() {
                         if !(item.matches::<i64>()) {
@@ -10946,7 +10964,7 @@ impl CouponCode {
         value: String,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<CouponCodeNot>() {
                     __private::violation(
                         out,
@@ -10970,7 +10988,7 @@ impl PairingPair {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -11018,7 +11036,7 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for TaggingT
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_required(
                     out,
                     &__private::InstanceLocation::Root,
@@ -11039,7 +11057,7 @@ pub struct UntypedKinds(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedKinds {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 match &value {
                     serde_json::Value::String(text) => {
                         let n = (text.as_str()).chars().count();
@@ -11090,7 +11108,7 @@ pub struct UntypedUnique(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedUnique {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 match &value {
                     serde_json::Value::Array(n) => {
                         __private::check_unique(
@@ -11124,7 +11142,7 @@ pub struct UntypedEmail(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedEmail {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::String(text) = &value {
                     __private::check_format(
                         out,
@@ -11147,7 +11165,7 @@ impl UntypedContains {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -11179,7 +11197,7 @@ impl UntypedPatternsChecked {
         value: UntypedPatterns,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -11219,7 +11237,7 @@ impl UntypedNames {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, _) in object {
                         if !__private::Content::Str(name.into())
@@ -11252,9 +11270,9 @@ impl UntypedDepends {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.contains_key("a") {
-                    __private::check(
+                    __private::record_unless(
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
@@ -11277,7 +11295,7 @@ impl UntypedConditional {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<UntypedConditionalIf>() {
                     if let Err(e) = json.decode_ref::<UntypedConditionalThen>() {
                         __private::violation_of(
@@ -11310,7 +11328,7 @@ impl UntypedShapeContainsChecked {
         value: UntypedShapeContains,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -11344,7 +11362,7 @@ impl UntypedShapeDependsChecked {
         value: UntypedShapeDepends,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -11370,7 +11388,7 @@ impl UntypedShapeDependsChecked {
                     }
                 }
                 if json.contains_key("a") {
-                    __private::check(
+                    __private::record_unless(
                         out,
                         &__private::InstanceLocation::Root,
                         json.contains_key("b"),
@@ -11393,7 +11411,7 @@ impl UntypedShapeMinItemsChecked {
         value: UntypedShapeMinItems,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<i64>() {
@@ -11442,7 +11460,7 @@ impl UntypedListChecked {
         value: UntypedList,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<UntypedListItemsChecked>() {
@@ -11472,7 +11490,7 @@ impl UntypedPairChecked {
         value: UntypedPair,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<i64>()
@@ -11504,7 +11522,7 @@ impl UntypedCodeChecked {
         value: UntypedCode,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Err(e) = json.decode_ref::<UntypedCode2>() {
                     __private::violation_of(
                         out,
@@ -11536,7 +11554,7 @@ impl BadgedTags {
         value: Vec<String>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -11575,7 +11593,7 @@ impl BasketList {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<BasketListIf>()
                     && let Err(e) = json.decode_ref::<Vec<serde_json::Value>>()
                 {
@@ -11622,7 +11640,7 @@ impl MixedListChecked {
         value: MixedList,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 for (i, item) in items.iter().enumerate() {
                     if let Err(e) = item.decode_ref::<MixedListItems>() {
@@ -11660,7 +11678,7 @@ impl MixedBagChecked {
         value: MixedBag,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if let Err(e) = item.decode_ref::<bool>() {
@@ -11703,7 +11721,7 @@ impl AllowedObjects {
         value: std::collections::BTreeMap<String, serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -11751,7 +11769,7 @@ impl AllowedMixedChecked {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| {
@@ -11796,7 +11814,7 @@ impl AllowedNulls {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 static VALUES: std::sync::OnceLock<Vec<serde_json::Value>> = std::sync::OnceLock::new();
                 if !VALUES
                     .get_or_init(|| vec![serde_json::Value::Null])
@@ -11834,7 +11852,7 @@ pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteThenObjectSize {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_decimal_range(
@@ -11859,7 +11877,7 @@ pub struct TextNoteElseObjectText(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteElseObjectText {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::String(text) = &value {
                     let n = (text.as_str()).chars().count();
                     __private::check_len(
@@ -11887,7 +11905,7 @@ impl CandleTags {
         value: Vec<String>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -11927,7 +11945,7 @@ impl CandlePoint {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<f64>()
@@ -11973,7 +11991,7 @@ pub struct TextNoteRgb(pub(super) [u8; 3]);
 impl TryFrom<[u8; 3]> for TextNoteRgb {
     type Error = ::honig::BuildError;
     fn try_from(value: [u8; 3]) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_unique(out, &__private::InstanceLocation::Root, &value);
             })
             .map(|()| Self(value))
@@ -11989,7 +12007,7 @@ impl CrateArray {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<String>()
@@ -12014,7 +12032,7 @@ pub struct ContactThenObjectName(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ContactThenObjectName {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::String(text) = &value {
                     let n = (text.as_str()).chars().count();
                     __private::check_len(
@@ -12042,7 +12060,7 @@ pub struct OwnerNot(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for OwnerNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12063,7 +12081,7 @@ pub struct ProductDependentSchemasSecret(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ProductDependentSchemasSecret {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12084,7 +12102,7 @@ pub struct JarThen(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for JarThen {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12105,7 +12123,7 @@ pub struct JarElse(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for JarElse {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::violation(
                     out,
                     &__private::InstanceLocation::Root,
@@ -12124,7 +12142,7 @@ pub struct TextNoteIf(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for TextNoteIf {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12147,7 +12165,7 @@ impl ShortKeysPropertyNames {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if json.matches::<ShortKeysPropertyNamesNot>() {
                     __private::violation(
                         out,
@@ -12182,7 +12200,7 @@ impl BinTagsCommonChecked {
         value: BinTagsCommon,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
@@ -12228,7 +12246,7 @@ impl PalletCommon {
         value: serde_json::Value,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let Some(items) = json.as_array() {
                     let hits = items
                         .iter()
@@ -12265,7 +12283,7 @@ for GiftDependentSchemasWrap {
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_required(
                     out,
                     &__private::InstanceLocation::Root,
@@ -12286,7 +12304,7 @@ pub struct EngravingDependentSchemasTextChecked(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for EngravingDependentSchemasTextChecked {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12307,7 +12325,7 @@ pub struct ParcelPlainNot(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for ParcelPlainNot {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12328,7 +12346,7 @@ pub struct MixedListItems(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for MixedListItems {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_decimal_range(
@@ -12353,7 +12371,7 @@ pub struct UntypedNamesPropertyNames(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedNamesPropertyNames {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::String(text) = &value {
                     let n = (text.as_str()).chars().count();
                     __private::check_len(
@@ -12377,7 +12395,7 @@ pub struct UntypedShapeContainsContains(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedShapeContainsContains {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_multiple_text(
@@ -12407,7 +12425,7 @@ pub struct UntypedListItems(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for UntypedListItems {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_multiple_text(
@@ -12439,7 +12457,7 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for OfferCom
     fn try_from(
         value: std::collections::BTreeMap<String, serde_json::Value>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 __private::check_len(
                     out,
                     &__private::InstanceLocation::Root,
@@ -12464,7 +12482,7 @@ impl BasketListIf {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -12495,7 +12513,7 @@ impl BasketListThenIf {
         value: Vec<serde_json::Value>,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 let hits = items
                     .iter()
@@ -12524,7 +12542,7 @@ pub struct LockboxDependentSchemasB(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for LockboxDependentSchemasB {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,
@@ -12545,7 +12563,7 @@ pub struct MixedList2PrefixItems0(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for MixedList2PrefixItems0 {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Number(n) = &value {
                     let text = n.to_string();
                     __private::check_decimal_range(
@@ -12586,7 +12604,7 @@ impl MixedList2Empty {
         value: MixedList2,
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 let items = json.as_array().unwrap_or_default();
                 if let Some(item) = items.first()
                     && let Err(e) = item.decode_ref::<MixedList2PrefixItems0Checked>()
@@ -12610,7 +12628,7 @@ pub struct WalletDependentSchemasCvc(pub(super) serde_json::Value);
 impl TryFrom<serde_json::Value> for WalletDependentSchemasCvc {
     type Error = ::honig::BuildError;
     fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
-        __private::checked(|out| {
+        __private::collect_violations(|out| {
                 if let serde_json::Value::Object(n) = &value {
                     __private::check_required(
                         out,

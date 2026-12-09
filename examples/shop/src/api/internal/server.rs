@@ -86,7 +86,7 @@ pub trait Api: Send + Sync + Sized + 'static {
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
 impl ::honig::Operation for Operation {
-    fn op(self) -> &'static __private::Op {
+    fn op(self) -> &'static __private::OperationSpec {
         match self {
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::CreateProduct => &CREATE_PRODUCT_OP,
@@ -247,7 +247,7 @@ pub mod webhooks {
     }
     impl __private::Sealed for Operation {}
     impl ::honig::Operation for Operation {
-        fn op(self) -> &'static __private::Op {
+        fn op(self) -> &'static __private::OperationSpec {
             match self {
                 Self::ExportReady => &EXPORT_READY_OP,
             }
@@ -362,7 +362,7 @@ pub mod webhooks {
                 let raw_query = uri.query().unwrap_or_default();
                 let routed = __private::Routed {
                     request: &mut req,
-                    caps: &[],
+                    captures: &[],
                     raw_query,
                 };
                 let error_renderer = call.error_renderer();
@@ -383,9 +383,9 @@ pub mod webhooks {
         Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
         Operation,
     >;
-    static EXPORT_READY_OP: __private::Op = __private::Op {
+    static EXPORT_READY_OP: __private::OperationSpec = __private::OperationSpec {
         security: ops::SECURITY_0,
-        ..__private::Op::new(
+        ..__private::OperationSpec::new(
             "export_ready",
             "POST",
             "exportReady",
@@ -480,12 +480,12 @@ impl<A: Api> __private::Operations for Routes<A> {
             .map(|rest| if rest.is_empty() { "/" } else { rest })
             .and_then(|rest| __private::route(ROUTES, rest))
             .or_else(|| __private::route(ROUTES, path));
-        let Some((methods, caps)) = found
-            .and_then(|(leaf, caps)| Some((*METHODS.get(leaf)?, caps))) else {
+        let Some((methods, captures)) = found
+            .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(::honig::Rejection::NotFound);
         };
         __private::find_method(methods, method)
-            .map(|(_, op)| (*op, __private::Spans::of(path, &caps)))
+            .map(|(_, op)| (*op, __private::Spans::of(path, &captures)))
             .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(
                 __private::allowed_methods(methods),
             ))
@@ -556,10 +556,10 @@ impl<A: Api> __private::Operations for Routes<A> {
             let uri = call.uri().clone();
             let (path, raw_query) = __private::split_uri(&uri);
             let path = __private::normalize_path(path);
-            let caps = call.captures(&path);
+            let captures = call.captures(&path);
             let routed = __private::Routed {
                 request: &mut req,
-                caps: &caps,
+                captures: &captures,
                 raw_query,
             };
             let error_renderer = call.error_renderer();
@@ -599,7 +599,7 @@ type OpCall<A> = __private::Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as __private::Operations>::Value>>,
     Operation,
 >;
-static LIST_PRODUCTS_OP: __private::Op = __private::Op {
+static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -617,7 +617,7 @@ async fn list_products<A: Api>(
     let done = req.call(api, A::list_products).await?;
     done.encode()
 }
-static CREATE_PRODUCT_OP: __private::Op = __private::Op {
+static CREATE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     error_media: |_| &["application/json"],
@@ -635,7 +635,7 @@ async fn create_product<A: Api>(
     let done = req.call(api, A::create_product).await?;
     done.encode()
 }
-static CREATE_EXPORT_OP: __private::Op = __private::Op {
+static CREATE_EXPORT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
     ..::honig::op!(ops::create_export, error_schema)
@@ -652,7 +652,7 @@ async fn create_export<A: Api>(
     let done = req.call(api, A::create_export).await?;
     done.encode()
 }
-static EXPORT_PRODUCTS_OP: __private::Op = __private::Op {
+static EXPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "text/csv"],
     ..::honig::op!(ops::export_products, error_schema)
@@ -669,7 +669,7 @@ async fn export_products<A: Api>(
     let done = req.call(api, A::export_products).await?;
     done.encode()
 }
-static STREAM_PRODUCT_EVENTS_OP: __private::Op = __private::Op {
+static STREAM_PRODUCT_EVENTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["text/event-stream"],
     ..::honig::op!(ops::stream_product_events, error_schema)
@@ -686,7 +686,7 @@ async fn stream_product_events<A: Api>(
     let done = req.call(api, A::stream_product_events).await?;
     done.encode()
 }
-static GET_PRODUCT_OP: __private::Op = __private::Op {
+static GET_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |status| match status {
@@ -707,7 +707,7 @@ async fn get_product<A: Api>(
     let done = req.call(api, A::get_product).await?;
     done.encode()
 }
-static DELETE_PRODUCT_OP: __private::Op = __private::Op {
+static DELETE_PRODUCT_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     error_media: |status| match status {
         404 => &["application/json"],
@@ -727,7 +727,7 @@ async fn delete_product<A: Api>(
     let done = req.call(api, A::delete_product).await?;
     done.encode()
 }
-static GET_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
+static GET_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["image/*"],
     ranges: true,
@@ -745,7 +745,7 @@ async fn get_product_photo<A: Api>(
     let done = req.call(api, A::get_product_photo).await?;
     done.encode()
 }
-static PUT_PRODUCT_PHOTO_OP: __private::Op = __private::Op {
+static PUT_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     takes_body: true,
     ..::honig::op!(ops::put_product_photo, error_schema)
@@ -762,7 +762,7 @@ async fn put_product_photo<A: Api>(
     let done = req.call(api, A::put_product_photo).await?;
     done.encode()
 }
-static IMPORT_PRODUCTS_OP: __private::Op = __private::Op {
+static IMPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     takes_body: true,
     produces: &["application/json"],
@@ -780,7 +780,7 @@ async fn import_products<A: Api>(
     let done = req.call(api, A::import_products).await?;
     done.encode()
 }
-static PUT_LABEL_OP: __private::Op = __private::Op {
+static PUT_LABEL_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
     ..::honig::op!(ops::put_label, error_schema)
 };
@@ -795,7 +795,7 @@ async fn put_label<A: Api>(
     let done = req.call(api, A::put_label).await?;
     done.encode()
 }
-static REPORT_STOCK_OP: __private::Op = __private::Op {
+static REPORT_STOCK_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_3,
     ..::honig::op!(ops::report_stock, error_schema)
 };

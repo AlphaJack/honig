@@ -113,9 +113,9 @@ pub mod form_with_xml {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
@@ -264,24 +264,36 @@ pub mod parameter_examples {
         let mut path = String::from(base_url);
         path.push_str("/users/");
         path.push_str(
-            &__private::encode_path("username", &p.username, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "username",
+                &p.username,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(&mut query, "thing", &p.thing, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "thing",
+            &p.thing,
+            __private::Serialization::FORM,
+        )?;
         __private::encode_query(
             &mut query,
             "freeForm",
             &p.free_form,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::encode_query(
             &mut query,
             "coordinates",
             &__private::json_param(&p.coordinates)?,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(&p.x_token, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_token,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Token", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
@@ -289,7 +301,7 @@ pub mod parameter_examples {
             &mut cookies,
             "cookie",
             &p.cookie,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Cookie,
                 explode: true,
                 allow_reserved: false,
@@ -299,7 +311,7 @@ pub mod parameter_examples {
             &mut cookies,
             "greeting",
             &p.greeting,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::set_cookies(&mut req, cookies)?;
         let with = super::super::client::Credentials::WITH;
@@ -321,9 +333,9 @@ pub mod parameter_examples {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, query, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
                 x_token: __private::from_param(
                     __private::decode_header(
@@ -356,7 +368,7 @@ pub mod parameter_examples {
                     "/cookie/greeting",
                 )?,
                 username: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/username",
@@ -498,9 +510,9 @@ pub mod querystring_form {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { raw_query, .. } = incoming;
+            let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 metadata: __private::from_param(
                     __private::decode_querystring(raw_query, "/query/metadata", true)?,
@@ -604,9 +616,9 @@ pub mod querystring_json {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { raw_query, .. } = incoming;
+            let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 json: __private::from_param(
                     __private::decode_querystring(raw_query, "/query/json", false)?,
@@ -713,9 +725,9 @@ pub mod basic_multipart_form {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -843,7 +855,7 @@ pub mod multipart_form_with_encoding_objects {
         let mut parts: Vec<(&str, &str, String)> = Vec::new();
         if let Some(h) = __private::encode_header(
             &p.profile_image_x_rate_limit_limit,
-            __private::Enc::SIMPLE,
+            __private::Serialization::SIMPLE,
         )? {
             parts.push(("profileImage", "X-Rate-Limit-Limit", h));
         }
@@ -882,9 +894,9 @@ pub mod multipart_form_with_encoding_objects {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -1024,9 +1036,9 @@ pub mod multipart_form_with_multiple_files {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -1148,9 +1160,9 @@ pub mod ordered_unnamed_multipart {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/mixed"],
@@ -1302,9 +1314,9 @@ pub mod ordered_multipart_with_required_header {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/related; type=text/html"],
@@ -1428,9 +1440,9 @@ pub mod nested_multipart_mixed {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/mixed"],
@@ -1708,9 +1720,9 @@ pub mod querystring_jsonpath {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { raw_query, .. } = incoming;
+            let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 selector: __private::from_param(
                     __private::decode_querystring(raw_query, "/query/selector", false)?,
@@ -2238,9 +2250,9 @@ pub mod log_stream {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { media, .. } = incoming;
+            let __private::DecoderInput { media, .. } = incoming;
             Ok(Self {
                 media: Media::from_index(media),
             })
@@ -2397,9 +2409,9 @@ pub mod log_excerpt {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { media, .. } = incoming;
+            let __private::DecoderInput { media, .. } = incoming;
             Ok(Self {
                 media: Media::from_index(media),
             })
@@ -2495,9 +2507,9 @@ pub mod server_sent_event_streams {
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, stream, .. } = incoming;
+            let __private::DecoderInput { request: req, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["text/event-stream"],

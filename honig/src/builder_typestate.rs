@@ -49,7 +49,11 @@ impl<T> Set<T> {
 
 /// Returns `value` parsed into the type of `wire`, or the first error. After an error nothing is parsed.
 #[doc(hidden)]
-pub fn put<T, V>(wire: &'static str, value: V, error: Option<BuildError>) -> (Option<T>, Option<BuildError>)
+pub fn parse_unless_failed<T, V>(
+    wire: &'static str,
+    value: V,
+    error: Option<BuildError>,
+) -> (Option<T>, Option<BuildError>)
 where
     V: TryInto<T>,
     V::Error: fmt::Display,
@@ -57,7 +61,7 @@ where
     if error.is_some() {
         return (None, error);
     }
-    match crate::builder::field(wire, value) {
+    match crate::builder::parse_field(wire, value) {
         Ok(v) => (Some(v), None),
         Err(e) => (None, Some(e)),
     }
@@ -180,7 +184,7 @@ macro_rules! typestate_builder {
         impl<$($gen),*> $builder<$($gen),*> {
             $(
                 pub fn $osetter(mut self, value: impl TryInto<$oty, Error: ::core::fmt::Display>) -> Self {
-                    let (value, error) = $crate::__private::put($owire, value, self.__error.take());
+                    let (value, error) = $crate::__private::parse_unless_failed($owire, value, self.__error.take());
                     self.__error = error;
                     self.$ofield = value.or(self.$ofield);
                     self
@@ -383,7 +387,7 @@ macro_rules! typestate_builder {
                 self,
                 value: impl TryInto<$t, Error: ::core::fmt::Display>,
             ) -> $builder<$($bg,)* $crate::Checked<$t>, $($ag,)*> {
-                let (value, error) = $crate::__private::put($w, value, self.__error);
+                let (value, error) = $crate::__private::parse_unless_failed($w, value, self.__error);
                 $builder {
                     $($bf: self.$bf,)*
                     $f: $crate::Checked::new(value),

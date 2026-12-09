@@ -316,7 +316,11 @@ pub mod get_product {
         let mut path = String::from(base_url);
         path.push_str("/products/");
         path.push_str(
-            &__private::encode_path("productId", &p.product_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "productId",
+                &p.product_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -359,12 +363,12 @@ pub mod get_product {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 product_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/productId",
@@ -507,33 +511,43 @@ pub mod authorize {
             &mut query,
             "response_type",
             &p.response_type,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::encode_query(
             &mut query,
             "client_id",
             &p.client_id,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::encode_query(
             &mut query,
             "redirect_uri",
             &p.redirect_uri,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
-        __private::encode_query(&mut query, "scope", &p.scope, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "state", &p.state, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "scope",
+            &p.scope,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "state",
+            &p.state,
+            __private::Serialization::FORM,
+        )?;
         __private::encode_query(
             &mut query,
             "code_challenge",
             &p.code_challenge,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         __private::encode_query(
             &mut query,
             "code_challenge_method",
             &p.code_challenge_method,
-            __private::Enc::FORM,
+            __private::Serialization::FORM,
         )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -568,9 +582,9 @@ pub mod authorize {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { query, .. } = incoming;
+            let __private::DecoderInput { query, .. } = incoming;
             Ok(Self {
                 response_type: __private::from_text(
                     __private::query_text(
@@ -792,9 +806,9 @@ pub mod token {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
@@ -961,9 +975,9 @@ pub mod authorize_device {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
@@ -1143,9 +1157,9 @@ pub mod create_account {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -1362,9 +1376,9 @@ pub mod sign_in {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -1391,7 +1405,7 @@ pub mod sign_in {
                         }
                         if let Some(h) = __private::encode_header(
                             &x_csrf_token,
-                            __private::Enc::SIMPLE,
+                            __private::Serialization::SIMPLE,
                         )? {
                             __private::Message::set_header(&mut r, "X-CSRF-Token", h)?;
                         }
@@ -1949,9 +1963,9 @@ pub mod checkout {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/json"],
@@ -2431,7 +2445,11 @@ pub mod cancel_order {
         let mut path = String::from(base_url);
         path.push_str("/orders/");
         path.push_str(
-            &__private::encode_path("orderId", &p.order_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "orderId",
+                &p.order_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         let query = Vec::new();
         let mut req = __private::new_request("DELETE", path, query)?;
@@ -2488,12 +2506,12 @@ pub mod cancel_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 order_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/orderId",
@@ -2647,7 +2665,11 @@ pub mod set_gift_note {
         let mut path = String::from(base_url);
         path.push_str("/orders/");
         path.push_str(
-            &__private::encode_path("orderId", &p.order_id, __private::Enc::SIMPLE)?,
+            &__private::encode_path(
+                "orderId",
+                &p.order_id,
+                __private::Serialization::SIMPLE,
+            )?,
         );
         path.push_str("/gift-note");
         let query = Vec::new();
@@ -2710,16 +2732,16 @@ pub mod set_gift_note {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, body, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["text/plain"],
             )?;
             Ok(Self {
                 order_id: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/orderId",

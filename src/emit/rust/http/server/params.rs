@@ -17,7 +17,7 @@ use crate::ir::types::{JsonKind, Leaf, Ty};
 
 pub(crate) struct ParamInputs {
     pub(crate) req: bool,
-    pub(crate) caps: bool,
+    pub(crate) captures: bool,
     pub(crate) raw_query: bool,
     pub(crate) query: bool,
     pub(crate) body: bool,
@@ -37,7 +37,7 @@ pub(crate) fn param_inputs(op: &Operation) -> ParamInputs {
         // A body needs the request for its content type. It is checked against the declared media types. It is buffered
         // to pick one of several (multipart) or to tell an absent body.
         req: has(Location::Header) || has(Location::Cookie) || has(Location::Part) || op.body.is_some(),
-        caps: has(Location::Path),
+        captures: has(Location::Path),
         raw_query: has(Location::QueryString),
         query: has(Location::Query),
         body: op.body.is_some() || has(Location::Part),
@@ -94,10 +94,10 @@ pub(crate) fn param_source(
     match p.location {
         Location::Path => {
             let cap = match cap_index(vars, p) {
-                0 => quote!(caps.first()),
+                0 => quote!(captures.first()),
                 i => {
                     let i = num(i);
-                    quote!(caps.get(#i))
+                    quote!(captures.get(#i))
                 }
             };
             quote!(#cap.map(|c| ::honig::__private::decode_path(c, #at, #s, #shape, #explode)).transpose()?)
@@ -159,7 +159,7 @@ pub(crate) fn text_decode(
     let text = match p.location {
         Location::Path => {
             let i = num(cap_index(vars, p));
-            return Some(quote!(::honig::__private::path_param(caps, #i, #s, #at)));
+            return Some(quote!(::honig::__private::path_param(captures, #i, #s, #at)));
         }
         Location::Query if p.allow_empty => return None,
         Location::Query => quote!(::honig::__private::query_text(query, #wire, #at)?),
@@ -185,7 +185,7 @@ pub(crate) fn server_params(
     let f = format_ident!("decode_request");
     let read = [
         (inputs.req, quote!(request: req)),
-        (inputs.caps, quote!(caps)),
+        (inputs.captures, quote!(captures)),
         (inputs.raw_query, quote!(raw_query)),
         (inputs.query, quote!(query)),
         (inputs.body, quote!(body)),
@@ -263,7 +263,7 @@ pub(crate) fn server_params(
     decoder(&f, m, &read, media_check.as_ref(), &value)
 }
 
-/// Returns the decoder `f`. It binds what it uses of the `Incoming`, checks the media type of the body and builds
+/// Returns the decoder `f`. It binds what it uses of the `DecoderInput`, checks the media type of the body and builds
 /// `value`.
 fn decoder(
     f: &proc_macro2::Ident,
@@ -272,10 +272,10 @@ fn decoder(
     media_check: Option<&TokenStream>,
     value: &TokenStream,
 ) -> TokenStream {
-    let bind = quote!(let ::honig::__private::Incoming { #(#read,)* .. } = incoming;);
+    let bind = quote!(let ::honig::__private::DecoderInput { #(#read,)* .. } = incoming;);
     quote! {
         impl ::honig::__private::DecodeRequest for #m::Params {
-            fn #f(incoming: ::honig::__private::Incoming<'_>) -> Result<Self, ::honig::Rejection> {
+            fn #f(incoming: ::honig::__private::DecoderInput<'_>) -> Result<Self, ::honig::Rejection> {
                 #bind
                 #media_check
                 Ok(#value)

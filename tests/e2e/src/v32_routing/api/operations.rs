@@ -143,7 +143,9 @@ pub mod update_order {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/");
-        path.push_str(&__private::encode_path("id", &p.id, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -165,11 +167,16 @@ pub mod update_order {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(caps, 0, __private::Style::Simple, "/path/id")?,
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
             })
         }
     }
@@ -317,7 +324,9 @@ pub mod status_by_key {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/status/");
-        path.push_str(&__private::encode_path("key", &p.key, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("key", &p.key, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -345,12 +354,12 @@ pub mod status_by_key {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 key: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/key",
@@ -508,7 +517,9 @@ pub mod file_raw {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/files/");
-        path.push_str(&__private::encode_path("dir", &p.dir, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("dir", &p.dir, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/raw");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -537,12 +548,12 @@ pub mod file_raw {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 dir: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/dir",
@@ -626,9 +637,13 @@ pub mod file_ext {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/files/");
-        path.push_str(&__private::encode_path("name", &p.name, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("name", &p.name, __private::Serialization::SIMPLE)?,
+        );
         path.push('.');
-        path.push_str(&__private::encode_path("ext", &p.ext, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("ext", &p.ext, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -656,18 +671,18 @@ pub mod file_ext {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 name: __private::path_param(
-                    caps,
+                    captures,
                     0,
                     __private::Style::Simple,
                     "/path/name",
                 )?,
                 ext: __private::path_param(
-                    caps,
+                    captures,
                     1,
                     __private::Style::Simple,
                     "/path/ext",
@@ -745,7 +760,9 @@ pub mod mix_literal_tail {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/m/");
-        path.push_str(&__private::encode_path("a", &p.a, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("a", &p.a, __private::Serialization::SIMPLE)?,
+        );
         path.push_str(".json/x");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
@@ -768,11 +785,16 @@ pub mod mix_literal_tail {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
+                a: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/a",
+                )?,
             })
         }
     }
@@ -848,11 +870,17 @@ pub mod mix_mixed_tail {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/m/");
-        path.push_str(&__private::encode_path("a", &p.a, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("a", &p.a, __private::Serialization::SIMPLE)?,
+        );
         path.push('.');
-        path.push_str(&__private::encode_path("b", &p.b, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("b", &p.b, __private::Serialization::SIMPLE)?,
+        );
         path.push_str("/y-");
-        path.push_str(&__private::encode_path("c", &p.c, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("c", &p.c, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -880,13 +908,28 @@ pub mod mix_mixed_tail {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
-                b: __private::path_param(caps, 1, __private::Style::Simple, "/path/b")?,
-                c: __private::path_param(caps, 2, __private::Style::Simple, "/path/c")?,
+                a: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/a",
+                )?,
+                b: __private::path_param(
+                    captures,
+                    1,
+                    __private::Style::Simple,
+                    "/path/b",
+                )?,
+                c: __private::path_param(
+                    captures,
+                    2,
+                    __private::Style::Simple,
+                    "/path/c",
+                )?,
             })
         }
     }
@@ -956,9 +999,13 @@ pub mod mix_var_tail {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/m/");
-        path.push_str(&__private::encode_path("a", &p.a, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("a", &p.a, __private::Serialization::SIMPLE)?,
+        );
         path.push_str(".json/");
-        path.push_str(&__private::encode_path("c", &p.c, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("c", &p.c, __private::Serialization::SIMPLE)?,
+        );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         let with = super::super::client::Credentials::WITH;
@@ -980,12 +1027,22 @@ pub mod mix_var_tail {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { caps, .. } = incoming;
+            let __private::DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                a: __private::path_param(caps, 0, __private::Style::Simple, "/path/a")?,
-                c: __private::path_param(caps, 1, __private::Style::Simple, "/path/c")?,
+                a: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/a",
+                )?,
+                c: __private::path_param(
+                    captures,
+                    1,
+                    __private::Style::Simple,
+                    "/path/c",
+                )?,
             })
         }
     }

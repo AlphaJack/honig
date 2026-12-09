@@ -146,13 +146,15 @@ pub mod list_items {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(&__private::encode_path("ids", &p.ids, __private::Enc::SIMPLE)?);
+        path.push_str(
+            &__private::encode_path("ids", &p.ids, __private::Serialization::SIMPLE)?,
+        );
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
             "csv",
             &p.csv,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::Form,
                 explode: false,
                 allow_reserved: false,
@@ -162,7 +164,7 @@ pub mod list_items {
             &mut query,
             "ssv",
             &p.ssv,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -172,7 +174,7 @@ pub mod list_items {
             &mut query,
             "tsv",
             &p.tsv,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::TabDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -182,22 +184,40 @@ pub mod list_items {
             &mut query,
             "pipes",
             &p.pipes,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        __private::encode_query(&mut query, "multi", &p.multi, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "flag", &p.flag, __private::Enc::FORM)?;
-        __private::encode_query(&mut query, "page", &p.page, __private::Enc::FORM)?;
+        __private::encode_query(
+            &mut query,
+            "multi",
+            &p.multi,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "flag",
+            &p.flag,
+            __private::Serialization::FORM,
+        )?;
+        __private::encode_query(
+            &mut query,
+            "page",
+            &p.page,
+            __private::Serialization::FORM,
+        )?;
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 ::honig::http::header::ACCEPT,
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(&p.x_tags, __private::Enc::SIMPLE)? {
+        if let Some(h) = __private::encode_header(
+            &p.x_tags,
+            __private::Serialization::SIMPLE,
+        )? {
             __private::Message::set_header(&mut req, "X-Tags", h)?;
         }
         let with = super::super::client::Credentials::WITH;
@@ -220,12 +240,12 @@ pub mod list_items {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, query, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
                 ids: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -425,9 +445,9 @@ pub mod upload {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["multipart/form-data"],
@@ -525,7 +545,7 @@ pub mod tag {
                     &[
                         (
                             "ids",
-                            __private::Enc {
+                            __private::Serialization {
                                 style: __private::Style::Form,
                                 explode: false,
                                 allow_reserved: false,
@@ -533,7 +553,7 @@ pub mod tag {
                         ),
                         (
                             "pipes",
-                            __private::Enc {
+                            __private::Serialization {
                                 style: __private::Style::PipeDelimited,
                                 explode: false,
                                 allow_reserved: false,
@@ -562,9 +582,9 @@ pub mod tag {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, body, .. } = incoming;
+            let __private::DecoderInput { request: req, body, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
@@ -672,7 +692,7 @@ pub mod rows {
             &__private::encode_path(
                 "ssv",
                 &p.ssv,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::SpaceDelimited,
                     explode: false,
                     allow_reserved: false,
@@ -684,7 +704,7 @@ pub mod rows {
             &__private::encode_path(
                 "pipes",
                 &p.pipes,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::PipeDelimited,
                     explode: false,
                     allow_reserved: false,
@@ -696,7 +716,7 @@ pub mod rows {
             &__private::encode_path(
                 "tsv",
                 &p.tsv,
-                __private::Enc {
+                __private::Serialization {
                     style: __private::Style::TabDelimited,
                     explode: false,
                     allow_reserved: false,
@@ -707,7 +727,7 @@ pub mod rows {
         let mut req = __private::new_request("GET", path, query)?;
         if let Some(h) = __private::encode_header(
             &p.x_ssv,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -717,7 +737,7 @@ pub mod rows {
         }
         if let Some(h) = __private::encode_header(
             &p.x_pipes,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -727,7 +747,7 @@ pub mod rows {
         }
         if let Some(h) = __private::encode_header(
             &p.x_tsv,
-            __private::Enc {
+            __private::Serialization {
                 style: __private::Style::TabDelimited,
                 explode: false,
                 allow_reserved: false,
@@ -754,12 +774,12 @@ pub mod rows {
     }
     impl __private::DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::Incoming<'_>,
+            incoming: __private::DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::Incoming { request: req, caps, .. } = incoming;
+            let __private::DecoderInput { request: req, captures, .. } = incoming;
             Ok(Self {
                 ssv: __private::from_param(
-                    caps
+                    captures
                         .first()
                         .map(|c| __private::decode_path(
                             c,
@@ -772,7 +792,7 @@ pub mod rows {
                     "/path/ssv",
                 )?,
                 pipes: __private::from_param(
-                    caps
+                    captures
                         .get(1)
                         .map(|c| __private::decode_path(
                             c,
@@ -785,7 +805,7 @@ pub mod rows {
                     "/path/pipes",
                 )?,
                 tsv: __private::from_param(
-                    caps
+                    captures
                         .get(2)
                         .map(|c| __private::decode_path(
                             c,

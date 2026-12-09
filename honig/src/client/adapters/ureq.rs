@@ -80,7 +80,7 @@ impl tower_service::Service<Request> for UreqTransport {
         std::future::ready(self.start(req).map(|resp| {
             resp.map(|body| {
                 let reader = body.into_with_config().limit(u64::MAX).reader();
-                Body::stream(ByteStream::chunks(futures_util::stream::iter(Incoming(reader, vec![0; CHUNK])), None))
+                Body::stream(ByteStream::chunks(futures_util::stream::iter(DecoderInput(reader, vec![0; CHUNK])), None))
             })
         }))
     }
@@ -88,9 +88,9 @@ impl tower_service::Service<Request> for UreqTransport {
 
 /// A response body received as it arrives, read through one reused buffer. Each pull blocks this thread until some bytes
 /// come. Every `ureq` call does this. A piece keeps only the bytes it carries.
-struct Incoming<R>(R, Vec<u8>);
+struct DecoderInput<R>(R, Vec<u8>);
 
-impl<R: Read> Iterator for Incoming<R> {
+impl<R: Read> Iterator for DecoderInput<R> {
     type Item = Result<bytes::Bytes, ClientError>;
 
     fn next(&mut self) -> Option<Self::Item> {
@@ -144,7 +144,7 @@ mod tests {
     /// A short read keeps only its bytes, not the whole read buffer.
     #[test]
     fn a_piece_keeps_only_its_bytes() {
-        let mut incoming = super::Incoming(&b"data: 1\n\n"[..], vec![0; super::CHUNK]);
+        let mut incoming = super::DecoderInput(&b"data: 1\n\n"[..], vec![0; super::CHUNK]);
         let piece = incoming.next().unwrap().unwrap();
         assert_eq!(piece, &b"data: 1\n\n"[..]);
         assert_eq!(piece.try_into_mut().unwrap().capacity(), 9);
