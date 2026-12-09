@@ -15,7 +15,7 @@ $ SHOP_TOKEN=secret cargo run --package shop -- get 0
 $ SHOP_TOKEN=secret cargo run --package shop -- get 7
 Error: no such product
 $ SHOP_TOKEN=invalid cargo run --package shop -- add "Acacia honey" --kind jar
-Error: status 401 (Default): {"message":"Unauthorized"}
+Error: status 401 (Default): {"message":"no security requirement is satisfied"}
 $ SHOP_TOKEN=secret cargo run --package shop -- add "Acacia honey" --kind jar --sku acacia
 error: invalid value 'acacia' for '--sku <SKU>': does not match `^[A-Z]{3}-[0-9]{4}$`
 
