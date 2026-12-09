@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 /// The options of a crate with a client and no server and no tests.
 fn client_only() -> Options {
-    Options { server: false, tests: false, ..Options::default() }
+    Options { server: None, tests: false, ..Options::default() }
 }
 
 fn doc(paths: &Value, components: &Value) -> Value {

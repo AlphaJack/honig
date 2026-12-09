@@ -142,7 +142,7 @@ pub(crate) fn build_ir(
         from_v20,
         rust::names::RESERVED,
         &opts.rust.crates,
-        !opts.strict_client,
+        opts.client.is_some_and(|c| c.allow_unknown_values),
     )
 }
 
@@ -197,8 +197,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         runtime_features: needs::runtime_features(
             api,
             &opts.rust.libs,
-            opts.client,
-            opts.server,
+            opts.client.is_some(),
+            opts.server.is_some(),
             needs::Uses {
                 patterns: needs::uses_pattern(&loaded.doc.root),
                 mail_formats: needs::uses_format(&loaded.doc.root, &["email", "idn-email", "hostname", "idn-hostname"]),

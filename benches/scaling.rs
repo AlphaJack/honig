@@ -182,7 +182,9 @@ fn run_with(shape: fn(usize) -> Value, size: usize, strict: bool) -> (usize, Wor
     let file = std::env::temp_dir().join(format!("scaling-{}-{}.json", text.len(), std::process::id()));
     std::fs::write(&file, &text).ok();
     let mut opts = generator::__private::Options::default();
-    opts.strict_client = strict;
+    if let Some(client) = &mut opts.client {
+        client.allow_unknown_values = !strict;
+    }
     let specs = vec![file];
     let work: Work = Box::new(move || {
         let loaded = built(phase(|| phases::load(&specs, &opts)));

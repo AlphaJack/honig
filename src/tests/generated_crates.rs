@@ -1,5 +1,6 @@
 //! Generated crates compiled and tested on their own. `tests/regen.rs` keeps `tests/e2e` and `examples/shop` fresh.
 
+use crate::settings::ServerSettings;
 use std::path::Path;
 use std::process::Command;
 
@@ -29,7 +30,7 @@ fn a_binary_server_builds_without_warnings() {
     let manifest = "[package]\nname = \"binary-server\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
                     [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
     let opts = crate::emit::Options {
-        client: false,
+        client: None,
         tests: false,
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()
@@ -56,7 +57,7 @@ fn the_coverage_description_builds_in_a_strict_binary() {
     let manifest = "[package]\nname = \"strict-binary\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
                     [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
     let opts = crate::emit::Options {
-        allow_unimplemented: true,
+        server: Some(ServerSettings { allow_unimplemented: true }),
         tests: false,
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()
@@ -505,7 +506,7 @@ fn declared_security_needs_a_verify_method() {
     );
     let spec = out.join("openapi.json");
     std::fs::write(&spec, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
-    let opts = crate::emit::Options { client: false, ..crate::emit::Options::default() };
+    let opts = crate::emit::Options { client: None, ..crate::emit::Options::default() };
     super::common::new_crate(&spec, &out, "declared-security", &opts);
     super::common::use_local_runtime(&out.join("Cargo.toml"));
     let build = |verify: &str| {
@@ -573,8 +574,8 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     let spec = out.join("openapi.json");
     std::fs::write(&spec, serde_json::to_vec_pretty(&served_subset()).unwrap()).unwrap();
     let opts = crate::emit::Options {
-        client: false,
-        allow_unimplemented: true,
+        client: None,
+        server: Some(ServerSettings { allow_unimplemented: true }),
         operations: Some(vec!["createOrder".to_owned()]),
         ..crate::emit::Options::default()
     };
@@ -596,7 +597,7 @@ fn binary_warnings(name: &str, spec: &Path) -> Option<String> {
          [dependencies]\nserde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n"
     );
     let opts = crate::emit::Options {
-        allow_unimplemented: true,
+        server: Some(ServerSettings { allow_unimplemented: true }),
         tests: false,
         rust: crate::emit::rust::Options { binary: true, ..Default::default() },
         ..crate::emit::Options::default()

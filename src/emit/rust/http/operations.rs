@@ -27,14 +27,18 @@ use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Leaf, Ty};
 
+/// Returns whether `operations.rs` has the conveniences for code that calls the API: not in a binary without a client.
+fn conveniences(opts: &crate::emit::Options) -> bool {
+    !opts.rust.binary || opts.client.is_some()
+}
+
 /// Returns `operations.rs`. `conveniences`: `METHOD`, `PATH`, `Params::new` and the `tags` modules for code that calls
 /// the API. A binary that only serves it (no client) never refers to them. So they are left out and not left unused.
 /// In a binary an item that nothing refers to is dead code, and a handler may build only some of the responses of its
 /// operation, or none when it is left to its `501` default.
 pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
-    let (binary, serves) = (opts.rust.binary, opts.server);
-    let conveniences = !binary || opts.client;
-    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, conveniences, serves, opts.client));
+    let (binary, serves, conveniences) = (opts.rust.binary, opts.server.is_some(), conveniences(opts));
+    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, opts));
     let dead_code = match (binary, serves, conveniences) {
         (false, ..) => None,
         (true, true, _) => Some("a handler may build only some of the responses of its operation"),
@@ -62,7 +66,7 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     let hook_operation =
         (!hooks.is_empty()).then(|| super::server::operation_type(&format_ident!("WebhookOperation"), &hooks));
     // The XML root of a decoded body refers to `super::types` from inside the function of an operation module.
-    let roots = opts.client
+    let roots = opts.client.is_some()
         && api.http.operations.iter().filter(|op| super::client::has_codec(op)).any(|op| {
             op.responses.iter().flat_map(|r| &r.contents).any(|c| super::codec::xml_child(space, c).is_some())
         });
@@ -181,14 +185,8 @@ pub(crate) fn tags_mod(api: &Api) -> Option<TokenStream> {
 }
 
 /// Returns `pub mod <operation>` with constants, `Params`, `Response` and body enums.
-pub(crate) fn operation_mod(
-    api: &Api,
-    space: &Space<'_>,
-    op: &Operation,
-    conveniences: bool,
-    serves: bool,
-    client: bool,
-) -> TokenStream {
+pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: &crate::emit::Options) -> TokenStream {
+    let (conveniences, serves, client) = (conveniences(opts), opts.server.is_some(), opts.client.is_some());
     let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
     let server_codec = serves.then(|| super::server::server_codec(space, api, op));

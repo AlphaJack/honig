@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::error::Error;
+use crate::settings::ClientSettings;
 
 /// Lints that the generated code passes on top of the defaults of clippy. That is pedantic and the nursery and
 /// restriction lints that a strict crate turns on. The generated `lib.rs` warns on them. So the clippy run of the
@@ -81,7 +82,7 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
         let mut libs = opts.rust.libs.clone();
         libs.named.extend(named_formats(sidecar.as_ref())?);
         let opts = crate::emit::Options {
-            strict_client: strict_client(sidecar.as_ref()),
+            client: opts.client.map(|_| ClientSettings { allow_unknown_values: allows_unknown(sidecar.as_ref()) }),
             rust: crate::emit::rust::Options { libs, ..opts.rust.clone() },
             ..opts.clone()
         };
@@ -113,10 +114,9 @@ fn sidecar(spec: &Path) -> Result<Option<toml_edit::DocumentMut>, Error> {
     Ok(Some(crate::disk::read(&path)?.parse()?))
 }
 
-/// Returns whether the client of a fixture is strict: `true` unless its `client` table sets
-/// `allow_unknown_values = true`.
-fn strict_client(sidecar: Option<&toml_edit::DocumentMut>) -> bool {
-    !sidecar.and_then(|t| t.get("client")?.get("allow_unknown_values")?.as_bool()).unwrap_or(false)
+/// Returns whether the `client` table of a fixture sets `allow_unknown_values = true`.
+fn allows_unknown(sidecar: Option<&toml_edit::DocumentMut>) -> bool {
+    sidecar.and_then(|t| t.get("client")?.get("allow_unknown_values")?.as_bool()).unwrap_or(false)
 }
 
 /// Returns the types that the `formats` table of a fixture names, such as `formats = { date-time = "String" }`.
