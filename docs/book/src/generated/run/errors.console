@@ -1,11 +1,6 @@
 $ cargo run --package shop --example errors
-cursor:    400 application/json
-           {"message":"unknown cursor"}
-method:    405 application/json (Allow: GET, POST, HEAD, OPTIONS)
-           {"message":"Method Not Allowed"}
-id:        400 application/problem+json
-           {"type":"about:blank","title":"Bad Request","status":400,"detail":"/path/productId: is not a number in the range of `int64`","errors":[{"detail":"is not a number in the range of `int64`","pointer":"#/path/productId"}]}
-method:    405 application/problem+json (Allow: GET, HEAD, OPTIONS)
-           {"type":"about:blank","title":"Method Not Allowed","status":405}
-missing:   404 application/json
-           {"message":"no such product"}
+internal, unknown cursor:  400 application/json {"message":"unknown cursor"}
+internal, PATCH /products: 405 application/json (Allow: GET, POST, HEAD, OPTIONS) {"message":"Method Not Allowed"}
+public, product ID abc:    400 application/problem+json {"type":"about:blank","title":"Bad Request","status":400,"detail":"/path/productId: is not a number in the range of `int64`","errors":[{"detail":"is not a number in the range of `int64`","pointer":"#/path/productId"}]}
+public, PATCH /products:   405 application/problem+json (Allow: GET, HEAD, OPTIONS) {"type":"about:blank","title":"Method Not Allowed","status":405}
+public, no product 99:     404 application/json {"message":"no such product"}

@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scopes = [ops::AccountScope::OrdersRead];
     let url = api::oauth::account::authorization_url(&app, REDIRECT_URI, &scopes, &state, &pkce);
     let url = reqwest::Url::parse(&url)?;
-    println!("open:     {}{}", url.origin().ascii_serialization(), url.path());
+    println!("authorization page: {}{}", url.origin().ascii_serialization(), url.path());
 
     // In a browser, the shopper signs in on that page and agrees. Here the consent page of the shop does it for ann.
     let query = |name: &str| url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned());
@@ -40,18 +40,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if request.state != Some(state) {
         return Err("the state differs: this sign-in did not start here".into());
     }
-    println!("back:     with a code and the state of this sign-in");
+    println!("redirected back:    with a code and the state of this sign-in");
     let token = api::oauth::account::exchange_code(&client, &app, &code, REDIRECT_URI, &pkce).await?;
     let refresh = if token.refresh_token.is_some() { "with" } else { "without" };
-    println!("token:    for {} s, {refresh} a refresh token", token.expires_in.unwrap_or_default());
+    println!("token:              valid for {} s, {refresh} a refresh token", token.expires_in.unwrap_or_default());
 
     // The client renews the token with its refresh token before it expires. Clones of it share the token.
     let shopper = client.clone().with_account(api::oauth::account::refreshing(&client, app.clone(), token));
     let orders = shopper.list_orders().await?.into_result()?;
-    println!("orders:   {} for ann", orders.len());
+    println!("ann's orders:       {} so far", orders.len());
 
     // A code is accepted once.
     let again = api::oauth::account::exchange_code(&client, &app, &code, REDIRECT_URI, &pkce).await;
-    println!("again:    {}", if again.is_err() { "refused" } else { "accepted" });
+    println!("same code again:    {}", if again.is_err() { "refused" } else { "accepted" });
     Ok(())
 }

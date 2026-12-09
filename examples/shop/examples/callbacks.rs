@@ -32,7 +32,7 @@ impl api::webhooks::Api for Inbox {
         req: ops::export_ready::Request<Self>,
     ) -> Result<ops::export_ready::Response, api::ApiError> {
         let ready = req.params.body;
-        println!("partner:  export {} is ready at {}", ready.id, ready.download);
+        println!("partner receives:           export {} is ready at {}", ready.id, ready.download);
         Ok(ops::export_ready::Response::NoContent)
     }
 }
@@ -52,14 +52,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = api::Client::new("", api::Server::new(Shop::default()).into_service())?.with_bearer(shop::TOKEN);
     let params = ops::create_export::Params::new(notify.parse()?);
     let ops::create_export::Response::Accepted(started) = shop.create_export(params.clone()).await?;
-    println!("shop:     export {} started", started.id);
+    println!("shop answers:               export {} started", started.id);
 
     // The URL of the callback comes from the request that declares it: its `notify` parameter.
     let url = ops::create_export::callbacks::export_ready_url(&params).ok_or("the request has no notify URL")?;
     // `sender` refuses a URL that is not `https` or reaches a private address, as the partner's here does.
-    for refused in [url.as_str(), "https://10.0.0.7/hooks"] {
+    let refused =
+        [("send to the partner's URL:", url.as_str()), ("send to a private address:", "https://10.0.0.7/hooks")];
+    for (label, refused) in refused {
         if let Err(error) = sender(refused).await {
-            println!("shop:     refused: {error}");
+            println!("{label:<27} refused: {error}");
         }
     }
 
@@ -73,7 +75,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let unsigned = api::WebhookClient::new(ReqwestTransport::new()).with_bearer("from-the-shop");
     let refused = unsigned.export_ready(&url, ops::export_ready::Params::new(ready)).await;
     if let Err(api::ClientError::UnexpectedStatus { status, .. }) = refused {
-        println!("unsigned: {status}");
+        println!("callback without signature: {status}");
     }
     Ok(())
 }

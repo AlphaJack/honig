@@ -1,9 +1,9 @@
 $ cargo run --package shop --example client
-described: https://shop.example.com/api/internal/v1
-page:      Acacia honey (next: 1)
-product:   Acacia honey (ETag "0")
-again:     304 Not Modified
-csv:       id,kind,name | 0,jar,"Acacia honey" | 1,jar,"Clover honey"
-deleted:   product 0
-again:     404 no such product
-encoded:   GET https://shop.example/v1/products
+server of the description: https://shop.example.com/api/internal/v1
+first page, limit 1:       Acacia honey (next cursor: 1)
+product 0:                 Acacia honey (ETag "0")
+product 0 with its ETag:   304 Not Modified
+export as CSV:             id,kind,name | 0,jar,"Acacia honey" | 1,jar,"Clover honey"
+delete product 0:          done
+delete it again:           404 no such product
+request without sending:   GET https://shop.example.com/api/internal/v1/products
