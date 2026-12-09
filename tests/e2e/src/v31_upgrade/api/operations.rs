@@ -155,8 +155,7 @@ pub mod get_file {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -226,8 +225,7 @@ pub mod admin {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

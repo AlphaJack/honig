@@ -8,7 +8,7 @@ use ::honig::__private;
         pub jars: StockJars,
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct StockJars(pub(super) i32);
 impl TryFrom<i32> for StockJars {

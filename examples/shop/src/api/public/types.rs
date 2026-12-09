@@ -490,7 +490,7 @@ impl CredentialsPassword {
     }
 }
 ::honig::checked_str_impls!(CredentialsPassword);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DealPercentOff(pub(super) i32);
 impl TryFrom<i32> for DealPercentOff {
@@ -519,7 +519,7 @@ impl DealPercentOff {
 }
 ::honig::checked_num_impls!(DealPercentOff, i32);
 pub type CartItemSku = JarSku;
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CartItemQuantity(pub(super) i32);
 impl TryFrom<i32> for CartItemQuantity {

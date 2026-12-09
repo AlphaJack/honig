@@ -276,8 +276,8 @@ pub mod list_orders {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            1usize => {
+            0 => Some(Security::Bearer(values.next()?.bearer()?)),
+            1 => {
                 Some(
                     Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
@@ -346,9 +346,8 @@ pub mod list_orders {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok { body, x_next_cursor } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -545,8 +544,8 @@ pub mod create_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            1usize => {
+            0 => Some(Security::Bearer(values.next()?.bearer()?)),
+            1 => {
                 Some(
                     Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
@@ -576,9 +575,8 @@ pub mod create_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::CREATED,
@@ -809,8 +807,8 @@ pub mod get_order {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            1usize => {
+            0 => Some(Security::Bearer(values.next()?.bearer()?)),
+            1 => {
                 Some(
                     Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
@@ -841,9 +839,8 @@ pub mod get_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Ok { body, x_request_id } => {
                         let mut r = __private::new_response(
                             ::honig::http::StatusCode::OK,
@@ -999,8 +996,8 @@ pub mod upload_document {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(Security::Bearer(values.next()?.bearer()?)),
-            1usize => {
+            0 => Some(Security::Bearer(values.next()?.bearer()?)),
+            1 => {
                 Some(
                     Security::ApiKeyAndTenant(
                         values.next()?.api_key()?,
@@ -1040,8 +1037,7 @@ pub mod upload_document {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -1144,8 +1140,7 @@ pub mod cookie_form_fa {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -1250,8 +1245,7 @@ pub mod cookie_form_fo {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

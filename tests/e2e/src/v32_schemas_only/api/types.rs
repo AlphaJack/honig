@@ -22,7 +22,7 @@ impl Jar {
         }
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct JarGrams(pub(super) i64);
 impl TryFrom<i64> for JarGrams {

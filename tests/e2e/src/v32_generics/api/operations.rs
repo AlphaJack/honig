@@ -81,8 +81,7 @@ pub mod list_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -167,8 +166,7 @@ pub mod tag_tree {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -253,8 +251,7 @@ pub mod order_page {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -339,8 +336,7 @@ pub mod any_page {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,

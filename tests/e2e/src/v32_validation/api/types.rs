@@ -673,7 +673,7 @@ impl From<LooseKindKindB> for LooseKind {
         Self::B(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct WideMax(pub(super) i32);
 impl TryFrom<i32> for WideMax {
@@ -689,7 +689,7 @@ impl WideMax {
     }
 }
 ::honig::checked_num_impls!(WideMax, i32);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct WideMin(pub(super) i8);
 impl TryFrom<i8> for WideMin {
@@ -705,7 +705,7 @@ impl WideMin {
     }
 }
 ::honig::checked_num_impls!(WideMin, i8);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct WideByte(pub(super) u8);
 impl TryFrom<u8> for WideByte {
@@ -794,8 +794,8 @@ impl Tree {
     }
     const fn branch(&self) -> usize {
         match self {
-            Self::TextTree(_) => 0usize,
-            Self::NumberTree(_) => 1usize,
+            Self::TextTree(_) => 0,
+            Self::NumberTree(_) => 1,
         }
     }
 }
@@ -920,8 +920,8 @@ impl Bundle {
     }
     const fn branch(&self) -> usize {
         match self {
-            Self::SkuBundle(_) => 0usize,
-            Self::CountBundle(_) => 1usize,
+            Self::SkuBundle(_) => 0,
+            Self::CountBundle(_) => 1,
         }
     }
 }
@@ -2125,7 +2125,7 @@ impl TryFrom<::honig::Decimal> for ExactCents {
     }
 }
 ::honig::checked_decimal_impls!(ExactCents, ::honig::Decimal);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DegenerateHuge(pub(super) i64);
 impl TryFrom<i64> for DegenerateHuge {
@@ -2152,7 +2152,7 @@ impl DegenerateHuge {
     }
 }
 ::honig::checked_num_impls!(DegenerateHuge, i64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DegenerateFives(pub(super) i64);
 impl TryFrom<i64> for DegenerateFives {
@@ -2171,7 +2171,7 @@ impl TryFrom<i64> for DegenerateFives {
     }
 }
 ::honig::checked_num_impls!(DegenerateFives, i64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DegenerateZero(pub(super) u8);
 impl TryFrom<u8> for DegenerateZero {
@@ -2190,7 +2190,7 @@ impl TryFrom<u8> for DegenerateZero {
     }
 }
 ::honig::checked_num_impls!(DegenerateZero, u8);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct DegenerateHalf(pub(super) i64);
 impl TryFrom<i64> for DegenerateHalf {
@@ -2783,7 +2783,7 @@ impl __private::XmlShape for ParcelsItem {
     }
 }
 pub type ShipmentElseScoresValue = ScoresValue;
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElsePriority(pub(super) f64);
 impl TryFrom<f64> for ShipmentElsePriority {
@@ -2805,7 +2805,7 @@ impl TryFrom<f64> for ShipmentElsePriority {
     }
 }
 ::honig::checked_num_impls!(ShipmentElsePriority, f64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElseWeight(pub(super) i64);
 impl TryFrom<i64> for ShipmentElseWeight {
@@ -2890,7 +2890,7 @@ impl LabelsPattern1 {
     }
 }
 ::honig::checked_str_impls!(LabelsPattern1);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct SettingsPattern2(pub(super) i64);
 ::honig::checked_twin!(SettingsPattern2, ScoresValue, i64);
@@ -2901,7 +2901,7 @@ impl SettingsPattern2 {
     }
 }
 ::honig::checked_num_impls!(SettingsPattern2, i64);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ScoresValue(pub(super) i64);
 impl TryFrom<i64> for ScoresValue {
@@ -2928,7 +2928,7 @@ impl ScoresValue {
     }
 }
 ::honig::checked_num_impls!(ScoresValue, i64);
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct PriceAmount(pub(super) f64);
 impl TryFrom<f64> for PriceAmount {
@@ -3020,7 +3020,7 @@ impl TryFrom<String> for CustomerHandle {
     }
 }
 ::honig::checked_str_impls!(CustomerHandle);
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerAge(pub(super) i64);
 impl TryFrom<i64> for CustomerAge {
@@ -3048,7 +3048,7 @@ impl CustomerAge {
     }
 }
 ::honig::checked_num_impls!(CustomerAge, i64);
-#[derive(Debug, Clone, PartialEq, Copy, PartialOrd, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerScore(pub(super) f64);
 impl TryFrom<f64> for CustomerScore {
@@ -3107,7 +3107,7 @@ impl From<CustomerLoyaltyString1> for CustomerLoyalty {
         Self::String1(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CustomerLoyaltyInteger1(pub(super) i64);
 impl TryFrom<i64> for CustomerLoyaltyInteger1 {
@@ -3166,7 +3166,7 @@ pub enum GetModeOk {
     Off,
 }
 ::honig::str_enum_impls!(GetModeOk { Off => "off", On => "on" });
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct CreateCustomerLimit(pub(super) i64);
 impl TryFrom<i64> for CreateCustomerLimit {

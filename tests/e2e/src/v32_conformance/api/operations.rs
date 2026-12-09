@@ -81,8 +81,7 @@ pub mod open {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -153,7 +152,7 @@ pub mod inherits {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -162,8 +161,7 @@ pub mod inherits {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -239,8 +237,7 @@ pub mod ping {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Successful { status } = resp;
+            let Self::Successful { status } = &self;
             Ok(__private::new_response(status.status_code()))
         }
     }
@@ -396,7 +393,7 @@ pub mod get_item {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -424,9 +421,8 @@ pub mod get_item {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Successful { status, body } => {
                         __private::body_response(
                             status.status_code(),
@@ -533,7 +529,7 @@ pub mod post_closed {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -556,8 +552,7 @@ pub mod post_closed {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -657,7 +652,7 @@ pub mod optional_body {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -686,8 +681,7 @@ pub mod optional_body {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -779,7 +773,7 @@ pub mod post_product {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -802,8 +796,7 @@ pub mod post_product {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -895,7 +888,7 @@ pub mod upload {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -922,8 +915,7 @@ pub mod upload {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -1002,7 +994,7 @@ pub mod cookies {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.cookie_key()?),
+            0 => Some(values.next()?.cookie_key()?),
             _ => None,
         }
     }
@@ -1011,8 +1003,7 @@ pub mod cookies {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent { set_cookie } = resp;
+            let Self::NoContent { set_cookie } = &self;
             Ok({
                 let mut r = __private::new_response(
                     ::honig::http::StatusCode::NO_CONTENT,
@@ -1131,7 +1122,7 @@ pub mod filter {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0usize => Some(values.next()?.bearer()?),
+            0 => Some(values.next()?.bearer()?),
             _ => None,
         }
     }
@@ -1167,8 +1158,7 @@ pub mod filter {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }

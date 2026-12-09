@@ -182,8 +182,7 @@ pub mod get_item {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -273,8 +272,7 @@ pub mod put_blob {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok({
                 let mut r = __private::new_response(::honig::http::StatusCode::OK);
                 __private::set_blob(&mut r, "application/octet-stream", body);

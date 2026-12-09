@@ -90,8 +90,7 @@ pub mod no_xml_object {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -176,8 +175,7 @@ pub mod no_xml_object_array {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -295,8 +293,7 @@ pub mod xml_attribute_prefix_and_namespace {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::NoContent = resp;
+            let Self::NoContent = &self;
             Ok(__private::new_response(::honig::http::StatusCode::NO_CONTENT))
         }
     }
@@ -375,8 +372,7 @@ pub mod xml_array_item_names {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -463,8 +459,7 @@ pub mod xml_array_name_without_wrapper {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -549,8 +544,7 @@ pub mod xml_array_wrapped {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -637,8 +631,7 @@ pub mod xml_array_wrapped_item_names {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -725,8 +718,7 @@ pub mod xml_array_wrapped_renamed {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -810,8 +802,7 @@ pub mod elements_with_attributes_and_text {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -896,8 +887,7 @@ pub mod referenced_element_with_cdata {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -981,8 +971,7 @@ pub mod ordered_elements {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -1066,8 +1055,7 @@ pub mod ordered_elements_and_text {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -1152,8 +1140,7 @@ pub mod xml_with_null_values {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,

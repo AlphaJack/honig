@@ -290,7 +290,7 @@ fn consecutive_alternatives_of_one_variant_are_a_range() {
         .unwrap()
         .files;
     let ops = common::squash(common::file(&files, "operations.rs"));
-    assert!(ops.contains("0usize..=2usize=>"), "{ops}");
+    assert!(ops.contains("0..=2=>"), "{ops}");
 }
 
 /// A callback URL with no runtime expression is the text itself, not a JSON string mapped to text.
@@ -3180,4 +3180,23 @@ fn docs_come_only_from_the_description() {
             text.lines().map(str::trim).filter(|l| l.starts_with("///") || l.starts_with("#[doc =")).collect();
         assert!(docs.is_empty(), "{name}: {docs:#?}");
     }
+}
+
+/// Generated code spells literals, derives and borrows as a person writes them: `0 =>`, `Clone, Copy, PartialEq` and
+/// `match &self`.
+#[test]
+fn literals_and_derives_are_plain() {
+    let key = |name: &str| json!({"type": "apiKey", "in": "header", "name": name});
+    let ok = json!({"200": {"description": "a"}});
+    let get = json!({"operationId": "a", "security": [{"key": []}, {"staff": []}, {"staff": []}], "responses": ok});
+    let components = json!({
+        "securitySchemes": {"key": key("X-Key"), "staff": key("X-Staff")},
+        "schemas": {"Count": {"type": "integer", "minimum": 1}},
+    });
+    let doc = common::spec("3.2.0", &json!({"/a": {"get": get}}), &components);
+    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+    let all: String = files.iter().map(|(_, text)| text.as_str()).collect();
+    assert!(!all.contains("0usize"), "{all}");
+    assert!(!all.contains("let resp = &self"), "{all}");
+    assert!(all.contains("#[derive(Debug, Clone, Copy, PartialEq, Eq"), "{all}");
 }

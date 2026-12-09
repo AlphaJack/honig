@@ -451,7 +451,7 @@ impl Invoice {
         pub amount: TransferAmount,
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct EventPort(pub(super) u16);
 impl TryFrom<u16> for EventPort {

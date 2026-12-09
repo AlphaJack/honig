@@ -84,8 +84,7 @@ pub mod get_mode {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Ok(body) = resp;
+            let Self::Ok(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::OK,
@@ -279,9 +278,8 @@ pub mod create_customer {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created(body) => {
                         __private::body_response(
                             ::honig::http::StatusCode::CREATED,
@@ -415,9 +413,8 @@ pub mod create_shipment {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
             Ok(
-                match resp {
+                match &self {
                     Self::Created => {
                         __private::new_response(::honig::http::StatusCode::CREATED)
                     }
@@ -541,8 +538,7 @@ pub mod login {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created(body) = resp;
+            let Self::Created(body) = &self;
             Ok(
                 __private::body_response(
                     ::honig::http::StatusCode::CREATED,
@@ -674,8 +670,7 @@ pub mod add_customer {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created = resp;
+            let Self::Created = &self;
             Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
@@ -818,8 +813,7 @@ pub mod add_closed {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created = resp;
+            let Self::Created = &self;
             Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }
@@ -962,8 +956,7 @@ pub mod add_badge {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let resp = &self;
-            let Self::Created = resp;
+            let Self::Created = &self;
             Ok(__private::new_response(::honig::http::StatusCode::CREATED))
         }
     }

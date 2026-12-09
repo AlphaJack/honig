@@ -417,7 +417,7 @@ impl From<Money> for OrderDiscount {
         Self::Money(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Copy, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ListOrdersLimit(pub(super) i32);
 impl TryFrom<i32> for ListOrdersLimit {

@@ -1110,20 +1110,20 @@ fn checked_type(
                 quote!(impl #n { pub const PATTERN: &'static str = #p; })
             });
             let checks = super::checks::string_checks(&c.constraints, &quote!(value.as_str()), &path, Some(&n));
-            (checks, quote!(Eq, Hash, PartialOrd, Ord,), pat)
+            (checks, quote!(PartialEq, Eq, Hash, PartialOrd, Ord,), pat)
         }
         Base::Float => {
             let checks = super::checks::float_checks(&c.constraints, &quote!(&value), &path);
-            (checks, quote!(Copy, PartialOrd,), None)
+            (checks, quote!(Copy, PartialEq, PartialOrd,), None)
         }
         Base::Decimal => {
             let limits = c.constraints.decimal128 && c.base == Ty::Leaf(Leaf::Decimal);
             let checks = super::checks::decimal_checks(&c.constraints, &quote!(&value), &path, limits);
-            (checks, quote!(Eq, Hash,), None)
+            (checks, quote!(PartialEq, Eq, Hash,), None)
         }
         Base::Int => {
             let checks = super::checks::integer_checks(&c.base, &c.constraints, &quote!(&value), &path);
-            (checks, quote!(Copy, Eq, Hash, PartialOrd, Ord,), None)
+            (checks, quote!(Copy, PartialEq, Eq, Hash, PartialOrd, Ord,), None)
         }
         Base::Other => {
             let checks = super::checks::checks(space, &c.base, &c.constraints, &quote!(&value), &path, Some(&json));
@@ -1143,7 +1143,7 @@ fn checked_type(
                 }
                 None => quote!(::honig::checked_deserialize!(#n, #base);),
             };
-            (checks, quote!(#eq), Some(de))
+            (checks, quote!(PartialEq, #eq), Some(de))
         }
     };
     let literal_str = defaults::length_only(c).then(|| str_literal_constructor(&n, &c.constraints));
@@ -1175,7 +1175,7 @@ fn checked_type(
     let consts = if text.is_some() { None } else { consts };
     items.push(quote! {
         #doc
-        #[derive(Debug, Clone, PartialEq, #derive serde::Serialize)]
+        #[derive(Debug, Clone, #derive serde::Serialize)]
         #[serde(transparent)]
         pub struct #n(pub(super) #inner);
         #consts
