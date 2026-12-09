@@ -57,4 +57,4 @@ A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `a
 
 The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The description's `security` applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
 
-Next: [run the client in the browser](recipe-browser.md).
+Next: [run the client in the browser](browser.md).

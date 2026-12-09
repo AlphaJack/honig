@@ -22,7 +22,7 @@ A client needs three things:
 - **The base URL** is yours to set: a test server, a staging host or one of `ops::SERVERS`, each a `honig::ServerUrl` whose `resolve` fills in the server variables.
 - **The credentials** have one setter per security scheme in the description, such as `with_bearer` or `with_session`. Misspell a scheme and it doesn't compile.
 
-When a browser, the HTTP client's cookie store or a transport layer sends a scheme's cookie, call `with_<scheme>_from_transport()` in place of `with_<scheme>(value)`. The client then sends no `Cookie` header of its own. [Run the client in the browser](recipe-browser.md) shows such a client.
+When a browser, the HTTP client's cookie store or a transport layer sends a scheme's cookie, call `with_<scheme>_from_transport()` in place of `with_<scheme>(value)`. The client then sends no `Cookie` header of its own. [Run the client in the browser](browser.md) shows such a client.
 
 `encode_request` and `decode_response` let a blocking HTTP client or a queue send a request with no async runtime. An operation with a streamed or file body has neither: its body is not bytes in memory. A token source is asked only by the async method, so `encode_request` fails on a credential that is a source.
 
