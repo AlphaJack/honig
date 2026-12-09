@@ -587,3 +587,32 @@ fn a_message_matches_its_format_string() {
     assert_eq!(shape("matches 2 of `oneOf`"), shape("matches {hits} of `oneOf`"));
     assert_eq!(shape("a {b c} {}"), "a {b c} #");
 }
+
+/// The `file:line` of each line of `text` outside its code blocks that gives a measurement: a share in `%`, a factor
+/// such as "4 times as much" or a duration in seconds.
+fn measured(file: &str, text: &str) -> Vec<String> {
+    let mut block = false;
+    let mut found = vec![];
+    for (i, line) in text.lines().enumerate() {
+        block ^= line.trim_start().starts_with("```");
+        let measures = line.contains('%') || line.contains("times as") || line.contains("seconds");
+        if !block && measures {
+            found.push(format!("{file}:{}", i + 1));
+        }
+    }
+    found
+}
+
+/// Performance gives advice and no number: no bench in the repository reproduces one, and a reader's load differs.
+#[test]
+fn performance_gives_no_measured_number() {
+    let (file, text) = page(&root().join("docs").join("book").join("src").join("performance.md"));
+    let found = measured(&file, &text);
+    assert!(found.is_empty(), "measurements on the performance page:\n{}", found.join("\n"));
+}
+
+#[test]
+fn a_measurement_is_found() {
+    let page = "cuts about 20%\n```text\n50%\n```\nabout 4 times as much\ntakes 17 seconds\na second runtime\n";
+    assert_eq!(measured("p.md", page), ["p.md:1", "p.md:5", "p.md:6"]);
+}

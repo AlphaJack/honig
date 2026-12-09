@@ -27,30 +27,22 @@ Each request allocates: its decoded body, its response and the future that serve
 | `tikv-jemallocator` | jemalloc |
 | `snmalloc-rs` | snmalloc |
 
-Measured on a small server, as CPU time per request on its endpoint that allocates most:
-
-- **glibc:** snmalloc, jemalloc and mimalloc each cut about 20%. tcmalloc does no better than glibc.
-- **musl:** its own allocator costs about 4 times as much. jemalloc and mimalloc cut about 75%. snmalloc does not link on static musl.
-- **macOS:** each of them cuts up to 10%.
-
-The `mimalloc` crate builds mimalloc v3, which trailed v2 on each system. Pin v2 with `features = ["v2"]`. Measure your own load: the gain depends on how much each request allocates.
+Each of them can serve many small allocations faster than the system's allocator, most of all on musl, whose own allocator is slow. snmalloc does not link on static musl. Measure your own load: the gain depends on how much each request allocates.
 
 ## Serve the API without a router
 
 The server routes each request itself, so a router in front of it routes each request twice. hyper serves the server's `Service` with no router, as [Adapters](adapters.md#serve-with-hyper-and-other-servers) shows.
 
-Each mount costs a little more than the one before it. Measured as CPU time per small request:
+Each of these mounts costs a little more than the one before it:
 
-| Mount | More than hyper |
-|---|---|
-| hyper | None |
-| axum, the service without a router | About 1% |
-| `Router::fallback_service` | About 4% |
-| `Router::fallback_service` and `Router::layer` | About 5% |
+1. hyper alone.
+2. axum with the service and no router.
+3. `Router::fallback_service`.
+4. `Router::fallback_service` and `Router::layer`.
 
-A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends tens of microseconds there, so the mount stops showing.
+A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends far longer there, so the mount stops showing.
 
-This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). On a small server the runtimes per core served about 30% more requests per second than one runtime with a thread per core. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers):
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers):
 
 ```rust
 {{#include ../../../examples/shop/examples/hyper.rs:main}}
@@ -72,6 +64,6 @@ Two shapes still take polynomial or exponential time on a long value that almost
 
 Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
 
-A short value can still take seconds: `^(a+)+\1$` takes about 17 seconds on 30 characters. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer refuses its value with `400`.
+A value within its `maxLength` can still be slow with these shapes. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer refuses its value with `400`.
 
 Next: [the generated module](generated-module.md).
