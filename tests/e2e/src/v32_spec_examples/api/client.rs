@@ -6,6 +6,7 @@ use super::types;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -24,8 +25,14 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
 }
 impl Client {
@@ -45,7 +52,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::form_with_xml::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::form_with_xml::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn parameter_examples(
         &self,
@@ -63,7 +78,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::parameter_examples::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::parameter_examples::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn querystring_form(
         &self,
@@ -81,7 +104,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::querystring_form::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::querystring_form::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn querystring_json(
         &self,
@@ -99,7 +130,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::querystring_json::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::querystring_json::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn basic_multipart_form(
         &self,
@@ -117,7 +156,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::basic_multipart_form::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::basic_multipart_form::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn multipart_form_with_encoding_objects(
         &self,
@@ -138,9 +185,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::multipart_form_with_encoding_objects::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::multipart_form_with_encoding_objects::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn multipart_form_with_multiple_files(
         &self,
@@ -161,9 +214,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::multipart_form_with_multiple_files::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::multipart_form_with_multiple_files::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn ordered_unnamed_multipart(
         &self,
@@ -181,9 +240,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::ordered_unnamed_multipart::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::ordered_unnamed_multipart::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn ordered_multipart_with_required_header(
         &self,
@@ -207,9 +272,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::ordered_multipart_with_required_header::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::ordered_multipart_with_required_header::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn nested_multipart_mixed(
         &self,
@@ -227,9 +298,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::nested_multipart_mixed::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::nested_multipart_mixed::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn streaming_multipart(
         &self,
@@ -250,10 +327,14 @@ impl Client {
             )?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::OK {
@@ -267,7 +348,8 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::multipart(Some(status), body, &media),
+                    (::honig::ItemStream::multipart(Some(status), body, &media))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -301,10 +383,14 @@ impl Client {
             )?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::PARTIAL_CONTENT {
@@ -318,7 +404,8 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::multipart(Some(status), body, &media),
+                    (::honig::ItemStream::multipart(Some(status), body, &media))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -349,7 +436,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::querystring_jsonpath::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::querystring_jsonpath::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn collection_with_links(
         &self,
@@ -365,7 +460,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::collection_with_links::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::collection_with_links::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn standalone_json_linkset(
         &self,
@@ -381,9 +484,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::standalone_json_linkset::decode_response(
-            resp.map(|body| body.into_parts().0),
-        )
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::standalone_json_linkset::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn linkset_body(
         &self,
@@ -396,7 +505,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::linkset_body::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::linkset_body::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn media_type_json(
         &self,
@@ -409,7 +526,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::media_type_json::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::media_type_json::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn log_stream(
         &self,
@@ -428,10 +553,14 @@ impl Client {
         let mut req = ops::log_stream::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::OK {
@@ -445,7 +574,7 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    if __private::media_matches(&ct, "application/json-seq") {
+                    (if __private::media_matches(&ct, "application/json-seq") {
                         ::honig::ItemStream::new(
                             Some(status),
                             body,
@@ -465,7 +594,8 @@ impl Client {
                             body,
                             ::honig::Framing::JsonSeq,
                         )
-                    },
+                    })
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -492,10 +622,14 @@ impl Client {
         let mut req = ops::log_excerpt::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::OK {
@@ -534,7 +668,8 @@ impl Client {
                             min: None,
                             max: Some(100),
                             unique: false,
-                        }),
+                        })
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -572,12 +707,18 @@ impl Client {
         __private::apply_auth(&mut req, &credentials.values, &[], Credentials::WITH)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
-            Ok(ops::server_sent_event_streams::Response::NoContent)
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NO_CONTENT {
+                        Ok(ops::server_sent_event_streams::Response::NoContent)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
     }
 }
 #[derive(Clone, Default)]

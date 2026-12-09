@@ -6,6 +6,7 @@ use super::types;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -24,8 +25,14 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
     /// The token of a service of the shop or of a member of the staff
     #[must_use]
@@ -63,7 +70,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::list_products::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::list_products::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn create_product(
         &self,
@@ -81,7 +96,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::create_product::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::create_product::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     /// Builds a file of every product. Building takes minutes, so the answer comes before the file.
     pub async fn create_export(
@@ -100,7 +123,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::create_export::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::create_export::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn export_products(
         &self,
@@ -118,7 +149,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::export_products::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::export_products::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn stream_product_events(
         &self,
@@ -139,18 +178,22 @@ impl Client {
             )?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            match head.status {
-                ::honig::http::StatusCode::NO_CONTENT => {
-                    Ok(ops::stream_product_events::Response::NoContent)
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                match head.status {
+                    ::honig::http::StatusCode::NO_CONTENT => {
+                        Ok(ops::stream_product_events::Response::NoContent)
+                    }
+                    ::honig::http::StatusCode::CONFLICT => {
+                        Ok(ops::stream_product_events::Response::Conflict)
+                    }
+                    _ => __private::unexpected_status(head.status, body),
                 }
-                ::honig::http::StatusCode::CONFLICT => {
-                    Ok(ops::stream_product_events::Response::Conflict)
-                }
-                _ => __private::unexpected_status(head.status, body),
-            }
-        };
+            },
+        );
         let again = __private::resendable(&req);
         let declared = move |
             resp,
@@ -178,8 +221,9 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                        .reconnecting(self.transport.clone(), again, declared),
+                    (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -207,11 +251,24 @@ impl Client {
         __private::propagate_trace(&mut req);
         let conditional = req.headers().contains_key("If-None-Match");
         let resp = ::honig::send(&self.transport, req).await?;
-        if !conditional && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED {
-            let (head, body) = resp.into_parts();
-            return __private::unexpected_status(head.status, body.into_parts().0);
-        }
-        ops::get_product::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    if !conditional
+                        && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
+                    {
+                        let (head, body) = resp.into_parts();
+                        return __private::unexpected_status(
+                            head.status,
+                            body.into_parts().0,
+                        );
+                    }
+                    ops::get_product::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn delete_product(
         &self,
@@ -229,7 +286,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::delete_product::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::delete_product::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_product_photo(
         &self,
@@ -247,7 +312,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_product_photo::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_product_photo::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_product_photo_stream(
         &self,
@@ -274,37 +347,47 @@ impl Client {
                 ::honig::Body::new(body.collect().await?),
             )
         };
-        let (head, body, stream) = __private::response_parts(resp);
-        let ct = __private::content_type_of(&head.headers);
-        match head.status {
-            ::honig::http::StatusCode::OK => {
-                __private::check_media_of(&head, &body, &["image/*"])?;
-                Ok(ops::get_product_photo::Response::Ok {
-                    body: ::honig::Blob::from_response(body.clone(), stream)
-                        .with_content_type(ct),
-                    etag: __private::from_param(
-                            __private::decode_header(
-                                    __private::joined_header(&head.headers, "ETag").as_deref(),
-                                    "/header/ETag",
-                                    __private::Style::Simple,
-                                    __private::Shape::Primitive,
-                                    false,
-                                )
-                                .map_err(|e| __private::header_error(
-                                    head.status,
-                                    &body,
-                                    e,
-                                ))?,
-                            "/header/ETag",
-                        )
-                        .map_err(|e| __private::header_error(head.status, &body, e))?,
-                })
-            }
-            ::honig::http::StatusCode::NOT_FOUND => {
-                Ok(ops::get_product_photo::Response::NotFound)
-            }
-            _ => __private::unexpected_status(head.status, body),
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, stream) = __private::response_parts(resp);
+                    let ct = __private::content_type_of(&head.headers);
+                    match head.status {
+                        ::honig::http::StatusCode::OK => {
+                            __private::check_media_of(&head, &body, &["image/*"])?;
+                            Ok(ops::get_product_photo::Response::Ok {
+                                body: ::honig::Blob::from_response(body.clone(), stream)
+                                    .with_content_type(ct),
+                                etag: __private::from_param(
+                                        __private::decode_header(
+                                                __private::joined_header(&head.headers, "ETag").as_deref(),
+                                                "/header/ETag",
+                                                __private::Style::Simple,
+                                                __private::Shape::Primitive,
+                                                false,
+                                            )
+                                            .map_err(|e| __private::header_error(
+                                                head.status,
+                                                &body,
+                                                e,
+                                            ))?,
+                                        "/header/ETag",
+                                    )
+                                    .map_err(|e| __private::header_error(
+                                        head.status,
+                                        &body,
+                                        e,
+                                    ))?,
+                            })
+                        }
+                        ::honig::http::StatusCode::NOT_FOUND => {
+                            Ok(ops::get_product_photo::Response::NotFound)
+                        }
+                        _ => __private::unexpected_status(head.status, body),
+                    }
+                },
+            )
+            .await
     }
     pub async fn put_product_photo(
         &self,
@@ -343,19 +426,25 @@ impl Client {
         )?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        match head.status {
-            ::honig::http::StatusCode::NO_CONTENT => {
-                Ok(ops::put_product_photo::Response::NoContent)
-            }
-            ::honig::http::StatusCode::NOT_FOUND => {
-                Ok(ops::put_product_photo::Response::NotFound)
-            }
-            ::honig::http::StatusCode::PRECONDITION_FAILED => {
-                Ok(ops::put_product_photo::Response::PreconditionFailed)
-            }
-            _ => __private::unexpected_status(head.status, body),
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    match head.status {
+                        ::honig::http::StatusCode::NO_CONTENT => {
+                            Ok(ops::put_product_photo::Response::NoContent)
+                        }
+                        ::honig::http::StatusCode::NOT_FOUND => {
+                            Ok(ops::put_product_photo::Response::NotFound)
+                        }
+                        ::honig::http::StatusCode::PRECONDITION_FAILED => {
+                            Ok(ops::put_product_photo::Response::PreconditionFailed)
+                        }
+                        _ => __private::unexpected_status(head.status, body),
+                    }
+                },
+            )
+            .await
     }
     pub async fn import_products(
         &self,
@@ -390,15 +479,21 @@ impl Client {
         )?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        let status = head.status.as_u16();
-        if head.status == ::honig::http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body)
-                .map(ops::import_products::Response::Ok)
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    let status = head.status.as_u16();
+                    if head.status == ::honig::http::StatusCode::OK {
+                        __private::check_media_of(&head, &body, &["application/json"])?;
+                        __private::json_decode(Some(status), &body)
+                            .map(ops::import_products::Response::Ok)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
     }
     pub async fn put_label(
         &self,
@@ -412,7 +507,13 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::put_label::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::put_label::decode_response(resp.map(|body| body.into_parts().0))
+                },
+            )
+            .await
     }
     pub async fn report_stock(
         &self,
@@ -426,7 +527,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::report_stock::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::report_stock::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
 }
 #[derive(Clone, Default)]
@@ -523,6 +632,7 @@ pub mod oauth {
 #[derive(Clone)]
 pub struct WebhookClient {
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: __private::Credentials<ops::WebhookOperation>,
 }
 impl std::fmt::Debug for WebhookClient {
@@ -536,8 +646,14 @@ impl WebhookClient {
     pub fn new(transport: impl ::honig::Transport) -> Self {
         Self {
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: __private::Credentials::new(),
         }
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
     pub(super) const WITH: &[(&str, &str)] = &[
         ("bearer", "WebhookClient::with_bearer"),
@@ -587,11 +703,17 @@ impl WebhookClient {
         __private::apply_auth(&mut req, &credentials, ops::SECURITY_0, Self::WITH)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
-            Ok(ops::export_ready::Response::NoContent)
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NO_CONTENT {
+                        Ok(ops::export_ready::Response::NoContent)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
     }
 }

@@ -6,6 +6,7 @@ use super::types;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -24,8 +25,14 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
 }
 impl Client {
@@ -45,14 +52,18 @@ impl Client {
         let mut req = ops::hive_stream::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            if head.status == ::honig::http::StatusCode::CONFLICT {
-                Ok(ops::hive_stream::Response::Conflict)
-            } else {
-                __private::unexpected_status(head.status, body)
-            }
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                if head.status == ::honig::http::StatusCode::CONFLICT {
+                    Ok(ops::hive_stream::Response::Conflict)
+                } else {
+                    __private::unexpected_status(head.status, body)
+                }
+            },
+        );
         let again = __private::resendable(&req);
         let declared = move |
             resp,
@@ -78,8 +89,9 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                        .reconnecting(self.transport.clone(), again, declared),
+                    (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -110,10 +122,14 @@ impl Client {
         let mut req = ops::hive_lines::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::OK {
@@ -126,11 +142,12 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::new(
+                    (::honig::ItemStream::new(
                         Some(status),
                         body,
                         ::honig::Framing::JsonLines,
-                    ),
+                    ))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -159,10 +176,14 @@ impl Client {
         let mut req = ops::hive_updates::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let again = __private::resendable(&req);
         let declared = move |
             resp,
@@ -188,8 +209,9 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                        .reconnecting(self.transport.clone(), again, declared),
+                    (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -220,10 +242,14 @@ impl Client {
         let mut req = ops::support_stream::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let again = __private::resendable(&req);
         let declared = move |
             resp,
@@ -251,8 +277,9 @@ impl Client {
             let body = resp.into_body().into_stream();
             return Ok(
                 ::honig::Streamed::Stream(
-                    ::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
-                        .reconnecting(self.transport.clone(), again, declared),
+                    (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared))
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }
@@ -290,12 +317,18 @@ impl Client {
         __private::apply_auth(&mut req, &credentials.values, &[], Credentials::WITH)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        let (head, body, _) = __private::response_parts(resp);
-        if head.status == ::honig::http::StatusCode::NO_CONTENT {
-            Ok(ops::hive_batch::Response::NoContent)
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NO_CONTENT {
+                        Ok(ops::hive_batch::Response::NoContent)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
     }
     pub async fn hive_top(
         &self,
@@ -310,10 +343,14 @@ impl Client {
         let mut req = ops::hive_top::encode_request(&self.base_url, &credentials)?
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
-        let decode = |resp: ::honig::Response| async move {
-            let (head, body, _) = __private::response_parts(resp);
-            __private::unexpected_status(head.status, body)
-        };
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
         let resp = __private::send_streaming(&self.transport, req).await?;
         let status = resp.status().as_u16();
         if resp.status() == ::honig::http::StatusCode::OK {
@@ -335,7 +372,8 @@ impl Client {
                             min: None,
                             max: Some(2),
                             unique: false,
-                        }),
+                        })
+                        .max_pattern_time(self.max_pattern_time),
                 ),
             );
         }

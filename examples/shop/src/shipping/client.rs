@@ -5,6 +5,7 @@ use super::operations as ops;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -23,8 +24,14 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
 }
 impl Client {
@@ -44,7 +51,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::create_shipment::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::create_shipment::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn list_parcels(
         &self,
@@ -57,7 +72,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::list_parcels::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::list_parcels::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn label_parcels(
         &self,
@@ -75,7 +98,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::label_parcels::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::label_parcels::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_shipment(
         &self,
@@ -89,7 +120,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_shipment::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_shipment::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
 }
 #[derive(Clone, Default)]

@@ -5,6 +5,7 @@ use super::operations as ops;
 pub struct Client {
     pub(super) base_url: String,
     pub(super) transport: __private::BoxTransport,
+    pub(super) max_pattern_time: Option<::std::time::Duration>,
     pub(super) credentials: Credentials,
 }
 impl std::fmt::Debug for Client {
@@ -23,8 +24,14 @@ impl Client {
         Ok(Self {
             base_url: __private::base_url(base_url, true)?,
             transport: __private::BoxTransport::new(transport),
+            max_pattern_time: None,
             credentials: Credentials::new(),
         })
+    }
+    #[must_use]
+    pub const fn max_pattern_time(mut self, limit: ::std::time::Duration) -> Self {
+        self.max_pattern_time = Some(limit);
+        self
     }
 }
 impl Client {
@@ -40,7 +47,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_export::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_export::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_export_stream(
         &self,
@@ -63,21 +78,31 @@ impl Client {
                 ::honig::Body::new(body.collect().await?),
             )
         };
-        let (head, body, stream) = __private::response_parts(resp);
-        match head.status {
-            ::honig::http::StatusCode::OK => {
-                __private::check_media_of(&head, &body, &["application/zip"])?;
-                Ok(
-                    ops::get_export::Response::Ok(
-                        ::honig::Blob::from_response(body, stream),
-                    ),
-                )
-            }
-            ::honig::http::StatusCode::NOT_FOUND => {
-                Ok(ops::get_export::Response::NotFound)
-            }
-            _ => __private::unexpected_status(head.status, body),
-        }
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, stream) = __private::response_parts(resp);
+                    match head.status {
+                        ::honig::http::StatusCode::OK => {
+                            __private::check_media_of(
+                                &head,
+                                &body,
+                                &["application/zip"],
+                            )?;
+                            Ok(
+                                ops::get_export::Response::Ok(
+                                    ::honig::Blob::from_response(body, stream),
+                                ),
+                            )
+                        }
+                        ::honig::http::StatusCode::NOT_FOUND => {
+                            Ok(ops::get_export::Response::NotFound)
+                        }
+                        _ => __private::unexpected_status(head.status, body),
+                    }
+                },
+            )
+            .await
     }
     pub async fn get_thumbnail(
         &self,
@@ -95,7 +120,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_thumbnail::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_thumbnail::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_thumbnail_stream(
         &self,
@@ -122,18 +155,25 @@ impl Client {
                 ::honig::Body::new(body.collect().await?),
             )
         };
-        let (head, body, stream) = __private::response_parts(resp);
-        let ct = __private::content_type_of(&head.headers);
-        if head.status == ::honig::http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["image/*"])?;
-            Ok(
-                ops::get_thumbnail::Response::Ok(
-                    ::honig::Blob::from_response(body, stream).with_content_type(ct),
-                ),
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, stream) = __private::response_parts(resp);
+                    let ct = __private::content_type_of(&head.headers);
+                    if head.status == ::honig::http::StatusCode::OK {
+                        __private::check_media_of(&head, &body, &["image/*"])?;
+                        Ok(
+                            ops::get_thumbnail::Response::Ok(
+                                ::honig::Blob::from_response(body, stream)
+                                    .with_content_type(ct),
+                            ),
+                        )
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
             )
-        } else {
-            __private::unexpected_status(head.status, body)
-        }
+            .await
     }
     pub async fn count_sections(
         &self,
@@ -151,7 +191,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::count_sections::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::count_sections::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn get_manifest(
         &self,
@@ -165,7 +213,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::get_manifest::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::get_manifest::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
     pub async fn replace_manifest(
         &self,
@@ -183,7 +239,15 @@ impl Client {
             .map(::honig::Body::new);
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req).await?;
-        ops::replace_manifest::decode_response(resp.map(|body| body.into_parts().0))
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    ops::replace_manifest::decode_response(
+                        resp.map(|body| body.into_parts().0),
+                    )
+                },
+            )
+            .await
     }
 }
 #[derive(Clone, Default)]
