@@ -43,14 +43,14 @@ fn with_port(port: i64) -> Result<types::Event, String> {
 }
 
 /// An empty text of a format with `minLength: 1` breaks its length, which is checked before its format. A text of the
-/// right length breaks its format.
+/// right length breaks its format. A valid one reads back with `as_str`.
 #[test]
 fn the_length_of_a_format_text_is_checked_before_its_format() {
     let decoded =
         |email: &str| serde_json::from_value::<types::LimitedFormatsEmail>(json!(email)).map_err(|e| e.to_string());
     assert_eq!(decoded("").err().as_deref(), Some("at least 1 characters required, found 0"));
     assert_eq!(decoded("x").err().as_deref(), Some("is not a valid email"));
-    assert!(decoded("sales@example.com").is_ok());
+    assert_eq!(decoded("sales@example.com").map(|email| email.as_str().to_owned()), Ok("sales@example.com".to_owned()));
 }
 
 #[test]
