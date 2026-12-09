@@ -18,7 +18,7 @@ struct Cli {
     #[command(subcommand)]
     command: Command,
     /// Cargo.toml to use
-    #[arg(short, long, global = true, value_name = "PATH", default_value = "Cargo.toml")]
+    #[arg(short, long = "manifest-path", global = true, value_name = "PATH", default_value = "Cargo.toml")]
     manifest: PathBuf,
     /// Only print errors
     #[arg(short, long, global = true)]
