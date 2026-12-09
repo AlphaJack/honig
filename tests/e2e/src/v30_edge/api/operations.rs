@@ -539,6 +539,7 @@ pub mod create_order {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(types::OrderRequest;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -803,6 +804,7 @@ pub mod get_order {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(::honig::UuidStr;);
     pub mod links {
         use ::honig::__private;
         use super::super::super::types;
@@ -1188,6 +1190,7 @@ pub mod cookie_form_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(Vec < String >;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1305,6 +1308,7 @@ pub mod cookie_form_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(types::CookieFormFoColor;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(

@@ -4,5 +4,5 @@ $ cargo check
 error[E0004]: non-exhaustive patterns: `Err(api::internal::operations::get_product::ErrorResponse::Gone)` not covered
    --> examples/shop/src/cli.rs:176:11
     |
-176 |     match client.get_product(ops::get_product::Params::new(id)).await?.into_result() {
-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::ErrorResponse::Gone)` not covered
+176 |     match client.get_product(id).await?.into_result() {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `Err(api::internal::operations::get_product::ErrorResponse::Gone)` not covered

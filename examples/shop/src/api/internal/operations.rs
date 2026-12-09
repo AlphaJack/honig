@@ -468,6 +468,7 @@ pub mod create_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(types::ProductRequest; types::JarRequest, types::CourseRequest);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -643,6 +644,7 @@ pub mod create_export {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(::honig::UriStr;);
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
@@ -1172,6 +1174,7 @@ pub mod get_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     pub mod links {
         #[must_use]
         pub fn delete_product(
@@ -1429,6 +1432,7 @@ pub mod delete_product {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1601,6 +1605,7 @@ pub mod get_product_photo {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(i64;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -1931,6 +1936,7 @@ pub mod import_products {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(::honig::Items < types::StockLine >; Vec < types::StockLine >);
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::Api>(
@@ -2179,6 +2185,7 @@ pub mod report_stock {
         Security<A>,
         super::Operation,
     >;
+    ::honig::value_arg!(types::StockLine;);
     /// Returns the request that the client sends to `base_url` and the path of this operation, with
     /// `credentials`. A token source is asked only by the async method of the client.
     pub fn encode_request<'p>(
@@ -2300,6 +2307,7 @@ pub mod export_ready {
         Security<A>,
         super::WebhookOperation,
     >;
+    ::honig::value_arg!(types::ExportReady;);
     /// Returns who sent a request from what the server verified. `None` is `401`.
     #[must_use]
     pub fn security<A: super::super::server::webhooks::Api>(

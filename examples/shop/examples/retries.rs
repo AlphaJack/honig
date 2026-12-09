@@ -67,7 +67,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The cache keeps the product with its `ETag`. The second read revalidates it: the server answers `304`, and the
     // client gets the cached `200`.
     for read in ["first:", "second:"] {
-        let product = client.get_product(ops::get_product::Params::new(0)).await?.into_result()?;
+        let product = client.get_product(0).await?.into_result()?;
         let sent = condition.lock().unwrap_or_else(PoisonError::into_inner).take();
         let sent = sent.map_or_else(|| "no If-None-Match".to_owned(), |etag| format!("If-None-Match: {etag}"));
         println!("{read:<9} {}, sent {sent} ({} request)", product.body.name(), count());
