@@ -1199,15 +1199,20 @@ fn checked_type(
         }
         Base::Other => quote!(::honig::checked_impls!(#n, #base);),
     };
-    // An earlier checked type of the same base and keywords checks for this one.
-    let build = match space.checked_first(id).map(|first| space.types.get(first)) {
-        Some(first) => {
-            let first = type_ident(&first.name);
+    let first = space.checked_first(id).map(|first| type_ident(&space.types.get(first).name));
+    let text = text_checks(space, c, &path);
+    // A text of a format checks its length and pattern before decoding parses the format. Otherwise an earlier
+    // checked type of the same base and keywords checks for this one.
+    let build = match (&text, first) {
+        (Some(text), first) => checked_text(&n, &base, first, text),
+        (None, Some(first)) => {
             let json = json.get().then(|| quote!(, json));
             quote!(::honig::checked_twin!(#n, #first, #base #json);)
         }
-        None => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some(), json.get()),
+        (None, None) => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some(), json.get()),
     };
+    // `checked_text!` decodes it too.
+    let consts = if text.is_some() { None } else { consts };
     items.push(quote! {
         #doc
         #[derive(Debug, Clone, PartialEq, #derive serde::Serialize)]
@@ -1217,6 +1222,37 @@ fn checked_type(
         #build
         #shared
     });
+}
+
+/// Returns `TryFrom` and `Deserialize` of the checked text `n` through `checked_text!`: `first` checks for it, or else
+/// its own `check_text` runs `checks`.
+fn checked_text(
+    n: &proc_macro2::Ident,
+    base: &TokenStream,
+    first: Option<proc_macro2::Ident>,
+    checks: &TokenStream,
+) -> TokenStream {
+    let own = first.is_none().then(|| {
+        quote! {
+            impl #n {
+                fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
+                    ::honig::__private::checked(|out| { #checks })
+                }
+            }
+        }
+    });
+    let checker = first.unwrap_or_else(|| n.clone());
+    quote!(#own ::honig::checked_text!(#n, #base, #checker);)
+}
+
+/// Returns the length and pattern checks of `text` when `c` is the `Formatted` text of a format that has them and no
+/// other keyword.
+fn text_checks(space: &Space<'_>, c: &Checked, path: &TokenStream) -> Option<TokenStream> {
+    let k = &c.constraints;
+    let formatted = matches!(c.base, Ty::Leaf(Leaf::Format(f)) if super::syntax::formatted(space.libs, f));
+    let only_text = !k.never && k.json_checks().is_empty();
+    let has_text = k.min_length.is_some() || k.max_length.is_some() || k.pattern.is_some();
+    (formatted && only_text && has_text).then(|| super::checks::string_checks(k, &quote!(text), path, None))
 }
 
 /// Returns `TryFrom<base>` of the checked type `n`: it runs `subschemas` and `checks` on the value. Checks that look

@@ -33,24 +33,22 @@ impl __private::XmlShape for Listing {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LegacyId(pub(super) ::honig::UuidStr);
-::honig::checked_deserialize!(LegacyId, ::honig::UuidStr);
-impl TryFrom<::honig::UuidStr> for LegacyId {
-    type Error = ::honig::BuildError;
-    fn try_from(value: ::honig::UuidStr) -> Result<Self, ::honig::BuildError> {
+impl LegacyId {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
         __private::checked(|out| {
-                __private::check_pattern(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    {
-                        static RE: __private::Pattern = __private::Pattern::new("^0");
-                        &RE
-                    },
-                    ::core::convert::AsRef::<str>::as_ref(&value),
-                );
-            })
-            .map(|()| Self(value))
+            __private::check_pattern(
+                out,
+                &__private::InstanceLocation::Root,
+                {
+                    static RE: __private::Pattern = __private::Pattern::new("^0");
+                    &RE
+                },
+                text,
+            );
+        })
     }
 }
+::honig::checked_text!(LegacyId, ::honig::UuidStr, LegacyId);
 ::honig::checked_impls!(LegacyId, ::honig::UuidStr);
 pub type Cents = i64;
 #[derive(Debug, Clone, Copy)]
