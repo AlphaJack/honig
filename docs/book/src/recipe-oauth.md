@@ -45,7 +45,7 @@ The shopper comes back to your redirect URI with a `code` and your `state`. Chec
 
 ## Refresh the token
 
-`refreshing` returns a `honig::Refreshing` that stores the token and renews it with its refresh token before `expires_in` ends. Requests that need the token meanwhile wait for one renewal and send the new token.
+The program passes the token through `refreshing`, which renews it before `expires_in` ends. [Refresh a token that expires](client-oauth.md#refresh-a-token-that-expires) explains how.
 
 ## On the server
 
