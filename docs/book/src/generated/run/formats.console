@@ -1,5 +1,5 @@
 $ cargo run --package shop --example formats
-mail address: ann@example.com accepted, ann refused
-decimal:      17.80 accepted, 17,80 refused
+mail address: ann@example.com accepted, ann rejected
+decimal:      17.80 accepted, 17,80 rejected
 date-time:    2026-06-19T08:30:00Z accepted, jiff alone accepted
-date-time:    2026-06-19 08:30Z refused, jiff alone accepted
+date-time:    2026-06-19 08:30Z rejected, jiff alone accepted
