@@ -1,6 +1,6 @@
-# Run the server behind a proxy
+# Serve a web app on another site, behind a proxy
 
-Put a proxy that ends TLS in front of the server and pass it plain HTTP. In this example we serve the API for a web app on another site, with gzip both ways and a limit on the body. The rest of the page lists what the proxy must do for the server.
+In this example we serve the API for a web app on another site, with gzip both ways and a limit on the body. The rest of the page lists what a proxy that ends TLS in front of the server must do for it.
 
 ## Run it
 

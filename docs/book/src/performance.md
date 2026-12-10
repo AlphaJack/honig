@@ -66,4 +66,4 @@ Give each such pattern a `maxLength`. The server rejects a value past its `maxLe
 
 A value within its `maxLength` can still be slow with these shapes. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer rejects its value with `400`.
 
-Next: [the generated module](generated-module.md).
+Next: [OpenAPI upgrades](upgrading.md).

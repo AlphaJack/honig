@@ -4,6 +4,26 @@ Find out what the server or the client does on its own in a given case.
 
 ## The steps of a request
 
+```mermaid
+flowchart TD
+    request(["Request"]) --> outer["1: Outer layers"]
+    outer --> routing["2: Routing"]
+    routing --> credentials["3: Credentials: your verify_ methods"]
+    credentials --> operation["4: Operation layers"]
+    operation --> body["5: Body"]
+    body --> decoding["6: Decoding and parsing"]
+    decoding --> handler["7: Your handler"]
+    handler --> response(["8: Response"])
+    routing -. "404, 405" .-> rejection(["Rejection in your error schema"])
+    credentials -. "401, 403" .-> rejection
+    operation -. "ApiError" .-> rejection
+    body -. "406, 413" .-> rejection
+    decoding -. "400, 415" .-> rejection
+    handler -. "ApiError, 500" .-> rejection
+```
+
+Your code runs in steps 3 and 7, and in the layers that you add. Everything else is Honig.
+
 {{#include generated/server-steps.md}}
 
 [Credentials in a layer](authentication.md#read-credentials-in-a-layer) explains `SatisfiedSecurity` and `Presents`.
