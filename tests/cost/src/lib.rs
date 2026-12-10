@@ -790,7 +790,8 @@ fn failing(rows: &[Measured]) -> Vec<bool> {
 /// The sizes of one kind sit together, with an empty line between kinds.
 /// With `results`, the generated side stands beside the one that `main` measured, and is kept there for the next run on
 /// `main`.
-/// Returns each row that fails, as [`failing`] decides. A row over its budget that does not fail shows `over`.
+/// Returns each row that fails: it is over its budget, and so are more than two sizes of its kind, or it is over by more
+/// than 0.10. A row over its budget that does not fail shows `over`.
 pub fn print_rows(
     table: &Table,
     decimals: usize,
