@@ -202,8 +202,11 @@ impl Shop {
 
 /// A bearer token that expires in an hour.
 fn bearer(access_token: String, refresh_token: Option<String>) -> types::Token {
-    let expires_in = Some(TOKEN_SECONDS.into());
-    types::Token { access_token, token_type: "Bearer".to_owned(), expires_in, refresh_token }
+    let mut token = types::Token::builder().access_token(access_token).token_type("Bearer").expires_in(TOKEN_SECONDS);
+    if let Some(refresh_token) = refresh_token {
+        token = token.refresh_token(refresh_token);
+    }
+    token.build()
 }
 
 fn token_error(error: &str) -> ops::token::Response {
@@ -361,13 +364,14 @@ impl api::Api for Shop {
         let grant =
             Grant::Device { user_code: user_code.clone(), scopes, member: None, expires: in_seconds(DEVICE_SECONDS) };
         lock(&self.grants)?.insert(digest(&device_code), grant);
-        Ok(ops::authorize_device::Response::Ok(types::DeviceCode {
-            device_code,
-            user_code,
-            verification_uri: "https://shop.example.com/device".to_owned(),
-            expires_in: DEVICE_SECONDS.into(),
-            interval: Some(self.poll_interval),
-        }))
+        let code = types::DeviceCode::builder()
+            .device_code(device_code)
+            .user_code(user_code)
+            .verification_uri("https://shop.example.com/device")
+            .expires_in(DEVICE_SECONDS)
+            .interval(self.poll_interval)
+            .build();
+        Ok(ops::authorize_device::Response::Ok(code))
     }
 
     async fn create_account(
@@ -387,7 +391,7 @@ impl api::Api for Shop {
         }
         let id = i64::try_from(accounts.len()).map_err(unavailable)?;
         accounts.push(StoredAccount { email: email.clone(), password_hash });
-        Ok(ops::create_account::Response::Created(types::Account { id, email }))
+        Ok(ops::create_account::Response::Created(types::Account::builder().id(id).email(email).build()?))
     }
 
     // ANCHOR: sign-in

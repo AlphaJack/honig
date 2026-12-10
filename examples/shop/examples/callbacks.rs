@@ -66,8 +66,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // This program sends to the loopback address anyway, signed and over plain HTTP.
-    let download = format!("https://shop.example.com/exports/{}.csv", started.id).parse()?;
-    let ready = types::ExportReady { id: started.id, download };
+    let download = format!("https://shop.example.com/exports/{}.csv", started.id);
+    let ready = types::ExportReady::builder().id(started.id).download(download).build()?;
     let callback = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
     callback.export_ready(&url, ready.clone()).await?;
 

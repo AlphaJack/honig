@@ -24,15 +24,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // In a browser, the shopper signs in on that page and agrees. Here the consent page of the shop does it for ann.
     let query = |name: &str| url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned());
-    let request = ops::authorize::Params {
-        response_type: query("response_type").unwrap_or_default(),
-        client_id: query("client_id").unwrap_or_default(),
-        redirect_uri: query("redirect_uri").unwrap_or_default(),
-        scope: query("scope"),
-        state: query("state"),
-        code_challenge: query("code_challenge"),
-        code_challenge_method: query("code_challenge_method"),
-    };
+    let mut request = ops::authorize::Params::builder()
+        .response_type(query("response_type").unwrap_or_default())
+        .client_id(query("client_id").unwrap_or_default())
+        .redirect_uri(query("redirect_uri").unwrap_or_default())
+        .build();
+    request.scope = query("scope");
+    request.state = query("state");
+    request.code_challenge = query("code_challenge");
+    request.code_challenge_method = query("code_challenge_method");
     let code = shop.consent(&request, "ann").map_err(|_refused| "the consent page refused the request")?;
 
     // Step 2: the shopper comes back to the redirect URI with the code and the state. Check the state, then exchange
