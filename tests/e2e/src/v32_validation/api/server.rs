@@ -33,6 +33,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::add_badge::HandlerRequest,
     ) -> impl Future<Output = Result<ops::add_badge::Response, ApiError>> + Send;
+    fn place_order(
+        &self,
+        req: ops::place_order::HandlerRequest,
+    ) -> impl Future<Output = Result<ops::place_order::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
 impl __private::Sealed for Operation {}
@@ -46,6 +50,7 @@ impl ::honig::Operation for Operation {
             Self::AddCustomer => &ADD_CUSTOMER_OP,
             Self::AddClosed => &ADD_CLOSED_OP,
             Self::AddBadge => &ADD_BADGE_OP,
+            Self::PlaceOrder => &PLACE_ORDER_OP,
         }
     }
 }
@@ -62,6 +67,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::Login)],
     &[("POST", Operation::AddClosed)],
     &[("POST", Operation::AddBadge)],
+    &[("POST", Operation::PlaceOrder)],
     &[("POST", Operation::AddCustomer)],
 ];
 static ROUTES: &[__private::Node] = &[
@@ -71,6 +77,7 @@ static ROUTES: &[__private::Node] = &[
             ("badges", 6),
             ("closed", 5),
             ("logins", 4),
+            ("orders", 7),
             ("customers", 2),
             ("shipments", 3),
         ],
@@ -79,12 +86,13 @@ static ROUTES: &[__private::Node] = &[
         __private::Node::NONE,
     ),
     __private::node(&[], &[], __private::Node::NONE, 0),
-    __private::node(&[("import", 7)], &[], __private::Node::NONE, 1),
+    __private::node(&[("import", 8)], &[], __private::Node::NONE, 1),
     __private::node(&[], &[], __private::Node::NONE, 2),
     __private::node(&[], &[], __private::Node::NONE, 3),
     __private::node(&[], &[], __private::Node::NONE, 4),
     __private::node(&[], &[], __private::Node::NONE, 5),
     __private::node(&[], &[], __private::Node::NONE, 6),
+    __private::node(&[], &[], __private::Node::NONE, 7),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -174,6 +182,7 @@ async fn dispatch<A: Api>(
         Operation::AddCustomer => Box::pin(add_customer(api, routed, call)).await,
         Operation::AddClosed => Box::pin(add_closed(api, routed, call)).await,
         Operation::AddBadge => Box::pin(add_badge(api, routed, call)).await,
+        Operation::PlaceOrder => Box::pin(place_order(api, routed, call)).await,
     }
 }
 type OpCall<A> = __private::Call<
@@ -281,5 +290,17 @@ async fn add_badge<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::add_badge).await?;
+    done.encode()
+}
+static PLACE_ORDER_OP: __private::OperationSpec = ::honig::op!(ops::place_order);
+async fn place_order<A: Api>(
+    api: &A,
+    routed: __private::Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = __private::Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::place_order).await?;
     done.encode()
 }

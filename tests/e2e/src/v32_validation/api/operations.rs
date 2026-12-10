@@ -9,6 +9,7 @@ pub enum Operation {
     AddCustomer,
     AddClosed,
     AddBadge,
+    PlaceOrder,
 }
 pub mod get_mode {
     use ::honig::__private;
@@ -944,6 +945,108 @@ pub mod add_badge {
                         },
                     )
                 },
+            })
+        }
+    }
+    impl __private::EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Created = &self;
+            Ok(__private::new_response(http::StatusCode::CREATED))
+        }
+    }
+}
+pub mod place_order {
+    use ::honig::__private;
+    use ::honig::http;
+    use super::super::client;
+    use super::super::types;
+    pub const NAME: &str = "place_order";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/orders";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: types::Order,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::Order) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use super::types;
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                body: R0: types::Order = "body",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    ::honig::built_arg!(types::Order);
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Created.
+            #[status(http::StatusCode::CREATED)]
+            Created,
+        }
+    }
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::Created => Ok(()),
+            }
+        }
+    }
+    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(types::Order;);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl __private::IntoArg<'p, Params>,
+        credentials: &client::Credentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = __private::IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/orders");
+        let query = Vec::new();
+        let mut req = __private::new_request("POST", path, query)?;
+        __private::Message::set_body(
+            &mut req,
+            "application/json",
+            __private::json_encode_unchecked(&p.body)?,
+        );
+        let with = client::Credentials::WITH;
+        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = __private::response_parts(resp);
+        if head.status == http::StatusCode::CREATED {
+            Ok(Response::Created)
+        } else {
+            __private::unexpected_status(head.status, body)
+        }
+    }
+    impl __private::DecodeRequest for Params {
+        fn decode_request(
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, body, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/json"],
+            )?;
+            Ok(Self {
+                body: __private::json_decode(None, &body)?,
             })
         }
     }
