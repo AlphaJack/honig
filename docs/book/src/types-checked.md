@@ -35,6 +35,6 @@ A server answers `400` to a request with an invalid SKU, and a client returns a 
 
 ## Build a constant
 
-`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength`: try a `GIFT_NOTE` past it, and the compiler reports the `expect` with its message `a gift note`. Only a string checked by `minLength` and `maxLength` alone has `from_static`, since a `pattern` or a `format` can't run in a constant.
+`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength`: try a `GIFT_NOTE` past it, and the compiler reports the `expect` with its message `a short gift note`. Only a string checked by `minLength` and `maxLength` alone has `from_static`, since a `pattern` or a `format` can't run in a constant.
 
 Next: [string formats](types-formats.md).
