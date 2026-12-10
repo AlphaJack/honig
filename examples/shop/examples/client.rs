@@ -47,7 +47,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // The catalog exports as JSON or CSV. `media` picks one.
-    let export = ops::export_products::Params { media: ops::export_products::Media::Csv };
+    let export = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
     if let ops::export_products::OkBody::Csv(csv) = client.export_products(export).await?.into_result()? {
         println!("export as CSV:             {}", csv.lines().collect::<Vec<_>>().join(" | "));
     }

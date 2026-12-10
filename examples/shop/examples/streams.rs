@@ -42,7 +42,7 @@ async fn main() -> Result<(), api::ClientError> {
 
     // A `multipart/form-data` body is a struct with one field per part. A file part is an `api::Binary`.
     let image = api::Binary::from(b"PNG".to_vec());
-    let label = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image };
+    let label = types::PutLabelBody::builder().title("Acacia honey").image(image).build();
     client.put_label(ops::put_label::Params::new("ACA-0042".try_into()?, label)).await?.into_result()?;
     println!("labelled:   ACA-0042");
 

@@ -76,7 +76,7 @@ impl Catalog {
 
     /// Tells the clients of the feed that `product` was created or deleted. Without a client the change goes nowhere.
     fn changed(&self, event: types::ProductEventEvent, product: types::Product) {
-        self.changes.send(types::ProductEvent { event, product }).ok();
+        self.changes.send(types::ProductEvent::new(event, product)).ok();
     }
 }
 
