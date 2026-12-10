@@ -115,7 +115,7 @@ pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]
 pub use server::event::Context;
 #[cfg(feature = "server")]
-pub use server::event::{ClientAddr, peer};
+pub use server::event::{ClientAddr, client_addr};
 #[cfg(feature = "server")]
 pub use server::operation::Operation;
 #[cfg(feature = "server")]

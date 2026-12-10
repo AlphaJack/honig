@@ -42,7 +42,7 @@ pub(super) struct Server(pub(super) fn(&str, &api::Request) -> Option<String>);
 /// The user that a layer in front of the router authenticated, with the address of the client.
 fn user_from_layer(_: &str, req: &api::Request) -> Option<String> {
     let user = req.extensions().get::<User>()?;
-    let address = honig::peer(req.extensions())?;
+    let address = honig::client_addr(req)?;
     Some(format!("{} from {address}", user.0))
 }
 

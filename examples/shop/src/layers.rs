@@ -103,7 +103,7 @@ fn sender(req: &Request) -> Sender {
     });
     match key {
         Some(key) => Sender::Key(sha2::Sha256::digest(key).into()),
-        None => Sender::Address(honig::peer(req.extensions()).map(|address| address.ip())),
+        None => Sender::Address(honig::client_addr(req).map(|address| address.ip())),
     }
 }
 
