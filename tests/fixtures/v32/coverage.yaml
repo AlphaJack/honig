@@ -94,6 +94,20 @@ paths:
           content:
             application/octet-stream:
               schema: {type: string, format: binary}
+    post:
+      operationId: appendBlob
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '200':
+          description: How many bytes arrived, if a body was sent.
+          content:
+            application/json:
+              schema: {type: object, properties: {bytes: {type: integer}}}
   x-paths-extension: true
   /products:
     summary: Products collection

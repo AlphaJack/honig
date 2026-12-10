@@ -245,8 +245,9 @@ pub(crate) fn server_params(
         if b.required {
             quote!(body: #e,)
         } else {
-            // Present when sent: an empty form body is still a body.
-            quote!(body: if #body_expr.is_empty() && ::honig::__private::Message::header(req, "content-type").is_none() { None } else { Some(#e) },)
+            // Present when sent: an empty form body is still a body, and so is one still to come without a media type.
+            let unsent = inputs.take.then(|| quote!(&& !stream.is_some()));
+            quote!(body: if #body_expr.is_empty() #unsent && ::honig::__private::Message::header(req, "content-type").is_none() { None } else { Some(#e) },)
         }
     });
     // `415` before decoding: JSON sent as `text/plain` is not JSON the description accepts.

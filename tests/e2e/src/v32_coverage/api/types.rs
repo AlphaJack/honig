@@ -7499,6 +7499,24 @@ impl PutBlobOkXQuota {
         }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct AppendBlobOk {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub bytes: Option<i64>,
+    }
+}
+impl AppendBlobOk {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { bytes: None }
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ListProductsLimit(pub(super) i32);
@@ -13539,6 +13557,14 @@ pub mod builders {
         }
         optional {
             scope: String = "scope",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain AppendBlobOk => super::AppendBlobOk;
+        required {}
+        optional {
+            bytes: i64 = "bytes",
         }
         fixed {}
     }

@@ -260,6 +260,14 @@ impl api::Api for Products {
         Ok(ops::put_blob::Response::Ok { body: bytes.into(), x_size: size, x_quota: types::PutBlobOkXQuota::new(10) })
     }
 
+    async fn append_blob(&self, req: ops::append_blob::HandlerRequest<Self>) -> Answer<ops::append_blob::Response> {
+        let bytes = match req.params.body {
+            Some(body) => i64::try_from(body.collect().await?.len()).ok(),
+            None => None,
+        };
+        Ok(ops::append_blob::Response::Ok(types::AppendBlobOk { bytes }))
+    }
+
     async fn list_products(
         &self,
         req: ops::list_products::HandlerRequest<Self>,
@@ -600,6 +608,24 @@ async fn a_blob_with_its_etag_is_not_modified() {
     assert!(matches!(got, Ok(ops::get_blob::Response::NotModified { .. })), "{got:?}");
 }
 
+/// An optional streamed body is present when the request frames one, with or without `Content-Type`.
+#[cfg(feature = "axum")]
+#[tokio::test]
+async fn an_optional_streamed_body_without_a_media_type_is_present() {
+    use tower::ServiceExt;
+    let send = |body: &'static str| async move {
+        let mut req = Request::post("/blobs/1");
+        if !body.is_empty() {
+            req = req.header("content-length", body.len());
+        }
+        let service = api::Server::new(Products::default()).into_service();
+        let resp = service.oneshot(req.body(axum::body::Body::from(body)).unwrap()).await.unwrap();
+        http_body_util::BodyExt::collect(resp.into_body()).await.unwrap().to_bytes()
+    };
+    assert_eq!(send("hello").await, r#"{"bytes":5}"#);
+    assert_eq!(send("").await, "{}");
+}
+
 mod malformed;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
@@ -607,6 +633,7 @@ static FIXTURE: malformed::Fixture = malformed::Fixture {
         (ops::submit_form::METHOD, ops::submit_form::PATH),
         (ops::get_blob::METHOD, ops::get_blob::PATH),
         (ops::put_blob::METHOD, ops::put_blob::PATH),
+        (ops::append_blob::METHOD, ops::append_blob::PATH),
         (ops::list_products::METHOD, ops::list_products::PATH),
         (ops::create_product::METHOD, ops::create_product::PATH),
         (ops::search_products::METHOD, ops::search_products::PATH),

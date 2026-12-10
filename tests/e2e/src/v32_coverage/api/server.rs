@@ -37,6 +37,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::put_blob::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ApiError>> + Send;
+    fn append_blob(
+        &self,
+        req: ops::append_blob::HandlerRequest<Self>,
+    ) -> impl Future<Output = Result<ops::append_blob::Response, ApiError>> + Send;
     /// List products
     fn list_products(
         &self,
@@ -165,6 +169,7 @@ impl ::honig::Operation for Operation {
             Self::SubmitForm => &SUBMIT_FORM_OP,
             Self::GetBlob => &GET_BLOB_OP,
             Self::PutBlob => &PUT_BLOB_OP,
+            Self::AppendBlob => &APPEND_BLOB_OP,
             Self::ListProducts => &LIST_PRODUCTS_OP,
             Self::CreateProduct => &CREATE_PRODUCT_OP,
             Self::SearchProducts => &SEARCH_PRODUCTS_OP,
@@ -618,7 +623,11 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::FindBox)],
     &[("GET", Operation::SearchJars)],
     &[("GET", Operation::GetCatalogParams)],
-    &[("GET", Operation::GetBlob), ("PUT", Operation::PutBlob)],
+    &[
+        ("GET", Operation::GetBlob),
+        ("PUT", Operation::PutBlob),
+        ("POST", Operation::AppendBlob),
+    ],
     &[
         ("GET", Operation::GetProduct),
         ("PUT", Operation::PutProduct),
@@ -811,32 +820,33 @@ async fn dispatch<A: Api>(
         Operation::SubmitForm => dispatch_0(api, 0, routed, call).await,
         Operation::GetBlob => dispatch_0(api, 1, routed, call).await,
         Operation::PutBlob => dispatch_0(api, 2, routed, call).await,
-        Operation::ListProducts => dispatch_0(api, 3, routed, call).await,
-        Operation::CreateProduct => dispatch_0(api, 4, routed, call).await,
-        Operation::SearchProducts => dispatch_0(api, 5, routed, call).await,
-        Operation::CopyProducts => dispatch_0(api, 6, routed, call).await,
-        Operation::GetProduct => dispatch_0(api, 7, routed, call).await,
-        Operation::PutProduct => dispatch_0(api, 8, routed, call).await,
-        Operation::DeleteProduct => dispatch_0(api, 9, routed, call).await,
-        Operation::OptionsProduct => dispatch_0(api, 10, routed, call).await,
-        Operation::HeadProduct => dispatch_0(api, 11, routed, call).await,
-        Operation::PatchProduct => dispatch_0(api, 12, routed, call).await,
-        Operation::TraceProduct => dispatch_0(api, 13, routed, call).await,
-        Operation::Search => dispatch_0(api, 14, routed, call).await,
-        Operation::SearchJars => dispatch_0(api, 15, routed, call).await,
-        Operation::CreateReceipt => dispatch_0(api, 16, routed, call).await,
-        Operation::CreateTasting => dispatch_0(api, 17, routed, call).await,
-        Operation::Move => dispatch_0(api, 18, routed, call).await,
-        Operation::Match => dispatch_0(api, 19, routed, call).await,
-        Operation::GetStock => dispatch_0(api, 20, routed, call).await,
-        Operation::GetReport => dispatch_0(api, 21, routed, call).await,
-        Operation::GetCatalog => dispatch_0(api, 22, routed, call).await,
-        Operation::GetCatalogParams => dispatch_0(api, 23, routed, call).await,
-        Operation::Ping => dispatch_0(api, 24, routed, call).await,
-        Operation::Archive => dispatch_1(api, 0, routed, call).await,
-        Operation::Unarchive => dispatch_1(api, 1, routed, call).await,
-        Operation::AddNote => dispatch_1(api, 2, routed, call).await,
-        Operation::FindBox => dispatch_1(api, 3, routed, call).await,
+        Operation::AppendBlob => dispatch_0(api, 3, routed, call).await,
+        Operation::ListProducts => dispatch_0(api, 4, routed, call).await,
+        Operation::CreateProduct => dispatch_0(api, 5, routed, call).await,
+        Operation::SearchProducts => dispatch_0(api, 6, routed, call).await,
+        Operation::CopyProducts => dispatch_0(api, 7, routed, call).await,
+        Operation::GetProduct => dispatch_0(api, 8, routed, call).await,
+        Operation::PutProduct => dispatch_0(api, 9, routed, call).await,
+        Operation::DeleteProduct => dispatch_0(api, 10, routed, call).await,
+        Operation::OptionsProduct => dispatch_0(api, 11, routed, call).await,
+        Operation::HeadProduct => dispatch_0(api, 12, routed, call).await,
+        Operation::PatchProduct => dispatch_0(api, 13, routed, call).await,
+        Operation::TraceProduct => dispatch_0(api, 14, routed, call).await,
+        Operation::Search => dispatch_0(api, 15, routed, call).await,
+        Operation::SearchJars => dispatch_0(api, 16, routed, call).await,
+        Operation::CreateReceipt => dispatch_0(api, 17, routed, call).await,
+        Operation::CreateTasting => dispatch_0(api, 18, routed, call).await,
+        Operation::Move => dispatch_0(api, 19, routed, call).await,
+        Operation::Match => dispatch_0(api, 20, routed, call).await,
+        Operation::GetStock => dispatch_0(api, 21, routed, call).await,
+        Operation::GetReport => dispatch_0(api, 22, routed, call).await,
+        Operation::GetCatalog => dispatch_0(api, 23, routed, call).await,
+        Operation::GetCatalogParams => dispatch_0(api, 24, routed, call).await,
+        Operation::Ping => dispatch_1(api, 0, routed, call).await,
+        Operation::Archive => dispatch_1(api, 1, routed, call).await,
+        Operation::Unarchive => dispatch_1(api, 2, routed, call).await,
+        Operation::AddNote => dispatch_1(api, 3, routed, call).await,
+        Operation::FindBox => dispatch_1(api, 4, routed, call).await,
     }
 }
 async fn dispatch_0<A: Api>(
@@ -849,28 +859,28 @@ async fn dispatch_0<A: Api>(
         0 => Box::pin(submit_form(api, routed, call)).await,
         1 => Box::pin(get_blob(api, routed, call)).await,
         2 => Box::pin(put_blob(api, routed, call)).await,
-        3 => Box::pin(list_products(api, routed, call)).await,
-        4 => Box::pin(create_product(api, routed, call)).await,
-        5 => Box::pin(search_products(api, routed, call)).await,
-        6 => Box::pin(copy_products(api, routed, call)).await,
-        7 => Box::pin(get_product(api, routed, call)).await,
-        8 => Box::pin(put_product(api, routed, call)).await,
-        9 => Box::pin(delete_product(api, routed, call)).await,
-        10 => Box::pin(options_product(api, routed, call)).await,
-        11 => Box::pin(head_product(api, routed, call)).await,
-        12 => Box::pin(patch_product(api, routed, call)).await,
-        13 => Box::pin(trace_product(api, routed, call)).await,
-        14 => Box::pin(search(api, routed, call)).await,
-        15 => Box::pin(search_jars(api, routed, call)).await,
-        16 => Box::pin(create_receipt(api, routed, call)).await,
-        17 => Box::pin(create_tasting(api, routed, call)).await,
-        18 => Box::pin(move_(api, routed, call)).await,
-        19 => Box::pin(match_(api, routed, call)).await,
-        20 => Box::pin(get_stock(api, routed, call)).await,
-        21 => Box::pin(get_report(api, routed, call)).await,
-        22 => Box::pin(get_catalog(api, routed, call)).await,
-        23 => Box::pin(get_catalog_params(api, routed, call)).await,
-        _ => Box::pin(ping(api, routed, call)).await,
+        3 => Box::pin(append_blob(api, routed, call)).await,
+        4 => Box::pin(list_products(api, routed, call)).await,
+        5 => Box::pin(create_product(api, routed, call)).await,
+        6 => Box::pin(search_products(api, routed, call)).await,
+        7 => Box::pin(copy_products(api, routed, call)).await,
+        8 => Box::pin(get_product(api, routed, call)).await,
+        9 => Box::pin(put_product(api, routed, call)).await,
+        10 => Box::pin(delete_product(api, routed, call)).await,
+        11 => Box::pin(options_product(api, routed, call)).await,
+        12 => Box::pin(head_product(api, routed, call)).await,
+        13 => Box::pin(patch_product(api, routed, call)).await,
+        14 => Box::pin(trace_product(api, routed, call)).await,
+        15 => Box::pin(search(api, routed, call)).await,
+        16 => Box::pin(search_jars(api, routed, call)).await,
+        17 => Box::pin(create_receipt(api, routed, call)).await,
+        18 => Box::pin(create_tasting(api, routed, call)).await,
+        19 => Box::pin(move_(api, routed, call)).await,
+        20 => Box::pin(match_(api, routed, call)).await,
+        21 => Box::pin(get_stock(api, routed, call)).await,
+        22 => Box::pin(get_report(api, routed, call)).await,
+        23 => Box::pin(get_catalog(api, routed, call)).await,
+        _ => Box::pin(get_catalog_params(api, routed, call)).await,
     }
 }
 async fn dispatch_1<A: Api>(
@@ -880,9 +890,10 @@ async fn dispatch_1<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
     match at {
-        0 => Box::pin(archive(api, routed, call)).await,
-        1 => Box::pin(unarchive(api, routed, call)).await,
-        2 => Box::pin(add_note(api, routed, call)).await,
+        0 => Box::pin(ping(api, routed, call)).await,
+        1 => Box::pin(archive(api, routed, call)).await,
+        2 => Box::pin(unarchive(api, routed, call)).await,
+        3 => Box::pin(add_note(api, routed, call)).await,
         _ => Box::pin(find_box(api, routed, call)).await,
     }
 }
@@ -938,6 +949,24 @@ async fn put_blob<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::put_blob).await?;
+    done.encode()
+}
+static APPEND_BLOB_OP: __private::OperationSpec = __private::OperationSpec {
+    security: ops::SECURITY_0,
+    takes_body: true,
+    produces: &["application/json"],
+    ..::honig::op!(ops::append_blob)
+};
+async fn append_blob<A: Api>(
+    api: &A,
+    routed: __private::Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = __private::Arrived::new(routed, call)
+        .signed_in(ops::append_blob::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::append_blob).await?;
     done.encode()
 }
 static LIST_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
