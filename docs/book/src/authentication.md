@@ -26,11 +26,11 @@ A scheme called `account` gives your `Api` the method `verify_account` and the a
 
 The method's argument depends on the scheme:
 
-| Scheme | Argument |
+| Scheme | Credential argument |
 |---|---|
-| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`. For an `apiKey` in a cookie it is the value of the cookie. |
-| `http basic` | `api::Basic { user, password }`. |
-| `mutualTLS` | None. See [Verify a client certificate](#verify-a-client-certificate). |
+| `apiKey`, `http bearer`, `oauth2`, `openIdConnect`, another `http` scheme | The key or token as `&str`; for an `apiKey` in a cookie it is the value of the cookie |
+| `http basic` | `api::Basic { user, password }` |
+| `mutualTLS` | None; see [Verify a client certificate](#verify-a-client-certificate) |
 
 A `verify_` method also receives the request, so it can use what a tower layer outside the server attached, such as the claims of a JWT that it verified, or `honig::client_addr(req)`, the client's address.
 

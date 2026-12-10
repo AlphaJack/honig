@@ -13,11 +13,11 @@ The server does three things for each request:
 
 The handler of each operation then gets what its `security` asks for in its `security` argument:
 
-| The operation's `security` | The `security` argument | When no alternative passes |
+| Operation `security` | `security` argument | Outcome when no alternative passes |
 |---|---|---|
-| none (`security: []`) | none | the handler runs |
-| an empty alternative (`[{}, {apiKey: []}]`) | its `Security`, `Anonymous` for none | `Anonymous`; 401 when a method rejected a credential |
-| credentials required | its `Security` | 401; 403 when only a scope is missing |
+| None (`security: []`) | None | The handler runs |
+| An empty alternative (`[{}, {apiKey: []}]`) | Its `Security`, `Anonymous` for none | `Anonymous`; 401 when a method rejected a credential |
+| Credentials required | Its `Security` | 401; 403 when only a scope is missing |
 
 The `Security` of an operation has one variant per alternative, with the value of each of its schemes. An
 alternative of two schemes gives both values, and the handler can compare them. An operation whose only

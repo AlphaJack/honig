@@ -20,11 +20,11 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 
 ## The pieces of the stack
 
-| Piece | Job | Watch out |
+| Middleware | Purpose | Caveat |
 |---|---|---|
-| `RetryTransientMiddleware` | It retries a lost connection, a `5xx`, a `408` or a `429` with exponential backoff. | It ignores `Retry-After`. It also doesn't distinguish methods, so alone it sends a failed `POST` again. |
-| `honig::IdempotentOnly` | It lets only the methods that RFC 9110 calls idempotent through to the retry. | Nothing. This is the fix for the row above. |
-| `Cache` | It stores responses as RFC 9111 allows and revalidates a stale response with `If-None-Match` or `If-Modified-Since`. A `304` comes back as the cached `200`. | It is a shared cache by default, and a shared cache stores no answer to a request with `Authorization`: set `shared: false`. It must build on the same `reqwest` as Honig. That release can be a pre-release. |
+| `RetryTransientMiddleware` | Retries of a lost connection, a `5xx`, a `408` or a `429` with exponential backoff | Ignores `Retry-After`; retries a failed `POST` too, since it doesn't distinguish methods |
+| `honig::IdempotentOnly` | Retries limited to the methods that RFC 9110 calls idempotent | None |
+| `Cache` | RFC 9111 caching, with revalidation through `If-None-Match` or `If-Modified-Since`; a `304` comes back as the cached `200` | Shared by default, and a shared cache stores no answer to a request with `Authorization`: set `shared: false`; needs the same `reqwest` as Honig |
 
 > [!WARNING]
 > Always wrap the retry in `honig::IdempotentOnly`, as the example does. Without it a failed `POST` is sent again, and an order might be placed twice.

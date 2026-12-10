@@ -10,11 +10,11 @@ You'll use `generate` every day, `init` once per module and `validate` when a de
 
 Every command exits with one of these codes:
 
-| Code | Meaning |
+| Exit code | Meaning |
 |---|---|
-| 0 | Success. |
-| 1 | The description or the generated code is wrong. |
-| 2 | The command line or a file around the description is wrong, such as `Cargo.toml`. |
+| 0 | Success |
+| 1 | The description or the generated code is wrong |
+| 2 | The command line or a file around the description is wrong, such as `Cargo.toml` |
 
 ## `init`
 
@@ -38,9 +38,9 @@ Every command exits with one of these codes:
 
 | Argument | Effect |
 |---|---|
-| `generate billing` | Writes only the module `billing`. |
-| `generate --package shop` | Writes only the modules of the workspace member `shop`. |
-| `generate --check` | Writes nothing. See [`generate --check`](#generate---check). |
+| `generate billing` | Writes only the module `billing` |
+| `generate --package shop` | Writes only the modules of the workspace member `shop` |
+| `generate --check` | Writes nothing; see [`generate --check`](#generate---check) |
 
 `generate` looks after your dependencies too. It stops with code 2 when the `honig` dependency lacks a feature or has another version than the generator. You don't have to work out the fix: the message ends with the command to paste, as [Troubleshooting](troubleshooting.md#the-honig-dependency-lacks-features) shows.
 
@@ -68,11 +68,11 @@ Every file starts with `// @generated`. Don't edit the files: your edits would b
 
 Each diagnostic starts with a JSON pointer into the document, so you know where to look.
 
-| Argument | Validates |
+| Argument | Validation target |
 |---|---|
-| A file | That description. |
-| A module | The descriptions of that module. |
-| None | The descriptions of every module. |
+| A file | The description in the file |
+| A module | Every description of the module |
+| None | Every description of every module |
 
 `generate` fails on the same errors. Warnings don't stop `generate`.
 

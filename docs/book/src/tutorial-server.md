@@ -1,6 +1,6 @@
 # Write the server
 
-In this tutorial we walk through a small honey shop's internal API covering its product catalog. First the server, then the client. By the end you'll know the whole Honig workflow.
+In this tutorial we walk through a small honey shop's internal API covering its product catalog. First the server, then the client.
 
 The finished crate is `examples/shop`. Clone the repository so you can run the commands as we go:
 
@@ -33,7 +33,7 @@ Everything starts in `examples/shop/internal.yaml`. Ours says three things:
 ```
 
 The shop also has a public API meant for web clients, but this tutorial needs only the internal one.
-We never edit these generated module, we only write the code around them.
+We never edit the generated module. We only write the code around it.
 
 ## Implement the `Api` trait
 
@@ -57,7 +57,7 @@ So `api` is the internal API's generated module, `ops` has one module per operat
 
 ### Your first handler
 
-Let's write the handler of the `getProduct` operationbut. It returns one product:
+Let's write the handler of the `getProduct` operation. It returns one product:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:get-product}}

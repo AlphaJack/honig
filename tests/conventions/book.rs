@@ -621,7 +621,8 @@ fn quoted_messages_are_the_generated_ones() {
         .collect();
     let mut unknown = vec![];
     for (page, text) in book_pages() {
-        for message in text.split("`` ").skip(1).filter_map(|rest| rest.split(" ``").next()) {
+        let prose: String = text.lines().filter(|l| !l.trim_start().starts_with("```")).collect::<Vec<_>>().join("\n");
+        for message in prose.split("``").skip(1).step_by(2).map(str::trim) {
             if !sources.contains(&shape(message)) {
                 unknown.push(format!("{page}: {message}"));
             }
@@ -783,4 +784,28 @@ fn a_wrapped_value_is_found() {
                 let params = ops::get::Params::new(0); c.list(ops::list::Params::new());\n\
                 c.all(ops::all::Params::default());";
     assert_eq!(wrapped(code), ["Params::default()", "Params::new(id + f(1))"]);
+}
+
+/// A table cell is a phrase that reads without its header.
+///
+/// It ends without a period, on a page and on a generated page.
+#[test]
+fn table_cells_end_without_a_period() {
+    let generated = root().join("docs").join("book").join("src").join("generated");
+    let pages = book_pages().into_iter().chain(
+        fs::read_dir(generated)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "md"))
+            .map(|p| page(&p)),
+    );
+    let found: Vec<String> = pages
+        .flat_map(|(file, text)| {
+            text.lines()
+                .filter(|l| l.starts_with('|') && (l.ends_with(". |") || l.contains(". | ")))
+                .map(|l| format!("{file}: {l}"))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(found.is_empty(), "table cells that end with a period:\n{}", found.join("\n"));
 }

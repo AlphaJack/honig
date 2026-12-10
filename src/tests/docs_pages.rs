@@ -25,6 +25,72 @@ fn generated_pages_are_fresh() {
     assert!(stale.is_empty(), "rewrote stale pages in docs/book/src/generated: {stale:?}");
 }
 
+/// `page` with each table cell as one phrase.
+///
+/// A cell has no period at its end, and a later sentence follows a `;`. Rustdoc that a page copies is in sentences.
+fn tidy_tables(page: &str) -> String {
+    let lines: Vec<&str> = page.lines().collect();
+    let separator = |l: &str| l.starts_with('|') && l.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '));
+    let tidied: Vec<String> = (lines.iter().enumerate())
+        .map(|(i, l)| {
+            let header = lines.get(i + 1).is_some_and(|next| separator(next));
+            if !l.starts_with('|') || header || separator(l) {
+                return (*l).to_owned();
+            }
+            let cells = split_cells(l);
+            let inner = &cells[1..cells.len() - 1];
+            format!("|{}|", inner.iter().map(|c| tidy_cell(c)).collect::<Vec<_>>().join("|"))
+        })
+        .collect();
+    tidied.join("\n") + if page.ends_with('\n') { "\n" } else { "" }
+}
+
+/// The cells of a table row, split at each `|` outside code and not escaped.
+fn split_cells(row: &str) -> Vec<String> {
+    let (mut cells, mut cell, mut code, mut escaped) = (vec![], String::new(), false, false);
+    for c in row.chars() {
+        match c {
+            '|' if !code && !escaped => cells.push(std::mem::take(&mut cell)),
+            _ => cell.push(c),
+        }
+        code ^= c == '`' && !escaped;
+        escaped = c == '\\' && !escaped;
+    }
+    cells.push(cell);
+    cells
+}
+
+/// One cell as a phrase.
+///
+/// Its last period goes, and each `. ` outside code becomes `; ` with the next word in lowercase unless it is a name,
+/// such as `UTF-8`.
+fn tidy_cell(cell: &str) -> String {
+    let text = cell.trim();
+    let chars: Vec<char> = text.chars().collect();
+    let (mut out, mut code) = (String::new(), false);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        code ^= c == '`';
+        if c == '.' && !code && i + 1 == chars.len() {
+            break;
+        }
+        if c == '.' && !code && chars.get(i + 1) == Some(&' ') {
+            out.push_str("; ");
+            let name = chars[i + 2..].iter().take_while(|c| c.is_alphanumeric()).skip(1).any(|c| !c.is_lowercase());
+            if let Some(first) = chars.get(i + 2).filter(|c| c.is_alphabetic() && !name) {
+                out.extend(first.to_lowercase());
+                i += 1;
+            }
+            i += 2;
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    if text.is_empty() { cell.to_owned() } else { format!(" {out} ") }
+}
+
 /// A Markdown page starts with where it comes from, so an edit goes to the source. A text page goes into a code
 /// block as it is.
 fn with_source(name: &str, from: &Path, text: String) -> String {
@@ -34,8 +100,9 @@ fn with_source(name: &str, from: &Path, text: String) -> String {
     let from = from.strip_prefix(super::root()).unwrap_or(from);
     let from: Vec<String> = from.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
     format!(
-        "<!-- Generated from {} by src/tests/docs_pages.rs. Edit the source, not this file. -->\n\n{text}",
-        from.join("/")
+        "<!-- Generated from {} by src/tests/docs_pages.rs. Edit the source, not this file. -->\n\n{}",
+        from.join("/"),
+        tidy_tables(&text)
     )
 }
 
@@ -161,10 +228,13 @@ fn variants_page(source: &str, item: &str) -> Result<String> {
 
 /// A table of [`crate::settings::SETTINGS`]: every setting of a module with its default.
 fn settings_page() -> String {
-    let mut page = "| Setting | Required | Default | What it does |\n|---|---|---|---|\n".to_owned();
+    let mut page = "| Setting | Required | Default | Description |\n|---|---|---|---|\n".to_owned();
     for (key, default, what) in crate::settings::SETTINGS {
-        let (required, default) = default.map_or(("yes", String::new()), |d| ("no", format!("`{d}`")));
-        page.push_str(&format!("| `{key}` | {required} | {default} | {} |\n", what.replace('|', "\\|")));
+        let (required, default) = default.map_or(("Yes", String::new()), |d| ("No", format!("`{d}`")));
+        let what = what.replace('|', "\\|");
+        let mut letters = what.chars();
+        let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+        page.push_str(&format!("| `{key}` | {required} | {default} | {first}{} |\n", letters.as_str()));
     }
     page
 }
@@ -218,7 +288,7 @@ fn formats_page(formats: &str) -> String {
     let none = FormatLibs::default();
     let all = FormatLibs { uuid: true, url: true, ipnet: true, jiff: true, ..Default::default() };
     let accepts = accepted(formats);
-    let mut page = "| Format | Without its feature | With `uuid`, `url`, `ipnet` and `jiff` | Accepts |\n\
+    let mut page = "| Format | Default type | Type with `uuid`, `url`, `ipnet` and `jiff` | Valid input |\n\
                     |---|---|---|---|\n"
         .to_owned();
     for f in formats_by_name() {
@@ -304,13 +374,13 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
 fn turned_on(name: &str) -> String {
     use crate::settings::{FEATURES, Side, Trigger};
     match FEATURES.iter().find(|(n, _)| *n == name).map(|(_, t)| t) {
-        Some(Trigger::Half(Side::Client)) => "You generate the client".to_owned(),
-        Some(Trigger::Half(Side::Server)) => "You generate the server".to_owned(),
-        Some(Trigger::Half(Side::Both)) => "You generate either half".to_owned(),
-        Some(Trigger::Description) => "The description calls for it".to_owned(),
-        Some(Trigger::Library(_)) => "Optional: you use this library".to_owned(),
-        Some(Trigger::Types) => "Optional: you want these types".to_owned(),
-        Some(Trigger::Chosen) | None => "Optional".to_owned(),
+        Some(Trigger::Half(Side::Client)) => "Required for the client".to_owned(),
+        Some(Trigger::Half(Side::Server)) => "Required for the server".to_owned(),
+        Some(Trigger::Half(Side::Both)) => "Required for either half".to_owned(),
+        Some(Trigger::Description) => "Required by the description".to_owned(),
+        Some(Trigger::Library(_)) => "For this library".to_owned(),
+        Some(Trigger::Types) => "For these types".to_owned(),
+        Some(Trigger::Chosen) | None => "For large JSON bodies".to_owned(),
     }
 }
 
@@ -319,7 +389,7 @@ fn turned_on(name: &str) -> String {
 /// comment is an error.
 fn features_page(manifest: &str, when: impl Fn(&str) -> String) -> Result<String> {
     let doc: DocumentMut = manifest.parse()?;
-    let mut page = "| Feature | Crate | Adds | Needed when |\n|---|---|---|---|\n".to_owned();
+    let mut page = "| Feature | Crate | Provides | Requirement |\n|---|---|---|---|\n".to_owned();
     let mut docs = vec![];
     let section = manifest.lines().skip_while(|l| *l != "[features]").skip(1);
     for line in section.take_while(|l| !l.starts_with('[')) {
@@ -390,7 +460,7 @@ fn features_page_has_one_row_per_feature() {
     let page = features_page(manifest, |name| format!("{name} on")).unwrap();
     assert_eq!(
         page,
-        "| Feature | Crate | Adds | Needed when |\n|---|---|---|---|\n| `x` | x | Adds x. | x on |\n| `none` |  | Adds nothing. | none on |\n"
+        "| Feature | Crate | Provides | Requirement |\n|---|---|---|---|\n| `x` | x | Adds x. | x on |\n| `none` |  | Adds nothing. | none on |\n"
     );
 }
 

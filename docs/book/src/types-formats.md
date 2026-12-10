@@ -24,11 +24,11 @@ Mail addresses and host names are always string types of Honig.
 
 A library often accepts more than its format allows:
 
-| Library | Accepts, although the OpenAPI standard does not |
+| Library | Accepted beyond the OpenAPI standard |
 |---|---|
 | `jiff` | `2024-06-19 08:30Z` as a `date-time` |
 | `uuid` | `{...}` |
-| `url` | a space |
+| `url` | A space |
 
 So Honig matches the string against the format first and lets the library parse it second, in a server and in a client. The `date-time` lines of the output show it.
 

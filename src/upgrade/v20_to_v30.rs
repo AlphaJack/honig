@@ -3,8 +3,8 @@
 //! | `host`, `basePath`, `schemes` | `servers` |
 //! | `definitions`, `parameters`, `responses`, `securityDefinitions` | `components`, with every `$ref` rewritten |
 //! | `body` and `formData` parameters | `requestBody`, one entry per `consumes` media type |
-//! | a response `schema` | `content`, one entry per `produces` media type |
-//! | inline type keywords of other parameters and headers | their `schema` |
+//! | A response `schema` | `content`, one entry per `produces` media type |
+//! | Inline type keywords of other parameters and headers | Their `schema` |
 //! | `collectionFormat` | `style` and `explode` |
 //! | `collectionFormat: tsv` | `x-collection-format: tsv`: 3.x has no tab style, but Honig still encodes it |
 //! | `type: file` | `type: string` with `format: binary` |

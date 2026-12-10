@@ -172,14 +172,12 @@ impl<O: Operations, L> Server<O, L> {
     /// Each layer runs inside the ones added before it, so the first one added runs first, as with the
     /// `ServiceBuilder` of tower. Pass one `ServiceBuilder` to read the order top to bottom.
     ///
-    /// A layer added here and a layer on the axum `Router` that serves the server differ:
+    /// A layer added here and a layer around the server differ:
     ///
-    /// | | `operation_layer` | `Router::layer` of axum |
-    /// |---|---|---|
-    /// | Runs | After routing found the operation and its credentials passed | On every request, also to unknown paths |
-    /// | Knows | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | No operation yet |
-    /// | Its errors | Go out through `error_response` | Go out with the body that the layer writes |
-    /// | Fits | Limits per sender, permissions, signatures and timeouts | CORS, compression and request IDs |
+    /// | Layer | Scope | Available context | Error response | Typical uses |
+    /// |---|---|---|---|---|
+    /// | `operation_layer` | Requests whose operation was found and whose credentials passed | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | Through `error_response` | Limits per sender, permissions, signatures and timeouts |
+    /// | A layer around the server | Every request, also to unknown paths | No operation yet | The body that the layer writes, unless it builds it with [`Server::errors`] | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
         let Self { ops, layer: outer, config } = self;
         Server { ops, layer: Stack::new(layer, outer), config }

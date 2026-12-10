@@ -8,20 +8,20 @@ You tell Honig what to generate in your `Cargo.toml`. Each table `[package.metad
 {{#include ../manifests/init.toml}}
 ```
 
-Most projects never need more. [Settings](settings.md) lists every setting.
+[Settings](settings.md) lists every setting.
 
 ## Generate only the client or only the server
 
 You call an API but don't serve it? Turn the server off. `client` and `server` each accept `true`, `false` or a table with options:
 
-| Value | What you get | Good for |
+| Setting | Result | Use case |
 |---|---|---|
-| `client = true` | A strict client. It rejects a response that doesn't fit the description. | A server that follows its description. |
-| `client = { allow_unknown_values = true }` | A lenient client, as [Types](types.md#accept-values-that-the-description-does-not-list) shows. | A server that adds new values before you update. |
-| `client = false` | No client. | A crate that only serves the API. |
-| `server = true` | A strict server. You must implement every operation. | A complete implementation. |
-| `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented`. | A partial implementation. Each method that you do write still has its full types. |
-| `server = false` | No server. | A crate that only calls the API. |
+| `client = true` | A strict client; it rejects a response that doesn't fit the description | A server that follows its description |
+| `client = { allow_unknown_values = true }` | A lenient client, as [Types](types.md#accept-values-that-the-description-does-not-list) shows | A server that adds new values before you update |
+| `client = false` | No client | A crate that only serves the API |
+| `server = true` | A strict server; you must implement every operation | A complete implementation |
+| `server = { allow_unimplemented = true }` | A server where a missing `Api` method answers `501 Not Implemented` | A partial implementation; each method that you do write still has its full types |
+| `server = false` | No server | A crate that only calls the API |
 
 ## Generate a subset of the operations
 
@@ -97,9 +97,9 @@ Each member of a workspace keeps its own `[package.metadata.honig.<module>]` tab
 
 | Command at a virtual workspace root | Effect |
 |---|---|
-| `cargo honig generate` | Runs for every member with module tables. |
-| `cargo honig generate --package shop` | Runs for the member `shop` only. |
-| `cargo honig generate billing` | Runs for each member with the module `billing`. |
+| `cargo honig generate` | Runs for every member with module tables |
+| `cargo honig generate --package shop` | Runs for the member `shop` only |
+| `cargo honig generate billing` | Runs for each member with the module `billing` |
 
 A member with `honig = { workspace = true }` still manages its own Honig features. The root's `[workspace.dependencies]` table pins the version.
 

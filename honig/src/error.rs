@@ -32,7 +32,7 @@ pub enum ClientError {
         /// Raw response body. It is empty for a stream because that is left unread.
         body: bytes::Bytes,
     },
-    /// A status that the operation declares neither as itself nor as a `default`.
+    /// The operation declares the status neither as itself nor as a `default`.
     UnexpectedStatus {
         /// HTTP status code.
         status: http::StatusCode,

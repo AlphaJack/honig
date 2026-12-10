@@ -1,6 +1,6 @@
 # Reject an invalid value when you parse it
 
-Honig writes one Rust newtype for each constrained string or number, sSo your handler never sees an invalid SKU, and your client can't send one.
+Honig writes one Rust newtype for each constrained string or number. So your handler never sees an invalid SKU, and your client can't send one.
 In this example we parse a SKU and a page size, use their value, and build a gift note that is checked at compile time.
 
 ## Run it
@@ -17,7 +17,7 @@ In this example we parse a SKU and a page size, use their value, and build a gif
 
 ## Find which schemas become checked types
 
-| Schema | Keywords that make it a checked type |
+| Schema | Checked-type keywords |
 |---|---|
 | String | `pattern`, `minLength`, `maxLength` |
 | Number | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` |
