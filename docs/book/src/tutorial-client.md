@@ -26,7 +26,7 @@ A client needs two things: a way to send requests and a credential.
 
 `get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`, as [Handle the response](client.md#handle-the-response) explains. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
 
-One thing trips people up at first: `Ok` appears with two meanings. A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
+A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
 | What arrives | The call returns |
 |---|---|
@@ -52,6 +52,6 @@ Let's go through what happened:
 | `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error. |
 | `add` with an invalid `--sku` | Nothing was sent! The SKU is a checked type: a type that only a valid SKU can have. So the command line rejected it. |
 
-Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.
+Look at the last row again. The same `pattern` is enforced by the server and the client, even if you just wrote it once, in the description.
 
 Next: [change the API](tutorial-change.md) and let the compiler find the code to update.

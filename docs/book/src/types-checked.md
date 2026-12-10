@@ -1,6 +1,7 @@
 # Reject an invalid value when you parse it
 
-A checked type is a type that only a valid value can have. Honig writes one for each constrained string or number. So your handler never sees an invalid SKU, and your client can't send one. In this example we parse a SKU and a page size, use them as the values they are and build a gift note that the compiler checks.
+Honig writes one Rust newtype for each constrained string or number, sSo your handler never sees an invalid SKU, and your client can't send one.
+In this example we parse a SKU and a page size, use their value, and build a gift note that is checked at compile time.
 
 ## Run it
 
@@ -35,6 +36,6 @@ A server answers `400` to a request with an invalid SKU, and a client returns a 
 
 ## Build a constant
 
-`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength`: try a `GIFT_NOTE` past it, and the compiler reports the `expect` with its message `a short gift note`. Only a string checked by `minLength` and `maxLength` alone has `from_static`, since a `pattern` or a `format` can't run in a constant.
+`from_static` checks a fixed value when the crate builds. The gift note of the public API has a `maxLength`: try a `GIFT_NOTE` past 40 characters, and the compiler reports the `expect` with its message `a short gift note`. Only a string checked by `minLength` and `maxLength` alone has `from_static`, since a `pattern` or a `format` can't run in a constant.
 
 Next: [string formats](types-formats.md).

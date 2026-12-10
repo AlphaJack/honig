@@ -111,10 +111,10 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-/// A copy of the shop, of the runtime and of its bench helpers in a workspace of their own, with the workspace settings
-/// of the repository.
-fn shop_copy() -> PathBuf {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-tutorial");
+/// A copy of the shop, of the runtime and of its bench helpers in a workspace of their own named `name`, with the
+/// workspace settings of the repository.
+fn shop_copy(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::remove_dir_all(&dir).ok();
     for crate_dir in ["honig", "examples/shop", "tests/bench-support"] {
         copy_dir(&root().join(crate_dir), &dir.join(crate_dir));
@@ -190,7 +190,7 @@ fn after_change(shop: &Path, place: (&str, &str), change: &str) -> String {
 #[test]
 #[ignore = "compiles the shop"]
 fn each_change_of_the_tutorial_writes_what_cargo_prints() {
-    let shop = shop_copy().join("examples").join("shop");
+    let shop = shop_copy("book-tutorial").join("examples").join("shop");
     let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
     let restock = after_change(&shop, ("\npaths:\n", ""), "restock.yaml");
     // The reader pastes the handler that `generate` printed into the `impl`, as the page says.
@@ -275,6 +275,8 @@ fn the_tutorial_writes_what_the_shop_and_curl_print() {
         curl.args([flag, value.trim_matches('\'')]);
     }
     let answer = curl.output().unwrap();
+    let answered = String::from_utf8(answer.stdout.clone()).unwrap();
+    let error_body = pretty(answered.lines().next().unwrap());
     let mut request = format!("$ curl --request POST http://{SHOWN_ADDR}{url}");
     for (flag, value) in CURL {
         request.push_str(&format!(" \\\n    {flag} {value}"));
@@ -301,11 +303,53 @@ fn the_tutorial_writes_what_the_shop_and_curl_print() {
         ("serve.console", serve),
         ("request.console", request),
         ("wide-event.json", event),
+        ("error-body.json", error_body),
         ("client.console", client),
     ];
     let stale: Vec<&str> =
         files.into_iter().filter(|(name, text)| rewrite(&out.join(name), text)).map(|(name, _)| name).collect();
     assert!(stale.is_empty(), "rewrote stale outputs in docs/book/src/generated/tutorial: {stale:?}");
+}
+
+/// `json` on several lines, ending in a newline.
+fn pretty(json: &str) -> String {
+    serde_json::to_string_pretty(&serde_json::from_str::<serde_json::Value>(json).unwrap()).unwrap() + "\n"
+}
+
+/// The body that Honig sends by default for the request of the tutorial. A copy of the shop whose internal
+/// `error_response` returns `rejection.problem()` answers it, in an example of the copy that sends the request in
+/// memory. The copy builds in the target directory of the other runs, so only the shop and Honig compile again.
+#[test]
+#[ignore = "compiles a copy of the shop"]
+fn the_tutorial_writes_the_default_error_body() {
+    let shop = shop_copy("book-default-error").join("examples").join("shop");
+    let internal = shop.join("src").join("internal.rs");
+    let source = std::fs::read_to_string(&internal).unwrap();
+    let own = "rejection.json(&types::Error::new(rejection.message()))";
+    assert!(source.contains(own), "internal.rs has no `{own}`");
+    std::fs::write(&internal, source.replacen(own, "rejection.problem().into_response()", 1)).unwrap();
+    let (_, body) = CURL[2];
+    let example = format!(
+        r#"//! Prints the default error body of the tutorial's request.
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {{
+    let service = shop::api::internal::Server::new(shop::Shop::default()).into_service();
+    let auth = format!("Bearer {{}}", shop::TOKEN);
+    let headers = [("authorization", auth.as_str()), ("content-type", "application/json")];
+    let req = shop::demo::request(honig::http::Method::POST, "/products", &headers, {body:?})?;
+    let answer = service.handle(req).await.into_body().collect().await?;
+    println!("{{}}", String::from_utf8(answer.to_vec())?);
+    Ok(())
+}}
+"#,
+        body = body.trim_matches('\'')
+    );
+    std::fs::write(shop.join("examples").join("default_error_body.rs"), example).unwrap();
+    let answer = printed(env!("CARGO"), &["run", "--quiet", "--example", "default_error_body"], &shop);
+    let out = root().join("docs").join("book").join("src").join("generated").join("tutorial");
+    let path = out.join("default-error-body.json");
+    assert!(!rewrite(&path, &pretty(answer.trim())), "rewrote a stale {}", path.display());
 }
 
 /// A crate of its own under the target directory with the shop's public description as `openapi.yaml`, and

@@ -16,13 +16,15 @@ Honig writes one Rust type per schema of your description. In this example we bu
 
 ## Build a struct
 
-### `builder`
+### Typestate builders
 
 `builder` accepts each property by name, through one setter per property. A setter accepts anything that parses into its field. A builder has `build` only once every required property is set, so when the description adds a required property, your code stops compiling until you set it.
 
-### `new`
+### New
 
 `new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with a `new` that accepts a name and a SKU, both strings, a reordered description would swap your arguments.
+
+### Struct literals
 
 A struct literal and `serde_json` also build a value. Keep them for tests: a literal breaks when the description adds an optional property, and decoding fails only at run time.
 
@@ -34,7 +36,7 @@ A property marked `readOnly`, such as the `id` of a product, is set by the serve
 
 ## Leave out or null a property
 
-| The property is | Rust type | Missing | `null` |
+| Property kind | Rust type | Missing | `null` |
 |---|---|---|---|
 | Required and not nullable | `T` | Error | Error |
 | Optional | `Option<T>` | `None` | Error |
