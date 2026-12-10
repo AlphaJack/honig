@@ -94,6 +94,19 @@ async fn checkout_needs_the_session_and_its_csrf_token() {
     );
 }
 
+/// The shop's own error and a rejection of the server go out in the one format that the description declares.
+#[tokio::test]
+async fn every_error_is_problem_details() {
+    let other_session = Creds { session: Some("s-ann"), csrf: Some("c-bob"), ..Creds::default() };
+    let by_shop = send("POST", "/checkout", other_session, Some(CART)).await;
+    let by_server = send("GET", "/deals", Creds { session: Some("forged"), ..Creds::default() }, None).await;
+    for answer in [by_shop, by_server] {
+        let media = answer.headers().get("content-type").unwrap();
+        assert_eq!(media, "application/problem+json", "{:?}", json(&answer));
+        assert!(json(&answer)["detail"].is_string());
+    }
+}
+
 #[tokio::test]
 async fn a_cancelled_order_keeps_its_id() {
     let service = api::Server::new(shop()).into_service();
@@ -127,7 +140,10 @@ async fn a_client_decodes_the_422_of_an_unknown_sku() {
     let client = api::Client::new("", transport).unwrap().with_session_from_transport().with_csrf("c-ann");
     let cart: types::Cart = serde_json::from_str(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#).unwrap();
     let answer = client.checkout(ops::checkout::Params::new(cart)).await.unwrap();
-    assert_eq!(answer, ops::checkout::Response::UnprocessableEntity(types::Error::new("the shop sells no such jar")));
+    assert_eq!(
+        answer,
+        ops::checkout::Response::UnprocessableEntity(types::Problem::new(422, "the shop sells no such jar"))
+    );
 }
 
 #[tokio::test]
@@ -318,7 +334,7 @@ async fn a_refusal_names_the_trace_of_its_request() {
     let refuse = tower::filter::FilterLayer::new(|_: api::OperationRequest<_>| {
         Err::<api::OperationRequest<_>, _>(api::ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
-            &types::Error::new("slow down"),
+            &types::Problem::new(429, "slow down"),
         ))
     });
     let ((by_honig, by_layer), _) = wide_events::recorded(async {
@@ -337,7 +353,7 @@ async fn a_refusal_names_the_trace_of_its_request() {
     assert_eq!(by_honig.status(), 401);
     assert_eq!(by_layer.status(), 429);
     assert_eq!(json(&by_honig)["instance"], format!("urn:trace:{trace}"));
-    assert_eq!(json(&by_layer), serde_json::json!({"message": "slow down"}));
+    assert_eq!(json(&by_layer), serde_json::json!({"status": 429, "detail": "slow down"}));
 }
 
 /// A refusal that the operation declares is its `Response` variant, not a handler error: the span records no
@@ -400,5 +416,5 @@ async fn a_refusal_of_the_shop_decodes_as_its_error() {
     };
     let refused = client.authorize(consent).await.unwrap().into_result().unwrap_err();
     let ops::authorize::ErrorResponse::Default { status, body } = refused;
-    assert_eq!((status.as_u16(), body.message.as_str()), (400, "the response type is code"));
+    assert_eq!((status.as_u16(), body.detail.as_str()), (400, "the response type is code"));
 }

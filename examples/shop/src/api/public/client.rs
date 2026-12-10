@@ -289,7 +289,11 @@ impl Client {
                     else {
                         return __private::unexpected_status(head.status, body);
                     };
-                    __private::check_media_of(&head, &body, &["application/json"])?;
+                    __private::check_media_of(
+                        &head,
+                        &body,
+                        &["application/problem+json"],
+                    )?;
                     Ok(ops::order_events::Response::Default {
                         status: typed,
                         body: __private::json_decode(Some(status), &body)?,

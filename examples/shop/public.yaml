@@ -43,9 +43,9 @@ paths:
         '404':
           description: Not found
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problem'
         default:
           $ref: '#/components/responses/ShopError'
   # ANCHOR_END: products
@@ -231,9 +231,9 @@ paths:
         '422':
           description: A jar of the cart is not sold, or the promo code is unknown or has expired
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problem'
         default:
           $ref: '#/components/responses/ShopError'
   /orders:
@@ -340,9 +340,9 @@ components:
     ShopError:
       description: Error
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/Problem'
   securitySchemes:
     # ANCHOR: session
     session:
@@ -430,15 +430,26 @@ components:
           kind: course
           name: Beekeeping for beginners
           seats: 12
-    Error:
+    Problem:
+      description: RFC 9457 problem details
       type: object
       required:
-        - message
+        - status
+        - detail
       properties:
-        message:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
           type: string
       examples:
-        - message: no such product
+        - status: 404
+          detail: no such product
     TokenRequest:
       type: object
       required:

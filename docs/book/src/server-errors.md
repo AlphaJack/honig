@@ -1,6 +1,6 @@
 # Give your API one error format
 
-The server rejects some requests without a handler, such as one without a route or with an invalid body. These rejections and every `Err` of a handler or a layer go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers rejections as RFC 9457 problem details.
+The server rejects some requests without a handler, such as one without a route or with an invalid body. These rejections and every `Err` of a handler or a layer go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one declares its own `{message}` body, and the public one declares RFC 9457 problem details.
 
 ## Run it
 
