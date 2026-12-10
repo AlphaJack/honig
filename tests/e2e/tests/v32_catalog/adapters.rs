@@ -18,7 +18,7 @@ use super::{Shop, honey};
 
 /// Serves `service` until `shutdown` completes, then lets the open connections finish. `auto` speaks HTTP/1.1 and
 /// HTTP/2 on one port: a proxy or client that sends HTTP/2 needs no second listener. Each request carries the address
-/// of its client, where `honig::peer` finds it.
+/// of its client, where `honig::client_addr` finds it.
 async fn serve_with_hyper<S>(
     listener: tokio::net::TcpListener,
     service: S,
@@ -72,7 +72,7 @@ async fn hyper_serves_the_catalog_and_ureq_calls_it() {
     assert_eq!(listed, ops::list_products::Response::Ok { body: vec![], x_next: None });
 }
 
-/// A server on a free port whose requests record what `honig::peer` returns. `stop` starts its shutdown.
+/// A server on a free port whose requests record what `honig::client_addr` returns. `stop` starts its shutdown.
 async fn hyper_server(
     stop: tokio::sync::oneshot::Receiver<()>,
 ) -> (std::net::SocketAddr, Arc<Mutex<Vec<Option<std::net::SocketAddr>>>>, tokio::task::JoinHandle<std::io::Result<()>>)
@@ -82,7 +82,7 @@ async fn hyper_server(
     let peers = Arc::new(Mutex::new(vec![]));
     let seen = Arc::clone(&peers);
     let service = api::Server::new(Shop::default()).into_service().map_request(move |req: http::Request<_>| {
-        seen.lock().unwrap().push(honig::peer(req.extensions()));
+        seen.lock().unwrap().push(honig::client_addr(&req));
         req
     });
     let shutdown = async move { stop.await.unwrap_or_default() };

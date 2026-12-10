@@ -121,7 +121,7 @@ async fn the_client_is_the_last_hop_that_is_no_proxy() {
             &client_addr(vec![proxy]),
             tower::service_fn(|req: axum::extract::Request| {
                 std::future::ready(Ok::<_, std::convert::Infallible>(
-                    honig::peer(req.extensions()).map(|addr| addr.ip().to_string()),
+                    honig::client_addr(&req).map(|addr| addr.ip().to_string()),
                 ))
             }),
         );

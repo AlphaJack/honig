@@ -83,7 +83,7 @@ fn listener(addr: SocketAddr) -> std::io::Result<std::net::TcpListener> {
 // ANCHOR: accept
 /// Serves each connection of `listener` on the runtime of this thread until `shutdown` completes, then lets the open
 /// connections finish. `auto` speaks HTTP/1.1 and HTTP/2 on one port, and one builder serves every connection. Each
-/// request carries the address of its client, where `honig::peer` finds it.
+/// request carries the address of its client, where `honig::client_addr` finds it.
 async fn accept<S>(
     listener: std::net::TcpListener,
     service: S,

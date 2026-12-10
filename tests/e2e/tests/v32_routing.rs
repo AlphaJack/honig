@@ -2,7 +2,7 @@
 //! method or else 405 that lists only its own methods.
 
 use honig::__private::new_request;
-use honig::http::Extensions;
+use honig::http::Request;
 use std::future::Future;
 
 use e2e::v32_routing::api::{self, operations as ops};
@@ -253,9 +253,9 @@ fn the_client_address_of_a_layer_wins_over_the_connection() {
     use std::net::SocketAddr;
     let (proxy, client): (SocketAddr, SocketAddr) =
         ("10.0.0.2:443".parse().unwrap(), "203.0.113.7:5000".parse().unwrap());
-    let mut extensions = Extensions::new();
-    extensions.insert(axum::extract::ConnectInfo(proxy));
-    assert_eq!(honig::peer(&extensions), Some(proxy));
-    extensions.insert(honig::ClientAddr(client));
-    assert_eq!(honig::peer(&extensions), Some(client));
+    let mut req = Request::new(());
+    req.extensions_mut().insert(axum::extract::ConnectInfo(proxy));
+    assert_eq!(honig::client_addr(&req), Some(proxy));
+    req.extensions_mut().insert(honig::ClientAddr(client));
+    assert_eq!(honig::client_addr(&req), Some(client));
 }

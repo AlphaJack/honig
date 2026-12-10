@@ -45,7 +45,7 @@ A rule of thumb: if the layer needs to know the operation or the sender, it goes
 
 ## Read the operation in a layer
 
-An operation layer runs after routing and the credentials. Its request, an `api::OperationRequest<Shop>`, carries what the server found and dereferences to the HTTP request. `rate_limit` reads the operation with `req.operation()` and the sender with `api::server::credentials(&req)`. The same request gives what your `verify_` methods returned ([Authentication](authentication.md#read-credentials-in-a-layer)), the client's address with `honig::peer(req.extensions())` and the body with `honig::read_body(&mut req).await`, before the operation decodes it ([Verify a signed request](authentication.md#verify-a-signed-request)). A `tracing::info!` in the layer adds a field to the request's [record](observability.md#add-your-own-fields).
+An operation layer runs after routing and the credentials. Its request, an `api::OperationRequest<Shop>`, carries what the server found and dereferences to the HTTP request. `rate_limit` reads the operation with `req.operation()` and the sender with `api::server::credentials(&req)`. The same request gives what your `verify_` methods returned ([Authentication](authentication.md#read-credentials-in-a-layer)), the client's address with `honig::client_addr(&req)` and the body with `honig::read_body(&mut req).await`, before the operation decodes it ([Verify a signed request](authentication.md#verify-a-signed-request)). A `tracing::info!` in the layer adds a field to the request's [record](observability.md#add-your-own-fields).
 
 A layer outside the server finds none of these: it runs before routing.
 
@@ -77,7 +77,7 @@ A layer outside the server finds none of these: it runs before routing.
 
 ## Find the client behind a proxy
 
-Behind a reverse proxy every connection comes from the proxy, which writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address as a `honig::ClientAddr` extension, which `honig::peer` returns from then on.
+Behind a reverse proxy every connection comes from the proxy, which writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address as a `honig::ClientAddr` extension, which `honig::client_addr` returns from then on.
 
 The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
 
@@ -85,7 +85,7 @@ The layer goes outside the server, so the address is there when your `verify_` m
 {{#include ../../../examples/shop/src/layers.rs:client-addr}}
 ```
 
-| Request | Address that `peer` returns |
+| Request | Address that `client_addr` returns |
 |---|---|
 | From the proxy with `X-Forwarded-For: 1.2.3.4, 203.0.113.7` | `203.0.113.7`. The proxy appended it. `1.2.3.4` is what the client claimed. |
 | From any other address with `X-Forwarded-For: 1.2.3.4` | The address of the connection. The header counts for nothing. |

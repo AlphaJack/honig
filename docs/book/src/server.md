@@ -52,7 +52,7 @@ Each rejection of the program has the body `{"message": ..}`, the shop's own err
 
 ## Write a handler
 
-Every handler receives one `req`, a `honig::HandlerRequest`. `req.params` holds the decoded parameters and body, and `req.security` what your `verify_` methods returned. `req.context` is the rest of the request: its headers, the client's address with `ctx.peer()`, and a value that a [layer](layers.md) attached with `ctx.extension::<T>()`. `ctx.preconditions` checks `If-Match` and its siblings against the current version, as the photo upload in [Files and streams](streams.md#the-server-side) does.
+Every handler receives one `req`, a `honig::HandlerRequest`. `req.params` holds the decoded parameters and body, and `req.security` what your `verify_` methods returned. `req.context` is the rest of the request: its headers, the client's address with `ctx.client_addr()`, and a value that a [layer](layers.md) attached with `ctx.extension::<T>()`. `ctx.preconditions` checks `If-Match` and its siblings against the current version, as the photo upload in [Files and streams](streams.md#the-server-side) does.
 
 A handler returns a variant of its operation's `Response`. The variant of a `default` or `2XX` response has a `status` field, an `Undeclared` status such as `DefaultStatus::CONFLICT`. It accepts no status that the operation declares on its own, so a client never decodes your answer as another variant.
 

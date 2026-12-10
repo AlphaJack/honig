@@ -32,7 +32,7 @@ The method's argument depends on the scheme:
 | `http basic` | `api::Basic { user, password }`. |
 | `mutualTLS` | None. See [Verify a client certificate](#verify-a-client-certificate). |
 
-A `verify_` method also receives the request, so it can use what a tower layer outside the server attached, such as the claims of a JWT that it verified, or `honig::peer(req.extensions())`, the client's address.
+A `verify_` method also receives the request, so it can use what a tower layer outside the server attached, such as the claims of a JWT that it verified, or `honig::client_addr(req)`, the client's address.
 
 ## Check scopes and roles
 
