@@ -1,7 +1,6 @@
 $ cargo run --package shop --example checked
-sku:      ACA-0042 (equals ACA-0042: true)
-refused:  does not match `^[A-Z]{3}-[0-9]{4}$`
-parsed:   CHE-0250
+skus:     ACA-0042 and CHE-0250 (equals ACA-0042: true)
+rejected: does not match `^[A-Z]{3}-[0-9]{4}$`
 limit:    20 (under 50: true)
-refused:  is greater than the maximum 100
+rejected: is greater than the maximum 100
 note:     Enjoy your honey!

@@ -31,7 +31,7 @@ A server answers `400` to a request with an invalid SKU, and a client returns a 
 
 ## Use a checked value
 
-The program uses the whole API of a checked value. `try_from` and `parse` check a value, `as_str` and `get` read it, and `into_inner` gives back the plain value. A check fails with `api::BuildError`, as `build` does. In a handler `?` turns that error into a `500`: a handler's inputs are already valid, so an invalid value there came from your own data.
+`try_from` and `parse` check a value. A checked value prints as its value, `as_str` and `get` read it, and `into_inner` gives back the plain value. A check fails with `api::BuildError`, as `build` does. In a handler `?` turns that error into a `500`: a handler's inputs are already valid, so an invalid value there came from your own data.
 
 ## Build a constant
 
