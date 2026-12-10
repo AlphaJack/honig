@@ -148,15 +148,42 @@ impl Course {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    /// RFC 9457 problem details
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct Error {
-        pub message: String,
+    pub struct Problem {
+        #[serde(rename = "type")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        pub status: i64,
+        pub detail: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub instance: Option<String>,
     }
 }
-impl Error {
+impl Problem {
     #[must_use]
-    pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+    pub fn new(status: impl Into<i64>, detail: impl Into<String>) -> Self {
+        Self {
+            type_: None,
+            title: None,
+            status: status.into(),
+            detail: detail.into(),
+            instance: None,
+        }
     }
 }
 ::honig::object! {
@@ -798,11 +825,16 @@ pub mod builders {
         }
     }
     ::honig::typestate_builder! {
-        plain Error => super::Error;
+        plain Problem => super::Problem;
         required {
-            message: R0: String = "message",
+            status: R0: i64 = "status",
+            detail: R1: String = "detail",
         }
-        optional {}
+        optional {
+            type_: String = "type",
+            title: String = "title",
+            instance: String = "instance",
+        }
         fixed {}
     }
     ::honig::typestate_builder! {

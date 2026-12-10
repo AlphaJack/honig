@@ -20,9 +20,9 @@ fn documented_examples_decode() {
             value::<types::Course>,
         ),
         (
-            "/components/schemas/Error/examples/0",
-            r#"{"message":"no such product"}"#,
-            value::<types::Error>,
+            "/components/schemas/Problem/examples/0",
+            r#"{"status":404,"detail":"no such product"}"#,
+            value::<types::Problem>,
         ),
     ];
     mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));

@@ -30,7 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cleared = signed_out.cookies().and_then(|cookies| cookies.first()).ok_or("no cookie")?;
     println!("signed out, cookie:      {}", if cleared.contains("Max-Age=0") { "cleared" } else { "kept" });
     // The cookie of an ended session is refused.
-    let again = shopper.checkout(cart).await;
+    let again = shopper.checkout(cart).await?.into_result();
     println!("checkout after sign-out: {}", if again.is_err() { "refused" } else { "accepted" });
     Ok(())
 }

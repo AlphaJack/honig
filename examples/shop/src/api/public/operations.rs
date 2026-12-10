@@ -101,7 +101,7 @@ pub mod list_products {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
@@ -114,7 +114,7 @@ pub mod list_products {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -132,7 +132,9 @@ pub mod list_products {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -150,7 +152,7 @@ pub mod list_products {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -174,7 +176,7 @@ pub mod list_products {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -227,10 +229,10 @@ pub mod get_product {
             /// Not found
             #[status(http::StatusCode::NOT_FOUND)]
             #[show_body]
-            NotFound(types::Error),
+            NotFound(types::Problem),
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
@@ -243,11 +245,11 @@ pub mod get_product {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn not_found(body: types::Error) -> Self {
+            pub const fn not_found(body: types::Problem) -> Self {
                 Self::NotFound(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -280,7 +282,9 @@ pub mod get_product {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -297,14 +301,14 @@ pub mod get_product {
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => {
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -344,14 +348,14 @@ pub mod get_product {
                     Self::NotFound(body) => {
                         __private::body_response(
                             http::StatusCode::NOT_FOUND,
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -408,7 +412,7 @@ pub mod authorize {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<String, ErrorResponse> {
@@ -421,7 +425,7 @@ pub mod authorize {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -488,7 +492,7 @@ pub mod authorize {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("text/html, application/json"),
+                http::HeaderValue::from_static("text/html, application/problem+json"),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, &[], with)?;
@@ -506,7 +510,7 @@ pub mod authorize {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -579,7 +583,7 @@ pub mod authorize {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(&body)?,
                         )
                     }
@@ -634,7 +638,7 @@ pub mod token {
             BadRequest(types::TokenError),
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
@@ -651,7 +655,7 @@ pub mod token {
                 Self::BadRequest(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -677,7 +681,9 @@ pub mod token {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         __private::Message::set_body(
             &mut req,
@@ -706,7 +712,7 @@ pub mod token {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -752,7 +758,7 @@ pub mod token {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -803,7 +809,7 @@ pub mod authorize_device {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
@@ -816,7 +822,7 @@ pub mod authorize_device {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -837,7 +843,9 @@ pub mod authorize_device {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         __private::Message::set_body(
             &mut req,
@@ -860,7 +868,7 @@ pub mod authorize_device {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -898,7 +906,7 @@ pub mod authorize_device {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -952,7 +960,7 @@ pub mod create_account {
             Conflict,
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
@@ -965,7 +973,7 @@ pub mod create_account {
                 Self::Created(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -991,7 +999,9 @@ pub mod create_account {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         __private::Message::set_body(
             &mut req,
@@ -1017,7 +1027,7 @@ pub mod create_account {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -1057,7 +1067,7 @@ pub mod create_account {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1119,7 +1129,7 @@ pub mod sign_in {
             Unauthorized,
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<Success, ErrorResponse> {
@@ -1133,7 +1143,7 @@ pub mod sign_in {
                 }
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -1159,7 +1169,7 @@ pub mod sign_in {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static("application/problem+json"),
             );
         __private::Message::set_body(
             &mut req,
@@ -1208,7 +1218,7 @@ pub mod sign_in {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -1258,7 +1268,7 @@ pub mod sign_in {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1287,7 +1297,7 @@ pub mod sign_out {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
@@ -1300,7 +1310,7 @@ pub mod sign_out {
                 Self::NoContent { set_cookie }
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -1348,7 +1358,7 @@ pub mod sign_out {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static("application/problem+json"),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
@@ -1372,7 +1382,7 @@ pub mod sign_out {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -1416,7 +1426,7 @@ pub mod sign_out {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1446,7 +1456,7 @@ pub mod list_deals {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
@@ -1459,7 +1469,7 @@ pub mod list_deals {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -1503,7 +1513,9 @@ pub mod list_deals {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
@@ -1521,7 +1533,7 @@ pub mod list_deals {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -1556,7 +1568,7 @@ pub mod list_deals {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1609,10 +1621,10 @@ pub mod checkout {
             /// A jar of the cart is not sold, or the promo code is unknown or has expired
             #[status(http::StatusCode::UNPROCESSABLE_ENTITY)]
             #[show_body]
-            UnprocessableEntity(types::Error),
+            UnprocessableEntity(types::Problem),
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
@@ -1625,11 +1637,11 @@ pub mod checkout {
                 Self::Created(body)
             }
             #[must_use]
-            pub const fn unprocessable_entity(body: types::Error) -> Self {
+            pub const fn unprocessable_entity(body: types::Problem) -> Self {
                 Self::UnprocessableEntity(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -1680,7 +1692,9 @@ pub mod checkout {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         __private::Message::set_body(
             &mut req,
@@ -1702,7 +1716,7 @@ pub mod checkout {
                 __private::json_decode(Some(status), &body).map(Response::Created)
             }
             http::StatusCode::UNPROCESSABLE_ENTITY => {
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 __private::json_decode(Some(status), &body)
                     .map(Response::UnprocessableEntity)
             }
@@ -1710,7 +1724,7 @@ pub mod checkout {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -1767,14 +1781,14 @@ pub mod checkout {
                     Self::UnprocessableEntity(body) => {
                         __private::body_response(
                             http::StatusCode::UNPROCESSABLE_ENTITY,
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1804,7 +1818,7 @@ pub mod list_orders {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
@@ -1817,7 +1831,7 @@ pub mod list_orders {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -1861,7 +1875,9 @@ pub mod list_orders {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static(
+                    "application/json, application/problem+json",
+                ),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
@@ -1879,7 +1895,7 @@ pub mod list_orders {
             let Ok(typed) = DefaultStatus::try_from(status) else {
                 return __private::unexpected_status(head.status, body);
             };
-            __private::check_media_of(&head, &body, &["application/json"])?;
+            __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
                 status: typed,
                 body: __private::json_decode(Some(status), &body)?,
@@ -1915,7 +1931,7 @@ pub mod list_orders {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -1944,7 +1960,7 @@ pub mod order_events {
         pub enum ErrorResponse {
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(
@@ -1959,7 +1975,7 @@ pub mod order_events {
                 Self::Ok(body)
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -2003,7 +2019,9 @@ pub mod order_events {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("text/event-stream, application/json"),
+                http::HeaderValue::from_static(
+                    "text/event-stream, application/problem+json",
+                ),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
@@ -2041,7 +2059,7 @@ pub mod order_events {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(&body)?,
                         )
                     }
@@ -2094,7 +2112,7 @@ pub mod cancel_order {
             NotFound,
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<(), ErrorResponse> {
@@ -2103,7 +2121,7 @@ pub mod cancel_order {
                 }
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -2164,7 +2182,7 @@ pub mod cancel_order {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static("application/problem+json"),
             );
         let with = client::Credentials::WITH;
         __private::apply_auth(&mut req, &credentials.values, super::SECURITY_4, with)?;
@@ -2182,7 +2200,7 @@ pub mod cancel_order {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -2240,7 +2258,7 @@ pub mod cancel_order {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
@@ -2298,7 +2316,7 @@ pub mod set_gift_note {
             NotFound,
             /// Error
             #[show_body]
-            Default { status: DefaultStatus, body: types::Error },
+            Default { status: DefaultStatus, body: types::Problem },
         }
         impl Response {
             pub fn into_result(self) -> Result<(), ErrorResponse> {
@@ -2307,7 +2325,7 @@ pub mod set_gift_note {
                 }
             }
             #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Error) -> Self {
+            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
                 Self::Default { status, body }
             }
         }
@@ -2363,7 +2381,7 @@ pub mod set_gift_note {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                http::HeaderValue::from_static("application/json"),
+                http::HeaderValue::from_static("application/problem+json"),
             );
         __private::Message::set_body(
             &mut req,
@@ -2386,7 +2404,7 @@ pub mod set_gift_note {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return __private::unexpected_status(head.status, body);
                 };
-                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
                     status: typed,
                     body: __private::json_decode(Some(status), &body)?,
@@ -2449,7 +2467,7 @@ pub mod set_gift_note {
                     Self::Default { status, body } => {
                         __private::body_response(
                             status.status_code(),
-                            "application/json",
+                            "application/problem+json",
                             __private::json_encode_unchecked(body)?,
                         )
                     }
