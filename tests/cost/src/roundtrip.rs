@@ -101,12 +101,12 @@ const fn trip(
 /// Every kind of roundtrip: the kinds of path of `cost::paths`.
 pub const TRIPS: [Trip; 9] = [
     trip(Kind::Upload, ([1.05, 1.05, 1.05, 1.05], [1.75, 1.75, 1.75, 1.75])),
-    trip(Kind::MultipartB64, ([1.45, 1.4, 1.35, 1.25], [1.9, 1.35, 1.05, 0.9])),
+    trip(Kind::MultipartB64, ([1.65, 1.65, 1.65, 1.65], [2.1, 1.9, 1.4, 1.1])),
     trip(Kind::Download, ([1.15, 1.15, 1.15, 1.15], [1.85, 1.8, 1.55, 1.05])),
     trip(Kind::JsonGet, ([1.05, 1.0, 1.0, 1.05], [1.65, 1.25, 1.1, 1.1])),
     trip(Kind::JsonPut, ([1.05, 1.0, 1.0, 1.05], [1.45, 1.2, 1.05, 1.05])),
-    trip(Kind::Sse, ([1.3, 1.1, 1.05, 1.0], [1.65, 1.6, 1.6, 1.6])),
-    trip(Kind::Jsonl, ([1.15, 1.05, 1.05, 1.0], [1.55, 1.65, 1.65, 1.7])),
+    trip(Kind::Sse, ([1.3, 1.1, 1.05, 1.05], [1.65, 1.6, 1.6, 1.6])),
+    trip(Kind::Jsonl, ([1.15, 1.05, 1.05, 1.05], [1.55, 1.65, 1.65, 1.7])),
     trip(Kind::Xml, ([0.6, 0.35, 0.25, 0.25], [1.15, 1.1, 1.05, 1.05])),
     trip(Kind::Form, ([1.35, 1.35, 1.35, 1.35], [1.7, 1.7, 1.7, 1.7])),
 ];
@@ -327,7 +327,7 @@ fn post(method: &str, uri: &str, content_type: &str, body: impl Into<Body>) -> R
 }
 
 fn json<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, String> {
-    serde_json::from_slice(body).map_err(|e| e.to_string())
+    sonic_rs::from_slice(body).map_err(|e| e.to_string())
 }
 
 /// Each hive of `items` as it arrives: its name and its jars.
@@ -339,13 +339,14 @@ async fn streamed_hives(items: honig::ItemStream<sse::api::types::HiveEvent>) ->
 fn hives<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
     let mut hives = vec![];
     for record in records {
-        let t: Hive = serde_json::from_slice(record).map_err(|e| e.to_string())?;
+        let t: Hive = sonic_rs::from_slice(record).map_err(|e| e.to_string())?;
         hives.push((t.hive, t.jars));
     }
     Ok(Seen::Hives(hives))
 }
 
-/// One roundtrip of the hand-rolled client: serde and `http` requests, as a client written without a generator.
+/// One roundtrip of the hand-rolled client: serde, the codecs of the generated side and `http` requests, as a client
+/// written without a generator.
 pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
     let r = &c.router;
     Ok(match trip {
@@ -364,7 +365,7 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             Seen::Names(json(&manifest)?)
         }
         Kind::JsonPut => {
-            let body = serde_json::to_vec(&c.manifest).map_err(|e| e.to_string())?;
+            let body = sonic_rs::to_vec(&c.manifest).map_err(|e| e.to_string())?;
             call(r, post("PUT", "/dl/exports/x/manifest", "application/json", body), 204).await?;
             Seen::Done
         }
