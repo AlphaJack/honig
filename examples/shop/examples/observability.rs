@@ -54,8 +54,9 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
                 Some(Value::String(text)) => text.clone(),
                 other => other.map_or_else(String::new, Value::to_string),
             };
-            let (request, status, tenant) = (field("otel.name"), field("http.response.status_code"), field("tenant"));
-            println!("record:   {request} answered {status}, tenant {tenant}, {} fields", record.len());
+            let (method, route) = (field("http.request.method"), field("http.route"));
+            let (status, tenant) = (field("http.response.status_code"), field("tenant"));
+            println!("record:   {method} {route} answered {status}, tenant {tenant}, {} fields", record.len());
         },
         Duration::from_millis(100),
         1,

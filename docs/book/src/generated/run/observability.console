@@ -1,7 +1,7 @@
 $ cargo run --package shop --example observability
-record:   POST /products answered 201, tenant acme, 12 fields
+record:   POST /products answered 201, tenant acme, 10 fields
 span:     POST /products in trace 1
-record:   GET /products/{productId} answered 404, tenant acme, 11 fields
+record:   GET /products/{productId} answered 404, tenant acme, 9 fields
 span:     GET /products/{productId} in trace 1
 span:     checkout in trace 1
 metric:   http_server_request_duration_seconds_count{operation="create_product",http_response_status_code="201"} 1

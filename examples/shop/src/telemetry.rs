@@ -49,25 +49,35 @@ struct WideEvent {
     started: Instant,
 }
 
+impl WideEvent {
+    /// Adds a field to the record. The `otel.` fields tell an OpenTelemetry exporter how to name the span, and repeat
+    /// the method and the route.
+    fn insert(&mut self, field: &Field, value: Value) {
+        if !field.name().starts_with("otel.") {
+            self.fields.insert(field.name().to_owned(), value);
+        }
+    }
+}
+
 impl Visit for WideEvent {
     fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields.insert(field.name().to_owned(), value.into());
+        self.insert(field, value.into());
     }
 
     fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields.insert(field.name().to_owned(), value.into());
+        self.insert(field, value.into());
     }
 
     fn record_i64(&mut self, field: &Field, value: i64) {
-        self.fields.insert(field.name().to_owned(), value.into());
+        self.insert(field, value.into());
     }
 
     fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields.insert(field.name().to_owned(), value.into());
+        self.insert(field, value.into());
     }
 
     fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.fields.insert(field.name().to_owned(), format!("{value:?}").into());
+        self.insert(field, format!("{value:?}").into());
     }
 }
 
@@ -195,5 +205,30 @@ impl<S: tracing::Subscriber + for<'a> LookupSpan<'a>> tracing_subscriber::Layer<
         }
         h.count += 1;
         h.seconds += seconds;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use tracing_subscriber::layer::SubscriberExt as _;
+
+    use super::WideEvents;
+
+    /// The record keeps the facts of the request and leaves out the `otel.` fields, which repeat them.
+    #[test]
+    fn a_record_has_no_otel_field() {
+        let written = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&written);
+        let write = move |line: String| sink.lock().unwrap().push(line);
+        let subscriber = tracing_subscriber::registry().with(WideEvents::new(write, Duration::ZERO, 1));
+        tracing::subscriber::with_default(subscriber, || {
+            drop(tracing::info_span!("request", "otel.name" = "GET /products", "http.route" = "/products"));
+        });
+        let record: serde_json::Value = serde_json::from_str(&written.lock().unwrap()[0]).unwrap();
+        assert_eq!(record.get("otel.name"), None);
+        assert_eq!(record["http.route"], "/products");
     }
 }
