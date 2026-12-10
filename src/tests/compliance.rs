@@ -1844,8 +1844,8 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
     let parcels = json!({"type": "array", "items": {"type": "string", "xml": {"name": "parcel"}}});
     let named = json!({"type": "array", "xml": {"name": "parcels"}, "items": {"type": "string"}});
     for (schema, warning) in [
-        (parcels, Some("an XML list has no root name: honig writes `<AOk>`. Set `xml.name` to choose it")),
-        (json!({"type": "integer"}), Some("an XML value has no root name: honig writes `<AOk>`")),
+        (parcels, Some("an XML list has no root name: Honig writes `<AOk>`. Set `xml.name` to choose it")),
+        (json!({"type": "integer"}), Some("an XML value has no root name: Honig writes `<AOk>`")),
         (named, None),
         (json!({"type": "integer", "xml": {"name": "count"}}), None),
         (json!({"type": "object"}), Some("is an object with no properties: its schema names none of its elements")),

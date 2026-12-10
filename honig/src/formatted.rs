@@ -187,14 +187,14 @@ pub type HostnameStr = Formatted<format::Hostname>;
 pub type IdnHostnameStr = Formatted<format::IdnHostname>;
 /// `{type: string, format: decimal}`: every digit, past what a decimal type supports.
 ///
-/// honig maps no decimal crate: `decimal` allows any number of digits, and a common decimal crate stores about 28
+/// Honig maps no decimal crate: `decimal` allows any number of digits, and a common decimal crate stores about 28
 /// significant digits, so it would refuse values that the description declares valid. Calculate with a crate of your
 /// choice, or map the format to a type of your own with the `formats` setting.
 pub type DecimalStr = Formatted<format::Decimal>;
 /// `{type: string, format: decimal128}`: a decimal that IEEE 754 decimal128 represents exactly, at most 34 significant
 /// digits within its exponent range.
 ///
-/// A common decimal crate stores about 28 significant digits, fewer than decimal128, so honig maps none. See
+/// A common decimal crate stores about 28 significant digits, fewer than decimal128, so Honig maps none. See
 /// [`DecimalStr`].
 pub type Decimal128Str = Formatted<format::Decimal128>;
 /// `format: http-date`.

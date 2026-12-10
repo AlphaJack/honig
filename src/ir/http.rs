@@ -735,7 +735,7 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &str) -> 
     } else {
         b.diags.warning(
             ptr,
-            format!("a `{wire}` header parameter is ignored (OAS 3.2 section 4.12.2): honig sets the header itself"),
+            format!("a `{wire}` header parameter is ignored (OAS 3.2 section 4.12.2): Honig sets the header itself"),
         );
     }
     true

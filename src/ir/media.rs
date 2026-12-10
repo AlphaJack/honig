@@ -127,7 +127,7 @@ pub(crate) fn xml_root(
             let what = if list { "list" } else { "value" };
             b.diags.warning(
                 join(ptr, "schema"),
-                format!("an XML {what} has no root name: honig writes `<{name}>`. Set `xml.name` to choose it"),
+                format!("an XML {what} has no root name: Honig writes `<{name}>`. Set `xml.name` to choose it"),
             );
             name
         }
