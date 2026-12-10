@@ -15,6 +15,7 @@ use shop::api::public::{
     operations::{self as ops, AccountScope},
     types,
 };
+use shop::problem;
 
 mod oauth;
 mod orders;
@@ -103,7 +104,9 @@ async fn every_error_is_problem_details() {
     for answer in [by_shop, by_server] {
         let media = answer.headers().get("content-type").unwrap();
         assert_eq!(media, "application/problem+json", "{:?}", json(&answer));
-        assert!(json(&answer)["detail"].is_string());
+        let body = json(&answer);
+        assert_eq!(body["type"], "about:blank", "{body}");
+        assert!(body["title"].is_string() && body["detail"].is_string(), "{body}");
     }
 }
 
@@ -140,10 +143,8 @@ async fn a_client_decodes_the_422_of_an_unknown_sku() {
     let client = api::Client::new("", transport).unwrap().with_session_from_transport().with_csrf("c-ann");
     let cart: types::Cart = serde_json::from_str(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#).unwrap();
     let answer = client.checkout(ops::checkout::Params::new(cart)).await.unwrap();
-    assert_eq!(
-        answer,
-        ops::checkout::Response::UnprocessableEntity(types::Problem::new(422, "the shop sells no such jar"))
-    );
+    let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar");
+    assert_eq!(answer, ops::checkout::Response::UnprocessableEntity(refused));
 }
 
 #[tokio::test]
@@ -334,7 +335,7 @@ async fn a_refusal_names_the_trace_of_its_request() {
     let refuse = tower::filter::FilterLayer::new(|_: api::OperationRequest<_>| {
         Err::<api::OperationRequest<_>, _>(api::ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
-            &types::Problem::new(429, "slow down"),
+            &problem(StatusCode::TOO_MANY_REQUESTS, "slow down"),
         ))
     });
     let ((by_honig, by_layer), _) = wide_events::recorded(async {
@@ -353,7 +354,10 @@ async fn a_refusal_names_the_trace_of_its_request() {
     assert_eq!(by_honig.status(), 401);
     assert_eq!(by_layer.status(), 429);
     assert_eq!(json(&by_honig)["instance"], format!("urn:trace:{trace}"));
-    assert_eq!(json(&by_layer), serde_json::json!({"status": 429, "detail": "slow down"}));
+    assert_eq!(
+        json(&by_layer),
+        serde_json::json!({"type": "about:blank", "title": "Too Many Requests", "status": 429, "detail": "slow down"})
+    );
 }
 
 /// A refusal that the operation declares is its `Response` variant, not a handler error: the span records no

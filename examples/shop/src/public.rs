@@ -142,11 +142,17 @@ fn total(cart: &types::Cart, percent_off: u8) -> Result<Option<honig::DecimalStr
 /// The page of `/oauth/authorize`. The shopper signs in on it and gives the app the scopes that it asks for.
 const CONSENT_PAGE: &str = "<!doctype html><title>Honey shop</title><p>Sign in to give the app access to your orders.";
 
+/// The problem details that the server sends for `status`, with the shop's own `detail`.
+pub fn problem(status: StatusCode, detail: &str) -> types::Problem {
+    let sent = honig::Problem::new(status, detail);
+    types::Problem::builder().type_(sent.r#type).title(sent.title).status(sent.status).detail(detail).build()
+}
+
 impl Shop {
     /// The code that the consent page gives the app of `request` once `account` signed in and agreed. The token
     /// endpoint accepts it once, from the same app with the same redirect URI and the verifier of the challenge.
     pub fn consent(&self, request: &ops::authorize::Params, account: &str) -> Result<String, api::ApiError> {
-        let refused = |detail| api::ApiError::new(StatusCode::BAD_REQUEST, &types::Problem::new(400, detail));
+        let refused = |detail| api::ApiError::new(StatusCode::BAD_REQUEST, &problem(StatusCode::BAD_REQUEST, detail));
         let challenge = request.code_challenge.clone().ok_or_else(|| refused("PKCE is required"))?;
         if request.code_challenge_method.as_deref() != Some("S256") {
             return Err(refused("the challenge method is S256"));
@@ -274,13 +280,13 @@ impl api::Api for Shop {
     ) -> Result<ops::get_product::Response, api::ApiError> {
         Ok(match self.catalog.product(req.params.product_id) {
             Some(product) => ops::get_product::Response::Ok(public_product(&product)?),
-            None => ops::get_product::Response::NotFound(types::Problem::new(404, "no such product")),
+            None => ops::get_product::Response::NotFound(problem(StatusCode::NOT_FOUND, "no such product")),
         })
     }
 
     async fn authorize(&self, req: ops::authorize::HandlerRequest) -> Result<ops::authorize::Response, api::ApiError> {
         if req.params.response_type != "code" {
-            let refused = types::Problem::new(400, "the response type is code");
+            let refused = problem(StatusCode::BAD_REQUEST, "the response type is code");
             return Ok(ops::authorize::Response::default(ops::authorize::DefaultStatus::BAD_REQUEST, refused));
         }
         Ok(ops::authorize::Response::Ok(CONSENT_PAGE.to_owned()))
@@ -354,7 +360,7 @@ impl api::Api for Shop {
     ) -> Result<ops::authorize_device::Response, api::ApiError> {
         let scopes = req.params.body.scope.as_deref().unwrap_or_default().split(' ').map(StaffScope::from_name);
         let Some(scopes) = scopes.collect::<Option<Vec<_>>>() else {
-            let refused = types::Problem::new(400, "unknown scope");
+            let refused = problem(StatusCode::BAD_REQUEST, "unknown scope");
             let status = ops::authorize_device::DefaultStatus::BAD_REQUEST;
             return Ok(ops::authorize_device::Response::default(status, refused));
         };
@@ -463,7 +469,7 @@ impl api::Api for Shop {
         same_page(shopper, csrf)?;
         let items = req.params.body.items.as_ref().iter();
         let Some(jars) = items.map(|item| item.quantity.get()).try_fold(0_i32, i32::checked_add) else {
-            let refused = types::Problem::new(422, "the cart has too many jars");
+            let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the cart has too many jars");
             return Ok(ops::checkout::Response::UnprocessableEntity(refused));
         };
         let percent_off = match &req.params.body.promo_code {
@@ -471,13 +477,13 @@ impl api::Api for Shop {
             Some(code) => match lock(&self.promos)?.get(code) {
                 Some(promo) if promo.ends > honig::jiff::Timestamp::now() => promo.percent_off,
                 _ => {
-                    let refused = types::Problem::new(422, "the promo code is unknown or has expired");
+                    let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the promo code is unknown or has expired");
                     return Ok(ops::checkout::Response::UnprocessableEntity(refused));
                 }
             },
         };
         let Some(total) = total(&req.params.body, percent_off)? else {
-            let refused = types::Problem::new(422, "the shop sells no such jar");
+            let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar");
             return Ok(ops::checkout::Response::UnprocessableEntity(refused));
         };
         let mut orders = lock(&self.orders)?;
@@ -580,7 +586,7 @@ fn same_page<'a>(shopper: &'a Shopper, csrf: &[u8; 32]) -> Result<&'a Shopper, a
     } else {
         Err(api::ApiError::new(
             StatusCode::FORBIDDEN,
-            &types::Problem::new(403, "the CSRF token is not the one of the session"),
+            &problem(StatusCode::FORBIDDEN, "the CSRF token is not the one of the session"),
         ))
     }
 }

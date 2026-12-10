@@ -434,6 +434,8 @@ components:
       description: RFC 9457 problem details
       type: object
       required:
+        - type
+        - title
         - status
         - detail
       properties:
@@ -448,7 +450,9 @@ components:
         instance:
           type: string
       examples:
-        - status: 404
+        - type: about:blank
+          title: Not Found
+          status: 404
           detail: no such product
     TokenRequest:
       type: object

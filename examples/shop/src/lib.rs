@@ -7,7 +7,7 @@ pub mod demo;
 mod internal;
 mod public;
 
-pub use public::Shopper;
+pub use public::{Shopper, problem};
 /// A client for the lab that certifies the honey: its certificates resume with range requests.
 pub mod lab;
 pub mod layers;
