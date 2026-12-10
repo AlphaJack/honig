@@ -251,12 +251,16 @@ impl api::Api for Shop {
     }
 
     // ANCHOR: scopes
+    /// The account and the scopes of an app's token. The shop stores only the token's SHA-256, with the account, the
+    /// scopes and when the token ends. `None` for a token that it never gave or one past its end, which is removed: the
+    /// server then answers 401.
     async fn verify_account(
         &self,
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<String, AccountScope>>, api::ApiError> {
-        Ok(unexpired(&mut *lock(&self.tokens)?, &digest(token)))
+        let mut tokens = lock(&self.tokens)?;
+        Ok(unexpired(&mut tokens, &digest(token)))
     }
     // ANCHOR_END: scopes
 
