@@ -27,11 +27,11 @@ cargo hack nextest run -p honig --each-feature
 
 ## Design
 
-honig turns an OpenAPI description into Rust that means exactly what the description says.
+Honig turns an OpenAPI description into Rust that means exactly what the description says.
 
 1. **Fail early, never silent.** Generation beats compilation, compilation beats run time. A description that the generator would read differently from its author fails `generate` with a pointer. A schema that accepts no value fails generation.
 2. **Types carry the rules.** A rule the compiler can enforce is a type. A rule only the run time can check is a check in generated code, not a comment.
-3. **Spec first.** Follow OAS 3.2 and JSON Schema 2020-12. Where honig is stricter, the book says so. A valid description never fails generation: honig warns where it cannot follow it.
+3. **Spec first.** Follow OAS 3.2 and JSON Schema 2020-12. Where Honig is stricter, the book says so. A valid description never fails generation: Honig warns where it cannot follow it.
 4. **One way to do one thing.** No second path beside the first, no flag that only hides a problem.
 5. **Long-term design only.** No warning where a check is doable, no runtime check where a type is doable, no `pub` or `#[allow]` to quiet a lint.
 

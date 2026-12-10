@@ -323,7 +323,7 @@ fn format_ok(value: &str, format: &str) -> bool {
 #[test]
 fn formats_without_a_library_are_checked_as_their_library_would_parse_them() {
     assert!(format_ok("-12.50", "decimal") && !format_ok("1e3", "decimal") && !format_ok("1.", "decimal"));
-    assert!(format_ok("anything", "x-unknown"), "a format honig does not know passes");
+    assert!(format_ok("anything", "x-unknown"), "a format Honig does not know passes");
 }
 
 #[test]

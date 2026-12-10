@@ -86,7 +86,7 @@ pub(crate) enum SimpleType {
 /// The names that `type` accepts.
 pub(crate) const TYPE_NAMES: [&str; 7] = ["null", "boolean", "object", "array", "number", "integer", "string"];
 
-/// The JSON Schema drafts before 2020-12 that honig reads, as [`dialect_id`] returns them.
+/// The JSON Schema drafts before 2020-12 that Honig reads, as [`dialect_id`] returns them.
 pub(crate) const OLDER_DRAFTS: [&str; 3] =
     ["json-schema.org/draft/2019-09/schema", "json-schema.org/draft-07/schema", "json-schema.org/draft-06/schema"];
 

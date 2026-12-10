@@ -174,14 +174,14 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     let files = match rust::print(trees.0) {
         Ok(files) => files,
         Err(e) => {
-            diagnostics.error("", format!("{e} (a honig bug: please report it)"));
+            diagnostics.error("", format!("{e} (a Honig bug: please report it)"));
             return Err(diagnostics);
         }
     };
     let handlers = match rust::handlers(api, opts) {
         Ok(handlers) => handlers,
         Err(e) => {
-            diagnostics.error("", format!("{e} (a honig bug: please report it)"));
+            diagnostics.error("", format!("{e} (a Honig bug: please report it)"));
             return Err(diagnostics);
         }
     };

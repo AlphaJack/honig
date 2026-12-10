@@ -740,7 +740,7 @@ function finished({ data }: { data: Finished }) {
       );
     else
       stopped(
-        `The generator stopped: ${data.failed}. This is a honig bug: please report it with the description.`,
+        `The generator stopped: ${data.failed}. This is a Honig bug: please report it with the description.`,
         "The generator stopped",
       );
     return;
