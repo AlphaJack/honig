@@ -127,17 +127,16 @@ fn price(sku: &str) -> Option<Decimal> {
     }
 }
 
-/// The total of `cart` in euros with `percent_off` taken off, rounded to the cent.
-fn total(cart: &types::Cart, percent_off: u8) -> Result<honig::DecimalStr, api::ApiError> {
+/// The total of `cart` in euros with `percent_off` taken off, rounded to the cent. `None` when the shop sells no jar of
+/// an item.
+fn total(cart: &types::Cart, percent_off: u8) -> Result<Option<honig::DecimalStr>, api::ApiError> {
     let mut total = Decimal::ZERO;
     for item in cart.items.as_ref() {
-        let price = price(item.sku.as_str()).ok_or_else(|| {
-            api::ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, &types::Error::new("the shop sells no such jar"))
-        })?;
+        let Some(price) = price(item.sku.as_str()) else { return Ok(None) };
         total += price * Decimal::from(item.quantity.get());
     }
     let total = (total * Decimal::from(100 - percent_off) / Decimal::ONE_HUNDRED).round_dp(2);
-    Ok(honig::DecimalStr::try_from(total.to_string())?)
+    Ok(Some(honig::DecimalStr::try_from(total.to_string())?))
 }
 
 /// The page of `/oauth/authorize`. The shopper signs in on it and gives the app the scopes that it asks for.
@@ -278,7 +277,8 @@ impl api::Api for Shop {
 
     async fn authorize(&self, req: ops::authorize::HandlerRequest) -> Result<ops::authorize::Response, api::ApiError> {
         if req.params.response_type != "code" {
-            return Err(api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("the response type is code")));
+            let refused = types::Error::new("the response type is code");
+            return Ok(ops::authorize::Response::default(ops::authorize::DefaultStatus::BAD_REQUEST, refused));
         }
         Ok(ops::authorize::Response::Ok(CONSENT_PAGE.to_owned()))
     }
@@ -350,9 +350,11 @@ impl api::Api for Shop {
         req: ops::authorize_device::HandlerRequest,
     ) -> Result<ops::authorize_device::Response, api::ApiError> {
         let scopes = req.params.body.scope.as_deref().unwrap_or_default().split(' ').map(StaffScope::from_name);
-        let scopes = scopes
-            .collect::<Option<Vec<_>>>()
-            .ok_or_else(|| api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("unknown scope")))?;
+        let Some(scopes) = scopes.collect::<Option<Vec<_>>>() else {
+            let refused = types::Error::new("unknown scope");
+            let status = ops::authorize_device::DefaultStatus::BAD_REQUEST;
+            return Ok(ops::authorize_device::Response::default(status, refused));
+        };
         let device_code = random_token()?;
         let user_code = random_token()?.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>();
         let user_code = user_code.to_ascii_uppercase();
@@ -470,7 +472,10 @@ impl api::Api for Shop {
                 }
             },
         };
-        let total = total(&req.params.body, percent_off)?;
+        let Some(total) = total(&req.params.body, percent_off)? else {
+            let refused = types::Error::new("the shop sells no such jar");
+            return Ok(ops::checkout::Response::UnprocessableEntity(refused));
+        };
         let mut orders = lock(&self.orders)?;
         let id = orders.next_id;
         let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
@@ -592,8 +597,8 @@ mod tests {
     #[test]
     fn a_total_loses_no_cent_and_a_price_is_a_decimal() {
         let cart: types::Cart = serde_json::from_str(CART).unwrap();
-        assert_eq!(total(&cart, 0).unwrap().as_str(), "25.30");
-        assert_eq!(total(&cart, 10).unwrap().as_str(), "22.77");
+        assert_eq!(total(&cart, 0).unwrap().unwrap().as_str(), "25.30");
+        assert_eq!(total(&cart, 10).unwrap().unwrap().as_str(), "22.77");
         let refused = serde_json::from_str::<types::Deal>(r#"{"name": "x", "price": "7,50", "percentOff": 10}"#);
         assert!(refused.is_err(), "a price that is no decimal does not decode");
     }

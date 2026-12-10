@@ -15,7 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let staff = format!("Bearer {}", shop::TOKEN);
     let auth = [("authorization", staff.as_str())];
 
-    // A handler refuses a cursor that it never sent: `Err(api::ApiError::new(400, &types::Error::new(..)))`.
+    // A handler refuses a cursor that it never sent with the `default` response: `400` and `types::Error`.
     let cursor = request(Method::GET, "/products?cursor=abc", &auth, "")?;
     let answer = internal.handle(cursor).await;
     println!("internal, unknown cursor:  {}", shown(answer).await?);
