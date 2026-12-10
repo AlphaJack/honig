@@ -7,7 +7,7 @@ pub mod demo;
 mod internal;
 mod public;
 
-pub use public::{Shopper, problem};
+pub use public::{AccountId, Shopper, problem};
 /// A client for the lab that certifies the honey: its certificates resume with range requests.
 pub mod lab;
 pub mod layers;
@@ -39,7 +39,7 @@ pub struct Shop {
     /// The secret of the TLS terminator in front. Without it no client certificate passes.
     proxy_secret: Option<String>,
     /// The tokens of the staff, from the device flow.
-    staff: Mutex<BTreeMap<[u8; 32], Expiring<Granted<StaffScope>>>>,
+    staff: Tokens<String, StaffScope>,
     /// The jars in stock of each SKU.
     stock: Mutex<BTreeMap<String, i32>>,
     /// The label of each SKU.
@@ -48,7 +48,7 @@ pub struct Shop {
     accounts: Mutex<Vec<public::StoredAccount>>,
     sessions: Mutex<BTreeMap<[u8; 32], Shopper>>,
     /// The tokens of the apps of others, from the authorization code flow.
-    tokens: Mutex<BTreeMap<[u8; 32], Expiring<Granted<AccountScope>>>>,
+    tokens: Tokens<AccountId, AccountScope>,
     /// The codes, refresh tokens and device codes that the token endpoint accepts.
     grants: Mutex<BTreeMap<[u8; 32], public::Grant>>,
     /// How long a device waits between two polls, in seconds.
@@ -57,16 +57,18 @@ pub struct Shop {
     /// The promo codes that checkout accepts.
     promos: Mutex<BTreeMap<String, public::Promo>>,
     /// Each status change of an order, with the account that placed it.
-    events: tokio::sync::broadcast::Sender<(String, api::public::types::OrderStatusChange)>,
+    events: tokio::sync::broadcast::Sender<(AccountId, api::public::types::OrderStatusChange)>,
     deals: Vec<public::Offer>,
 }
 // ANCHOR_END: shop
 
-/// Who a token belongs to and what it may do.
-type Granted<S> = api::public::Granted<String, S>;
+use api::public::Granted;
 
 /// A value and when it ends.
 type Expiring<T> = (T, honig::jiff::Timestamp);
+
+/// What each token grants and when it ends, by the token's SHA-256.
+type Tokens<V, S> = Mutex<BTreeMap<[u8; 32], Expiring<Granted<V, S>>>>;
 
 /// The value stored under `key` until it ends. An ended one is removed.
 fn unexpired<T: Clone>(map: &mut BTreeMap<[u8; 32], Expiring<T>>, key: &[u8; 32]) -> Option<T> {
@@ -144,14 +146,20 @@ impl Shop {
 
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, for a day.
     #[must_use]
-    pub fn with_session(self, session: &str, csrf: &str, account: &str) -> Self {
+    pub fn with_session(self, session: &str, csrf: &str, account: AccountId) -> Self {
         self.with_session_until(session, csrf, account, in_seconds(public::SESSION_SECONDS))
     }
 
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, that ends at `expires`.
     #[must_use]
-    pub fn with_session_until(self, session: &str, csrf: &str, account: &str, expires: honig::jiff::Timestamp) -> Self {
-        let shopper = Shopper { session: digest(session), account: account.to_owned(), csrf: digest(csrf), expires };
+    pub fn with_session_until(
+        self,
+        session: &str,
+        csrf: &str,
+        account: AccountId,
+        expires: honig::jiff::Timestamp,
+    ) -> Self {
+        let shopper = Shopper { session: digest(session), account, csrf: digest(csrf), expires };
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
         self
     }
@@ -166,7 +174,7 @@ impl Shop {
 
     /// Adds the token `token` of an app of others, which `account` gave `scopes`, for an hour.
     #[must_use]
-    pub fn with_grant(self, token: &str, account: &str, scopes: &[AccountScope]) -> Self {
+    pub fn with_grant(self, token: &str, account: AccountId, scopes: &[AccountScope]) -> Self {
         self.with_grant_until(token, account, scopes, in_seconds(public::TOKEN_SECONDS))
     }
 
@@ -175,11 +183,11 @@ impl Shop {
     pub fn with_grant_until(
         self,
         token: &str,
-        account: &str,
+        account: AccountId,
         scopes: &[AccountScope],
         expires: honig::jiff::Timestamp,
     ) -> Self {
-        let granted = Granted::new(account.to_owned(), scopes.to_vec());
+        let granted = Granted::new(account, scopes.to_vec());
         self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), (granted, expires));
         self
     }

@@ -11,12 +11,16 @@ use crate::api::public::{self as api, operations as ops, operations::AccountScop
 use crate::{Granted, Shop, digest, in_seconds, lock, unavailable, unexpired};
 
 // ANCHOR: accounts
+/// The ID of an account, as `create_account` returns it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AccountId(pub i64);
+
 /// A shopper who signed in on the web shop.
 #[derive(Clone)]
 pub struct Shopper {
     pub(crate) session: [u8; 32],
     /// The account that signed in.
-    pub(crate) account: String,
+    pub(crate) account: AccountId,
     /// The CSRF token that the web shop got at sign-in. Only a page of the shop knows it.
     pub(crate) csrf: [u8; 32],
     /// When the session ends on the server, as the cookie ends in the browser.
@@ -27,7 +31,7 @@ pub struct Shopper {
 #[derive(Default)]
 pub(crate) struct Orders {
     next_id: i64,
-    by_id: BTreeMap<i64, (String, types::Order)>,
+    by_id: BTreeMap<i64, (AccountId, types::Order)>,
 }
 
 /// A jar on offer: its price and the percentage off for a visitor and for an account.
@@ -64,11 +68,11 @@ pub(crate) enum Grant {
         client_id: String,
         redirect_uri: String,
         challenge: String,
-        granted: Granted<AccountScope>,
+        granted: Granted<AccountId, AccountScope>,
         expires: honig::jiff::Timestamp,
     },
     /// A refresh token. It has no end: the token endpoint accepts it once and replaces it.
-    Refresh(Granted<AccountScope>),
+    Refresh(Granted<AccountId, AccountScope>),
     /// A device code of a staff tool, until `expires`. `member` is set once a member of the staff typed its user code.
     Device { user_code: String, scopes: Vec<StaffScope>, member: Option<String>, expires: honig::jiff::Timestamp },
 }
@@ -151,7 +155,7 @@ pub fn problem(status: StatusCode, detail: &str) -> types::Problem {
 impl Shop {
     /// The code that the consent page gives the app of `request` once `account` signed in and agreed. The token
     /// endpoint accepts it once, from the same app with the same redirect URI and the verifier of the challenge.
-    pub fn consent(&self, request: &ops::authorize::Params, account: &str) -> Result<String, api::ApiError> {
+    pub fn consent(&self, request: &ops::authorize::Params, account: AccountId) -> Result<String, api::ApiError> {
         let refused = |detail| api::ApiError::new(StatusCode::BAD_REQUEST, &problem(StatusCode::BAD_REQUEST, detail));
         let challenge = request.code_challenge.clone().ok_or_else(|| refused("PKCE is required"))?;
         if request.code_challenge_method.as_deref() != Some("S256") {
@@ -164,7 +168,7 @@ impl Shop {
             client_id: request.client_id.clone(),
             redirect_uri: request.redirect_uri.clone(),
             challenge,
-            granted: Granted::new(account.to_owned(), scopes),
+            granted: Granted::new(account, scopes),
             expires: in_seconds(CODE_SECONDS),
         };
         lock(&self.grants)?.insert(digest(&code), grant);
@@ -192,12 +196,12 @@ impl Shop {
         order.status = status;
         let change = types::OrderStatusChange::new(order_id, status, honig::jiff::Timestamp::now());
         // No feed is open when nobody listens: the change is still stored.
-        self.events.send((owner.clone(), change)).ok();
+        self.events.send((*owner, change)).ok();
         Ok(true)
     }
 
     /// A token and a refresh token for `granted`.
-    fn issue(&self, granted: Granted<AccountScope>) -> Result<ops::token::Response, api::ApiError> {
+    fn issue(&self, granted: Granted<AccountId, AccountScope>) -> Result<ops::token::Response, api::ApiError> {
         let access_token = random_token()?;
         let refresh_token = random_token()?;
         lock(&self.tokens)?.insert(digest(&access_token), (granted.clone(), in_seconds(TOKEN_SECONDS)));
@@ -222,7 +226,7 @@ fn token_error(error: &str) -> ops::token::Response {
 impl api::Api for Shop {
     type Session = Shopper;
     type Csrf = [u8; 32];
-    type Account = String;
+    type Account = AccountId;
 
     // ANCHOR: problem-instance
     /// The body of a handler or a layer as it is. Else the default problem with the trace ID of the request as its
@@ -264,7 +268,7 @@ impl api::Api for Shop {
         &self,
         token: &str,
         _: &api::Request,
-    ) -> Result<Option<api::Granted<String, AccountScope>>, api::ApiError> {
+    ) -> Result<Option<Granted<AccountId, AccountScope>>, api::ApiError> {
         let mut tokens = lock(&self.tokens)?;
         Ok(unexpired(&mut tokens, &digest(token)))
     }
@@ -407,19 +411,22 @@ impl api::Api for Shop {
     // ANCHOR: sign-in
     async fn sign_in(&self, req: ops::sign_in::HandlerRequest) -> Result<ops::sign_in::Response, api::ApiError> {
         let types::Credentials { email, password } = req.params.body;
-        let stored = lock(&self.accounts)?.iter().find(|a| a.email == email).map(|a| a.password_hash.clone());
+        let (hash, account) = lock(&self.accounts)?
+            .iter()
+            .zip(0..)
+            .find(|(stored, _)| stored.email == email)
+            .map(|(stored, id)| (stored.password_hash.clone(), AccountId(id)))
+            .unzip();
         // An unknown email checks a hash too, so the time of the answer does not tell which emails have an account.
-        let known = stored.is_some();
         let matches =
-            verify_password(stored.unwrap_or_else(|| NO_ACCOUNT.to_owned()), password.as_str().to_owned()).await?;
-        if !(known && matches) {
+            verify_password(hash.unwrap_or_else(|| NO_ACCOUNT.to_owned()), password.as_str().to_owned()).await?;
+        let Some(account) = account.filter(|_| matches) else {
             return Ok(ops::sign_in::Response::Unauthorized);
-        }
+        };
         let token = random_token()?;
         let csrf = random_token()?;
         let expires = in_seconds(SESSION_SECONDS);
-        let shopper =
-            Shopper { session: digest(&token), account: email.as_str().to_owned(), csrf: digest(&csrf), expires };
+        let shopper = Shopper { session: digest(&token), account, csrf: digest(&csrf), expires };
         let mut sessions = lock(&self.sessions)?;
         // Signing in again ends the session of the cookie that the browser still sends.
         for old in previous_sessions(req.context.headers()) {
@@ -439,7 +446,7 @@ impl api::Api for Shop {
         req: ops::sign_out::HandlerRequest<Self>,
     ) -> Result<ops::sign_out::Response, api::ApiError> {
         let ops::sign_out::Security::CsrfAndSession(csrf, shopper) = &req.security;
-        let shopper = same_page(shopper, csrf)?;
+        same_page(shopper, csrf)?;
         lock(&self.sessions)?.remove(&shopper.session);
         Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
     }
@@ -470,31 +477,29 @@ impl api::Api for Shop {
         req: ops::checkout::HandlerRequest<Self>,
     ) -> Result<ops::checkout::Response, api::ApiError> {
         let ops::checkout::Security::CsrfAndSession(csrf, shopper) = &req.security;
-        same_page(shopper, csrf)?;
+        let account = same_page(shopper, csrf)?;
+        let refused = |detail| {
+            Ok(ops::checkout::Response::UnprocessableEntity(problem(StatusCode::UNPROCESSABLE_ENTITY, detail)))
+        };
         let items = req.params.body.items.as_ref().iter();
         let Some(jars) = items.map(|item| item.quantity.get()).try_fold(0_i32, i32::checked_add) else {
-            let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the cart has too many jars");
-            return Ok(ops::checkout::Response::UnprocessableEntity(refused));
+            return refused("the cart has too many jars");
         };
         let percent_off = match &req.params.body.promo_code {
             None => 0,
             Some(code) => match lock(&self.promos)?.get(code) {
                 Some(promo) if promo.ends > honig::jiff::Timestamp::now() => promo.percent_off,
-                _ => {
-                    let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the promo code is unknown or has expired");
-                    return Ok(ops::checkout::Response::UnprocessableEntity(refused));
-                }
+                _ => return refused("the promo code is unknown or has expired"),
             },
         };
         let Some(total) = total(&req.params.body, percent_off)? else {
-            let refused = problem(StatusCode::UNPROCESSABLE_ENTITY, "the shop sells no such jar");
-            return Ok(ops::checkout::Response::UnprocessableEntity(refused));
+            return refused("the shop sells no such jar");
         };
         let mut orders = lock(&self.orders)?;
         let id = orders.next_id;
         let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
         orders.next_id += 1;
-        orders.by_id.insert(id, (shopper.account.clone(), order.clone()));
+        orders.by_id.insert(id, (account, order.clone()));
         Ok(ops::checkout::Response::Created(order))
     }
     // ANCHOR_END: checkout
@@ -525,7 +530,6 @@ impl api::Api for Shop {
         };
         let changes = self.events.subscribe();
         let own = futures_util::stream::unfold(changes, move |mut changes| {
-            let account = account.clone();
             async move {
                 loop {
                     match changes.recv().await {
@@ -550,11 +554,11 @@ impl api::Api for Shop {
         req: ops::cancel_order::HandlerRequest<Self>,
     ) -> Result<ops::cancel_order::Response, api::ApiError> {
         let account = match &req.security {
-            ops::cancel_order::Security::CsrfAndSession(csrf, shopper) => &same_page(shopper, csrf)?.account,
-            ops::cancel_order::Security::Account(account) => account,
+            ops::cancel_order::Security::CsrfAndSession(csrf, shopper) => same_page(shopper, csrf)?,
+            ops::cancel_order::Security::Account(account) => *account,
         };
         let mut orders = lock(&self.orders)?;
-        if orders.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| owner != account) {
+        if orders.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| *owner != account) {
             return Ok(ops::cancel_order::Response::NotFound);
         }
         orders.by_id.remove(&req.params.order_id);
@@ -566,10 +570,10 @@ impl api::Api for Shop {
         req: ops::set_gift_note::HandlerRequest<Self>,
     ) -> Result<ops::set_gift_note::Response, api::ApiError> {
         let account = match &req.security {
-            ops::set_gift_note::Security::CsrfAndSession(csrf, shopper) => &same_page(shopper, csrf)?.account,
-            ops::set_gift_note::Security::Account(account) => account,
+            ops::set_gift_note::Security::CsrfAndSession(csrf, shopper) => same_page(shopper, csrf)?,
+            ops::set_gift_note::Security::Account(account) => *account,
         };
-        if lock(&self.orders)?.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| owner != account) {
+        if lock(&self.orders)?.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| *owner != account) {
             return Ok(ops::set_gift_note::Response::NotFound);
         }
         Ok(ops::set_gift_note::Response::NoContent)
@@ -583,10 +587,11 @@ fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &
 }
 
 // ANCHOR: csrf
-/// The CSRF header must be the token of the session: a page of another site sends the cookie, never the header.
-fn same_page<'a>(shopper: &'a Shopper, csrf: &[u8; 32]) -> Result<&'a Shopper, api::ApiError> {
+/// The account of the session. The CSRF header must be the token of the session: a page of another site sends the
+/// cookie, never the header.
+fn same_page(shopper: &Shopper, csrf: &[u8; 32]) -> Result<AccountId, api::ApiError> {
     if shopper.csrf == *csrf {
-        Ok(shopper)
+        Ok(shopper.account)
     } else {
         Err(api::ApiError::new(
             StatusCode::FORBIDDEN,
@@ -633,8 +638,8 @@ mod tests {
         let past = honig::jiff::Timestamp::now() - honig::jiff::SignedDuration::from_secs(1);
         let orders = |shop| send(shop, "GET", "/orders", &[("authorization", "Bearer read")], "");
         let scopes = [AccountScope::OrdersRead];
-        assert_eq!(orders(Shop::default().with_grant("read", "ann", &scopes)).await.0, 200);
-        assert_eq!(orders(Shop::default().with_grant_until("read", "ann", &scopes, past)).await.0, 401);
+        assert_eq!(orders(Shop::default().with_grant("read", AccountId(0), &scopes)).await.0, 200);
+        assert_eq!(orders(Shop::default().with_grant_until("read", AccountId(0), &scopes, past)).await.0, 401);
 
         let form = [("content-type", "application/x-www-form-urlencoded")];
         let device = Grant::Device { user_code: "ABCD".to_owned(), scopes: vec![], member: None, expires: past };
@@ -654,7 +659,7 @@ mod tests {
             client_id: "app".to_owned(),
             redirect_uri: "https://app.example.com/back".to_owned(),
             challenge: pkce.challenge,
-            granted: Granted::new("ann".to_owned(), scopes.to_vec()),
+            granted: Granted::new(AccountId(0), scopes.to_vec()),
             expires: past,
         };
         let shop = Shop::default();

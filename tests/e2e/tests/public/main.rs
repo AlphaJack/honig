@@ -9,28 +9,31 @@ use honig::http::StatusCode;
 use honig::jiff::{SignedDuration, Timestamp};
 use std::sync::{Arc, Mutex};
 
-use shop::Shop;
 use shop::api::public::{
     self as api,
     operations::{self as ops, AccountScope},
     types,
 };
 use shop::problem;
+use shop::{AccountId, Shop};
 
 mod oauth;
 mod orders;
 #[path = "../support/wide_events.rs"]
 mod wide_events;
 
+const ANN: AccountId = AccountId(0);
+const BOB: AccountId = AccountId(1);
+
 /// Two sessions of the web shop, and one token of an app per set of permissions.
 fn shop() -> Shop {
     Shop::default()
         .with_deal("Chestnut honey", "7.50".try_into().unwrap(), 10.try_into().unwrap(), 15.try_into().unwrap())
-        .with_session("s-ann", "c-ann", "ann")
-        .with_session("s-bob", "c-bob", "bob")
-        .with_grant("read", "ann", &[AccountScope::OrdersRead])
-        .with_grant("write", "ann", &[AccountScope::OrdersWrite])
-        .with_grant("none", "ann", &[])
+        .with_session("s-ann", "c-ann", ANN)
+        .with_session("s-bob", "c-bob", BOB)
+        .with_grant("read", ANN, &[AccountScope::OrdersRead])
+        .with_grant("write", ANN, &[AccountScope::OrdersWrite])
+        .with_grant("none", ANN, &[])
 }
 
 #[derive(Default, Clone, Copy)]
@@ -205,6 +208,26 @@ async fn an_account_signs_up_signs_in_buys_and_signs_out() {
     assert_eq!(with_session("POST", "/checkout", Some(CART)).await.status(), 401, "the session has ended");
 }
 
+/// A session and an app's token of one account see the same orders: both refer to the account by the ID that
+/// `create_account` returned.
+#[tokio::test]
+async fn a_token_sees_the_orders_of_its_accounts_session() {
+    let service = api::Server::new(shop()).into_service();
+    let ann = r#"{"email": "ann@example.com", "password": "a long passphrase"}"#;
+    let created = service.handle(request("POST", "/accounts", Creds::default(), Some(ann))).await;
+    assert_eq!(json(&created)["id"], 0, "the token `read` belongs to the account 0");
+    let signed_in = service.handle(request("POST", "/session", Creds::default(), Some(ann))).await;
+    let cookie = signed_in.headers().get("set-cookie").and_then(|v| v.to_str().ok()).unwrap();
+    let session = HeaderValue::try_from(cookie.split(';').next().unwrap()).unwrap();
+    let mut checkout = request("POST", "/checkout", Creds::default(), Some(CART));
+    checkout.headers_mut().append("cookie", session);
+    checkout.headers_mut().append("x-csrf-token", signed_in.headers()["x-csrf-token"].clone());
+    assert_eq!(service.handle(checkout).await.status(), 201);
+    let app = Creds { token: Some("read"), ..Creds::default() };
+    let orders = service.handle(request("GET", "/orders", app, None)).await;
+    assert_eq!(json(&orders).as_array().map(Vec::len), Some(1), "{:?}", json(&orders));
+}
+
 /// Two sign-ups with one email at once create one account: the second sees the first after its password is hashed.
 #[tokio::test]
 async fn two_sign_ups_with_one_email_at_once_create_one_account() {
@@ -223,7 +246,7 @@ async fn two_sign_ups_with_one_email_at_once_create_one_account() {
 #[tokio::test]
 async fn a_session_past_its_end_is_refused() {
     let yesterday = Timestamp::now() - SignedDuration::from_hours(24);
-    let service = api::Server::new(shop().with_session_until("s-old", "c-old", "ann", yesterday)).into_service();
+    let service = api::Server::new(shop().with_session_until("s-old", "c-old", ANN, yesterday)).into_service();
     let old = Creds { session: Some("s-old"), csrf: Some("c-old"), ..Creds::default() };
     assert_eq!(service.handle(request("DELETE", "/session", old, None)).await.status(), 401);
 }
