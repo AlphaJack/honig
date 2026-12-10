@@ -399,7 +399,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-honig"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "anyhow",
  "assert_matches",
@@ -1227,7 +1227,7 @@ checksum = "1ad320b3b96fb2a455a0726d16efe0a5afdbd34b71dea5bc53b05ea057714d4e"
 
 [[package]]
 name = "honig"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "assert_matches",
  "axum",
