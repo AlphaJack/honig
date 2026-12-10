@@ -457,17 +457,14 @@ impl api::Api for Shop {
         &self,
         req: ops::list_deals::HandlerRequest<Self>,
     ) -> Result<ops::list_deals::Response, api::ApiError> {
-        let mut deals = vec![];
-        for offer in &self.deals {
+        let deals = self.deals.iter().map(|offer| {
             let percent_off = match &req.security {
                 ops::list_deals::Security::Anonymous => offer.anonymous,
                 ops::list_deals::Security::Session(_) => offer.signed_in,
             };
-            let deal =
-                types::Deal::builder().name(offer.name.as_str()).price(offer.price.clone()).percent_off(percent_off);
-            deals.push(deal.build()?);
-        }
-        Ok(ops::list_deals::Response::Ok(deals))
+            types::Deal::builder().name(offer.name.as_str()).price(offer.price.clone()).percent_off(percent_off).build()
+        });
+        Ok(ops::list_deals::Response::Ok(deals.collect::<Result<_, _>>()?))
     }
     // ANCHOR_END: deals
 
