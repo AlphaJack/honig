@@ -633,9 +633,9 @@ name = "cost"
 version = "0.0.0"
 dependencies = [
  "axum",
- "base64 0.23.1",
  "bench-support",
  "e2e",
+ "encodify",
  "futures-util",
  "honig",
  "http-body-util",
@@ -644,6 +644,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
+ "sonic-rs",
  "tokio",
  "tower",
 ]

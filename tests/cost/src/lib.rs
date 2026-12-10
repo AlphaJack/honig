@@ -22,7 +22,6 @@ use axum::extract::Multipart;
 use axum::http::{Request, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
-use base64::Engine;
 use bench_support::counting;
 use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
@@ -49,8 +48,6 @@ const READY_BYTES: usize = 16 << 10;
 const ENTRY: usize = 26;
 /// The largest body either side accepts: above the largest size.
 const LIMIT: usize = 64 << 20;
-/// MIME breaks base64 into lines of this many characters (RFC 2045 section 6.8).
-const MIME_LINE: usize = 76;
 
 fn size() -> usize {
     SIZE.load(Ordering::Relaxed)
@@ -335,10 +332,7 @@ async fn baseline_scan(mut form: Multipart) -> StatusCode {
         scanned |= scan;
         let Ok(data) = field.bytes().await else { return StatusCode::BAD_REQUEST };
         if scan {
-            let unwrapped: Vec<u8> = data.iter().copied().filter(|b| !b.is_ascii_whitespace()).collect();
-            let Ok(raw) = base64::engine::general_purpose::STANDARD.decode(unwrapped) else {
-                return StatusCode::BAD_REQUEST;
-            };
+            let Ok(raw) = encodify::base64::MIME.decode(&data) else { return StatusCode::BAD_REQUEST };
             std::hint::black_box(raw.len());
         }
     }
@@ -357,7 +351,7 @@ async fn baseline_put(body: Body) -> Response {
         bytes += chunk.len();
         chunks += 1;
     }
-    axum::Json(serde_json::json!({"bytes": bytes, "chunks": chunks})).into_response()
+    json(&serde_json::json!({"bytes": bytes, "chunks": chunks}))
 }
 
 async fn baseline_export() -> Response {
@@ -366,7 +360,20 @@ async fn baseline_export() -> Response {
 }
 
 async fn baseline_manifest() -> Response {
-    axum::Json(manifest()).into_response()
+    json(&manifest())
+}
+
+/// `value` as a JSON body, written by the SIMD codec that the generated side uses.
+fn json<T: serde::Serialize>(value: &T) -> Response {
+    let Ok(body) = sonic_rs::to_vec(value) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+/// A JSON request body, decoded by the SIMD codec that the generated side uses. `None` when it is not JSON.
+fn json_body<T: serde::de::DeserializeOwned>(headers: &axum::http::HeaderMap, body: &[u8]) -> Option<T> {
+    let content_type = headers.get(header::CONTENT_TYPE)?.to_str().ok()?;
+    let json = content_type.split(';').next()?.trim().eq_ignore_ascii_case("application/json");
+    json.then(|| sonic_rs::from_slice(body).ok()).flatten()
 }
 
 /// The `names` of the query, split at commas and each percent-decoded, as a careful hand-written server does.
@@ -388,7 +395,8 @@ fn decoded(item: &str) -> String {
     pairs.into_iter().next().unwrap_or_default().1
 }
 
-async fn baseline_replace(axum::Json(names): axum::Json<Vec<String>>) -> StatusCode {
+async fn baseline_replace(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
+    let Some(names) = json_body::<Vec<String>>(&headers, &body) else { return StatusCode::BAD_REQUEST };
     std::hint::black_box(names.len());
     StatusCode::NO_CONTENT
 }
@@ -403,7 +411,7 @@ fn feed(content_type: &'static str, before: &'static [u8], after: &'static [u8])
             match hives.poll_next_unpin(cx) {
                 std::task::Poll::Ready(Some(h)) => {
                     chunk.extend_from_slice(before);
-                    if let Err(e) = serde_json::to_writer(&mut chunk, &h) {
+                    if let Err(e) = sonic_rs::to_writer(&mut chunk, &h) {
                         return std::task::Poll::Ready(Some(Err(e)));
                     }
                     chunk.extend_from_slice(after);
@@ -529,12 +537,12 @@ pub fn scan_body(n: usize) -> Bytes {
 
 /// A multipart body whose `scan` part is `raw` in base64, broken into MIME lines.
 pub fn scan_form(raw: &[u8]) -> Bytes {
-    let text = base64::engine::general_purpose::STANDARD.encode(raw);
-    let lines = text.as_bytes().chunks(MIME_LINE).collect::<Vec<_>>().join(&b"\r\n"[..]);
+    // Each line ends in CRLF, the last one too: the CRLF of the closing delimiter.
+    let lines = encodify::base64::MIME.encode(raw);
     let mut body =
         b"--XyZ\r\nContent-Disposition: form-data; name=\"scan\"\r\nContent-Transfer-Encoding: base64\r\n\r\n".to_vec();
-    body.extend_from_slice(&lines);
-    body.extend_from_slice(b"\r\n--XyZ--\r\n");
+    body.extend_from_slice(lines.as_bytes());
+    body.extend_from_slice(b"--XyZ--\r\n");
     body.into()
 }
 
@@ -715,7 +723,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
-            ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.8, 0.8, 0.75, 0.7], [1.15, 0.7, 0.3, 0.2]))
+            ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.9, 0.9, 0.9, 0.9], [1.4, 1.4, 1.45, 1.25]))
         },
         Path {
             streamed: true,
@@ -733,12 +741,12 @@ pub fn paths(size: usize) -> Vec<Path> {
             "GET",
             "/dl/exports/x/manifest",
             "application/json",
-            ([0.85, 0.9, 1.0, 1.0], [1.55, 1.15, 1.0, 0.95]),
+            ([0.85, 0.9, 1.0, 1.0], [1.6, 1.25, 1.1, 1.15]),
         ),
         Path {
             content_type: "application/json",
             body: manifest_body(),
-            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.45, 0.85, 0.6, 0.6]))
+            ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.6, 1.35, 1.2, 1.1]))
         },
         Path {
             streamed: true,
