@@ -8,6 +8,7 @@ use shop::api::{internal, public};
 use shop::demo::{request, shown};
 
 const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}]}"#;
+const STOCK: &str = r#"{"sku": "ACA-0500", "jars": 7}"#;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -23,12 +24,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The deals accept anyone, and a session gets a better one. A session that `verify_session` refuses is no
     // visitor: `401`.
     let deals = [
-        ("deals, anonymous:", None),
-        ("deals, ann's session:", Some("session=s-ann")),
-        ("deals, forged session:", Some("session=forged")),
+        ("deals, anonymous:", vec![]),
+        ("deals, ann's session:", vec![("cookie", "session=s-ann")]),
+        ("deals, forged session:", vec![("cookie", "session=forged")]),
     ];
-    for (label, cookie) in deals {
-        let headers: Vec<_> = cookie.map(|cookie| ("cookie", cookie)).into_iter().collect();
+    for (label, headers) in deals {
         let answer = public.handle(request(Method::GET, "/deals", &headers, "")?).await;
         println!("{label:<29} {}", shown(answer).await?);
     }
@@ -48,8 +48,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The orders accept the session, or a token of an app with `orders:read`. A token without it gets `403`.
     let apps = [("orders, app with orders:read:", "Bearer read"), ("orders, app without it:", "Bearer none")];
     for (label, token) in apps {
-        let orders = request(Method::GET, "/orders", &[("authorization", token)], "")?;
-        let answer = public.handle(orders).await;
+        let answer = public.handle(request(Method::GET, "/orders", &[("authorization", token)], "")?).await;
         println!("{label:<29} {}", shown(answer).await?);
     }
 
@@ -63,8 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("x-client-subject", "CN=warehouse"),
             ("content-type", "application/json"),
         ];
-        let stock = request(Method::POST, "/stock", &headers, r#"{"sku": "ACA-0500", "jars": 7}"#)?;
-        let answer = internal.handle(stock).await;
+        let answer = internal.handle(request(Method::POST, "/stock", &headers, STOCK)?).await;
         println!("{label:<29} {}", shown(answer).await?);
     }
     Ok(())
