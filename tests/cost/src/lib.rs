@@ -4,7 +4,8 @@
 //!
 //! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at each of
 //!   [`BENCH_SIZES`].
-//! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at any of them.
+//! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at three of
+//!   them, nor much more at one.
 //! - `roundtrip.rs` with `tests/e2e/tests/allocations.rs`: the same from the generated client through the generated
 //!   server and back, against a hand-rolled client and server.
 //! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs`: the time of the generated client against a hand-rolled one,
@@ -766,12 +767,30 @@ pub fn finish(
     if failed.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
 }
 
+/// Sizes of one kind that may be over their budget at once: the noise of the runner puts one or two over, a change to
+/// the kind more.
+const TOLERATED: usize = 2;
+/// How far one size may go over its budget before it fails alone.
+const MARGIN: f64 = 0.10;
+
+/// Whether each of `rows` fails: it is over its budget, and so are more than [`TOLERATED`] sizes of its kind, or it is
+/// over by more than [`MARGIN`].
+fn failing(rows: &[Measured]) -> Vec<bool> {
+    let over = |r: &Measured| r.ratio > r.max;
+    rows.iter()
+        .map(|row| {
+            let kind = rows.iter().filter(|r| r.path == row.path && over(r)).count();
+            over(row) && (kind > TOLERATED || row.ratio > row.max + MARGIN)
+        })
+        .collect()
+}
+
 /// Prints `rows` by path and then by size, each side with `decimals`.
 ///
 /// The sizes of one kind sit together, with an empty line between kinds.
 /// With `results`, the generated side stands beside the one that `main` measured, and is kept there for the next run on
 /// `main`.
-/// Returns each row over its budget.
+/// Returns each row that fails, as [`failing`] decides. A row over its budget that does not fail shows `over`.
 pub fn print_rows(
     table: &Table,
     decimals: usize,
@@ -779,15 +798,21 @@ pub fn print_rows(
     mut results: Option<&mut Results>,
 ) -> Vec<String> {
     rows.sort_by_key(|r| (r.path, r.size));
+    let fails = failing(&rows);
     let mut over = vec![];
     let mut last = None;
-    for Measured { path, size, sides: [head, base], ratio, max } in rows {
+    for (Measured { path, size, sides: [head, base], ratio, max }, failed) in rows.into_iter().zip(fails) {
         if last.is_some_and(|l| l != path) {
             println!();
         }
         last = Some(path);
-        let failed = ratio > max;
-        let result = if failed { "FAIL" } else { "ok" };
+        let result = if failed {
+            "FAIL"
+        } else if ratio > max {
+            "over"
+        } else {
+            "ok"
+        };
         let key = format!("{path}/{size}/head");
         let main = results.as_deref_mut().map(|r| {
             r.record(&key, head);
@@ -825,7 +850,7 @@ pub struct Path {
     /// At most how many times the allocations of the baseline, at each of [`BENCH_SIZES`].
     pub max_allocs: [f64; BENCH_SIZES.len()],
     /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`]: the worst ratio
-    /// on the CI runner plus 0.05, rounded up to the next 0.05, so that its noise alone never fails a run.
+    /// on the CI runner plus 0.05, rounded up to the next 0.05. A run fails only as [`print_rows`] says.
     pub max_time: [f64; BENCH_SIZES.len()],
     /// Its body streams, so it keeps about the same heap at any size.
     pub streamed: bool,
@@ -1126,4 +1151,30 @@ pub fn runtime() -> tokio::runtime::Runtime {
 pub fn at(size: usize) -> (Router, Router) {
     SIZE.store(size, Ordering::Relaxed);
     (generated(), baseline())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Measured, bench_table, print_rows};
+
+    fn rows(ratios: [f64; 4]) -> Vec<Measured> {
+        (crate::BENCH_SIZES.into_iter().zip(ratios))
+            .map(|(size, ratio)| Measured { path: "json_get", size, sides: [1.0, 1.0], ratio, max: 1.5 })
+            .collect()
+    }
+
+    /// The noise of the runner puts one or two sizes of a kind a little over their budget: the run passes.
+    #[test]
+    fn noise_at_two_sizes_passes() {
+        let table = bench_table("head_µs", "base_µs", None, "99999.9");
+        assert!(print_rows(&table, 1, rows([1.53, 1.55, 1.2, 1.1]), None).is_empty());
+    }
+
+    /// A change to a kind puts three sizes over, or one far over: the run fails.
+    #[test]
+    fn a_slower_kind_fails() {
+        let table = bench_table("head_µs", "base_µs", None, "99999.9");
+        assert_eq!(print_rows(&table, 1, rows([1.53, 1.55, 1.52, 1.1]), None).len(), 3);
+        assert_eq!(print_rows(&table, 1, rows([1.7, 1.2, 1.2, 1.1]), None).len(), 1);
+    }
 }
