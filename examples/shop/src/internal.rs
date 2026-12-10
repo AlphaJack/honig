@@ -93,11 +93,13 @@ impl api::Api for Shop {
         token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<(), ops::BearerScope>>, api::ApiError> {
-        // In constant time: the duration of the comparison says nothing about the token.
-        let is = |expected: &str| bool::from(token.as_bytes().ct_eq(expected.as_bytes()));
-        let scopes = if is(self.token.as_deref().unwrap_or(TOKEN)) {
+        // Constant time comparison
+        let is_token = |known: &str| bool::from(token.as_bytes().ct_eq(known.as_bytes()));
+        let staff = self.token.as_deref().unwrap_or(TOKEN);
+        let service = self.service_token.as_deref();
+        let scopes = if is_token(staff) {
             vec![ops::BearerScope::Staff]
-        } else if self.service_token.as_deref().is_some_and(is) {
+        } else if service.is_some_and(is_token) {
             vec![]
         } else {
             return Ok(None);
