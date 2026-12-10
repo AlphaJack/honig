@@ -1,8 +1,8 @@
 //! Sign in with OAuth2: the web shop acts for a shopper with the authorization code flow and PKCE, and never sees
 //! the shopper's password. The shop runs in memory: its public API is the authorization server too.
 
-use shop::Shop;
 use shop::api::public::{self as api, operations as ops};
+use shop::{AccountId, Shop};
 use std::sync::Arc;
 
 const REDIRECT_URI: &str = "https://shop.example.com/signed-in";
@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     request.state = query("state");
     request.code_challenge = query("code_challenge");
     request.code_challenge_method = query("code_challenge_method");
-    let code = shop.consent(&request, "ann").map_err(|_refused| "the consent page refused the request")?;
+    let code = shop.consent(&request, AccountId(0)).map_err(|_refused| "the consent page refused the request")?;
 
     // Step 2: the shopper comes back to the redirect URI with the code and the state. Check the state, then exchange
     // the code and the PKCE verifier for a token.

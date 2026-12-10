@@ -2,11 +2,13 @@
 //! its CSRF token and the tokens of apps, and the internal API a report of the warehouse with its client certificate.
 
 use honig::http::Method;
-use shop::Shop;
 use shop::api::public::operations::AccountScope;
 use shop::api::{internal, public};
 use shop::demo::{request, shown};
+use shop::{AccountId, Shop};
 
+const ANN: AccountId = AccountId(0);
+const BOB: AccountId = AccountId(1);
 const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}]}"#;
 const STOCK: &str = r#"{"sku": "ACA-0500", "jars": 7}"#;
 
@@ -15,10 +17,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Two sessions of the web shop with their CSRF tokens, and two tokens of an app: one may read the orders.
     let shop = Shop::default()
         .with_deal("Chestnut honey", "7.50".try_into()?, 10.try_into()?, 15.try_into()?)
-        .with_session("s-ann", "c-ann", "ann")
-        .with_session("s-bob", "c-bob", "bob")
-        .with_grant("read", "ann", &[AccountScope::OrdersRead])
-        .with_grant("none", "ann", &[]);
+        .with_session("s-ann", "c-ann", ANN)
+        .with_session("s-bob", "c-bob", BOB)
+        .with_grant("read", ANN, &[AccountScope::OrdersRead])
+        .with_grant("none", ANN, &[]);
     let public = public::Server::new(shop).into_service();
 
     // The deals accept anyone, and a session gets a better one. A session that `verify_session` refuses is no

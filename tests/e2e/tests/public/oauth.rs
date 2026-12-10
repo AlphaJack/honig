@@ -157,7 +157,7 @@ fn consent_request(url: &str) -> ops::authorize::Params {
 async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once() {
     let pkce = Pkce::new().unwrap();
     let shop = Arc::new(Shop::default());
-    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), "ann").unwrap();
+    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), shop::AccountId(0)).unwrap();
     let service = api::Server::new(Arc::clone(&shop)).into_service();
     let anonymous = api::Client::new("", service).unwrap();
 
@@ -167,7 +167,7 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
     assert!(shopper.list_orders().await.unwrap().into_result().unwrap().is_empty());
     assert!(sign_in(&anonymous, &code, &pkce).await.is_err(), "a code is accepted once");
 
-    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-2")), "ann").unwrap();
+    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-2")), shop::AccountId(0)).unwrap();
     let token = api::oauth::account::exchange_code(&anonymous, &app(), &code, REDIRECT_URI, &pkce).await;
     let refresh_token = token.unwrap().refresh_token.unwrap();
     assert!(api::oauth::account::exchange_refresh_token(&anonymous, &app(), &refresh_token).await.is_ok());
