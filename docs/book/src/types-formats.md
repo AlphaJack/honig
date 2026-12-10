@@ -18,7 +18,7 @@ A string with a `format` becomes a type that only a string in that format can ha
 
 A format becomes one of three types. The default is a string type of Honig, such as `api::UuidStr`: an alias of the generic struct `honig::Formatted`. `try_from` checks the text, the value keeps it as it came, and `as_str` returns it. Turn on a library's feature when the rest of your code already uses that library: `format: uuid` then becomes `uuid::Uuid`. The generated module re-exports each library, so `api::uuid::Uuid` needs no dependency of your own. Or map the format to a type of yours. [Format types](formats.md) lists the type of every format.
 
-Mail addresses and host names are always string types of Honig. They need the `idn` feature.
+Mail addresses and host names are always string types of Honig.
 
 ### Stricter than the library
 
@@ -40,7 +40,8 @@ The `formats` setting maps a format to a type of yours:
 {{#include ../manifests/formats.toml}}
 ```
 
-The key is the format, and the value is the path of your type. Your type wins over a feature, for its format only: with `jiff` on and the table above, `date` stays `jiff::civil::Date`. It needs `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits, and Honig still matches the format before your type parses the string.
+The key is the format, and the value is the path of your type. Your type wins over a feature, for its format only: with `jiff` on and the table above, `date` stays `jiff::civil::Date`.
+Your type needs `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits, and Honig still matches the format before your type parses the string.
 
 ## Carry a decimal exactly
 

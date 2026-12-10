@@ -1,0 +1,12 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "/body/sku: does not match `^[A-Z]{3}-[0-9]{4}$`",
+  "errors": [
+    {
+      "detail": "does not match `^[A-Z]{3}-[0-9]{4}$`",
+      "pointer": "#/sku"
+    }
+  ]
+}

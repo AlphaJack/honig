@@ -4,13 +4,16 @@
 
 {{#include ../../../README.md:lead}}
 
-Here is a taste. The server of a small honey shop answers `getProduct` with this handler, and the tutorial explains every name in it. `ops` holds one module per operation, and its `Response` enum has one variant per response that the description declares:
+Here is a preview of how code looks like with Honig.
+The server of a small honey shop answers `GET /products/{productId}` with this handler method.
+`ops` holds one module per operation, and its `Response` enum has one variant per response that the description declares (200 or 404).
+The code you maintain yourself is the method body, in this case just a 4-line `match` over an already parsed `product_id`.
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:get-product}}
 ```
 
-Its client calls the same operation and matches the same enum:
+An hypothetical Rust client of the same shop, generated via Honig, would call the same endpoint and match the same response enum:
 
 ```rust
 {{#include ../../../examples/shop/src/cli.rs:get}}
@@ -18,27 +21,38 @@ Its client calls the same operation and matches the same enum:
 
 ## How it fits together
 
+A mental map of how Honig works:
+
 ```mermaid
 flowchart LR
-    description["openapi.yaml"] -- "cargo honig generate" --> module
-    subgraph module["The generated module"]
-        types["Types"]
-        client["Client"]
-        api["Api trait"]
+    descriptions@{ shape: docs, label: "openapi/*.yaml" }
+    overlays@{ shape: docs, label: "*.overlay.yaml" }
+    generate@{ shape: hex, label: "cargo honig generate" }
+    descriptions -- "merged" --> generate
+    overlays -- "patch" --> generate
+    generate --> generated
+    subgraph generated["src/api/"]
+        types@{ shape: doc, label: "types.rs" }
+        operations@{ shape: doc, label: "operations.rs" }
+        client@{ shape: doc, label: "client.rs" }
+        api@{ shape: doc, label: "server.rs<br/>(Api trait)" }
+        tests@{ shape: doc, label: "tests.rs<br/>(documented examples)" }
     end
-    client --> calls["Your calls"]
-    api --> handlers["Your handlers"]
+    subgraph hand_written["src/"]
+        calls@{ shape: rounded, label: "Your calls" }
+        handlers@{ shape: rounded, label: "Your implementation" }
+    end
+    client --> calls
+    api --> handlers
 ```
 
-You run `cargo honig generate` and get one Rust module with three parts:
-
-| Part | What it gives you |
+| Generated file | What it gives you |
 |---|---|
-| Types | One Rust type per OpenAPI schema. A constraint such as a `pattern` is part of the type, so an invalid value can't exist. |
-| `Client` | One method per operation. Each method returns an enum with one variant per declared response. |
-| `Api` | A trait with one method per operation. You implement it, and that's your server. |
-
-You never edit the module. You write the handlers and the calls. Honig does the rest: it routes, decodes and parses every request. It asks your code who a credential belongs to. It writes the error responses.
+| `types.rs` | One Rust type per OpenAPI schema. A constraint such as a `pattern` is part of the type, so an invalid value can't exist. |
+| `operations.rs` | One module per operation, with its `Response` enum. The client and the server share it. |
+| `client.rs` | The `Client` struct, with one method per operation. Each method returns an enum with one variant per declared response. |
+| `server.rs` | The `Api` trait, with one method per operation. You implement this trait for a struct that holds your server state. |
+| `tests.rs` | A test that every example in the description decodes into its type (optional). |
 
 ## The compiler has your back
 

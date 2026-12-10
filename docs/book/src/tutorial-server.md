@@ -1,8 +1,8 @@
 # Write the server
 
-In this tutorial we walk through a small honey shop's internal API: its product catalog. First the server, then the client. By the end you'll know the whole Honig workflow.
+In this tutorial we walk through a small honey shop's internal API covering its product catalog. First the server, then the client. By the end you'll know the whole Honig workflow.
 
-The finished crate is `examples/shop`. It was set up with the steps of Getting started, and every snippet on these pages comes from it. Clone the repository so you can run the commands as we go:
+The finished crate is `examples/shop`. Clone the repository so you can run the commands as we go:
 
 ```sh
 git clone https://github.com/AlphaJack/honig
@@ -11,7 +11,7 @@ cd honig
 
 ## Start from the description
 
-Everything starts in `internal.yaml`. Ours says three things:
+Everything starts in `examples/shop/internal.yaml`. Ours says three things:
 
 - The catalog has products.
 - A product is a jar of honey or a beekeeping course.
@@ -26,11 +26,18 @@ Everything starts in `internal.yaml`. Ours says three things:
 
 </details>
 
-`cargo honig generate` turned this file into the module `src/api/internal`. The shop also has a public API, `public.yaml` in `src/api/public`. This tutorial needs only the internal one. We never edit that module. We write the code around it.
+`cargo honig generate` turns this file into the module `examples/shop/src/api/internal`, as configured in `examples/shop/Cargo.toml`:
+
+```toml
+{{#include ../../../examples/shop/Cargo.toml:internal}}
+```
+
+The shop also has a public API meant for web clients, but this tutorial needs only the internal one.
+We never edit these generated module, we only write the code around them.
 
 ## Implement the `Api` trait
 
-The generated module has a trait, `Api`, with one method per operation. Your job is to implement it on your own type. That type is where your business logic lives. In a real service it would own a database pool. Our `Shop` keeps things simple and stores the products in a `Catalog` in memory:
+Each generated module has a trait, `Api`, with one method per operation. Your job is to implement it on your own type. That type is where your business logic lives. In a real service it would own a database pool. Our `Shop` keeps things simple and stores the products in a `Catalog` in memory:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:catalog}}
@@ -38,19 +45,19 @@ The generated module has a trait, `Api`, with one method per operation. Your job
 
 Don't worry about `Photo` and the feed yet. This tutorial doesn't need them.
 
+`Shop` stores the catalog in its `catalog` field, next to the tokens that `verify_bearer` checks below. Each handler reaches the products through `self.catalog`.
+
 One `use` line keeps the generated module's paths short. You'll see it in every example of this book:
 
 ```rust
 {{#include ../../../examples/shop/tests/client.rs:use}}
 ```
 
-So `api` is the internal API's generated module, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, such as `honig::ReqwestTransport`.
-
-The snippets also write `StatusCode` for `honig::http::StatusCode`. Each file imports it once with `use honig::http::StatusCode;`.
+So `api` is the internal API's generated module, `ops` has one module per operation and `types` has the schemas. Anything else from the library has a `honig::` path, like `honig::ReqwestTransport`.
 
 ### Your first handler
 
-Let's write the handler of `getProduct`. It returns one product:
+Let's write the handler of the `getProduct` operationbut. It returns one product:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:get-product}}
@@ -63,7 +70,7 @@ Look at what you didn't write: no routing, no path parsing, no status codes. Eve
 - The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
-`self.catalog.product` is our own lookup method on `Catalog`.
+`self.catalog.product` is our own lookup method on the in-memory `Catalog`.
 
 ### Verify the bearer token
 
@@ -81,10 +88,7 @@ So the method returns an `api::Granted` with the token's roles, one `ops::Bearer
 {{#include ../../../examples/shop/src/internal.rs:verify}}
 ```
 
-Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. [Check who sent a request](authentication.md) shows the other kinds of scheme. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. We leave them out here.
-
-> [!TIP]
-> Compare secrets with the `subtle` crate's `ct_eq`, as we do here. It compares in constant time. With `==` the comparison's duration tells an attacker how many leading bytes of a token are right.
+Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. [Check who sent a request](authentication.md) shows the other kinds of scheme. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. 
 
 ### Add a product
 
@@ -101,13 +105,23 @@ Two things happen here:
 
 ### Fill the error body
 
-Some requests never reach a handler. An invalid body is one example: the server rejects it on its own. But our catalog declares its own `Error` schema, and Honig sends one standard body that doesn't match it. So the trait asks you for one small function:
+Some requests never reach a handler. An invalid body is one example: the server rejects it on its own. But our catalog declares its own `Error` schema, and Honig by default sends one standard body that doesn't match it. For a product whose `sku` breaks the description's `pattern`, the default body is RFC 9457 problem details:
+
+```json
+{{#include generated/tutorial/default-error-body.json}}
+```
+
+So the trait asks you for one small function:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:error_response}}
 ```
 
-Now every rejection goes out in the error format that your description promises.
+Now every rejection goes out in the error format that your description promises. The same product now gets this body:
+
+```json
+{{#include generated/tutorial/error-body.json}}
+```
 
 ## Serve it
 
@@ -119,7 +133,7 @@ We're nearly done. `api::Server::new` wraps your `Api`, and `into_service()` tur
 
 Each API serves under the path of its description's `servers` URL: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
 
-`with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish. The shop's `main` passes Ctrl+C, and a test passes a channel of its own.
+`with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish.
 
 ## Run it
 
