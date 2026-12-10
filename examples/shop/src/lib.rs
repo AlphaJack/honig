@@ -123,22 +123,22 @@ impl Default for Shop {
 impl Shop {
     /// Sets the bearer token of the staff. Without it the token is [`TOKEN`].
     #[must_use]
-    pub fn with_token(mut self, token: String) -> Self {
-        self.token = Some(token);
+    pub fn with_token(mut self, token: impl Into<String>) -> Self {
+        self.token = Some(token.into());
         self
     }
 
     /// Sets the bearer token of a service of the shop: it may read and not write.
     #[must_use]
-    pub fn with_service_token(mut self, token: String) -> Self {
-        self.service_token = Some(token);
+    pub fn with_service_token(mut self, token: impl Into<String>) -> Self {
+        self.service_token = Some(token.into());
         self
     }
 
     /// Sets the secret that the TLS terminator in front sends in `X-Proxy-Secret` with the certificate it verified.
     #[must_use]
-    pub fn with_proxy_secret(mut self, secret: String) -> Self {
-        self.proxy_secret = Some(secret);
+    pub fn with_proxy_secret(mut self, secret: impl Into<String>) -> Self {
+        self.proxy_secret = Some(secret.into());
         self
     }
 

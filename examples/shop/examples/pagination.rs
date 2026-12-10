@@ -14,7 +14,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Two products a page. The link `next` builds the parameters of the next call from this call and its `X-Next`.
-    let mut params = ops::list_products::Params::new().limit(types::ListProductsLimit::try_from(2)?);
+    let mut params = ops::list_products::Params::new().limit(2.try_into()?);
     loop {
         let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
             return Err("the server refused a page".into());

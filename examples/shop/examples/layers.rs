@@ -25,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("no room for one more request:  {}", shown(answer).await?);
 
     // The rate limit, inside: a write costs 5, a query 1. One more query is over the limit of 6.
-    let shop = Shop::default().with_service_token("service".to_owned());
+    let shop = Shop::default().with_service_token("service");
     let limited = router(Arc::new(shop), Settings { per_minute: WRITE + 1, ..Settings::default() });
     let json = [("authorization", "Bearer secret"), ("content-type", "application/json")];
     let jar = request(Method::POST, "/api/internal/v1/products", &json, r#"{"kind": "jar", "name": "Acacia honey"}"#)?;
@@ -45,7 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Behind the proxy `10.0.0.1` each client has its own count, by the address that the proxy forwarded.
     let proxy = [10, 0, 0, 1];
     let settings = Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() };
-    let behind = router(Arc::new(Shop::default().with_proxy_secret("proxy-secret".to_owned())), settings);
+    let behind = router(Arc::new(Shop::default().with_proxy_secret("proxy-secret")), settings);
     let clients = [("203.0.113.7", "cost 5 of 5"), ("203.0.113.7", "cost 10 of 5"), ("203.0.113.8", "cost 5 of 5")];
     for (client, cost) in clients {
         let headers = [

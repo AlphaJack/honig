@@ -51,6 +51,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let event = types::ProductEventEvent::try_from("created")?;
     let unlisted = types::ProductEventEvent::try_from("renamed");
     let unlisted = if unlisted.is_err() { "refused" } else { "accepted" };
-    println!("enum:                {} accepted, renamed {unlisted}", event.as_str());
+    println!("enum:                {event} accepted, renamed {unlisted}");
     Ok(())
 }
