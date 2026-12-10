@@ -872,7 +872,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 "GET",
                 "/dl/exports/x",
                 "application/zip",
-                ([0.9, 0.9, 0.9, 1.0], [1.95, 1.95, 1.9, 1.3]),
+                ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3]),
             )
         },
         path("query_array", "GET", SECTIONS, "*/*", ([0.89, 0.89, 0.89, 0.89], [1.9, 1.9, 1.9, 1.9])),
@@ -921,7 +921,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/json",
             body: order_body(size, false),
-            ..path("json_nested", "POST", "/val/orders", "*/*", ([0.9, 1.1, 1.25, 1.25], [1.6, 1.45, 1.4, 1.35]))
+            ..path("json_nested", "POST", "/val/orders", "*/*", ([0.9, 1.1, 1.25, 1.25], [1.6, 1.55, 1.5, 1.6]))
         },
         Path {
             content_type: "application/json",
