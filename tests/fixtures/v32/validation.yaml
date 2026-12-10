@@ -100,6 +100,17 @@ paths:
       responses:
         "201":
           description: Created.
+  # An object nested three levels deep with checks at each level: the JSON body of the time bench.
+  /orders:
+    post:
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Order'}}
+      responses:
+        "201":
+          description: Created.
 components:
   schemas:
     # Two aliases of `string`: values of them swap without a type error, so a struct of both gets no positional `new`.
@@ -252,6 +263,38 @@ components:
       type: object
       properties:
         note: {type: [string, 'null'], maxLength: 3}
+    Order:
+      type: object
+      required: [buyer, lines]
+      properties:
+        buyer: {$ref: '#/components/schemas/Buyer'}
+        lines: {type: array, items: {$ref: '#/components/schemas/OrderLine'}}
+    Buyer:
+      type: object
+      required: [name, address]
+      properties:
+        name: {type: string, minLength: 1}
+        address: {$ref: '#/components/schemas/Address'}
+    Address:
+      type: object
+      required: [street, postcode]
+      properties:
+        street: {type: string}
+        postcode: {type: string, pattern: '^[0-9]{5}$'}
+    OrderLine:
+      type: object
+      required: [sku, quantity, price]
+      properties:
+        sku: {type: string, pattern: '^[A-Z]{3}-[0-9]{4}$'}
+        quantity: {type: integer, minimum: 1}
+        price: {$ref: '#/components/schemas/Money'}
+        tags: {type: array, items: {type: string}, maxItems: 3}
+    Money:
+      type: object
+      required: [cents, currency]
+      properties:
+        cents: {type: integer, minimum: 0}
+        currency: {type: string, enum: [EUR, USD]}
     Refusal:
       type: object
       required: [detail, object]

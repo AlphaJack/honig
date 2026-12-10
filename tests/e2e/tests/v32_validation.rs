@@ -229,6 +229,12 @@ impl api::Api for Customers {
     ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
         std::future::ready(Ok(ops::add_closed::Response::Created))
     }
+    fn place_order(
+        &self,
+        _: ops::place_order::HandlerRequest,
+    ) -> impl Future<Output = Result<ops::place_order::Response, api::ApiError>> + Send {
+        std::future::ready(Ok(ops::place_order::Response::Created))
+    }
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {

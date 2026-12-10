@@ -306,6 +306,13 @@ impl val::api::Api for Members {
     ) -> impl Future<Output = Result<val::api::operations::add_closed::Response, val::api::ApiError>> + Send {
         not_here()
     }
+    fn place_order(
+        &self,
+        req: val::api::operations::place_order::HandlerRequest,
+    ) -> impl Future<Output = Result<val::api::operations::place_order::Response, val::api::ApiError>> + Send {
+        std::hint::black_box(req.params.body.lines.len());
+        std::future::ready(Ok(val::api::operations::place_order::Response::Created))
+    }
 }
 
 /// The generated servers, each under the prefix of its fixture.
@@ -504,6 +511,114 @@ async fn baseline_member(axum::Form(m): axum::Form<Member>) -> StatusCode {
     StatusCode::CREATED
 }
 
+#[derive(serde::Deserialize)]
+struct Order {
+    buyer: Buyer,
+    lines: Vec<OrderLine>,
+}
+
+#[derive(serde::Deserialize)]
+struct Buyer {
+    name: String,
+    address: Address,
+}
+
+#[derive(serde::Deserialize)]
+struct Address {
+    street: String,
+    postcode: String,
+}
+
+#[derive(serde::Deserialize)]
+struct OrderLine {
+    sku: String,
+    quantity: i64,
+    price: Money,
+    tags: Option<Vec<String>>,
+}
+
+#[derive(serde::Deserialize)]
+struct Money {
+    cents: i64,
+    currency: Currency,
+}
+
+#[derive(serde::Deserialize)]
+enum Currency {
+    #[serde(rename = "EUR")]
+    Eur,
+    #[serde(rename = "USD")]
+    Usd,
+}
+
+/// The problem that refuses a request, as RFC 9457 and the generated side write it.
+#[derive(serde::Serialize)]
+struct Problem {
+    r#type: &'static str,
+    title: &'static str,
+    status: u16,
+    detail: String,
+    errors: [ProblemError; 1],
+}
+
+/// Where in the body and why.
+#[derive(serde::Serialize)]
+struct ProblemError {
+    detail: String,
+    pointer: String,
+}
+
+/// The first check of the `Order` schema that fails, in the order of the body: where and why. `None` when all pass.
+fn order_violation(order: &Order) -> Option<(String, String)> {
+    static POSTCODE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    static SKU: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let postcode = POSTCODE.get_or_init(|| regex::Regex::new("^[0-9]{5}$").expect("a valid pattern"));
+    let sku = SKU.get_or_init(|| regex::Regex::new("^[A-Z]{3}-[0-9]{4}$").expect("a valid pattern"));
+    let found = order.buyer.name.chars().count();
+    if found < 1 {
+        return Some(("/buyer/name".to_owned(), format!("at least 1 characters required, found {found}")));
+    }
+    if !postcode.is_match(&order.buyer.address.postcode) {
+        return Some(("/buyer/address/postcode".to_owned(), "does not match `^[0-9]{5}$`".to_owned()));
+    }
+    for (i, line) in order.lines.iter().enumerate() {
+        if !sku.is_match(&line.sku) {
+            return Some((format!("/lines/{i}/sku"), "does not match `^[A-Z]{3}-[0-9]{4}$`".to_owned()));
+        }
+        if line.quantity < 1 {
+            return Some((format!("/lines/{i}/quantity"), "is less than the minimum 1".to_owned()));
+        }
+        if line.price.cents < 0 {
+            return Some((format!("/lines/{i}/price/cents"), "is less than the minimum 0".to_owned()));
+        }
+        if let Some(found) = line.tags.as_ref().map(Vec::len).filter(|&n| n > 3) {
+            return Some((format!("/lines/{i}/tags"), format!("at most 3 items allowed, found {found}")));
+        }
+    }
+    None
+}
+
+/// An order checked as the `Order` schema asks: a `name` of a character at least, a postcode of five digits and lines
+/// of a SKU of three uppercase letters and four digits, a `quantity` of 1 at least, `cents` of 0 at least and at most
+/// three `tags`. The first check that fails is refused with a problem, as the generated side does.
+async fn baseline_order(headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let Some(order) = json_body::<Order>(&headers, &body) else { return StatusCode::BAD_REQUEST.into_response() };
+    let Some((pointer, why)) = order_violation(&order) else {
+        let currency = order.lines.first().map(|l| matches!(l.price.currency, Currency::Eur | Currency::Usd));
+        std::hint::black_box((order.buyer.address.street, currency));
+        return StatusCode::CREATED.into_response();
+    };
+    let problem = Problem {
+        r#type: "about:blank",
+        title: "Bad Request",
+        status: 400,
+        detail: format!("/body{pointer}: {why}"),
+        errors: [ProblemError { detail: why, pointer: format!("#{pointer}") }],
+    };
+    let Ok(body) = sonic_rs::to_vec(&problem) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    (StatusCode::BAD_REQUEST, [(header::CONTENT_TYPE, "application/problem+json")], body).into_response()
+}
+
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
@@ -521,7 +636,10 @@ pub fn baseline() -> Router {
             Router::new().route("/hives/stream", get(baseline_events)).route("/hives/lines", get(baseline_lines)),
         )
         .nest("/xml", Router::new().route("/shipments", post(baseline_book)))
-        .nest("/val", Router::new().route("/customers/import", post(baseline_member)))
+        .nest(
+            "/val",
+            Router::new().route("/customers/import", post(baseline_member)).route("/orders", post(baseline_order)),
+        )
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }
 
@@ -567,6 +685,25 @@ pub fn shipment_body(n: usize) -> Bytes {
 /// The manifest in JSON: a body of about `n` bytes.
 pub fn manifest_body() -> Bytes {
     serde_json::to_vec(&manifest()).unwrap_or_default().into()
+}
+
+/// About the bytes of one line of an order in JSON.
+const ORDER_LINE: usize = 100;
+
+/// An order in JSON of about `n` bytes: its lines grow with it. With `refused`, the last line orders none.
+pub fn order_body(n: usize, refused: bool) -> Bytes {
+    let count = (n / ORDER_LINE).max(1);
+    let lines: Vec<String> = (0..count)
+        .map(|i| {
+            let quantity = if refused && i + 1 == count { 0 } else { 1 + i % 5 };
+            let (sku, cents) = (i % 10_000, 1900 + i % 100);
+            format!(
+                r#"{{"sku":"SKU-{sku:04}","quantity":{quantity},"price":{{"cents":{cents},"currency":"EUR"}},"tags":["gift","fragile"]}}"#
+            )
+        })
+        .collect();
+    let buyer = r#"{"name":"Anne","address":{"street":"1 Market Square","postcode":"10115"}}"#;
+    format!(r#"{{"buyer":{buyer},"lines":[{}]}}"#, lines.join(",")).into()
 }
 
 /// A form of a member: it is small whatever the size.
@@ -692,6 +829,8 @@ pub struct Path {
     pub max_time: [f64; BENCH_SIZES.len()],
     /// Its body streams, so it keeps about the same heap at any size.
     pub streamed: bool,
+    /// Its request fails a check, so both sides refuse it with the same problem.
+    pub refused: bool,
 }
 
 /// Returns the budget of `budgets` at `size`: that of the largest of [`BENCH_SIZES`] up to it, else of the smallest.
@@ -712,6 +851,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         max_allocs,
         max_time,
         streamed: false,
+        refused: false,
     };
     vec![
         Path {
@@ -778,6 +918,17 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: member_body(),
             ..path("form", "POST", "/val/customers/import", "*/*", ([0.85, 0.85, 0.85, 0.85], [1.7, 1.75, 1.75, 1.75]))
         },
+        Path {
+            content_type: "application/json",
+            body: order_body(size, false),
+            ..path("json_nested", "POST", "/val/orders", "*/*", ([0.9, 1.1, 1.25, 1.25], [1.6, 1.45, 1.4, 1.35]))
+        },
+        Path {
+            content_type: "application/json",
+            body: order_body(size, true),
+            refused: true,
+            ..path("json_refused", "POST", "/val/orders", "*/*", ([2.3, 3.2, 3.85, 4.0], [3.2, 3.95, 4.25, 4.25]))
+        },
     ]
 }
 
@@ -824,12 +975,12 @@ async fn answer(router: &Router, path: &Path) -> (u16, String, Vec<u8>) {
     (status, content_type, bytes)
 }
 
-/// Both sides succeed with the same answer: the same status, `Content-Type` and body bytes. Otherwise their costs
-/// compare different work.
+/// Both sides succeed, or both refuse a path that is refused, with the same answer: the same status, `Content-Type`
+/// and body bytes. Otherwise their costs compare different work.
 pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> Result<(), String> {
     let (ours, theirs) = (answer(generated, path).await, answer(baseline, path).await);
     let at = format!("{} at {}", path.name, table::size(size()));
-    if ours.0 >= 300 || theirs.0 >= 300 {
+    if (ours.0 >= 300) != path.refused || (theirs.0 >= 300) != path.refused {
         return Err(format!("{at}: answered {}, its baseline {}", ours.0, theirs.0));
     }
     if ours.0 != theirs.0 || ours.1 != theirs.1 {

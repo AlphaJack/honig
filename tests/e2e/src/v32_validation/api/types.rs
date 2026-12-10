@@ -1088,6 +1088,169 @@ impl __private::XmlShape for Line {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Order {
+        pub buyer: Buyer,
+        pub lines: Vec<OrderLine>,
+    }
+}
+impl Order {
+    #[must_use]
+    pub const fn new(buyer: Buyer, lines: Vec<OrderLine>) -> Self {
+        Self { buyer, lines }
+    }
+}
+impl __private::XmlShape for Order {
+    fn xml() -> &'static __private::XmlNode {
+        static NODE: __private::XmlNode = __private::XmlNode {
+            name: "Order",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                __private::XmlField {
+                    required: true,
+                    child: Some(<Buyer as __private::XmlShape>::xml),
+                    ..__private::XmlField::new("buyer")
+                },
+                __private::XmlField {
+                    placement: __private::Placement::List,
+                    required: true,
+                    child: Some(<OrderLine as __private::XmlShape>::xml),
+                    ..__private::XmlField::new("lines")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Buyer {
+        pub name: BuyerName,
+        pub address: Address,
+    }
+}
+impl __private::XmlShape for Buyer {
+    fn xml() -> &'static __private::XmlNode {
+        static NODE: __private::XmlNode = __private::XmlNode {
+            name: "Buyer",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("name")
+                },
+                __private::XmlField {
+                    required: true,
+                    child: Some(<Address as __private::XmlShape>::xml),
+                    ..__private::XmlField::new("address")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Address {
+        pub street: String,
+        pub postcode: AddressPostcode,
+    }
+}
+impl __private::XmlShape for Address {
+    fn xml() -> &'static __private::XmlNode {
+        static NODE: __private::XmlNode = __private::XmlNode {
+            name: "Address",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("street")
+                },
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("postcode")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct OrderLine {
+        pub sku: OrderLineSku,
+        pub quantity: OrderLineQuantity,
+        pub price: Money,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub tags: Option<OrderLineTags>,
+    }
+}
+impl __private::XmlShape for OrderLine {
+    fn xml() -> &'static __private::XmlNode {
+        static NODE: __private::XmlNode = __private::XmlNode {
+            name: "OrderLine",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("sku")
+                },
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("quantity")
+                },
+                __private::XmlField {
+                    required: true,
+                    child: Some(<Money as __private::XmlShape>::xml),
+                    ..__private::XmlField::new("price")
+                },
+                __private::XmlField::new("tags"),
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Money {
+        pub cents: MoneyCents,
+        pub currency: MoneyCurrency,
+    }
+}
+impl __private::XmlShape for Money {
+    fn xml() -> &'static __private::XmlNode {
+        static NODE: __private::XmlNode = __private::XmlNode {
+            name: "Money",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("cents")
+                },
+                __private::XmlField {
+                    required: true,
+                    ..__private::XmlField::new("currency")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Refusal {
         pub detail: String,
         pub object: RefusalObject,
@@ -2472,6 +2635,146 @@ impl LineNote {
     }
 }
 ::honig::checked_str_impls!(LineNote);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct BuyerName(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for BuyerName {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let n = (value.as_str()).chars().count();
+                __private::check_len(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    None,
+                    __private::Counted::Characters,
+                );
+            })
+            .map(|()| Self(value.into()))
+    }
+}
+impl BuyerName {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = __private::char_count(value) as u64;
+        if n >= 1u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(BuyerName);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct AddressPostcode(pub(super) String);
+impl AddressPostcode {
+    pub const PATTERN: &'static str = "^[0-9]{5}$";
+}
+impl TryFrom<String> for AddressPostcode {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_pattern(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    {
+                        static RE: __private::Pattern = __private::Pattern::new(
+                            AddressPostcode::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_str_impls!(AddressPostcode);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderLineSku(pub(super) String);
+impl OrderLineSku {
+    pub const PATTERN: &'static str = "^[A-Z]{3}-[0-9]{4}$";
+}
+impl TryFrom<String> for OrderLineSku {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_pattern(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    {
+                        static RE: __private::Pattern = __private::Pattern::new(
+                            OrderLineSku::PATTERN,
+                        );
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_str_impls!(OrderLineSku);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderLineQuantity(pub(super) i64);
+impl TryFrom<i64> for OrderLineQuantity {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_range(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    value,
+                    __private::Bounds {
+                        min: Some(1),
+                        ..__private::Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl OrderLineQuantity {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 1 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(OrderLineQuantity, i64);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct MoneyCents(pub(super) i64);
+impl TryFrom<i64> for MoneyCents {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_range(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    value,
+                    __private::Bounds {
+                        min: Some(0),
+                        ..__private::Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl MoneyCents {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 0 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(MoneyCents, i64);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MoneyCurrency {
+    Eur,
+    Usd,
+}
+::honig::str_enum_impls!(MoneyCurrency { Eur => "EUR", Usd => "USD" });
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct RefusalObject;
 impl RefusalObject {
@@ -2891,7 +3194,7 @@ impl LabelsPattern1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct SettingsPattern2(pub(super) i64);
-::honig::checked_twin!(SettingsPattern2, ScoresValue, i64);
+::honig::checked_twin!(SettingsPattern2, MoneyCents, i64);
 impl SettingsPattern2 {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
@@ -2902,23 +3205,7 @@ impl SettingsPattern2 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ScoresValue(pub(super) i64);
-impl TryFrom<i64> for ScoresValue {
-    type Error = ::honig::BuildError;
-    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
-        __private::collect_violations(|out| {
-                __private::check_range(
-                    out,
-                    &__private::InstanceLocation::Root,
-                    value,
-                    __private::Bounds {
-                        min: Some(0),
-                        ..__private::Bounds::NONE
-                    },
-                );
-            })
-            .map(|()| Self(value))
-    }
-}
+::honig::checked_twin!(ScoresValue, MoneyCents, i64);
 impl ScoresValue {
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
@@ -4470,6 +4757,27 @@ impl TryFrom<EntryLines> for EntryLinesChecked {
 ::honig::checked_impls!(EntryLinesChecked, EntryLines);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
+pub struct OrderLineTags(pub(super) Vec<String>);
+::honig::checked_deserialize!(OrderLineTags, Vec < String >);
+impl TryFrom<Vec<String>> for OrderLineTags {
+    type Error = ::honig::BuildError;
+    fn try_from(value: Vec<String>) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_len(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    value.len(),
+                    None,
+                    Some(3),
+                    __private::Counted::Items,
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(OrderLineTags, Vec < String >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
 pub struct BadgeHolders(pub(super) Vec<String>);
 ::honig::checked_deserialize!(BadgeHolders, Vec < String >, once);
 impl BadgeHolders {
@@ -4980,6 +5288,54 @@ pub mod builders {
         optional {
             note: types::LineNote = "note" => nullable, ::honig::Nullable::Absent,
         }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain Order => super::Order;
+        required {
+            buyer: R0: types::Buyer = "buyer",
+            lines: R1: Vec<types::OrderLine> = "lines",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Buyer => super::Buyer;
+        required {
+            name: R0: types::BuyerName = "name",
+            address: R1: types::Address = "address",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Address => super::Address;
+        required {
+            street: R0: String = "street",
+            postcode: R1: types::AddressPostcode = "postcode",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        OrderLine => super::OrderLine;
+        required {
+            sku: R0: types::OrderLineSku = "sku",
+            quantity: R1: types::OrderLineQuantity = "quantity",
+            price: R2: types::Money = "price",
+        }
+        optional {
+            tags: types::OrderLineTags = "tags",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Money => super::Money;
+        required {
+            cents: R0: types::MoneyCents = "cents",
+            currency: R1: types::MoneyCurrency = "currency",
+        }
+        optional {}
         fixed {}
     }
     ::honig::typestate_builder! {

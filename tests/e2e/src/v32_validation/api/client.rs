@@ -162,6 +162,23 @@ impl Client {
         self.call(&[], ops::Operation::AddBadge, encode, ops::add_badge::decode_response)
             .await
     }
+    pub async fn place_order(
+        &self,
+        p: impl __private::IntoArg<'_, ops::place_order::Params>,
+    ) -> Result<ops::place_order::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::place_order::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::PlaceOrder,
+                encode,
+                ops::place_order::decode_response,
+            )
+            .await
+    }
 }
 #[derive(Clone, Default)]
 pub struct Credentials {
