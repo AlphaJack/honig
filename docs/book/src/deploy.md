@@ -18,7 +18,7 @@ The program sends a browser's preflight from two sites, then two uploads compres
 
 ## What the proxy sets
 
-- **A body limit above `max_body_bytes`.** Then the server refuses a larger body with `413` in your error schema. A proxy with a lower limit answers with its own error page.
+- **A body limit above `max_body_bytes`.** Then the server rejects a larger body with `413` in your error schema. A proxy with a lower limit answers with its own error page.
 - **No buffering of responses.** A buffering proxy delivers all of a stream's events at once when it ends.
 - **`X-Forwarded-For`.** The proxy writes the client's address into it. [Layers](layers.md#find-the-client-behind-a-proxy) shows the layer that reads it.
 
@@ -37,7 +37,7 @@ A web app at `https://app.example.com` that calls the API at `https://api.exampl
 
 A client that sends `Expect: 100-continue` waits for the server before it sends the body. The server answers `100 Continue` only when the route, the credentials and the declared `Content-Length` pass. Otherwise its `401` or `413` arrives first, and the body never leaves the client.
 
-A proxy that answers `100 Continue` itself, or that buffers the request, makes the client send the whole body first. Let the proxy stream request bodies, so a refusal reaches the client after a few megabytes, as a status and not a reset.
+A proxy that answers `100 Continue` itself, or that buffers the request, makes the client send the whole body first. Let the proxy stream request bodies, so a rejection reaches the client after a few megabytes, as a status and not a reset.
 
 The server has no timeout for a body that stops arriving: it waits as long as the client keeps the connection open. Close a stalled upload in the proxy. The server then logs the request as `400` with an unreadable body.
 

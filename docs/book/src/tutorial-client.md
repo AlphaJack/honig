@@ -50,7 +50,7 @@ Let's go through what happened:
 | `get 0` | The server answered the `200` for that `id`. |
 | `get 7` | No product has this `id`. The server answered the declared `404`. |
 | `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error. |
-| `add` with an invalid `--sku` | Nothing was sent! The SKU is a checked type: a type that only a valid SKU can have. So the command line refused it. |
+| `add` with an invalid `--sku` | Nothing was sent! The SKU is a checked type: a type that only a valid SKU can have. So the command line rejected it. |
 
 Look at the last row again. The same `pattern` protects the server and the client, and you wrote it once, in the description.
 

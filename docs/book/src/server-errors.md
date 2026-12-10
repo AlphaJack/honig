@@ -1,6 +1,6 @@
 # Give your API one error format
 
-The server refuses some requests without a handler, such as one without a route or with an invalid body. These refusals and every `Err` of a handler or a layer go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers refusals as RFC 9457 problem details.
+The server rejects some requests without a handler, such as one without a route or with an invalid body. These rejections and every `Err` of a handler or a layer go through one `Api` method of yours, `error_response`, so your API has one error format. In this example we send the same mistakes to both APIs of the shop: the internal one has its own `{message}` body, and the public one answers rejections as RFC 9457 problem details.
 
 ## Run it
 
@@ -23,7 +23,7 @@ Each of these answers goes out before or without your handler:
 | Status | When |
 |---|---|
 | `400` | A parameter or a value of the body is missing, does not decode or breaks a constraint. Or the body did not arrive. |
-| `401` | No credential that the operation asks for is present, or a `verify_` method refused it. An `http` scheme adds `WWW-Authenticate`. |
+| `401` | No credential that the operation asks for is present, or a `verify_` method rejected it. An `http` scheme adds `WWW-Authenticate`. |
 | `403` | A credential passed but lacks a scope. |
 | `404` | No operation has this path. |
 | `405` | The path exists but the method does not. `Allow` lists the methods. |
@@ -40,7 +40,7 @@ Each of these answers goes out before or without your handler:
 
 | Error bodies of the description | `error_response` |
 |---|---|
-| None | Default. Refusals go out as RFC 9457 `problem+json`. |
+| None | Default. Rejections go out as RFC 9457 `problem+json`. |
 | `problem+json` bodies that accept that problem | Default. |
 | Any other body, such as `{message}`, a text body or a `problem+json` with members of its own | You write it. The crate doesn't compile without it. |
 
@@ -50,11 +50,11 @@ The default body is always the same: `type` (`about:blank`), `title` (the reason
 
 The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
 
-`rejection.json` sends a body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the refusal's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
+`rejection.json` sends a body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the rejection's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
 
 ## Return an error from a handler
 
-If the operation declares the response, return its variant, as the public API does with its `404`. A status under `default` is declared too: the internal API refuses an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
+If the operation declares the response, return its variant, as the public API does with its `404`. A status under `default` is declared too: the internal API rejects an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
 
 Return `Err(api::ApiError)` from code that several operations share, or from a layer, where no single `Response` fits. The public API's CSRF check does this for four operations. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
 

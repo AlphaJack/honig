@@ -1,4 +1,4 @@
-# Refuse an invalid value when you parse it
+# Reject an invalid value when you parse it
 
 A checked type is a type that only a valid value can have. Honig writes one for each constrained string or number. So your handler never sees an invalid SKU, and your client can't send one. In this example we parse a SKU and a page size, use them as the values they are and build a gift note that the compiler checks.
 

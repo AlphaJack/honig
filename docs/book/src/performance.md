@@ -62,8 +62,8 @@ A `pattern` is matched by `corvus-regex-ecma262`, a backtracking engine that rem
 
 Two shapes still take polynomial or exponential time on a long value that almost matches: a backreference, such as `^(a+)+\1$`, and a repeat with an upper bound around a group that repeats, such as `^([a-z]+/?){3,200}$`. Without a limit, a client can send a value as long as `max_body_bytes` and keep your server busy with one request.
 
-Give each such pattern a `maxLength`. The server refuses a value past its `maxLength` before the pattern runs.
+Give each such pattern a `maxLength`. The server rejects a value past its `maxLength` before the pattern runs.
 
-A value within its `maxLength` can still be slow with these shapes. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer refuses its value with `400`.
+A value within its `maxLength` can still be slow with these shapes. When a client you do not trust sends text that such a pattern checks, also set [`Server::max_pattern_time`](https://docs.rs/honig/latest/honig/struct.Server.html#method.max_pattern_time). A match that runs longer rejects its value with `400`.
 
 Next: [the generated module](generated-module.md).

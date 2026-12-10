@@ -1,6 +1,6 @@
 # Check who sent a request
 
-Honig finds the credential in the request and refuses a request without one. You say who the credential belongs to, in one `verify_` method per security scheme. In this example we send the shop's public API requests with and without a session, its CSRF token and app tokens. Then the warehouse reports the stock to the internal API with its client certificate.
+Honig finds the credential in the request and rejects a request without one. You say who the credential belongs to, in one `verify_` method per security scheme. In this example we send the shop's public API requests with and without a session, its CSRF token and app tokens. Then the warehouse reports the stock to the internal API with its client certificate.
 
 ## Run it
 
@@ -54,7 +54,7 @@ What your `verify_` methods returned arrives in the handler as `req.security`. T
 
 ## Make a credential optional
 
-An operation accepts both anonymous and signed-in requests when its `security` contains an empty alternative, such as `[{}, {session: []}]`. The deals do. A session that your `Api` refuses gets `401`, so an invalid session never falls back to anonymous:
+An operation accepts both anonymous and signed-in requests when its `security` contains an empty alternative, such as `[{}, {session: []}]`. The deals do. A session that your `Api` rejects gets `401`, so an invalid session never falls back to anonymous:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:deals}}
@@ -66,7 +66,7 @@ An [operation layer](layers.md) runs after the server checked the credentials, s
 
 ## Verify a signature over the body
 
-To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than `TOLERANCE` is refused as a replay:
+To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than `TOLERANCE` is rejected as a replay:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}

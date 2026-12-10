@@ -101,13 +101,13 @@ Two things happen here:
 
 ### Fill the error body
 
-Some requests never reach a handler. An invalid body is one example: the server refuses it on its own. But our catalog declares its own `Error` schema, and Honig sends one standard body that doesn't match it. So the trait asks you for one small function:
+Some requests never reach a handler. An invalid body is one example: the server rejects it on its own. But our catalog declares its own `Error` schema, and Honig sends one standard body that doesn't match it. So the trait asks you for one small function:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:error_response}}
 ```
 
-Now every refusal goes out in the error format that your description promises.
+Now every rejection goes out in the error format that your description promises.
 
 ## Serve it
 

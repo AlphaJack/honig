@@ -45,7 +45,7 @@ A callback's URL comes from the request that declares it. The catalog notifies t
 
 `WebhookClient` has one method per callback and per webhook, named after it: `export_ready`. Its first argument is the URL. The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
 
-The shop sends with `sender`. It signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` refuses one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network. The partner above listens on the loopback address, so the program signs over a plain transport instead:
+The shop sends with `sender`. It signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` rejects one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network. The partner above listens on the loopback address, so the program signs over a plain transport instead:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:sender}}
@@ -55,6 +55,6 @@ The shop sends with `sender`. It signs each callback as [Verify a signature over
 
 A receiver implements `api::webhooks::Api` as a server implements `api::Api`. `api::webhooks::serve(Arc::new(Inbox), api::webhooks::Webhook::ExportReady)` returns the server of that one callback. `api::webhooks::Webhook` has one variant per webhook and per callback of an operation, so a typo does not compile. It answers at whatever URL you mount it on.
 
-The receiver verifies the signature in a layer, so a changed body or a replayed request is refused. The description's `security` applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
+The receiver verifies the signature in a layer, so a changed body or a replayed request is rejected. The description's `security` applies to the callback too. So the sender also sets a token with `with_bearer`, and the receiver verifies it.
 
 Next: [run the client in the browser](browser.md).

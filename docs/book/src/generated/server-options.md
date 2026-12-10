@@ -23,7 +23,7 @@ tower-http:
 - `read_body` in a layer buffers up to the same limit. A layer that verifies a signature over the body and the
   operation that decodes it agree on one number.
 
-A layer outside can only lower the limit. It refuses a request early when its `Content-Length` is too large. Its
+A layer outside can only lower the limit. It rejects a request early when its `Content-Length` is too large. Its
 answer then has its own body. Map that answer to the error schema with `Server::errors`.
 
 A body without `Content-Length` that such a layer cuts off fails while the server receives it. The server sees
