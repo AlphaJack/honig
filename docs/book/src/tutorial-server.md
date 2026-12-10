@@ -66,7 +66,7 @@ Let's write the handler of the `getProduct` operationbut. It returns one product
 Look at what you didn't write: no routing, no path parsing, no status codes. Every handler has this same shape:
 
 - `req.params` contains the parameters and the body, already decoded into their types. Here `req.params.product_id` is the path's `productId` as an `i64`.
-- Everything else that a handler receives, such as the sender and the headers, is in [Write a handler](server.md#write-a-handler). This one needs none of it.
+- Everything else that a handler receives, such as the sender and the headers, is in [The parts of a handler](server.md#the-parts-of-a-handler). This one needs none of it.
 - The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
 
@@ -82,13 +82,13 @@ The split of work is simple. Honig finds the token in the request. You say what 
 {{#include ../../../examples/shop/internal.yaml:staff}}
 ```
 
-So the method returns an `api::Granted` with the token's roles, one `ops::BearerScope` each. `self.token` is the staff token: `SHOP_TOKEN` when you start the shop, as we will below, and `TOKEN` when an example builds the shop in memory. `self.service_token` is the token of another shop service. Without one no service passes:
+So the method returns an `api::Granted` with the token's roles, one `ops::BearerScope` each. `self.token` is the staff token, which `SHOP_TOKEN` sets when you start the shop, as we will below. The token of another shop service passes with no role:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:verify}}
 ```
 
-Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. [Check who sent a request](authentication.md) shows the other kinds of scheme. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`. The shop's other two schemes, `staff` and `warehouse`, ask for two more types like `Bearer`. 
+Return `Some` and the request goes through when the token grants every role that the operation requires. When a role is missing the server answers `403` itself. Return `None` and the server answers `401`. Your handlers never see a request that lacks its credentials. [Check who sent a request](authentication.md) shows the other kinds of scheme. `Bearer` is whatever else your handlers want to know about the sender. The shop needs nothing more, so it's `()`.
 
 ### Add a product
 

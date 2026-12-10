@@ -559,14 +559,14 @@ fn diagram(text: &str) -> String {
 #[test]
 fn the_server_pages_show_every_status_of_a_rejection() {
     let errors = source("docs/book/src/server-errors.md");
-    let steps = diagram(&source("docs/book/src/server.md"));
+    let steps = diagram(&source("docs/book/src/request-handling.md"));
     let mut missing = vec![];
     for status in rejection_statuses() {
         if !errors.contains(&format!("| `{status}` |")) {
             missing.push(format!("server-errors.md has no row for `{status}`"));
         }
         if !steps.contains(&status.to_string()) {
-            missing.push(format!("the diagram of server.md has no `{status}`"));
+            missing.push(format!("the diagram of request-handling.md has no `{status}`"));
         }
     }
     assert!(missing.is_empty(), "{}", missing.join("\n"));

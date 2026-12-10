@@ -46,6 +46,14 @@ Every command exits with one of these codes:
 
 After a successful run `generate` prints hints for what your crate still lacks, such as the `pub mod api;` line. Missing dependencies come last, as `cargo add` lines to paste.
 
+### The files of a module
+
+`generate` writes these files into the directory of each module:
+
+{{#include generated/module-files.md}}
+
+Every file starts with `// @generated`. Don't edit the files: your edits would be gone after the next run. Change the description and run `cargo honig generate` instead. The files are declared `#[rustfmt::skip]`, so `cargo fmt --check` leaves them alone.
+
 ### `generate --check`
 
 `cargo honig generate --check` fails when a module is stale: when it differs from what `generate` would write. Run it in CI, and nobody can merge a description without its code. [Troubleshooting](troubleshooting.md#the-generated-code-is-stale) shows its message.

@@ -33,4 +33,4 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 
 `UreqTransport` and the `GlooTransport` of the browser have no middleware stack. They're tower services, so tower layers wrap them. See [Set timeouts and headers](adapters.md#set-timeouts-and-headers).
 
-Next: [the server](server.md).
+Next: [write a handler](server.md).

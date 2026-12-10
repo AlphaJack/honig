@@ -31,7 +31,7 @@ Declare a `Range` header and a `206` response to let a client resume a download.
 
 ## Sequences: `Items`
 
-JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` when you send them: `Items::from(vec)` for a list in memory, `stream` for items as they are produced, `produce` to send one at a time through an `honig::ItemSink`, and `from_events`, `events` or `produce_events` for server-sent events with their fields. [`Items`](https://docs.rs/honig/latest/honig/struct.Items.html) has the details.
+JSON Lines, JSON text sequences and server-sent events are an `api::Items<T>` when you send them. Build one with `Items::from(vec)` for a list in memory, `stream` for items as they are produced, or `produce` to send them one at a time through an `honig::ItemSink`. [`Items`](https://docs.rs/honig/latest/honig/struct.Items.html) lists the other ways, also for server-sent events with their fields.
 
 When you receive one, it is a stream that parses each item as it arrives: the program reads the feed with `recv`, and the combinators of `futures-util` work too. An item that doesn't decode, or that breaks the sequence's `minItems`, `maxItems` or `uniqueItems`, is an `Err`. A test that already has the body passes it to `api::ItemStream::new` with its `honig::Framing`.
 
