@@ -2,14 +2,14 @@
 
 An adapter connects the generated code to your HTTP library. Each adapter is a cargo feature of your `honig` dependency. If you have no library yet, serve with axum and send with `reqwest`:
 
-| Task | Adapter |
-|---|---|
-| Serve with axum | `into_service()` |
-| Serve with hyper or another server | No feature: `into_service()` |
-| Send requests with `reqwest` | `reqwest` feature: `ReqwestTransport` |
-| Add retries and caching | `reqwest-middleware` feature: `ReqwestMiddlewareTransport`. See [Retries and caching](client-retries.md). |
-| Send blocking requests | `ureq` feature: `UreqTransport` |
-| Send requests from the browser | `gloo-net` feature: `GlooTransport`. See [Run the client in the browser](browser.md). |
+| Task | Cargo feature | Entry point | Guide |
+|---|---|---|---|
+| Serve with axum | None | `into_service()` | |
+| Serve with hyper or another server | None | `into_service()` | |
+| Send async requests | `reqwest` | `ReqwestTransport` | |
+| Send async requests with reqwest, with retries and caching | `reqwest-middleware` | `ReqwestMiddlewareTransport` | [Retries and caching](client-retries.md) |
+| Send blocking requests | `ureq` | `UreqTransport` | |
+| Send requests from the browser (WASM) | `gloo-net` | `GlooTransport` | [Run the client in the browser](browser.md) |
 
 [Cargo features](features.md) lists all of them, and why your crate depends on the same major library version as Honig does.
 

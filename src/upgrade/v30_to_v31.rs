@@ -3,10 +3,10 @@
 //! | OpenAPI 3.0 | OpenAPI 3.1 |
 //! | --- | --- |
 //! | `nullable: true` | `"null"` in `type`, in `enum` or in an `anyOf` branch |
-//! | boolean `exclusiveMinimum` and `exclusiveMaximum` | their numeric form |
+//! | Boolean `exclusiveMinimum` and `exclusiveMaximum` | Their numeric form |
 //! | `example` in a schema | `examples: [example]` |
-//! | `x-jsonschema-*` extensions | the JSON Schema keywords they carry |
-//! | `x-oai-license-identifier` | the license `identifier` |
+//! | `x-jsonschema-*` extensions | The JSON Schema keywords they carry |
+//! | `x-oai-license-identifier` | The license `identifier` |
 //!
 //! What is lost:
 //!

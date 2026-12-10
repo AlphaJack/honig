@@ -20,7 +20,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | Several media types of one response | `Media` and a body enum named after the variant | `Media::Csv`, `OkBody::Csv` |
 | A binary response, or one that is a sequence or a whole body | A second method with `_stream` | `get_product_photo_stream` |
 | A `links` entry | A function in `links` of the module | `ops::get_product::links::delete_product` |
-| A callback | A function for its URL, an operation named after the callback, and a variant of `api::webhooks::Webhook`. The operation comes first when two operations declare a callback of one name | `callbacks::export_ready_url`, `export_ready`, `Webhook::ExportReady` |
+| A callback | A function for its URL, an operation named after the callback, and a variant of `api::webhooks::Webhook`; the operation comes first when two operations declare a callback of one name | `callbacks::export_ready_url`, `export_ready`, `Webhook::ExportReady` |
 | A webhook | An operation and a variant of `api::webhooks::Webhook` named after it | `new_product`, `Webhook::NewProduct` |
 | The receiving side of webhooks and callbacks | The module `api::webhooks`, with the names of the main side | `webhooks::Api`, `webhooks::Context`, `webhooks::serve` |
 | Every operation | A variant of the enum `ops::Operation` | `getProduct` is `GetProduct` |
@@ -30,26 +30,26 @@ A name splits into words at each character that is not a letter or a digit, and 
 | In the description | Rust name | Example |
 |---|---|---|
 | A schema of `components` | Its name | `Product` is `types::Product` |
-| A schema named like a Rust keyword or a type of the prelude | Its name with `_`. A plain alias of such a type is none: its references use the aliased type | `Box` is `types::Box_`, and `String: {type: string}` is `String` |
+| A schema named like a Rust keyword or a type of the prelude | Its name with `_`; a plain alias of such a type is none: its references use the aliased type | `Box` is `types::Box_`, and `String: {type: string}` is `String` |
 | A schema with `readOnly` or `writeOnly` properties | A second type for requests, with `Request` | `types::ProductRequest` |
 | An inline schema of a property | The parent and the property | The `sku` of `Jar` is `JarSku` |
 | An inline schema of a parameter | The operation and the parameter | The `limit` of `listProducts` is `ListProductsLimit` |
 | An inline request body | The operation and `Body` | `SetGiftNoteBody` |
-| A value of an `enum` | A variant. A leading sign is a word | `created` is `Created`, `-name` is `MinusName` |
-| A branch of a `oneOf` or `anyOf` | A variant: the name of the branch, its `title`, or its type. Untitled branches of one kind are numbered in the order of their schema text | `Product::Jar`, `Price::Integer`, `Object1`, `Object2` |
+| A value of an `enum` | A variant; a leading sign is a word | `created` is `Created`, `-name` is `MinusName` |
+| A branch of a `oneOf` or `anyOf` | A variant: the name of the branch, its `title`, or its type; untitled branches of one kind are numbered in the order of their schema text | `Product::Jar`, `Price::Integer`, `Object1`, `Object2` |
 | A union that accepts any value | The extra variant `Other` | `Note::Other` |
 | An `if`/`then` on a constant | A variant per constant and `Else` | `Notify::Email`, `Notify::Else` |
-| A struct with a rule about the whole value | The checked type keeps the name. Its plain struct gets `Properties` | `Product` and `ProductProperties` |
+| A struct with a rule about the whole value | The checked type keeps the name; its plain struct gets `Properties` | `Product` and `ProductProperties` |
 
 ## Security schemes
 
 A scheme called `account` gives these names. Each is the scheme's name in the case that Rust uses there:
 
-| What | Rust name |
+| Item | Rust name |
 |---|---|
 | The method of your `Api` that verifies the credential | `verify_account` |
 | The type of what that method returns | The associated type `Account` |
-| The variant of `Security` in a handler | `Security::Account(value)`. With `account` as its only scheme, `Security` is the `Account` value itself |
+| The variant of `Security` in a handler | `Security::Account(value)`; with `account` as its only scheme, `Security` is the `Account` value itself |
 | Two schemes of one alternative | Both names in name order with `And`, such as `Security::CsrfAndSession(csrf, shopper)` |
 | An empty alternative | `Security::Anonymous` |
 | The setter of the client | `with_account` |

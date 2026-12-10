@@ -10,7 +10,7 @@ The example's `shop` binary uses that client in its commands. We'll look at two 
 {{#include ../../../examples/shop/src/cli.rs:client}}
 ```
 
-A client needs two things: a way to send requests and a credential.
+A client needs three things: a transport, a base URL and a credential.
 
 - The transport sends the requests. This one needs the `reqwest` feature of `honig`.
 - The URL ends in `/api/internal/v1`, the path of the `servers` URL in the description.
@@ -28,7 +28,7 @@ A client needs two things: a way to send requests and a credential.
 
 A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 
-| What arrives | The call returns |
+| Response | Return value |
 |---|---|
 | The `200` | `Ok(Response::Ok(product))` |
 | The declared `404` | `Ok(Response::NotFound(error))` |
@@ -44,14 +44,14 @@ Start the server as we did in the last chapter, with `SHOP_TOKEN=secret cargo ru
 
 Let's go through what happened:
 
-| Command | What happened |
+| Command | Outcome |
 |---|---|
-| `add` | The server chose the `id` and returned it with the product. |
-| `get 0` | The server answered the `200` for that `id`. |
-| `get 7` | No product has this `id`. The server answered the declared `404`. |
-| `add` with an invalid token | The server answered `401` before any handler ran. `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error. |
-| `add` with an invalid `--sku` | Nothing was sent! The SKU is a checked type: a type that only a valid SKU can have. So the command line rejected it. |
+| `add` | The server chose the `id` and returned it with the product |
+| `get 0` | The server answered the `200` for that `id` |
+| `get 7` | No product has this `id`; the server answered the declared `404` |
+| `add` with an invalid token | The server answered `401` before any handler ran; `createProduct` declares a `default` response, so the client got the `Default` variant and `into_result` returned it as an error |
+| `add` with an invalid `--sku` | Nothing sent: the SKU is a checked type, which only a valid SKU can have, so the command line rejected it |
 
-Look at the last row again. The same `pattern` is enforced by the server and the client, even if you just wrote it once, in the description.
+Look at the last row again. The same `pattern` is enforced by the server and the client, though you wrote it once, in the description.
 
 Next: [change the API](tutorial-change.md) and let the compiler find the code to update.

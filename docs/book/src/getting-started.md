@@ -20,7 +20,7 @@ Before we start, you need:
 
 ## Add an HTTP library
 
-Honig doesn't choose a HTTP library: the generated code serves or calls over an adapter of your choice.
+Honig doesn't choose an HTTP library: the generated code serves or calls over an adapter of your choice.
 Popular libraries are `axum` and `reqwest`:
 
 ```sh

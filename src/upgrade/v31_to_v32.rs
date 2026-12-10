@@ -1,11 +1,11 @@
 //! | OpenAPI 3.1 | OpenAPI 3.2 |
 //! | --- | --- |
-//! | array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
+//! | Array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
 //! | `dependencies` (JSON Schema draft 7 and older) | `dependentRequired` and `dependentSchemas` |
-//! | an object where an array is required | an array of its values |
-//! | `xml.attribute` and `xml.wrapped` | `xml.nodeType`. With both, `attribute` wins |
+//! | An object where an array is required | An array of its values |
+//! | `xml.attribute` and `xml.wrapped` | `xml.nodeType`; with both, `attribute` wins |
 //! | `x-tagGroups` | `tags[].parent`, only when the mapping is unambiguous |
-//! | registered `x-oai-*` extensions | the 3.2 fields they carry: `$self`, `additionalOperations`, `itemSchema`, `itemEncoding`, `prefixEncoding`, `encoding`, `dataValue`, `serializedValue`, the `name` of a server, the `summary` of a response and the `deprecated` and device authorization flow of a security scheme |
+//! | Registered `x-oai-*` extensions | The 3.2 fields they carry: `$self`, `additionalOperations`, `itemSchema`, `itemEncoding`, `prefixEncoding`, `encoding`, `dataValue`, `serializedValue`, the `name` of a server, the `summary` of a response and the `deprecated` and device authorization flow of a security scheme |
 //!
 //! What is lost:
 //!

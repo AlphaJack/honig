@@ -36,7 +36,7 @@ The authorization code flow has an example of its own: [Sign in with OAuth2](aut
 | Password | `exchange_password` |
 | Implicit | `implicit_url` |
 | Refresh | `exchange_refresh_token` once, or `refreshing` for a source that renews it |
-| OpenID Connect and RFC 8414 | `discover` returns the token, authorization and device endpoints in an `honig::AuthMetadata` |
+| OpenID Connect and RFC 8414 | `discover`, which returns the token, authorization and device endpoints in an `honig::AuthMetadata` |
 
 A URL function sends nothing, so it accepts no `api::Client`.
 

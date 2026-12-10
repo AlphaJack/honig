@@ -36,7 +36,7 @@ A property marked `readOnly`, such as the `id` of a product, is set by the serve
 
 ## Leave out or null a property
 
-| Property kind | Rust type | Missing | `null` |
+| Property | Rust type | When missing | When `null` |
 |---|---|---|---|
 | Required and not nullable | `T` | Error | Error |
 | Optional | `Option<T>` | `None` | Error |
@@ -51,7 +51,7 @@ String and integer enums are closed, as `renamed` shows above. Two settings of t
 
 | Setting | Effect |
 |---|---|
-| `keep_unknown_properties = true` | The undeclared properties of an object without `additionalProperties` go into a map, so a value keeps them when you send it back. |
-| `client = { allow_unknown_values = true }` | A client's responses accept what a server added: an unlisted enum value or union branch decodes as `Other`. Requests stay strict. |
+| `keep_unknown_properties = true` | The undeclared properties of an object without `additionalProperties` go into a map, so a value keeps them when you send it back |
+| `client = { allow_unknown_values = true }` | A client's responses accept what a server added: an unlisted enum value or union branch decodes as `Other`; requests stay strict |
 
 Next: [checked types](types-checked.md).

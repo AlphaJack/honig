@@ -20,41 +20,33 @@ The server rejects some requests without a handler, such as one without a route 
 
 Each of these answers goes out before or without your handler:
 
-| Status | When |
+| Status | Cause |
 |---|---|
-| `400` | A parameter or a value of the body is missing, does not decode or breaks a constraint. Or the body did not arrive. |
-| `401` | No credential that the operation asks for is present, or a `verify_` method rejected it. An `http` scheme adds `WWW-Authenticate`. |
-| `403` | A credential passed but lacks a scope. |
-| `404` | No operation has this path. |
-| `405` | The path exists but the method does not. `Allow` lists the methods. |
-| `406` | `Accept` matches no media type that the response declares. |
-| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold. |
-| `413` | The body is larger than `max_body_bytes`. |
-| `415` | The `Content-Type` of the body is none that the operation declares. |
-| `500` | A handler panicked, or its response could not be encoded. |
-| `501` | The `Api` lacks the method, with `server = { allow_unimplemented = true }`. |
-| `503` | A generic tower layer added with `operation_layer` failed, such as a timeout. |
-| Any | A handler or an operation layer of yours returned `Err(api::ApiError)` with that status. |
+| `400` | A parameter or a value of the body is missing, does not decode or breaks a constraint; or the body did not arrive |
+| `401` | No credential that the operation asks for is present, or a `verify_` method rejected it; an `http` scheme adds `WWW-Authenticate` |
+| `403` | A credential passed but lacks a scope |
+| `404` | No operation has this path |
+| `405` | The path exists but the method does not; `Allow` lists the methods |
+| `406` | `Accept` matches no media type that the response declares |
+| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold |
+| `413` | The body is larger than `max_body_bytes` |
+| `415` | The `Content-Type` of the body is none that the operation declares |
+| `500` | A handler panicked, or its response could not be encoded |
+| `501` | The `Api` lacks the method, with `server = { allow_unimplemented = true }` |
+| `503` | A generic tower layer added with `operation_layer` failed, such as a timeout |
 
-## Decide whether to write `error_response`
+## Decide whether to write `error_response()`
 
-| Error bodies of the description | `error_response` |
-|---|---|
-| None | Default. Rejections go out as RFC 9457 `problem+json`. |
-| `problem+json` bodies that accept that problem | Default. |
-| Any other body, such as `{message}`, a text body or a `problem+json` with members of its own | You write it. The crate doesn't compile without it. |
+| Error bodies in the description | `error_response()` | Rejection body |
+|---|---|---|
+| None, or RFC 9457 problem details | Optional | Honig's problem details |
+| Problem details with required members of their own, or any other body | Required | Your body |
 
-The default body is always the same: `type` (`about:blank`), `title` (the reason phrase), `status`, `detail`, and `errors` for an invalid value. A `problem+json` schema accepts it when it requires no other member, declares no `errors` of its own, and, under a status that covers `400`, accepts members that it does not declare.
-
-## Write `error_response`
-
-The internal API declares its own `Error` with a `message`, so the tutorial [fills it](tutorial-server.md#fill-the-error-body) in `error_response`.
-
-`rejection.json` sends a body in the JSON media type that the operation declares for the status. [`honig::RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) also gives the rejection's `honig::Rejection`, the operation, and `problem()`: the default body, to copy members from.
+The tutorial [fills it](tutorial-server.md#fill-the-error-body). [`RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) gives the rejection and the default body to copy members from.
 
 ## Return an error from a handler
 
-If the operation declares the response, return its variant, as the public API does with its `404`. A status under `default` is declared too: the internal API rejects an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
+If the operation declares the response, return its variant, as the public API does with its `NotFound`. A status under `default` is declared too: the internal API rejects an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
 
 Return `Err(api::ApiError)` from code that several operations share, or from a layer, where no single `Response` fits. The public API's CSRF check does this for four operations. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
 

@@ -33,7 +33,7 @@ flowchart LR
     end
 ```
 
-`Server::operation_layer` adds a tower layer inside the server, between routing and the operations. `Router::layer` of axum adds one outside.
+`Server::operation_layer` adds a tower layer inside the server, between routing and the operations. A layer that wraps the server adds one outside, such as one that you add with `Router::layer` of axum.
 
 {{#include generated/operation-layer.md:5:}}
 
@@ -42,6 +42,8 @@ A rule of thumb: if the layer needs to know the operation or the sender, it goes
 ```rust
 {{#include ../../../examples/shop/src/layers.rs:router}}
 ```
+
+The router calls `server.errors()` before `server.into_service()`, which consumes the server. The layers outside keep the `errors` that it returns and answer in the same error schema as the operations.
 
 ## Read the operation in a layer
 
@@ -55,13 +57,13 @@ A layer outside the server finds none of these: it runs before routing.
 
 ## How the layers answer
 
-| Layer | Where | Its failure |
+| Layer | Position | Failure response |
 |---|---|---|
-| `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` through `error_response`. |
-| A layer that returns `Err(api::ApiError)`, such as `rate_limit` | `operation_layer` | Its status and body, in the error schema. It runs before the body is consumed. |
-| A layer that fails nothing, such as CORS, compression or a request ID | `Router::layer` | None. It wraps every answer of the server, also a `401` or a `404`: inside, CORS would miss them, and a browser would hide the error from your web app. |
-| A layer outside that writes its own answer, such as a fallback, a body limit or an IP guard | `Router::layer` | Build the answer with `response` of `Server::errors()`, which accepts the status and the detail, as `outer_error` does. |
-| A layer outside that fails with an error and writes no answer, such as the full queue | `Router::layer` | `HandleErrorLayer` of axum catches the error, and `outer_error` builds the answer with `errors()`. A client decodes it as its typed error. |
+| `TimeoutLayer`, `LoadShed`, `ConcurrencyLimit` | `operation_layer` | `503` through `error_response` |
+| A layer that returns `Err(api::ApiError)`, such as `rate_limit` | `operation_layer` | Its status and body, in the error schema; it runs before the body is consumed |
+| A layer that fails nothing, such as CORS, compression or a request ID | Around the server | None; it wraps every answer of the server, also a `401` or a `404`: inside, CORS would miss them, and a browser would hide the error from your web app |
+| A layer that writes its own answer, such as a fallback, a body limit or an IP guard | Around the server | The answer that the layer builds with `response` of `Server::errors()`, in the error schema |
+| A layer that fails with an error and writes no answer, such as the full queue | Around the server | The answer of `outer_error`, in the error schema; `HandleErrorLayer` of axum passes it the error |
 
 `rate_limit` matches on `req.operation()`, the generated `ops::Operation` enum, so a write can cost more than a query, and a new operation doesn't compile until you decide its cost.
 
@@ -85,9 +87,9 @@ The layer goes outside the server, so the address is there when your `verify_` m
 {{#include ../../../examples/shop/src/layers.rs:client-addr}}
 ```
 
-| Request | Address that `client_addr` returns |
+| Request | `client_addr` result |
 |---|---|
-| From the proxy with `X-Forwarded-For: 1.2.3.4, 203.0.113.7` | `203.0.113.7`. The proxy appended it. `1.2.3.4` is what the client claimed. |
-| From any other address with `X-Forwarded-For: 1.2.3.4` | The address of the connection. The header counts for nothing. |
+| From the proxy with `X-Forwarded-For: 1.2.3.4, 203.0.113.7` | `203.0.113.7`, the address that the proxy appended; `1.2.3.4` is only what the client claimed |
+| From any other address with `X-Forwarded-For: 1.2.3.4` | The address of the connection, ignoring the header |
 
 Next: [adapters](adapters.md).

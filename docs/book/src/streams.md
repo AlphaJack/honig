@@ -1,6 +1,7 @@
 # Send files and streams that never fit in memory
 
-Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed. In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the catalog's feed.
+Some bodies don't fit in memory or never end: a photo, an import of the whole stock, a live feed.
+In this example we upload a photo of a jar and download it again, send its label as a form, import the stock as JSON Lines and read the catalog's feed.
 
 ## Run it
 
@@ -16,16 +17,16 @@ Some bodies don't fit in memory or never end: a photo, an import of the whole st
 
 ## Bytes: `Blob` and `Binary`
 
-Bytes have two types. A field can't stream, so only a whole body is a `Blob`:
+Bytes have two types. A `Blob` may stream, so your code starts before the last chunk arrives. Honig decodes a field whole, so a field's bytes are in memory as a `Binary`:
 
-| The bytes are | Type |
+| Bytes | Rust type |
 |---|---|
 | The whole body | `api::Blob`, which may stream, with its media type |
 | A field (base64 in JSON) or a multipart part | `api::Binary`, in memory, with a file name and a media type |
 
 Build the `Blob` that fits the body, on either side: `Blob::from(bytes)` for bytes in memory, `stream`, `sized` or `try_stream` for chunks, and `ranged` for a file that a server sends from any offset. [`Blob`](https://docs.rs/honig/latest/honig/struct.Blob.html) says which one fits which body.
 
-A binary response has two client methods: `<op>` waits for every byte, and `<op>_stream` returns before the body arrives, as above. So does a response that may be a sequence or one whole body. `<op>` and each item of a stream stop at the client's `max_body_bytes`, 16 MiB unless set, with `ClientError::TooLarge`.
+A binary response has two client methods: `<op>` waits for every byte, and `<op>_stream` returns before the body arrives, as above. So does a response that may be a sequence or one whole body. `<op>` and each item of a stream stop at the client's `max_body_bytes`, with `ClientError::TooLarge`.
 
 Declare a `Range` header and a `206` response to let a client resume a download. The server answers `Range` requests on a binary `GET` by itself.
 
@@ -39,7 +40,7 @@ When you receive one, it is a stream that parses each item as it arrives: the pr
 
 A stream of events reconnects by itself and resumes after the last event: the client sends the last `id` back as `Last-Event-ID`. `no_reconnect` turns that off, as the program does. `max_retries(5)` gives up after five failed reconnections in a row. [Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.
 
-The server decides how a client comes back. `Sse::with_id` gives an event the `id` to resume from, and `Items::retry` says how long to wait. Answer `204` to a client that must stop reconnecting, or a status that you declare, such as the feed's `409`, when you can no longer resume after its `id`: the client gets it as the operation's typed `Error`. Between events the server sends a heartbeat, so a proxy keeps a quiet connection open.
+The server decides how a client comes back. `Sse::with_id` gives an event the `id` to resume from, and `Items::retry` says how long to wait. Answer `204` to a client that must stop reconnecting, or a status that you declare, such as the feed's `409`, when you can no longer resume after its `id`: the stream ends with `ClientError::ErrorResponse`. Between events the server sends a heartbeat, so a proxy keeps a quiet connection open.
 
 ## The server side
 
