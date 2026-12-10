@@ -6,15 +6,6 @@ Make a Honig server or client faster.
 
 The `simd` feature turns on `sonic-rs` for JSON. It runs on x86_64 and aarch64 only, and selects its CPU instructions at compile time. Other targets, such as wasm32, use `serde_json`.
 
-It changes JSON bodies only:
-
-| Body | Small | 8 KiB and more |
-|---|---|---|
-| Encoded (responses of a server, requests of a client) | Faster | Faster |
-| Decoded (requests of a server, responses of a client) | No change | Faster |
-
-JSON Lines, JSON text sequences, forms and JSON in parameters keep their speed. The cost is more crates to build and a larger binary.
-
 UTF-8 checks, base64 and quoted-printable use SIMD regardless of that feature. They select their CPU instructions when the program starts.
 
 A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTFLAGS="-C target-cpu=native"` adds AVX2. aarch64 needs no flag.
