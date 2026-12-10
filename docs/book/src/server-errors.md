@@ -54,9 +54,9 @@ The internal API declares its own `Error` with a `message`, so the tutorial [fil
 
 ## Return an error from a handler
 
-Return `Err(api::ApiError)` to refuse a request, as the internal API's cursor does. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
+If the operation declares the response, return its variant, as the public API does with its `404`. A status under `default` is declared too: the internal API refuses an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
 
-If the operation declares the response, return its variant, as the public API does with its `404`. Keep `ApiError` for the failures that the operation doesn't declare.
+Return `Err(api::ApiError)` from code that several operations share, or from a layer, where no single `Response` fits. The public API's CSRF check does this for four operations. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
 
 `?` converts any error of your own code, such as a database or file error, into a `500`. The client gets a fixed message and the request span records the cause.
 

@@ -340,6 +340,38 @@ async fn a_refusal_names_the_trace_of_its_request() {
     assert_eq!(json(&by_layer), serde_json::json!({"message": "slow down"}));
 }
 
+/// A refusal that the operation declares is its `Response` variant, not a handler error: the span records no
+/// `error.type`.
+#[tokio::test]
+async fn a_declared_refusal_is_no_handler_error() {
+    let both = Creds { session: Some("s-ann"), csrf: Some("c-ann"), ..Creds::default() };
+    let unknown_jar = request("POST", "/checkout", both, Some(r#"{"items": [{"sku": "LIN-0500", "quantity": 1}]}"#));
+    let implicit = "/oauth/authorize?response_type=token&client_id=a&redirect_uri=b";
+    let implicit = request("GET", implicit, Creds::default(), None);
+    let mut unknown_scope = request("POST", "/oauth/device", Creds::default(), None);
+    unknown_scope.headers_mut().insert("content-type", HeaderValue::from_static("application/x-www-form-urlencoded"));
+    *unknown_scope.body_mut() = Body::from(&b"client_id=a&scope=nothing"[..]);
+    let mut forged_cursor = new_request("GET", "/products?cursor=abc".to_owned(), vec![]).unwrap();
+    let staff = HeaderValue::try_from(format!("Bearer {}", shop::TOKEN)).unwrap();
+    forged_cursor.headers_mut().insert("authorization", staff);
+    let (statuses, records) = wide_events::recorded(async {
+        let public = api::Server::new(shop()).into_service();
+        let internal = shop::api::internal::Server::new(shop()).into_service();
+        let mut statuses = Vec::new();
+        for req in [unknown_jar, implicit, unknown_scope] {
+            statuses.push(public.handle(req).await.status().as_u16());
+        }
+        statuses.push(internal.handle(forged_cursor).await.status().as_u16());
+        statuses
+    })
+    .await;
+    assert_eq!(statuses, [422, 400, 400, 400]);
+    assert_eq!(records.len(), 4);
+    for record in records {
+        assert_eq!(record.get("error.type"), None, "{record}");
+    }
+}
+
 /// The `Debug` of a server and of its service shows the settings and not your `Api`.
 #[test]
 fn a_server_debugs_as_its_settings() {

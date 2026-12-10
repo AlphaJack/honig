@@ -319,7 +319,7 @@ pub mod checkout {
         }
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum ErrorResponse {
-            /// The promo code is unknown or has expired
+            /// A jar of the cart is not sold, or the promo code is unknown or has expired
             #[status(http::StatusCode::UNPROCESSABLE_ENTITY)]
             #[show_body]
             UnprocessableEntity(types::Error),

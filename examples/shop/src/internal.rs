@@ -1,6 +1,5 @@
 //! The internal API: the products, their photos and their stock, for the services and the staff tools of the shop.
 
-use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -124,10 +123,13 @@ impl api::Api for Shop {
     ) -> Result<ops::list_products::Response, api::ApiError> {
         let limit = usize::from(req.params.limit);
         // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
-        let start = match req.params.cursor {
-            Some(cursor) => cursor.parse().map_err(|_not_an_id| {
-                api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::new("unknown cursor"))
-            })?,
+        let start = match req.params.cursor.map(|cursor| cursor.parse()) {
+            Some(Ok(id)) => id,
+            Some(Err(_not_an_id)) => {
+                let refused = types::Error::new("unknown cursor");
+                let status = ops::list_products::DefaultStatus::BAD_REQUEST;
+                return Ok(ops::list_products::Response::default(status, refused));
+            }
             None => 0,
         };
         let products = self.catalog.products();

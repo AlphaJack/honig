@@ -229,7 +229,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Order'
         '422':
-          description: The promo code is unknown or has expired
+          description: A jar of the cart is not sold, or the promo code is unknown or has expired
           content:
             application/json:
               schema:
