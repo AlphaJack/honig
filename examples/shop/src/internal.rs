@@ -286,10 +286,15 @@ impl api::Api for Shop {
     /// who sent the request.
     async fn verify_warehouse(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
-        let from_proxy = (self.proxy_secret.as_deref().zip(header("x-proxy-secret")))
-            .is_some_and(|(secret, sent)| bool::from(sent.as_bytes().ct_eq(secret.as_bytes())));
-        let verified = from_proxy && header("x-client-verify") == Some("SUCCESS");
-        Ok(header("x-client-subject").filter(|_| verified).map(str::to_owned))
+        let (Some(secret), Some(sent)) = (self.proxy_secret.as_deref(), header("x-proxy-secret")) else {
+            return Ok(None);
+        };
+        // In constant time: how long the comparison takes does not tell how much of the secret matched.
+        let from_proxy = bool::from(sent.as_bytes().ct_eq(secret.as_bytes()));
+        if !from_proxy || header("x-client-verify") != Some("SUCCESS") {
+            return Ok(None);
+        }
+        Ok(header("x-client-subject").map(str::to_owned))
     }
     // ANCHOR_END: verify-cert
 

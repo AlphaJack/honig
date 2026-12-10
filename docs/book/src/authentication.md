@@ -64,9 +64,9 @@ An operation accepts both anonymous and signed-in requests when its `security` c
 
 An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::SatisfiedSecurity`. An anonymous request has neither.
 
-## Verify a signature over the body
+## Verify a signed request
 
-To verify a signature over the body, such as a webhook's, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than `TOLERANCE` is rejected as a replay:
+To verify a signed request, such as a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(verify)`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. A request older than `TOLERANCE` is rejected as a replay:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}

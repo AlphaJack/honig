@@ -45,7 +45,7 @@ A callback's URL comes from the request that declares it. The catalog notifies t
 
 `WebhookClient` has one method per callback and per webhook, named after it: `export_ready`. Its first argument is the URL. The body carries the ID that the `202` answered, so the partner knows which export is ready, and the URL to download it from.
 
-The shop sends with `sender`. It signs each callback as [Verify a signature over the body](authentication.md#verify-a-signature-over-the-body) shows. A client chooses the URL, so `sender` rejects one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network. The partner above listens on the loopback address, so the program signs over a plain transport instead:
+The shop sends with `sender`. It signs each callback as [Verify a signed request](authentication.md#verify-a-signed-request) shows. A client chooses the URL, so `sender` rejects one that is not `https` or resolves to a private, loopback or link-local address. Else a partner could make the shop call its own network. The partner above listens on the loopback address, so the program signs over a plain transport instead:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:sender}}
