@@ -6,18 +6,8 @@ use ::honig::__private;
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Problem {
         #[serde(rename = "type")]
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub type_: Option<String>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub title: Option<String>,
+        pub type_: String,
+        pub title: String,
         pub status: i64,
         pub detail: String,
         #[serde(
@@ -26,18 +16,6 @@ use ::honig::__private;
             deserialize_with = "::honig::__private::not_null"
         )]
         pub instance: Option<String>,
-    }
-}
-impl Problem {
-    #[must_use]
-    pub fn new(status: impl Into<i64>, detail: impl Into<String>) -> Self {
-        Self {
-            type_: None,
-            title: None,
-            status: status.into(),
-            detail: detail.into(),
-            instance: None,
-        }
     }
 }
 ::honig::object! {
@@ -205,12 +183,12 @@ pub mod builders {
     ::honig::typestate_builder! {
         plain Problem => super::Problem;
         required {
-            status: R0: i64 = "status",
-            detail: R1: String = "detail",
+            type_: R0: String = "type",
+            title: R1: String = "title",
+            status: R2: i64 = "status",
+            detail: R3: String = "detail",
         }
         optional {
-            type_: String = "type",
-            title: String = "title",
             instance: String = "instance",
         }
         fixed {}

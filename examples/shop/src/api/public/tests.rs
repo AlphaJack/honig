@@ -21,7 +21,7 @@ fn documented_examples_decode() {
         ),
         (
             "/components/schemas/Problem/examples/0",
-            r#"{"status":404,"detail":"no such product"}"#,
+            r#"{"type":"about:blank","title":"Not Found","status":404,"detail":"no such product"}"#,
             value::<types::Problem>,
         ),
     ];
