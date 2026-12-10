@@ -251,7 +251,7 @@ async fn a_cookie_of_the_jar_meets_the_session_requirement() {
 }
 
 const GIFT_NOTE: types::SetGiftNoteBody =
-    types::SetGiftNoteBody::from_static("Enjoy your honey!").expect("a gift note");
+    types::SetGiftNoteBody::from_static("Enjoy your honey!").expect("a short gift note");
 
 #[tokio::test]
 async fn a_constant_is_checked_when_the_crate_builds() {

@@ -5,7 +5,7 @@ use shop::api::internal::{self as api, types};
 use shop::api::public::types::SetGiftNoteBody;
 
 /// The gift note of every order. A note of more than 40 characters stops the crate from building.
-const GIFT_NOTE: SetGiftNoteBody = SetGiftNoteBody::from_static("Enjoy your honey!").expect("a gift note");
+const GIFT_NOTE: SetGiftNoteBody = SetGiftNoteBody::from_static("Enjoy your honey!").expect("a short gift note");
 
 fn main() -> Result<(), api::BuildError> {
     // `try_from` and `parse` check `^[A-Z]{3}-[0-9]{4}$` and fail with the first keyword that the value breaks.
