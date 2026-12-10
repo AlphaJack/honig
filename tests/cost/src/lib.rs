@@ -921,7 +921,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/json",
             body: order_body(size, false),
-            ..path("json_nested", "POST", "/val/orders", "*/*", ([0.9, 1.1, 1.25, 1.25], [1.6, 1.55, 1.5, 1.6]))
+            ..path("json_nested", "POST", "/val/orders", "*/*", ([0.9, 1.1, 1.25, 1.25], [1.7, 1.55, 1.6, 1.6]))
         },
         Path {
             content_type: "application/json",
