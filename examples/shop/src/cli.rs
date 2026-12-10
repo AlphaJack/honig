@@ -187,8 +187,8 @@ async fn add(client: &api::Client, product: types::ProductRequest) -> Result<typ
     Ok(client.create_product(product).await?.into_result()?)
 }
 
-// ANCHOR: get
 /// Returns the product with this ID, `None` when there is none.
+// ANCHOR: get
 async fn get(client: &api::Client, id: i64) -> Result<Option<types::Product>, api::ClientError> {
     match client.get_product(id).await?.into_result() {
         Ok(product) => Ok(Some(product)),

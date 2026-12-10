@@ -70,11 +70,13 @@ output = "src/api/public"
 tests = true
 
 # The API for the services and staff tools that the shop deploys.
+# ANCHOR: internal
 [package.metadata.honig.internal]
 descriptions = ["internal.yaml"]
 mod_rs = false
 output = "src/api/internal"
 tests = true
+# ANCHOR_END: internal
 
 # The lab that certifies each batch of honey. Its certificates are PDF files that resume with range requests.
 [package.metadata.honig.lab]
