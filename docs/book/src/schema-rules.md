@@ -6,7 +6,7 @@ What Honig does with a schema's less common keywords. Come here when a generated
 
 A description's `default` is already a checked value in the field that starts at it.
 
-- A `default` that its own schema refuses gets a warning, and the field has no default. JSON Schema only recommends a valid one. In 2.0 and 3.0 a `default` MUST be of its `type`: one of another type fails generation.
+- A `default` that its own schema rejects gets a warning, and the field has no default. JSON Schema only recommends a valid one. In 2.0 and 3.0 a `default` MUST be of its `type`: one of another type fails generation.
 - A default that Honig can't decode, such as one inside a `format` or a union, gets a warning. The field then has no default.
 
 ## How keywords apply
@@ -37,7 +37,7 @@ The shop's deal uses `dependentRequired`: a sale price needs the time the sale e
 {{#include ../../../examples/shop/public.yaml:sale}}
 ```
 
-No plain struct can express that rule. So `Deal` becomes a checked type around a plain struct, `DealProperties`. Decoding and `build` refuse a value that breaks the rule:
+No plain struct can express that rule. So `Deal` becomes a checked type around a plain struct, `DealProperties`. Decoding and `build` reject a value that breaks the rule:
 
 | Value | Result |
 |---|---|
@@ -76,7 +76,7 @@ The result is the enum `Notify` with the variants `Email(NotifyEmail)`, `Sms(Not
 - `Else` contains every value that no `if` tests. Its type has the base properties.
 - A lone `if`/`then`/`else` becomes the same kind of enum. Its `else` is the `Else` variant. `else: false` leaves no `Else`.
 - An `if` on `enum: [email, mail]` gives one variant for both values: `EmailOrMail`.
-- A condition that no type can express, such as a range or a `not`, still applies. The server refuses a request that breaks it.
+- A condition that no type can express, such as a range or a `not`, still applies. The server rejects a request that breaks it.
 
 ## Generic schemas
 

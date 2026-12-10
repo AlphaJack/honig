@@ -1,21 +1,21 @@
-//! A request passes these steps in order. A step that refuses the request ends it. From step 2 on, a refusal goes
+//! A request passes these steps in order. A step that rejects the request ends it. From step 2 on, a rejection goes
 //! out through `error_response`:
 //!
 //! 1. Outer layers. The layers that you add around the server run on every request, also for an unknown path.
-//!    A refusal of such a layer has the body that the layer writes.
-//! 2. Routing. The server matches the path and the method to an operation. It refuses an undeclared path with
+//!    A rejection of such a layer has the body that the layer writes.
+//! 2. Routing. The server matches the path and the method to an operation. It rejects an undeclared path with
 //!    404 and an undeclared method with 405. A `HEAD` uses the `GET` of its path and gets its headers without the
 //!    body.
 //! 3. Credentials. The server calls the `verify_` method of the `Api` for each scheme in the `security` of the
-//!    operation. It refuses with 401 when no requirement is present or a credential is not valid, and with 403 when
+//!    operation. It rejects with 401 when no requirement is present or a credential is not valid, and with 403 when
 //!    a scope is missing. The alternative that passed is a [`SatisfiedSecurity`].
 //! 4. Operation layers. The layers of [`Server::operation_layer`] run in the order that you add them. The first
 //!    one is the outermost. Each gets an [`OperationRequest`]: the generated `Operation`, the credentials
-//!    ([`Presents`]) and the [`SatisfiedSecurity`] alternative. The body is not consumed yet, so a refused request never
-//!    consumes its body. [`read_body`] buffers it for a layer that needs it. A layer refuses with an `ApiError`.
-//! 5. Body. The server refuses with 406 when `Accept` matches no media type of the response. It buffers the body
-//!    up to `max_body_bytes` and refuses a larger one with 413. An operation that streams its body is not buffered.
-//! 6. Decoding. The server decodes the parameters and the body and parses each value into its type. It refuses a
+//!    ([`Presents`]) and the [`SatisfiedSecurity`] alternative. The body is not consumed yet, so a rejected request never
+//!    consumes its body. [`read_body`] buffers it for a layer that needs it. A layer rejects with an `ApiError`.
+//! 5. Body. The server rejects with 406 when `Accept` matches no media type of the response. It buffers the body
+//!    up to `max_body_bytes` and rejects a larger one with 413. An operation that streams its body is not buffered.
+//! 6. Decoding. The server decodes the parameters and the body and parses each value into its type. It rejects a
 //!    value that does not fit with 400 and a `Content-Type` that the operation does not declare with 415.
 //! 7. Handler. Your method of the `Api` runs with the decoded parameters.
 //! 8. Response. The server encodes the response of the handler and records its status on the span of the request.
@@ -59,7 +59,7 @@ pub trait Operations: Send + Sync + 'static {
     /// No operation matches the request.
     fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Rejection>;
 
-    /// Returns how the API answers a request that the server refuses: the `error_response` of the generated `Api`.
+    /// Returns how the API answers a request that the server rejects: the `error_response` of the generated `Api`.
     fn error_renderer(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
 
     /// Checks the credential that a request presented for `scheme` with the `verify_` method of the `Api` for it.
@@ -197,7 +197,7 @@ impl<O: Operations, L> Server<O, L> {
     /// - [`read_body`] in a layer buffers up to the same limit. A layer that verifies a signature over the body and the
     ///   operation that decodes it agree on one number.
     ///
-    /// A layer outside can only lower the limit. It refuses a request early when its `Content-Length` is too large. Its
+    /// A layer outside can only lower the limit. It rejects a request early when its `Content-Length` is too large. Its
     /// answer then has its own body. Map that answer to the error schema with [`Server::errors`].
     ///
     /// A body without `Content-Length` that such a layer cuts off fails while the server receives it. The server sees
@@ -209,7 +209,7 @@ impl<O: Operations, L> Server<O, L> {
     }
 
     /// Limits the time of each `pattern` match while the server handles a request: its decoding, your layers and your
-    /// handler. A match that runs longer refuses its value with `400`, as a value that breaks the pattern is refused.
+    /// handler. A match that runs longer rejects its value with `400`, as a value that breaks the pattern is rejected.
     /// Without it a match has no limit.
     ///
     /// A pattern with a backreference, or with a repeat of more than about 100 inside a repeat, can take seconds on a
@@ -247,7 +247,7 @@ impl<O: Operations, L> Server<O, L> {
     }
 }
 
-/// The error responses of the server: they go through `error_response` as the server's own refusals do.
+/// The error responses of the server: they go through `error_response` as the server's own rejections do.
 /// [`Server::errors`] returns this.
 ///
 /// A layer outside the server answers with a status and its own body. Examples are `TimeoutLayer` and
@@ -492,7 +492,7 @@ fn refused<Id: crate::Operation>(
 
 /// Returns who sent the request: the first alternative of `requirements` whose every scheme the `Api` accepts and whose
 /// scopes its credentials grant, with the value of each of its schemes. `None` when no alternative passes but an empty
-/// one (`{}`) lets an anonymous request in. A credential that the `Api` refuses never falls back to anonymous.
+/// one (`{}`) lets an anonymous request in. A credential that the `Api` rejects never falls back to anonymous.
 ///
 /// # Errors
 /// - 401 when no alternative passes.

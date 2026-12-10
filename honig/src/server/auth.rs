@@ -49,7 +49,7 @@ impl PresentedCredentials {
 ///
 /// The server does three things for each request:
 ///
-/// 1. It refuses a request without the credentials that its operation declares.
+/// 1. It rejects a request without the credentials that its operation declares.
 /// 2. It calls the `verify_` method of each scheme of an alternative, at most once per request.
 /// 3. It compares the scopes that the credentials grant with the scopes that the operation needs.
 ///
@@ -58,7 +58,7 @@ impl PresentedCredentials {
 /// | The operation's `security` | The `security` argument | When no alternative passes |
 /// |---|---|---|
 /// | none (`security: []`) | none | the handler runs |
-/// | an empty alternative (`[{}, {apiKey: []}]`) | its `Security`, `Anonymous` for none | `Anonymous`; 401 when a method refused a credential |
+/// | an empty alternative (`[{}, {apiKey: []}]`) | its `Security`, `Anonymous` for none | `Anonymous`; 401 when a method rejected a credential |
 /// | credentials required | its `Security` | 401; 403 when only a scope is missing |
 ///
 /// The `Security` of an operation has one variant per alternative, with the value of each of its schemes. An

@@ -12,7 +12,7 @@
 # Examples
 
 - [Build values of the generated types](types.md)
-  - [Refuse an invalid value when you parse it](types-checked.md)
+  - [Reject an invalid value when you parse it](types-checked.md)
   - [Parse mail addresses, decimals and dates](types-formats.md)
   - [Match on a oneOf or an anyOf](types-unions.md)
 - [Call an API with the generated client](client.md)

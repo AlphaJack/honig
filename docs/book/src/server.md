@@ -38,17 +38,17 @@ flowchart TD
     body --> decoding["6: Decoding and parsing"]
     decoding --> handler["7: Your handler"]
     handler --> response(["8: Response"])
-    routing -. "404, 405" .-> refusal(["Refusal in your error schema"])
-    credentials -. "401, 403" .-> refusal
-    operation -. "ApiError" .-> refusal
-    body -. "406, 413" .-> refusal
-    decoding -. "400, 415" .-> refusal
-    handler -. "ApiError, 500" .-> refusal
+    routing -. "404, 405" .-> rejection(["Rejection in your error schema"])
+    credentials -. "401, 403" .-> rejection
+    operation -. "ApiError" .-> rejection
+    body -. "406, 413" .-> rejection
+    decoding -. "400, 415" .-> rejection
+    handler -. "ApiError, 500" .-> rejection
 ```
 
 Your code runs in steps 3 and 7, and in the layers that you add. Everything else is Honig. [Request handling](request-handling.md#the-steps-of-a-request) describes each step.
 
-Each refusal of the program has the body `{"message": ..}`, the shop's own error schema. [Errors on the server](server-errors.md) lists every status that the server answers on its own, and how it fills the body.
+Each rejection of the program has the body `{"message": ..}`, the shop's own error schema. [Errors on the server](server-errors.md) lists every status that the server answers on its own, and how it fills the body.
 
 ## Write a handler
 
