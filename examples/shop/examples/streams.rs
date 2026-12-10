@@ -57,7 +57,7 @@ async fn main() -> Result<(), api::ClientError> {
     // The feed sent the product we created as a server-sent event.
     if let Some(event) = feed.recv().await {
         let event = event?;
-        println!("feed:       {} {}", event.event.as_str(), event.product.name());
+        println!("feed:       {} {}", event.event, event.product.name());
     }
     Ok(())
 }

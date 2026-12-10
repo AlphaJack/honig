@@ -9,7 +9,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = api::Client::new("", api::Server::new(Shop::default()).into_service())?;
     let account = types::AccountRequest::builder().email("ann@example.com").password("correct horse").build()?;
     let created = client.create_account(account).await?.into_result()?;
-    println!("account created:         {} with the id {}", created.email.as_str(), created.id);
+    println!("account created:         {} with the id {}", created.email, created.id);
 
     // The answer to a sign-in sets the session cookie and gives the CSRF token of that session.
     let credentials = types::Credentials::builder().email("ann@example.com").password("correct horse").build()?;
@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let item = types::CartItem::builder().sku("ACA-0500").quantity(2).build()?;
     let cart = types::Cart::builder().items(vec![item]).build()?;
     let order = shopper.checkout(cart.clone()).await?.into_result()?;
-    println!("checkout:                {} jars for {} euros", order.jars, order.total.as_str());
+    println!("checkout:                {} jars for {} euros", order.jars, order.total);
 
     // Signing out clears the cookie: the session ends on the server, and `Max-Age=0` tells the browser.
     let signed_out = shopper.sign_out().await?.into_result()?;
