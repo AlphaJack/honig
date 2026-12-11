@@ -279,6 +279,11 @@ fn contains_bounds(min: u64, max: Option<u64>, path: &TokenStream) -> TokenStrea
     quote!(#at_least #at_most)
 }
 
+/// Returns whether the property `name` under `path` matches the pattern static `re`. A match that stops records why.
+fn name_matches(re: &TokenStream, path: &TokenStream) -> TokenStream {
+    quote!(::honig::__private::pattern_matches(out, &::honig::__private::InstanceLocation::Key(#path, name), #re, name))
+}
+
 /// Returns `patternProperties` of `c` on the object in `json`: the value of each name that a pattern matches decodes as
 /// the type of its schema. With `additionalProperties: false`, a name that is neither declared nor matched is refused.
 fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &TokenStream) -> TokenStream {
@@ -289,7 +294,7 @@ fn pattern_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &Tok
     let patterns = c.pattern_properties.iter().map(|(pattern, n)| {
         let schema = ty(*n);
         let re = pattern_static(pattern);
-        let matches = quote!(::honig::__private::pattern_matches(#re, name));
+        let matches = name_matches(&re, path);
         let refuse =
             quote!(::honig::__private::violation_of(out, &::honig::__private::InstanceLocation::Key(#path, name), "", e););
         // Without `additionalProperties` nothing else happens on a match: one `if` tests both conditions.
@@ -367,7 +372,7 @@ fn unevaluated_checks(
         return TokenStream::new();
     }
     let mut flags = vec![];
-    let evaluated = evaluated_expr(ev, ty, &mut flags);
+    let evaluated = evaluated_expr(ev, ty, path, &mut flags);
     let (binding, check) = match leftover {
         Leftover::Refused => (
             quote!(name),
@@ -501,6 +506,7 @@ fn or_expr(parts: &[TokenStream]) -> Option<TokenStream> {
 fn evaluated_expr(
     ev: &Evaluated,
     ty: &dyn Fn(usize) -> TokenStream,
+    path: &TokenStream,
     flags: &mut Vec<TokenStream>,
 ) -> Option<TokenStream> {
     if ev.all {
@@ -515,10 +521,10 @@ fn evaluated_expr(
     }
     for p in &ev.patterns {
         let re = pattern_static(p);
-        parts.push(quote!(::honig::__private::pattern_matches(#re, name)));
+        parts.push(name_matches(&re, path));
     }
     for (n, decodes, branch) in &ev.branches {
-        let Some(inner) = evaluated_expr(branch, ty, flags) else { continue };
+        let Some(inner) = evaluated_expr(branch, ty, path, flags) else { continue };
         parts.push(branch_part(&ty(*n), *decodes, branch.all, &inner, flags));
     }
     or_expr(&parts)

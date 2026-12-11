@@ -1220,12 +1220,19 @@ pub(crate) const PATHS: &[Path] = &[
     #[cfg(feature = "pattern")]
     Path {
         name: "pattern_matches",
-        prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches(&LETTERS, s))),
+        prepare: |size| {
+            (
+                size,
+                on("a".repeat(size), |s| {
+                    runtime::pattern_matches(&mut violations(), &InstanceLocation::Root, &LETTERS, s)
+                }),
+            )
+        },
     },
     #[cfg(feature = "pattern")]
     Path {
         name: "pattern_matches_dyn",
-        prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches_dyn("^a+$", s))),
+        prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches_dyn("^a+$", s).ok())),
     },
     #[cfg(feature = "pattern")]
     Path {
