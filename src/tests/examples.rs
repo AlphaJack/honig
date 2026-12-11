@@ -44,6 +44,23 @@ fn body_examples(examples: &Value, files: &[(&str, &Value)]) -> (Vec<(String, Va
     (body.contents[0].examples.clone(), diags)
 }
 
+/// A 3.0 schema documents its value with `example`. The pointer of a failing example refers to it as written.
+#[test]
+fn a_3_0_example_keeps_its_pointer() {
+    let components = json!({"schemas": {"Sku": {
+        "type": "object",
+        "example": {"code": "MUG-1"},
+        "properties": {"code": {"type": "string", "example": "MUG-1"}},
+    }}});
+    let (api, diags) = common::build(&common::spec("3.0.3", &json!({}), &components), &[]);
+    let sku = api.types.defs.iter().find(|d| d.name == crate::ir::names::Name::new("Sku")).expect("Sku");
+    let at: Vec<&str> = sku.examples.iter().map(|(at, _)| at.as_str()).collect();
+    assert_eq!(at, ["/components/schemas/Sku/example"], "{diags:#?}");
+    let crate::ir::types::Kind::Struct(s) = &sku.kind else { panic!("{:?}", sku.kind) };
+    let at: Vec<&str> = s.fields[0].examples.iter().map(|(at, _)| at.as_str()).collect();
+    assert_eq!(at, ["/components/schemas/Sku/properties/code/example"]);
+}
+
 #[test]
 fn external_value_is_read_relative_to_the_description() {
     let honey = json!({"name": "Honey"});

@@ -67,9 +67,6 @@ impl Visit for Schemas<'_> {
         }
         exclusive(s, "exclusiveMinimum", "minimum");
         exclusive(s, "exclusiveMaximum", "maximum");
-        if let Some(example) = s.remove("example") {
-            s.entry("examples").or_insert_with(|| json!([example]));
-        }
     }
 
     fn header(&mut self, h: &mut Obj, _ptr: &str) {
@@ -265,11 +262,6 @@ mod tests {
             ),
             json!({"type": "integer", "exclusiveMinimum": 1, "maximum": 9})
         );
-    }
-
-    #[test]
-    fn example_becomes_examples() {
-        assert_eq!(up(&json!({"type": "string", "example": "x"})), json!({"type": "string", "examples": ["x"]}));
     }
 
     #[test]
