@@ -40,7 +40,18 @@
         <nav class="sources" id="sources" aria-label="Files of the crate"></nav>
         <div class="editor" id="spec"></div>
         <div id="problems" hidden>
-          <span id="tally"></span
+          <button
+            class="level error"
+            data-level="error"
+            aria-pressed="true"
+            title="Show or hide the errors"
+          ></button
+          ><button
+            class="level warning"
+            data-level="warning"
+            aria-pressed="true"
+            title="Show or hide the warnings"
+          ></button
           ><button
             id="copy-all"
             title="Copy every error and warning as text, for example to give to an agent"
