@@ -33,7 +33,7 @@ A large description and you need two operations of it? List them by their `opera
 
 The setting applies to the client and the server. The module then contains only the types that those operations reach, so it stays small.
 
-`operations = { tags = ["orders"] }` selects the operations whose first tag is `orders`. With `ids` too, the module contains the operations of both. An operation goes with its first tag only, so two modules that list different tags never both serve one operation. An operation without a tag gets a warning, since no tag selects it: list it in `ids`.
+`operations = { tags = ["orders"] }` selects the operations whose first tag is `orders`. With `ids` too, the module contains the operations of both. An operation goes with its first tag only, so two modules that list different tags never both serve one operation. An operation without a tag gets a warning, since no tag selects it: list its `operationId` in `ids`. An operation without a tag and without an `operationId` cannot be selected.
 
 ## Merge several root documents
 

@@ -503,10 +503,9 @@ pub(crate) fn deprecated_scheme(deprecated: bool) -> Option<TokenStream> {
     deprecated.then(|| quote!(#[deprecated = "the security scheme is deprecated"]))
 }
 
-/// Is `op` one of `names`: its `operationId`, or its generated name in snake case?
+/// Is the `operationId` of `op` one of `names`? An operation without one is never listed.
 pub(crate) fn listed(names: &[String], op: &Operation) -> bool {
-    let name = snake(&op.name);
-    names.iter().any(|n| op.operation_id.as_deref() == Some(n.as_str()) || *n == name || snake(&Name::new(n)) == name)
+    op.operation_id.as_ref().is_some_and(|id| names.contains(id))
 }
 
 /// The class of the first error status: `4XX`.

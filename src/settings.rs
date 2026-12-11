@@ -557,7 +557,7 @@ fn half<'a>(
 /// Which operations an `operations` table selects: those that `ids` lists and those whose first tag `tags` lists.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
-    /// `ids`: operations by `operationId` or by their generated name.
+    /// `ids`: operations by `operationId`, exactly as the description writes it.
     pub ids: Vec<String>,
     /// `tags`: operations by their first tag only, so two modules that list different tags never share an operation.
     pub tags: Vec<String>,

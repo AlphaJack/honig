@@ -722,19 +722,20 @@ fn a_declared_not_modified_is_decoded_as_declared() {
     }
 }
 
-/// A client or a server for some operations lists each by its `operationId` or by its generated name. Two ids that
-/// make one name (`getA`, `get_a`) give the second a number, and its id still lists it.
+/// A client or a server for some operations lists each by its `operationId`, exactly as the description writes it. Two
+/// ids that make one generated name (`DeleteWebhook`, `deleteWebhook`) select one operation each, and a generated name
+/// or a snake-case id selects nothing: it fails like any id that no operation has.
 #[test]
-fn an_operation_is_listed_by_its_id_or_its_name() {
+fn an_operation_is_listed_by_its_id_only() {
     let ok = json!({"204": {"description": "ok"}});
     let doc = common::spec(
         "3.1.0",
-        &json!({"/a": {"get": {"operationId": "getA", "responses": ok}},
-            "/b": {"get": {"operationId": "fetchB", "responses": ok}},
-            "/c": {"get": {"responses": ok}}}),
+        &json!({"/a": {"delete": {"operationId": "DeleteWebhook", "responses": ok}},
+            "/b": {"delete": {"operationId": "deleteWebhook", "responses": ok}},
+            "/c": {"get": {"operationId": "fetchC", "responses": ok}}}),
         &json!({}),
     );
-    let listed = |names: &[&str]| {
+    let generate = |names: &[&str]| {
         let opts = crate::emit::Options {
             operations: Some(crate::settings::Selection {
                 ids: names.iter().map(|n| (*n).to_owned()).collect(),
@@ -742,14 +743,39 @@ fn an_operation_is_listed_by_its_id_or_its_name() {
             }),
             ..crate::emit::Options::default()
         };
-        let files = common::generate(&doc, &[], &opts).unwrap().files;
-        let client = common::file(&files, "client.rs");
-        ["get_a(", "fetch_b(", "get_c("].map(|f| client.contains(&format!("pub async fn {f}")))
+        common::generate(&doc, &[], &opts)
     };
-    assert_eq!(listed(&["getA"]), [true, false, false]);
-    assert_eq!(listed(&["get_c"]), [false, false, true]);
-    assert_eq!(listed(&["fetchB"]), [false, true, false], "by id");
-    assert_eq!(listed(&["fetch_b"]), [false, true, false], "by name");
+    let listed = |names: &[&str]| {
+        let client = common::file(&generate(names).unwrap().files, "client.rs").to_owned();
+        ["delete_webhook(", "delete_webhook2(", "fetch_c("].map(|f| client.contains(&format!("pub async fn {f}")))
+    };
+    assert_eq!(listed(&["DeleteWebhook"]), [true, false, false]);
+    assert_eq!(listed(&["deleteWebhook"]), [false, true, false], "the other case is another operation");
+    assert_eq!(listed(&["fetchC"]), [false, false, true]);
+    for name in ["fetch_c", "delete_webhook", "FetchC"] {
+        let errors = generate(&[name]).unwrap_err().0;
+        assert!(errors.iter().any(|d| d.message.contains(&format!("`{name}`"))), "{name}: {errors:#?}");
+    }
+}
+
+/// An operation without a tag and without an `operationId` gets a warning that names both: neither `tags` nor `ids`
+/// can select it.
+#[test]
+fn an_operation_without_tag_or_id_cannot_be_selected() {
+    let ok = json!({"204": {"description": "ok"}});
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/orders": {"get": {"operationId": "listOrders", "tags": ["orders"], "responses": ok}},
+            "/health": {"get": {"responses": ok}}}),
+        &json!({}),
+    );
+    let selection =
+        crate::settings::Selection { tags: vec!["orders".to_owned()], ..crate::settings::Selection::default() };
+    let opts = crate::emit::Options { operations: Some(selection), ..crate::emit::Options::default() };
+    let warnings = common::generate(&doc, &[], &opts).unwrap().diagnostics.0;
+    let messages: Vec<(&str, &str)> = warnings.iter().map(|d| (d.pointer.as_str(), d.message.as_str())).collect();
+    let message = "this operation has no tag and no `operationId`, so `operations` cannot select it";
+    assert_eq!(messages, [("/paths/~1health/get", message)]);
 }
 
 /// The `tags` of `operations` select an operation by its first tag only, so two modules that list different tags never
