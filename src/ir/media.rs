@@ -36,6 +36,29 @@ pub(crate) fn unchecked_keywords(b: &mut Builder<'_>, kind: MediaKind, schema: O
     }
 }
 
+/// Returns the kind of a media type with an `itemSchema`, which describes each item of a sequence (OAS 3.2).
+///
+/// JSON and bytes become JSON lines: bytes with a warning that the newline framing is assumed. A kind that Honig
+/// decodes as one value keeps its kind, with a warning that the `itemSchema` is not read.
+pub(crate) fn sequence_kind(b: &mut Builder<'_>, kind: MediaKind, items: bool, ptr: &str, media: &str) -> MediaKind {
+    if !items {
+        return kind;
+    }
+    let at = join(ptr, "itemSchema");
+    match kind {
+        MediaKind::Json => MediaKind::JsonLines,
+        MediaKind::Bytes => {
+            b.diags.warning(at, format!("`{media}` is read as JSON lines: its `itemSchema` makes it a sequence"));
+            MediaKind::JsonLines
+        }
+        MediaKind::Text | MediaKind::Xml | MediaKind::Form | MediaKind::Multipart | MediaKind::Linkset => {
+            b.diags.warning(at, format!("`itemSchema` is not read: a `{media}` body is one value"));
+            kind
+        }
+        MediaKind::MultipartMixed | MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => kind,
+    }
+}
+
 /// The root element of an XML body that is no object: a list with one child element per item, or a value as its text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct XmlRoot {
@@ -160,6 +183,8 @@ mod tests {
             ("application/vnd.example+json-seq; charset=utf-8", MediaKind::JsonSeq),
             ("application/jsonl", MediaKind::JsonLines),
             ("application/x-ndjson", MediaKind::JsonLines),
+            ("application/x-jsonl", MediaKind::JsonLines),
+            ("application/ndjson", MediaKind::JsonLines),
             ("application/geo+json", MediaKind::Json),
         ] {
             assert_eq!(MediaKind::of(media), kind, "{media}");

@@ -15,7 +15,7 @@ pub(crate) enum MediaKind {
     Multipart,
     /// Other `multipart/*` types (`mixed` or `related`) with one part per array item.
     MultipartMixed,
-    /// JSON Lines (`application/jsonl`).
+    /// JSON Lines: `application/jsonl`, `ndjson` or `jsonlines`, also with an `x-` prefix.
     JsonLines,
     /// JSON text sequences (`application/json-seq` and `+json-seq`).
     JsonSeq,
@@ -31,10 +31,10 @@ impl MediaKind {
     /// Classifies a media type (parameters ignored).
     pub(crate) fn of(media: &str) -> Self {
         let m = media.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+        // An `x-` subtype is the unregistered name of the subtype without it (RFC 6838 section 3.4).
+        let unregistered = m.strip_prefix("application/").map(|s| s.strip_prefix("x-").unwrap_or(s));
         match m.as_str() {
-            "application/jsonl" | "application/x-ndjson" | "application/x-jsonlines" | "application/jsonlines" => {
-                Self::JsonLines
-            }
+            _ if matches!(unregistered, Some("jsonl" | "ndjson" | "jsonlines")) => Self::JsonLines,
             "application/json-seq" => Self::JsonSeq,
             // RFC 8091 structured syntax suffix: `application/geo+json-seq` is a JSON text sequence too.
             _ if m.ends_with("+json-seq") => Self::JsonSeq,
