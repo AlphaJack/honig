@@ -23,11 +23,15 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 | Middleware | Purpose | Caveat |
 |---|---|---|
 | `RetryTransientMiddleware` | Retries of a lost connection, a `5xx`, a `408` or a `429` with exponential backoff | Ignores `Retry-After`; retries a failed `POST` too, since it doesn't distinguish methods |
-| `honig::IdempotentOnly` | Retries limited to the methods that RFC 9110 calls idempotent | None |
+| `honig::IdempotentOnly` | Retries limited to the methods that RFC 9110 calls idempotent and to operations whose description declares the `Idempotency-Key` header | An `Idempotency-Key` header that the description doesn't declare doesn't count |
 | `Cache` | RFC 9111 caching, with revalidation through `If-None-Match` or `If-Modified-Since`; a `304` comes back as the cached `200` | Shared by default, and a shared cache stores no answer to a request with `Authorization`: set `shared: false`; needs the same `reqwest` as Honig |
 
 > [!WARNING]
 > Always wrap the retry in `honig::IdempotentOnly`, as the example does. Without it a failed `POST` is sent again, and an order might be placed twice.
+
+## Retry a `POST`
+
+A server that declares an `Idempotency-Key` header parameter runs a request once per key, so `IdempotentOnly` retries a `POST` of that operation. Set the key as that parameter, a new UUID for each call: a retry sends the same request, key included. Reuse a key across calls only where the server documents what such a key means. A retry that arrives while the first request still runs may get `409 Conflict`.
 
 ## Retry with a transport that has no middleware stack
 

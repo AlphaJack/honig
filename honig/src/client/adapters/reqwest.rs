@@ -8,10 +8,12 @@ use crate::{Body, ByteStream, ClientError, Request, Response, transport::MaybeSe
 
 /// A client that sends a built `reqwest` request: `reqwest::Client` or a `reqwest-middleware` stack.
 pub trait Execute: crate::sealed::Sealed + Clone + MaybeSend + MaybeSync + 'static {
-    /// Sends `req` and returns once the response headers are in.
+    /// Sends `req` and returns once the response headers are in. `extensions` are those of the request before it became a
+    /// `reqwest::Request`, which keeps its own out of reach.
     fn execute(
         &self,
         req: reqwest::Request,
+        extensions: http::Extensions,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend;
 }
 
@@ -21,6 +23,7 @@ impl Execute for reqwest::Client {
     fn execute(
         &self,
         req: reqwest::Request,
+        _: http::Extensions,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend {
         let sent = Self::execute(self, req);
         async move { sent.await.map_err(ClientError::transport) }
@@ -74,9 +77,10 @@ impl<C: Execute> ReqwestTransport<C> {
     fn start(&self, req: Request) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend + use<C> {
         let client = self.client.clone();
         async move {
-            let (head, body) = req.into_parts();
+            let (mut head, body) = req.into_parts();
+            let extensions = std::mem::take(&mut head.extensions);
             let req = http::Request::from_parts(head, imp::body(body).await?);
-            client.execute(reqwest::Request::try_from(req).map_err(ClientError::transport)?).await
+            client.execute(reqwest::Request::try_from(req).map_err(ClientError::transport)?, extensions).await
         }
     }
 }

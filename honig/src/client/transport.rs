@@ -8,6 +8,11 @@ use tower_service::Service;
 use crate::transport::{MaybeSend, MaybeSync, Pending};
 use crate::{Body, ClientError, Request, Response};
 
+/// Marks a request of an operation whose description declares the `Idempotency-Key` header: the server runs it once per
+/// key, so `IdempotentOnly` lets a retry send it again.
+#[derive(Clone, Copy, Debug)]
+pub struct DeclaresIdempotencyKey;
+
 /// The error of a tower service.
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 

@@ -725,6 +725,27 @@ fn a_declared_not_modified_is_decoded_as_declared() {
 /// A client or a server for some operations lists each by its `operationId`, exactly as the description writes it. Two
 /// ids that make one generated name (`DeleteWebhook`, `deleteWebhook`) select one operation each, and a generated name
 /// or a snake-case id selects nothing: it fails like any id that no operation has.
+/// The request of an operation that declares the `Idempotency-Key` header, in any case, carries the mark that lets a
+/// retry send it again. Another operation's does not.
+#[test]
+fn a_declared_idempotency_key_marks_the_request() {
+    let ok = json!({"204": {"description": "ok"}});
+    let key = |name: &str| json!([{"name": name, "in": "header", "schema": {"type": "string"}}]);
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/orders": {"post": {"operationId": "placeOrder", "parameters": key("Idempotency-Key"), "responses": ok}},
+            "/refunds": {"post": {"operationId": "refundOrder", "parameters": key("idempotency-key"), "responses": ok}},
+            "/carts": {"post": {"operationId": "createCart", "parameters": key("X-Request-Id"), "responses": ok}}}),
+        &json!({}),
+    );
+    let ops =
+        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "operations.rs")
+            .to_owned();
+    let marked =
+        ["place_order", "refund_order", "create_cart"].map(|op| op_module(&ops, op).contains("DeclaresIdempotencyKey"));
+    assert_eq!(marked, [true, true, false]);
+}
+
 #[test]
 fn an_operation_is_listed_by_its_id_only() {
     let ok = json!({"204": {"description": "ok"}});
