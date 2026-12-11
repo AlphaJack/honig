@@ -38,10 +38,6 @@ impl fmt::Display for InstanceLocation<'_> {
 pub fn collect_violations(checks: impl FnOnce(&mut Vec<Violation>)) -> Result<(), crate::BuildError> {
     let mut violations = Vec::new();
     checks(&mut violations);
-    #[cfg(feature = "pattern")]
-    if let Some(why) = crate::pattern::stopped() {
-        return Err(crate::BuildError::value(Keyword::Pattern, why.to_owned()));
-    }
     violations.into_iter().next().map_or(Ok(()), |v| Err(crate::BuildError::of(v)))
 }
 
@@ -328,9 +324,26 @@ pub fn check_closed_name(
     re: &crate::pattern::Pattern,
     s: &str,
 ) {
-    if !crate::pattern::pattern_matches(re, s) {
-        violation(out, location, Keyword::AdditionalProperties, "is not allowed (additionalProperties)");
+    match crate::pattern::matches(re, s) {
+        Ok(true) => {}
+        Ok(false) => violation(out, location, Keyword::AdditionalProperties, "is not allowed (additionalProperties)"),
+        Err(why) => violation(out, location, Keyword::Pattern, why),
     }
+}
+
+/// Does `s` match `re`? A pattern that cannot compile matches nothing. A match that stops before it has an answer is
+/// `false` and records why at `location`: its value is neither known to match nor known not to.
+#[cfg(feature = "pattern")]
+pub fn pattern_matches(
+    out: &mut Vec<Violation>,
+    location: &InstanceLocation<'_>,
+    re: &crate::pattern::Pattern,
+    s: &str,
+) -> bool {
+    crate::pattern::matches(re, s).unwrap_or_else(|why| {
+        violation(out, location, Keyword::Pattern, why);
+        false
+    })
 }
 
 /// Checks that `s` matches `re`, with the pattern in the message. `s` is a text or a format type.
@@ -341,8 +354,17 @@ pub fn check_pattern(
     re: &crate::pattern::Pattern,
     s: &(impl AsRef<str> + ?Sized),
 ) {
-    if !crate::pattern::pattern_matches(re, s.as_ref()) {
-        violation(out, location, Keyword::Pattern, format!("does not match `{}`", crate::pattern::pattern_text(re)));
+    match crate::pattern::matches(re, s.as_ref()) {
+        Ok(true) => {}
+        Ok(false) => {
+            violation(
+                out,
+                location,
+                Keyword::Pattern,
+                format!("does not match `{}`", crate::pattern::pattern_text(re)),
+            );
+        }
+        Err(why) => violation(out, location, Keyword::Pattern, why),
     }
 }
 

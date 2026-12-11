@@ -1361,6 +1361,11 @@ impl BinTags {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x-",
@@ -4981,6 +4986,11 @@ impl Ordered {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x",
@@ -5487,6 +5497,11 @@ impl ProductAttrs {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(__private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x_",
@@ -5669,6 +5684,11 @@ impl CandleAttrs {
                 if let Some(object) = json.as_object() {
                     for name in object.map(|(name, _)| name) {
                         if !(__private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x_",
@@ -6750,6 +6770,11 @@ impl UntypedPatterns {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^f",
@@ -6875,6 +6900,11 @@ impl UntypedShapeDepends {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x",
@@ -8027,6 +8057,11 @@ impl BinTagsCommon {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x-",
@@ -10961,6 +10996,11 @@ impl UntypedPatternsChecked {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^f",
@@ -11126,6 +11166,11 @@ impl UntypedShapeDependsChecked {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x",
@@ -11964,6 +12009,11 @@ impl BinTagsCommonChecked {
                 if let Some(object) = json.as_object() {
                     for (name, item) in object {
                         if __private::pattern_matches(
+                            out,
+                            &__private::InstanceLocation::Key(
+                                &__private::InstanceLocation::Root,
+                                name,
+                            ),
                             {
                                 static RE: __private::Pattern = __private::Pattern::new(
                                     "^x-",
