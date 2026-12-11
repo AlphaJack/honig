@@ -233,7 +233,6 @@ fn expand(template: &str, chosen: &[(&str, &str)]) -> String {
 /// of its template are. `strip_base` binds `found` without the base path when it has one.
 fn route_body(strip_base: &TokenStream) -> TokenStream {
     quote! {
-        let (path, _) = ::honig::__private::split_target(target);
         let path = ::honig::__private::normalize_path(path);
         let path: &str = &path;
         #strip_base
@@ -304,7 +303,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
         fn route(
             &self,
             method: &str,
-            target: &str,
+            path: &str,
         ) -> Result<(Operation, ::honig::__private::Spans), ::honig::Rejection> {
             #route
         }
