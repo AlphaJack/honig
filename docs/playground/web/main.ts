@@ -1,6 +1,7 @@
 import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
+import { decode, encode } from "./link.ts";
 import { definitions, every, skipper } from "./search.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
@@ -204,6 +205,8 @@ let timer = 0;
 let docs = new Map<string, monaco.editor.ITextModel>();
 const views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
 let active = SETTINGS;
+// The address that each file was opened from, until you edit it: a link stores the address, not the text.
+const origins = new Map<string, string>();
 
 const spec = createEditor($("spec"));
 const code = createEditor($("code"), { readOnly: true, language: "rust" });
@@ -213,7 +216,9 @@ function newDoc(name: string, text: string) {
   const model = monaco.editor.createModel(text, languageOf(name, text));
   // A change that the page makes with setValue does not start a run; one that you type does.
   model.onDidChangeContent((e) => {
-    if (!e.isFlush) schedule();
+    if (e.isFlush) return;
+    origins.delete(name);
+    schedule();
   });
   return model;
 }
@@ -222,6 +227,7 @@ function dropDoc(name: string) {
   docs.get(name)?.dispose();
   docs.delete(name);
   views.delete(name);
+  origins.delete(name);
 }
 
 function setFiles(files: Record<string, string>) {
@@ -708,6 +714,52 @@ function run() {
   const size = Object.values(files).reduce((n, t) => n + t.length, 0);
   busyFor(`Generating from ${(size / 1e6).toFixed(1)} MB…`);
   worker.postMessage({ files: JSON.stringify(files) });
+  void link(files);
+}
+
+// The crate in the fragment of the page's address, so that a reload or a shared link opens it again. Some browsers
+// keep an address only up to 1 MiB: a larger crate leaves the address without one, and the stats say so.
+const LINK_LIMIT = 1_000_000;
+let linked = 0;
+let unlinked = false;
+async function link(files: Record<string, string>) {
+  const turn = ++linked;
+  const fragment = await encode(
+    Object.fromEntries(
+      Object.entries(files).map(([name, text]) => {
+        const url = origins.get(name);
+        return [name, url ? { url } : text];
+      }),
+    ),
+  );
+  if (turn !== linked) return;
+  unlinked = fragment.length > LINK_LIMIT;
+  history.replaceState(null, "", unlinked ? location.pathname + location.search : `#${fragment}`);
+}
+
+// Opens the crate of a link: a file stored as an address is fetched again.
+async function restore(fragment: string) {
+  try {
+    busyFor("Opening the link…");
+    const stored = await decode(fragment);
+    const files: Record<string, string> = {};
+    for (const [name, file] of Object.entries(stored)) {
+      if (typeof file === "string") {
+        files[name] = file;
+      } else {
+        $<HTMLInputElement>("url").value = file.url;
+        files[name] = await text(file.url);
+      }
+    }
+    setFiles(files);
+    for (const [name, file] of Object.entries(stored))
+      if (typeof file !== "string") origins.set(name, file.url);
+    run();
+  } catch (e) {
+    // The address keeps the link, so that a reload tries it again.
+    idle();
+    stopped(`The link did not open: ${reason(e)}.`, "The link did not open");
+  }
 }
 
 function stopped(message: string, stats: string) {
@@ -767,9 +819,10 @@ function showStats(ms: number) {
   const fmt = (n: number) => n.toLocaleString("en").replaceAll(",", " ");
   const count = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
   const took = seconds(ms);
-  $("stats").textContent = o.files.length
-    ? `${count(lines, "line")}, ${count(warnings, "warning")} in ${took}`
-    : `${count(errors, "error")} in ${took}`;
+  $("stats").textContent =
+    (o.files.length
+      ? `${count(lines, "line")}, ${count(warnings, "warning")} in ${took}`
+      : `${count(errors, "error")} in ${took}`) + (unlinked ? ", too large for a link" : "");
 }
 
 const text = async (src: string) => (await fetch(src)).text();
@@ -796,6 +849,7 @@ async function addUrl(url: string, merge: boolean) {
     let name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "openapi.yaml");
     while (docs.has(name)) name = name.replace(/(\.\w+)?$/, (ext) => `-2${ext}`);
     docs.set(name, newDoc(name, body));
+    origins.set(name, url);
     const settings = docs.get(SETTINGS)!;
     await (toml ??= init({ module_or_path: wasm }));
     settings.setValue(with_description(settings.getValue(), name, merge));
@@ -922,4 +976,6 @@ $("split").addEventListener("pointerdown", (e) => {
   split.addEventListener("pointerup", up, { once: true });
 });
 startWorker();
-loadExample(EXAMPLES[0]!.files!);
+const fragment = location.hash.slice(1);
+if (fragment) void restore(fragment);
+else loadExample(EXAMPLES[0]!.files!);
