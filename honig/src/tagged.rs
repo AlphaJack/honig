@@ -172,7 +172,20 @@ impl<'de> Content<'de> {
     /// Returns [`Content::decode`] wrapped by `wrap` (a variant such as `Self::Text`) with the error type that the
     /// caller returns. Errors: the value does not fit `T`.
     pub fn decode_into<T: Deserialize<'de>, U, E: de::Error>(self, wrap: impl FnOnce(T) -> U) -> Result<U, E> {
-        self.decode().map(wrap).map_err(E::custom)
+        self.decode_ref().map(wrap).map_err(|e| {
+            // Decoded again to say where inside the value it failed. The tracker of the whole body adds that.
+            if let Some(pointer) = self.failure::<T>() {
+                crate::path::nested_failure(pointer);
+            }
+            E::custom(e)
+        })
+    }
+
+    /// Returns where inside the value decoding `T` fails, with the path tracked. `None` when it decodes.
+    fn failure<T: Deserialize<'de>>(&self) -> Option<String> {
+        let Self::Raw(text) = self else { return crate::path::deserialize::<_, T>(self).err().map(|(at, _)| at) };
+        let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
+        crate::path::deserialize::<_, T>(crate::integral::Ints(&mut d)).err().map(|(at, _)| at)
     }
 
     /// Returns [`Content::decode`] without consuming the value.
@@ -424,8 +437,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                     Ok(value) => Ok((value, Some(Content::parse(text).map_err(de::Error::custom)?))),
                     // Read again to say where inside the value it failed. The tracker of the whole body adds that.
                     Err(e) => {
-                        let mut d = serde_json::Deserializer::from_slice(text.as_bytes());
-                        if let Err((pointer, _)) = crate::path::deserialize::<_, T>(crate::integral::Ints(&mut d)) {
+                        if let Some(pointer) = Content::Raw(text).failure::<T>() {
                             crate::path::nested_failure(pointer);
                         }
                         // The position in the value's own text says nothing: the reader of the body adds its own.
