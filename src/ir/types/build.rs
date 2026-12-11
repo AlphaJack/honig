@@ -280,14 +280,23 @@ impl<'a> Builder<'a> {
         self.defs[id.0].json_string = matches!(self.defs[id.0].kind, Kind::Newtype(_))
             && schema.as_object().is_some_and(|o| json_string_schema(o).is_some());
         // `x-rust-type: crate::domain::Money` reuses your type. So does the object form `{crate, version, path}`
-        // when the crate is a dependency: `generate` checks that. An invalid path is ignored.
+        // when the crate is a dependency: `generate` checks that.
         let (path, krate) = match schema.get("x-rust-type") {
             Some(Value::String(p)) => (Some(p.as_str()), None),
             Some(Value::Object(o)) => (o.get("path").and_then(Value::as_str), o.get("crate").and_then(Value::as_str)),
             _ => (None, None),
         };
-        self.defs[id.0].rust_type =
-            path.filter(|p| p.trim_start_matches("::").split("::").all(crate::text::is_identifier)).map(String::from);
+        let valid = path.filter(|p| p.trim_start_matches("::").split("::").all(crate::text::is_identifier));
+        if let Some(p) = path.filter(|_| valid.is_none()) {
+            self.diags.warning(
+                join(ptr, "x-rust-type"),
+                format!(
+                    "`{p}` is not a path such as `crate::domain::Money`: generating a type instead. Name a type with \
+                     generics with `pub type` in your crate"
+                ),
+            );
+        }
+        self.defs[id.0].rust_type = valid.map(String::from);
         if let Some(c) = krate.filter(|_| self.defs[id.0].rust_type.is_some())
             && !self.crates.contains(&c.replace('-', "_"))
         {
@@ -922,6 +931,12 @@ impl<'a> Builder<'a> {
             let id = self.reserve(hint, ptr);
             self.deferred.push((id, s.clone(), ptr.to_owned()));
             return Ty::Named(id);
+        }
+        let at = join(ptr, "x-rust-type");
+        let inline_type = o.contains_key("x-rust-type") && !named_by_description(ptr);
+        if inline_type && !self.diags.0.iter().any(|d| d.pointer == at) {
+            let message = "Honig uses a type of yours only on a schema of `components/schemas`: move it there";
+            self.diags.warning(at, message);
         }
         let (_, nullable) = type_set(o);
         self.depth += 1;
