@@ -53,7 +53,7 @@ pub(super) fn roots(api: &Api, request: Sides, response: Sides) -> (Vec<(TypeId,
 }
 
 /// Returns the sides that `roots` reach each type on. A subschema of a check is reached on both sides, and so is what
-/// a union or a checked type refers to: their own impls call both.
+/// a union, a checked type or a JSON text refers to: their own impls call both.
 pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: Vec<usize>) -> Vec<Sides> {
     let mut reached = vec![Sides::NONE; api.types.defs.len()];
     let mut seen = vec![false; api.types.subschemas.len()];
@@ -72,8 +72,10 @@ pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: 
             continue;
         }
         reached[id.0] = reached[id.0].or(new);
-        let kind = &api.types.defs[id.0].kind;
-        let inner = if matches!(kind, Kind::Union(_) | Kind::Checked(_)) { Sides::BOTH } else { new };
+        let def = &api.types.defs[id.0];
+        let kind = &def.kind;
+        let both = def.json_string || matches!(kind, Kind::Union(_) | Kind::Checked(_));
+        let inner = if both { Sides::BOTH } else { new };
         for t in def_types(kind) {
             push(&mut stack, t, inner);
         }
