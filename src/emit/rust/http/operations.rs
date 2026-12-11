@@ -76,7 +76,8 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         });
     let types = super::shared::types_import(roots);
     quote! {
-        #header #types #servers #security #scopes #operation #hook_operation #schemes #hook_schemes #(#mods)* #responses #tags
+        #header #types #servers #security #scopes #operation #hook_operation #schemes #hook_schemes
+        #(#mods)* #responses #tags
     }
 }
 
