@@ -107,8 +107,7 @@ impl serde::Serialize for FullTime {
 
 impl<'de> serde::Deserialize<'de> for FullTime {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let text = <std::borrow::Cow<'de, str>>::deserialize(d)?;
-        text.parse().map_err(serde::de::Error::custom)
+        crate::text::decode_str(d, str::parse)
     }
 }
 

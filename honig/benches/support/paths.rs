@@ -400,6 +400,17 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path {
+        name: "decode_str",
+        prepare: |size| {
+            // A string enum or a date-time decoded from a long string: the text is lent to its parser.
+            let body = built(runtime::json_encode(&mixed(size)));
+            let decode = |b: &Vec<u8>| {
+                runtime::decode_str(&mut serde_json::Deserializer::from_slice(b), |s| Ok::<_, String>(s.len()))
+            };
+            (body.len(), on(body, decode))
+        },
+    },
+    Path {
         name: "json_encode_extra",
         prepare: |size| {
             // The extra map of a generated struct: each key is checked against the keys written before it.

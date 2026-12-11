@@ -96,6 +96,46 @@ pub(crate) fn utf8(bytes: &[u8]) -> Option<&str> {
     simdutf8::basic::from_utf8(bytes).ok()
 }
 
+/// Decodes a string and returns what `parse` makes of it. The string is lent to `parse`: no `String` is allocated
+/// for it unless the input has escapes.
+///
+/// # Errors
+/// The value is not a string, or `parse` refuses it.
+pub fn decode_str<'de, D, T, E>(d: D, parse: impl FnOnce(&str) -> Result<T, E>) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    E: fmt::Display,
+{
+    d.deserialize_str(Parse(parse))
+}
+
+/// The visitor of [`decode_str`].
+struct Parse<F>(F);
+
+impl<F, T, E> serde::de::Visitor<'_> for Parse<F>
+where
+    F: FnOnce(&str) -> Result<T, E>,
+    E: fmt::Display,
+{
+    type Value = T;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a string")
+    }
+
+    fn visit_str<Err: serde::de::Error>(self, v: &str) -> Result<T, Err> {
+        let Self(parse) = self;
+        parse(v).map_err(Err::custom)
+    }
+
+    fn visit_bytes<Err: serde::de::Error>(self, v: &[u8]) -> Result<T, Err> {
+        match utf8(v) {
+            Some(s) => self.visit_str(s),
+            None => Err(Err::invalid_value(serde::de::Unexpected::Bytes(v), &self)),
+        }
+    }
+}
+
 /// Appends each piece. That is what `out.push_str(&format!(..))` writes but without a `String` for each call.
 pub(crate) fn push_all(out: &mut String, pieces: &[&str]) {
     for p in pieces {
