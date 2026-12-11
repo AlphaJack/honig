@@ -1636,6 +1636,31 @@ fn a_deep_object_array_is_a_warning() {
     assert_eq!(warned[0].pointer, "/components/parameters/expand/style");
 }
 
+/// An array inside a `deepObject` object is undefined too: one warning at the property, however many operations share
+/// its schema, with what Honig sends for an array of scalars and for an array of objects.
+#[test]
+fn an_array_property_of_a_deep_object_is_a_warning() {
+    let get = |id: &str| {
+        json!({"get": {"operationId": id, "parameters": [{"name": "range", "in": "query", "style": "deepObject",
+            "explode": true, "schema": {"$ref": "#/components/schemas/Range"}}],
+        "responses": {"204": {"description": "ok"}}}})
+    };
+    let paths = json!({"/a": get("a"), "/b": get("b")});
+    let range = json!({"type": "object", "properties": {
+        "price": {"type": "array", "items": {"type": "integer"}},
+        "lines": {"type": "array", "items": {"type": "object", "properties": {"sku": {"type": "string"}}}},
+        "name": {"type": "string"}}});
+    let made = common::generate(&doc(&paths, &json!({"schemas": {"Range": range}})), &[], &Options::default())
+        .expect("generates");
+    let warned = |at: &str| made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| &d.message).collect::<Vec<_>>();
+    let price = warned("/components/schemas/Range/properties/price");
+    assert_eq!(price.len(), 1, "{:#?}", made.diagnostics);
+    assert!(price[0].contains("`range[price][]=item`") && price[0].contains("named `range[price]`"), "{price:?}");
+    let lines = warned("/components/schemas/Range/properties/lines");
+    assert!(lines.len() == 1 && lines[0].contains("`range[lines][0][key]=value`"), "{lines:?}");
+    assert!(warned("/components/schemas/Range/properties/name").is_empty());
+}
+
 /// `x-enum-varnames` as a list names the values by position, so a reordered `enum` renames them: it warns. An object
 /// from value to name does not.
 #[test]
