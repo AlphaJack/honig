@@ -16,8 +16,8 @@ use wasm_bindgen::prelude::wasm_bindgen;
 ///
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
-///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null,
-///   "settings": null }
+///   "root": "src/api/mod.rs", "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0,
+///   "runtime": null, "settings": null }
 /// ```
 ///
 /// `files` is empty when a file or a setting has an error. A crate fresh from an example gets `settings`: its
@@ -33,19 +33,21 @@ pub fn generate(files: &str) -> String {
     let blocking =
         honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
     let settings = sources.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
-    let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&sources) {
-        Ok((g, output, runtime)) => {
-            let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
-            let yours = your_code(&g.files, &handlers, blocking);
-            let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
-            let mut features = vec!["axum", "reqwest"];
-            features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
-            let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
-            let runtime = if settings.is_some() { None } else { runtime };
-            (g.files, g.diagnostics, g.operations, g.types, yours, output, settings, runtime)
-        }
-        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), None, None),
-    };
+    let (files, diagnostics, operations, types, yours, [output, root], settings, runtime) =
+        match generate_files(&sources) {
+            Ok((g, output, root, runtime)) => {
+                let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
+                let yours = your_code(&g.files, &handlers, blocking);
+                let paths = [output.display().to_string(), root.display().to_string()];
+                let runtime = runtime.map(|e| e.to_string());
+                let mut features = vec!["axum", "reqwest"];
+                features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+                let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
+                let runtime = if settings.is_some() { None } else { runtime };
+                (g.files, g.diagnostics, g.operations, g.types, yours, paths, settings, runtime)
+            }
+            Err(d) => (vec![], d, 0, 0, json!({}), Default::default(), None, None),
+        };
     let files: Vec<Value> = files.iter().map(|(name, code)| file_json(name, code)).collect();
     let pointers: Vec<&str> = diagnostics.0.iter().map(|d| d.pointer.as_str()).collect();
     let lines = diagnostic_lines(&pointers, &sources);
@@ -57,7 +59,7 @@ pub fn generate(files: &str) -> String {
             json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message, "line": line })
         })
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "runtime": runtime, "settings": settings })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "root": root, "runtime": runtime, "settings": settings })
         .to_string()
 }
 

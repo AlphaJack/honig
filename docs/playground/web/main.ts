@@ -2,6 +2,7 @@ import "./style.css";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { definitions, every, skipper } from "./search.ts";
+import { crateFiles, zip } from "./zip.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
@@ -48,6 +49,7 @@ interface Output {
   types: number;
   yours?: Record<string, string>;
   output?: string;
+  root?: string;
   runtime?: string | null;
   settings?: string | null;
 }
@@ -395,6 +397,27 @@ function renderTabs() {
   }
   for (const f of o.files)
     tabButton($("files"), "file:" + f.name, f.name, null, FILE_HINTS[f.name]);
+  const download = Object.assign(document.createElement("button"), {
+    id: "download",
+    textContent: "Download crate",
+    title: "Cargo.toml, the descriptions, the generated module and your code as a zip",
+  });
+  download.onclick = () => void downloadCrate(o);
+  $("files").append(download);
+}
+
+// The page's crate is the package `playground`: the zip unpacks into a folder of that name.
+async function downloadCrate(o: Output) {
+  const sources = Object.fromEntries([...docs].map(([name, model]) => [name, model.getValue()]));
+  const module = { files: o.files, output: o.output!, root: o.root! };
+  const archive = await zip(crateFiles("playground", sources, module, o.yours ?? {}));
+  const link = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(archive),
+    download: "playground.zip",
+  });
+  link.click();
+  // A link revoked during its own click may not download.
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function listItem(

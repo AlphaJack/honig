@@ -344,6 +344,13 @@ button:hover {
 .tabs:empty {
   display: none;
 }
+#download {
+  margin-left: auto;
+  align-self: center;
+  font-size: 12px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
 .tab {
   border: 0;
   border-bottom: 2px solid transparent;

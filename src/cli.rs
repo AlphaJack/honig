@@ -404,14 +404,14 @@ fn options(
 /// Returns the first module of a crate given as files in memory by path: its `Cargo.toml` and the descriptions and
 /// overlays that it lists. `Cargo.toml` is read alone: no workspace, no `cargo metadata`.
 ///
-/// Beside the module and its output it returns why the `honig` dependency does not fit the module, as `generate`
-/// would refuse it: a page that fills in the features needs no second run.
+/// Beside the module it returns its output directory, the path of its root file and why the `honig` dependency does
+/// not fit the module, as `generate` would refuse it: a page that fills in the features needs no second run.
 ///
 /// # Errors
 /// A setting is wrong or a file is missing, reported against `Cargo.toml`. Otherwise as [`generate_all`].
 pub fn generate_files(
     files: &[(String, String)],
-) -> Result<(generate::Generated, PathBuf, Option<crate::error::Error>), Diagnostics> {
+) -> Result<(generate::Generated, PathBuf, PathBuf, Option<crate::error::Error>), Diagnostics> {
     let path = Path::new("Cargo.toml");
     let read = |p: &Path| {
         files.iter().find(|(name, _)| Path::new(name) == p).map(|(_, text)| text.clone()).ok_or_else(|| {
@@ -437,7 +437,8 @@ pub fn generate_files(
         generated.diagnostics.error("", format!("Cargo.toml: generated code needs this dependency. Run:\n\n{line}"));
     }
     let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features).err();
-    Ok((generated, cfg.output, runtime))
+    let root = cfg.root_path();
+    Ok((generated, cfg.output, root, runtime))
 }
 
 fn module_name(cfg: &settings::Settings) -> String {
@@ -550,6 +551,7 @@ pub fn usage() -> String {
 mod tests {
     use super::{generate_files, serde_lines, undeclared};
     use crate::settings::{Manifest, Settings};
+    use std::path::Path;
 
     /// A nested output is declared in its parent module, not in `src/lib.rs`.
     #[test]
@@ -567,6 +569,20 @@ mod tests {
     }
 
     #[test]
+    fn a_crate_in_memory_gets_the_path_of_its_root_file() {
+        let description = "openapi: 3.2.0\ninfo: { title: Shop, version: '1' }\npaths: {}\n";
+        let root = |mod_rs: &str| {
+            let manifest = format!("[package.metadata.honig.api]\ndescriptions = [\"shop.yaml\"]\n{mod_rs}");
+            let files = [("Cargo.toml".to_owned(), manifest), ("shop.yaml".to_owned(), description.to_owned())];
+            let (_, output, root, _) = generate_files(&files).unwrap();
+            (output, root)
+        };
+        let (src, api) = (Path::new("src"), Path::new("src").join("api"));
+        assert_eq!(root(""), (api.clone(), api.join("mod.rs")));
+        assert_eq!(root("mod_rs = false\n"), (api, src.join("api.rs")));
+    }
+
+    #[test]
     fn a_crate_in_memory_gets_the_dependency_error_beside_its_module() {
         let version = crate::emit::rust::RUNTIME_VERSION;
         let manifest = format!(
@@ -576,7 +592,7 @@ mod tests {
         let description = "openapi: 3.2.0\ninfo: { title: Shop, version: '1' }\npaths:\n  /products:\n    get:\n      \
             operationId: listProducts\n      responses:\n        '204': { description: none }\n";
         let files = [("Cargo.toml".to_owned(), manifest), ("shop.yaml".to_owned(), description.to_owned())];
-        let (generated, _, runtime) = generate_files(&files).unwrap();
+        let (generated, _, _, runtime) = generate_files(&files).unwrap();
         assert!(generated.files.iter().any(|(name, _)| name == "mod.rs"));
         assert!(generated.diagnostics.0.is_empty(), "{:?}", generated.diagnostics);
         let runtime = runtime.map(|e| e.to_string()).unwrap_or_default();
