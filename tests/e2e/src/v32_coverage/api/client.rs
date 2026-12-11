@@ -265,7 +265,7 @@ impl Client {
         path.push_str(
             &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
         );
-        let path = __private::operation_path(&[server.url()], path);
+        let (path, climb) = __private::operation_path(&[server.url()], path);
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
@@ -290,7 +290,7 @@ impl Client {
             ops::SECURITY_0,
             Credentials::WITH,
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
         __private::limited(
@@ -356,7 +356,7 @@ impl Client {
         path.push_str(
             &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
         );
-        let path = __private::operation_path(&[server.url()], path);
+        let (path, climb) = __private::operation_path(&[server.url()], path);
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
@@ -381,7 +381,7 @@ impl Client {
             ops::SECURITY_0,
             Credentials::WITH,
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         __private::propagate_trace(&mut req);
         let resp = __private::send_streaming(&self.transport, req).await?;
         let resp = if matches!(resp.status(), ::honig::http::StatusCode::OK) {
@@ -456,7 +456,7 @@ impl Client {
         path.push_str(
             &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
         );
-        let path = __private::operation_path(&[server.url()], path);
+        let (path, climb) = __private::operation_path(&[server.url()], path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         req.headers_mut()
@@ -477,7 +477,7 @@ impl Client {
             ops::SECURITY_0,
             Credentials::WITH,
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         __private::propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
         __private::limited(

@@ -87,7 +87,7 @@ fn integer_enum_values_are_checked() {
 /// Of several path servers the caller picks one: a reorder in the description changes no request.
 #[test]
 fn path_servers_expand_their_variables() {
-    let path = |s: ops::put_blob::Server| operation_path(&[s.url()], "/blobs/1".to_owned());
+    let path = |s: ops::put_blob::Server| operation_path(&[s.url()], "/blobs/1".to_owned()).0;
     assert_eq!(path(ops::put_blob::Server::Regional), "https://eu.blobs.example.com/blobs/1");
     assert_eq!(path(ops::put_blob::Server::Archive), "https://archive.blobs.example.com/blobs/1");
     assert_eq!(honig::__private::split_target("https://eu.blobs.example.com/blobs/1?x=1"), ("/blobs/1", "x=1"));

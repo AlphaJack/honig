@@ -342,10 +342,13 @@ pub(crate) fn client_path(op: &Operation, m: &TokenStream, hook: bool) -> (Optio
         let init = if path.is_empty() { quote!(let path = #start;) } else { quote!(let mut path = #start;) };
         match op.servers.len() {
             0 => (None, quote!(#init #(#path)*)),
-            1 => (None, quote!(#init #(#path)* let path = ::honig::__private::operation_path(#m::SERVERS, path);)),
+            1 => (
+                None,
+                quote!(#init #(#path)* let (path, climb) = ::honig::__private::operation_path(#m::SERVERS, path);),
+            ),
             _ => (
                 server_arg(op, m),
-                quote!(#init #(#path)* let path = ::honig::__private::operation_path(&[server.url()], path);),
+                quote!(#init #(#path)* let (path, climb) = ::honig::__private::operation_path(&[server.url()], path);),
             ),
         }
     }
@@ -437,7 +440,7 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
 /// Returns the call that puts `base_url` before the path of `op` when the operation has servers of its own. Without
 /// them the path already starts with it (see [`client_path`]).
 fn at_base(op: &Operation) -> Option<TokenStream> {
-    (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url)?;))
+    (!op.servers.is_empty()).then(|| quote!(::honig::__private::at_base(&mut req, base_url, climb)?;))
 }
 
 /// Whether `value` is a header value that `HeaderValue::from_static` accepts: visible ASCII, spaces and tabs. Any other

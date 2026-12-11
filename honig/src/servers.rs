@@ -32,26 +32,32 @@ impl ServerUrl {
     }
 }
 
-/// Returns `path` under the operation's first server (variables at their defaults).
+/// Returns `path` under the operation's first server (variables at their defaults), and how many segments of the base
+/// URL's path a relative server climbs with `..`: [`crate::message::at_base`] drops them.
 ///
 /// An absolute result bypasses the transport's base URL. A relative server is a path under the base URL: `/v2`, `v2`
-/// and `./v2` all send `/orders` to `/v1/v2/orders` with the base URL `http://host/v1`. RFC 3986 would resolve `/v2`
-/// to `/v2/orders`, but OpenAPI resolves a relative server against the location of the description, which a client does
-/// not know.
-pub fn operation_path(servers: &[ServerUrl], path: String) -> String {
-    let Some(server) = servers.first() else { return path };
+/// and `./v2` all send `/orders` to `/v1/v2/orders` with the base URL `http://host/v1`, and `../v2` sends it to
+/// `/v2/orders`. RFC 3986 would resolve `/v2` to `/v2/orders`, but OpenAPI resolves a relative server against the
+/// location of the description, which a client does not know.
+pub fn operation_path(servers: &[ServerUrl], path: String) -> (String, usize) {
+    let Some(server) = servers.first() else { return (path, 0) };
     let base = server.resolve(&[]).unwrap_or_else(|_| server.template.to_owned());
     if base.contains("://") {
-        return format!("{}{path}", base.trim_end_matches('/'));
+        return (format!("{}{path}", base.trim_end_matches('/')), 0);
     }
-    let mut relative = base.as_str();
-    while let Some(rest) = relative.strip_prefix("./") {
-        relative = rest;
+    let (mut segments, mut climb) = (vec![], 0);
+    for segment in base.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => {
+                if segments.pop().is_none() {
+                    climb += 1;
+                }
+            }
+            segment => segments.push(segment),
+        }
     }
-    match relative.strip_prefix('/').unwrap_or(relative).trim_end_matches('/') {
-        "" | "." => path,
-        relative => format!("/{relative}{path}"),
-    }
+    if segments.is_empty() { (path, climb) } else { (format!("/{}{path}", segments.join("/")), climb) }
 }
 
 /// Expands a server URL template. `values` come first and then the default of each variable.
@@ -129,23 +135,44 @@ mod tests {
     #[test]
     fn an_operation_path_goes_under_the_first_server() {
         assert_eq!(
-            operation_path(&[server(URL, VARS), server("https://other.example", &[])], "/orders".to_owned()),
+            operation_path(&[server(URL, VARS), server("https://other.example", &[])], "/orders".to_owned()).0,
             "https://eu.api.example:443/v1/orders"
         );
         assert_eq!(
-            operation_path(&[server("https://api.example/", &[])], "/orders".to_owned()),
+            operation_path(&[server("https://api.example/", &[])], "/orders".to_owned()).0,
             "https://api.example/orders",
             "one `/` between"
         );
-        assert_eq!(operation_path(&[], "/orders".to_owned()), "/orders", "no server: the path alone");
+        assert_eq!(operation_path(&[], "/orders".to_owned()).0, "/orders", "no server: the path alone");
     }
 
     #[test]
     fn a_relative_server_is_a_path_under_the_base_url() {
         for template in ["/v2", "v2", "./v2", "v2/", "./"] {
             let want = if template == "./" { "/orders" } else { "/v2/orders" };
-            assert_eq!(operation_path(&[server(template, &[])], "/orders".to_owned()), want, "{template}");
+            assert_eq!(
+                operation_path(&[server(template, &[])], "/orders".to_owned()),
+                (want.to_owned(), 0),
+                "{template}"
+            );
         }
+    }
+
+    /// `..` climbs out of the base URL's path, and climbs no higher than its root.
+    #[test]
+    fn a_dot_dot_server_climbs_out_of_the_base_url() {
+        let sent = |template: &'static str, base_url: &str| {
+            let (path, climb) = operation_path(&[server(template, &[])], "/orders".to_owned());
+            let mut req = crate::message::new_request("GET", path, vec![]).unwrap();
+            crate::message::at_base(&mut req, base_url, climb).unwrap();
+            req.uri().to_string()
+        };
+        assert_eq!(sent("../v2", "http://host/api/v1"), "http://host/api/v2/orders");
+        assert_eq!(sent("../../v2", "http://host/api/v1"), "http://host/v2/orders");
+        assert_eq!(sent("./../v2/", "http://host/v1"), "http://host/v2/orders");
+        assert_eq!(sent("v2/../v3", "http://host/v1"), "http://host/v1/v3/orders");
+        assert_eq!(sent("../../../v2", "http://host/v1"), "http://host/v2/orders");
+        assert_eq!(sent("..", "/api/v1"), "/api/orders");
     }
 
     #[test]
