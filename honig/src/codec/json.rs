@@ -83,7 +83,7 @@ pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.
 /// Errors: any other value.
 pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(), D::Error> {
-    let got = Value::deserialize(d)?;
+    let got = d.deserialize_newtype_struct(crate::coerce::CONST, Arrived)?;
     let spelt = match (&got, want) {
         (Value::String(s), Value::Bool(b)) => s == if *b { "true" } else { "false" },
         (Value::String(s), Value::Number(n)) => {
@@ -95,6 +95,42 @@ pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(),
         Ok(())
     } else {
         Err(crate::violation::fail(crate::Keyword::Const, Mismatch { want, got: &got }))
+    }
+}
+
+/// Builds the value of a `const` as it arrives: the text of a parameter, a form field or an XML leaf as sent, any other
+/// value as it decodes. So the text `true` stays the string that a `const: 'true'` wants.
+struct Arrived;
+
+impl<'de> serde::de::Visitor<'de> for Arrived {
+    type Value = Value;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a value")
+    }
+    fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Value, D::Error> {
+        Value::deserialize(d)
+    }
+    fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<Value, E> {
+        Ok(Value::String(s.to_owned()))
+    }
+    fn visit_string<E: serde::de::Error>(self, s: String) -> Result<Value, E> {
+        Ok(Value::String(s))
+    }
+    fn visit_bool<E: serde::de::Error>(self, b: bool) -> Result<Value, E> {
+        Ok(Value::Bool(b))
+    }
+    fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<Value, E> {
+        Ok(Value::from(n))
+    }
+    fn visit_u64<E: serde::de::Error>(self, n: u64) -> Result<Value, E> {
+        Ok(Value::from(n))
+    }
+    fn visit_f64<E: serde::de::Error>(self, n: f64) -> Result<Value, E> {
+        Ok(Value::from(n))
+    }
+    fn visit_unit<E: serde::de::Error>(self) -> Result<Value, E> {
+        Ok(Value::Null)
     }
 }
 
@@ -145,6 +181,21 @@ mod tests {
         assert!(super::expect_const(Value::from("5"), &json!(5)).is_ok());
         assert!(super::expect_const(Value::from("6"), &json!(5)).is_err());
         assert!(super::expect_const(Value::from(" 5"), &json!(5)).is_err());
+    }
+
+    /// Wire text `true` is the string that `const: 'true'` wants, `42` the string of `const: '42'`. A JSON `true` is the
+    /// boolean and is refused.
+    #[test]
+    fn text_is_the_string_that_a_string_const_wants() {
+        let text = |s: &str, want: Value| super::expect_const(crate::coerce::Coerce(Value::from(s)), &want).is_ok();
+        assert!(text("true", json!("true")));
+        assert!(text("42", json!("42")));
+        assert!(!text("false", json!("true")));
+        assert!(text("true", json!(true)), "a boolean const still takes its text");
+        let json =
+            |body: &str| super::expect_const(&mut serde_json::Deserializer::from_str(body), &json!("true")).is_ok();
+        assert!(json(r#""true""#));
+        assert!(!json("true"));
     }
 
     /// A `const` compares numbers by value, `-2` with `-2.0`, and objects whatever the order of their members.
