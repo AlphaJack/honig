@@ -280,3 +280,13 @@ fn a_pattern_without_unicode_mode_refuses_a_control_character() {
     assert!(serde_json::from_value::<types::Note>(json!("Leave at the door")).is_ok());
     assert!(serde_json::from_value::<types::Note>(json!("Leave\tat the door")).is_err());
 }
+
+/// `nullable: true` with `enum: [null]` takes `null` alone, so a `oneOf` beside an object branch takes both values.
+#[test]
+fn an_enum_of_null_alone_takes_only_null() {
+    let money = json!({"credit": {"amountCents": 500, "currency": "EUR"}});
+    for value in [money, json!({"credit": null})] {
+        assert!(serde_json::from_value::<types::Invoice>(value.clone()).is_ok(), "{value}");
+    }
+    assert!(serde_json::from_value::<types::Invoice>(json!({"credit": {}})).is_err());
+}

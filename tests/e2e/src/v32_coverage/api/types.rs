@@ -11942,11 +11942,11 @@ impl AllowedMixedChecked {
 ::honig::checked_impls!(AllowedMixedChecked, serde_json::Value);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct AllowedNulls(pub(super) serde_json::Value);
-::honig::checked_deserialize!(AllowedNulls, serde_json::Value, once);
+pub struct AllowedNulls(pub(super) ());
+::honig::checked_deserialize!(AllowedNulls, (), once);
 impl AllowedNulls {
     fn checked(
-        value: serde_json::Value,
+        value: (),
         json: &__private::Content<'_>,
     ) -> Result<Self, ::honig::BuildError> {
         __private::collect_violations(|out| {
@@ -11963,23 +11963,12 @@ impl AllowedNulls {
                         "is not one of the allowed values",
                     );
                 }
-                if let serde_json::Value::String(text) = &value {
-                    let n = (text.as_str()).chars().count();
-                    __private::check_len(
-                        out,
-                        &__private::InstanceLocation::Root,
-                        n,
-                        None,
-                        Some(3),
-                        __private::Counted::Characters,
-                    );
-                }
             })
             .map(|()| Self(value))
     }
 }
-::honig::checked_json!(AllowedNulls, serde_json::Value);
-::honig::checked_impls!(AllowedNulls, serde_json::Value);
+::honig::checked_json!(AllowedNulls, ());
+::honig::checked_impls!(AllowedNulls, ());
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
