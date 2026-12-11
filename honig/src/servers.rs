@@ -33,11 +33,25 @@ impl ServerUrl {
 }
 
 /// Returns `path` under the operation's first server (variables at their defaults).
-/// An absolute result bypasses the transport's base URL.
+///
+/// An absolute result bypasses the transport's base URL. A relative server is a path under the base URL: `/v2`, `v2`
+/// and `./v2` all send `/orders` to `/v1/v2/orders` with the base URL `http://host/v1`. RFC 3986 would resolve `/v2`
+/// to `/v2/orders`, but OpenAPI resolves a relative server against the location of the description, which a client does
+/// not know.
 pub fn operation_path(servers: &[ServerUrl], path: String) -> String {
     let Some(server) = servers.first() else { return path };
     let base = server.resolve(&[]).unwrap_or_else(|_| server.template.to_owned());
-    format!("{}{path}", base.trim_end_matches('/'))
+    if base.contains("://") {
+        return format!("{}{path}", base.trim_end_matches('/'));
+    }
+    let mut relative = base.as_str();
+    while let Some(rest) = relative.strip_prefix("./") {
+        relative = rest;
+    }
+    match relative.strip_prefix('/').unwrap_or(relative).trim_end_matches('/') {
+        "" | "." => path,
+        relative => format!("/{relative}{path}"),
+    }
 }
 
 /// Expands a server URL template. `values` come first and then the default of each variable.
@@ -124,6 +138,14 @@ mod tests {
             "one `/` between"
         );
         assert_eq!(operation_path(&[], "/orders".to_owned()), "/orders", "no server: the path alone");
+    }
+
+    #[test]
+    fn a_relative_server_is_a_path_under_the_base_url() {
+        for template in ["/v2", "v2", "./v2", "v2/", "./"] {
+            let want = if template == "./" { "/orders" } else { "/v2/orders" };
+            assert_eq!(operation_path(&[server(template, &[])], "/orders".to_owned()), want, "{template}");
+        }
     }
 
     #[test]
