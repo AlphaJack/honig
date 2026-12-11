@@ -528,7 +528,8 @@ body.busy #diags {
 .empty[hidden] {
   display: none;
 }
-#copy-file {
+#copy-file,
+#reveal {
   position: absolute;
   top: 8px;
   right: 20px;
@@ -537,7 +538,8 @@ body.busy #diags {
   padding: 2px 8px;
   opacity: 0.85;
 }
-#copy-file[hidden] {
+#copy-file[hidden],
+#reveal[hidden] {
   display: none;
 }
 @media (max-width: 800px) {

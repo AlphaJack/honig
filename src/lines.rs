@@ -17,6 +17,27 @@ pub(crate) fn lines(text: &str, pointers: &[&str]) -> Vec<Option<u64>> {
     pointers.iter().map(|p| tree.as_ref().map(|t| t.line(p))).collect()
 }
 
+/// Returns the first and the last line, from 1, of what each of `pointers` refers to in `text`.
+///
+/// It runs from its key or dash to the line before the next key or dash of its parent, without the comments and blank
+/// lines that lead the next one. `None` for a pointer to a part that `text` lacks.
+#[must_use]
+pub fn spans(text: &str, pointers: &[&str]) -> Vec<Option<(u64, u64)>> {
+    let tree = serde_saphyr::from_str_with_options::<Node>(text.trim_start_matches('\u{feff}'), yaml_options()).ok();
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let filler = |line: u64| {
+        let at = usize::try_from(line).ok().and_then(|l| l.checked_sub(1));
+        at.and_then(|at| lines.get(at)).is_some_and(|l| l.is_empty() || l.starts_with('#'))
+    };
+    let trimmed = |(start, mut end): (u64, u64)| {
+        while end > start && filler(end) {
+            end -= 1;
+        }
+        (start, end)
+    };
+    pointers.iter().map(|p| tree.as_ref().and_then(|t| t.span(p, lines.len() as u64)).map(trimmed)).collect()
+}
+
 /// The keys and the items of a text with their lines, without their values.
 enum Node {
     Map(Vec<(String, u64, Self)>),
@@ -25,6 +46,28 @@ enum Node {
 }
 
 impl Node {
+    /// The lines of `pointer` in a node that ends on line `last`.
+    fn span(&self, pointer: &str, last: u64) -> Option<(u64, u64)> {
+        let pointer = pointer.split_once('#').map_or(pointer, |(_, p)| p);
+        let (mut node, mut span) = (self, (1, last));
+        for segment in pointer.split('/').skip(1) {
+            let segment = segment.replace("~1", "/").replace("~0", "~");
+            let starts: Vec<(u64, &Self)> = match node {
+                Self::Map(entries) => entries.iter().map(|(_, l, n)| (*l, n)).collect(),
+                Self::Seq(items) => items.iter().map(|(l, n)| (*l, n)).collect(),
+                Self::Scalar => return None,
+            };
+            let at = match node {
+                Self::Map(entries) => entries.iter().position(|(k, _, _)| *k == segment)?,
+                Self::Seq(_) | Self::Scalar => segment.parse::<usize>().ok()?,
+            };
+            let (start, child) = *starts.get(at)?;
+            let end = starts.get(at + 1).map_or(span.1, |(next, _)| next.saturating_sub(1));
+            (span, node) = ((start, end.max(start)), child);
+        }
+        Some(span)
+    }
+
     /// The line of `pointer`, an RFC 6901 pointer that may follow a file name and `#`.
     fn line(&self, pointer: &str) -> u64 {
         let pointer = pointer.split_once('#').map_or(pointer, |(_, p)| p);
@@ -93,7 +136,7 @@ impl<'de> Visitor<'de> for NodeVisitor {
 
 #[cfg(test)]
 mod tests {
-    use super::lines;
+    use super::{lines, spans};
 
     const YAML: &str = "openapi: 3.2.0\npaths:\n  /orders:\n    get:\n      parameters:\n        - name: id\n          in: query\n        - name: page\n          in: query\n";
 
@@ -123,6 +166,16 @@ mod tests {
     #[test]
     fn a_missing_part_has_the_line_of_its_parent() {
         assert_eq!(lines(YAML, &["/paths/~1orders/post", "/openapi/0"]), [Some(3), Some(1)]);
+    }
+
+    #[test]
+    fn a_pointer_spans_to_the_line_before_its_next_sibling() {
+        let pointers = ["/paths/~1orders/get/parameters/0", "/paths/~1orders/get/parameters/1", "/paths", "/openapi/0"];
+        assert_eq!(spans(YAML, &pointers), [Some((6, 7)), Some((8, 9)), Some((2, 9)), None]);
+        let commented = "a:\n  b: 1\n\n# The next one.\nc: 2\n";
+        assert_eq!(spans(commented, &["/a", "/c"]), [Some((1, 2)), Some((5, 5))]);
+        let json = "{\n  \"a\": {\n    \"b\": 1\n  },\n  \"c\": 2\n}\n";
+        assert_eq!(spans(json, &["/a", "/c"]), [Some((2, 4)), Some((5, 6))]);
     }
 
     #[test]

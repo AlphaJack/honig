@@ -1,6 +1,6 @@
 //! The generator as one JavaScript function: the text of a description in, the items of its module out.
 
-use cargo_honig::__private::{self, RUNTIME_VERSION, generate_files};
+use cargo_honig::__private::{self, RUNTIME_VERSION, generate_files, spans};
 use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -48,9 +48,13 @@ pub fn generate(files: &str) -> String {
         }
         Err(d) => (vec![], vec![], d, 0, 0, json!({}), String::new(), None),
     };
+    let sources_of = described(&items, &sources);
     let files: Vec<Value> = files
         .iter()
-        .map(|(name, code)| file_json(name, code, &items.iter().filter(|i| &i.file == name).collect::<Vec<_>>()))
+        .map(|(name, code)| {
+            let index: Vec<_> = items.iter().zip(&sources_of).filter(|(i, _)| &i.file == name).collect();
+            file_json(name, code, &index)
+        })
         .collect();
     let diagnostics: Vec<Value> = diagnostics
         .0
@@ -62,6 +66,21 @@ pub fn generate(files: &str) -> String {
         .collect();
     json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "settings": settings })
         .to_string()
+}
+
+/// Returns where the schema or the operation of each of `items` is in the descriptions of `files`:
+/// `{ "file", "line", "end" }` in the first description that has its whole pointer.
+fn described(items: &[__private::Item], files: &[(String, String)]) -> Vec<Option<Value>> {
+    let pointers: Vec<&str> = items.iter().map(|i| i.pointer.as_deref().unwrap_or("")).collect();
+    let mut found = vec![None; items.len()];
+    for (name, text) in files.iter().filter(|(name, _)| name != "Cargo.toml") {
+        for ((slot, pointer), span) in found.iter_mut().zip(&pointers).zip(spans(text, &pointers)) {
+            if let (None, false, Some((line, end))) = (&slot, pointer.is_empty(), span) {
+                *slot = Some(json!({ "file": name, "line": line, "end": end }));
+            }
+        }
+    }
+    found
 }
 
 /// Returns `settings` with `name` in the `descriptions` of its first module: after the others with `merge`, else
@@ -576,7 +595,7 @@ fn flatten(t: TokenTree) -> Vec<TokenTree> {
 
 /// Returns a generated file for the page: its name, its code, its items and the names it defines.
 #[expect(clippy::disallowed_methods, reason = "reads a generated file back to index the names it defines")]
-fn file_json(name: &str, code: &str, index: &[&__private::Item]) -> Value {
+fn file_json(name: &str, code: &str, index: &[(&__private::Item, &Option<Value>)]) -> Value {
     let Ok(file) = syn::parse_file(code) else {
         return json!({ "name": name, "items": [], "definitions": [], "code": code });
     };
@@ -653,6 +672,8 @@ fn add(out: &mut Vec<(String, usize)>, prefix: &str, ident: &proc_macro2::Ident)
 struct Group<'a> {
     kind: &'static str,
     name: &'a str,
+    /// Where its schema or operation is in a description: `{ "file", "line", "end" }`.
+    source: Option<&'a Value>,
     /// The lines of the file, from 1. `None` as its end: up to the next item.
     line: usize,
     end: Option<usize>,
@@ -660,15 +681,24 @@ struct Group<'a> {
 
 /// Returns the items that the page lists in a file printed as `code`: each type and operation of the generator's
 /// `index`, then each other top-level name of `found` outside them as `other`, which ends where the next item starts.
-fn items(code: &str, index: &[&__private::Item], found: &[(String, usize)]) -> Vec<Value> {
+fn items(code: &str, index: &[(&__private::Item, &Option<Value>)], found: &[(String, usize)]) -> Vec<Value> {
     let lines: Vec<&str> = code.lines().collect();
-    let inside = |line: usize| index.iter().any(|i| (i.line..=i.end).contains(&line));
-    let mut groups: Vec<Group<'_>> =
-        index.iter().map(|i| Group { kind: i.kind.as_str(), name: &i.name, line: i.line, end: Some(i.end) }).collect();
+    let inside = |line: usize| index.iter().any(|(i, _)| (i.line..=i.end).contains(&line));
+    let mut groups: Vec<Group<'_>> = index
+        .iter()
+        .map(|(i, source)| Group {
+            kind: i.kind.as_str(),
+            name: &i.name,
+            source: source.as_ref(),
+            line: i.line,
+            end: Some(i.end),
+        })
+        .collect();
     groups.extend(
         found.iter().filter(|(path, line)| !path.contains("::") && !inside(*line)).map(|(path, line)| Group {
             kind: "other",
             name: path,
+            source: None,
             line: *line,
             end: None,
         }),
@@ -680,7 +710,7 @@ fn items(code: &str, index: &[&__private::Item], found: &[(String, usize)]) -> V
         .zip(starts.iter().skip(1).map(|next| next - 1).chain([lines.len()]))
         .map(|(g, next)| {
             let text = lines.get(g.line - 1..g.end.unwrap_or(next)).unwrap_or_default().join("\n");
-            json!({ "kind": g.kind, "name": g.name, "line": g.line, "code": text.trim_end() })
+            json!({ "kind": g.kind, "name": g.name, "line": g.line, "code": text.trim_end(), "source": g.source })
         })
         .collect()
 }
@@ -930,6 +960,20 @@ impl Api for MyApi {
                         [dependencies]\nhonig = { features = [] }\n";
         let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
         serde_json::from_str(&super::generate(&files)).unwrap()
+    }
+
+    /// Each type and operation knows its lines in the description: a click there opens it.
+    #[test]
+    fn an_item_has_the_lines_of_its_schema_or_operation() {
+        let out = shop("public");
+        let all: Vec<&serde_json::Value> =
+            out["files"].as_array().unwrap().iter().flat_map(|f| f["items"].as_array().unwrap()).collect();
+        let named = |kind: &str, name: &str| {
+            all.iter().find(|i| i["kind"] == kind && i["name"] == name).unwrap()["source"].clone()
+        };
+        assert_eq!(named("union", "Product"), serde_json::json!({ "file": "openapi.yaml", "line": 373, "end": 381 }));
+        assert_eq!(named("operation", "list_products")["line"], 11);
+        assert_eq!(named("other", "Api"), serde_json::Value::Null);
     }
 
     /// A fresh crate of the page asks for the Honig of the workspace, the version that generated code pins.

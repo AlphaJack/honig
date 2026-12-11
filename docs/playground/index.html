@@ -62,6 +62,13 @@
           <div class="list"><ul id="items"></ul></div>
           <div class="editor" id="code">
             <button id="copy-file" hidden title="Copy this file into your crate">Copy</button>
+            <button
+              id="reveal"
+              hidden
+              title="Select the schema or operation of this item in the description"
+            >
+              Show in description
+            </button>
             <div class="empty" id="empty">
               Paste an OpenAPI description on the left, Honig will generate rust code from it.
             </div>
