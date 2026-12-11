@@ -36,11 +36,36 @@ pub(crate) fn within<R>(limit: Option<Duration>, f: impl FnOnce() -> R) -> R {
 }
 
 /// Runs `fut` with each pattern match it makes limited to `limit`. A generated client decodes its responses in it.
-pub async fn limited<F: Future>(limit: Option<Duration>, fut: F) -> F::Output {
-    let mut fut = std::pin::pin!(fut);
-    std::future::poll_fn(|cx| {
-        let _outer = Limit::set(limit);
-        fut.as_mut().poll(cx)
-    })
-    .await
+pub fn limited<F: Future>(limit: Option<Duration>, fut: F) -> impl Future<Output = F::Output> {
+    Limited { limit, fut }
+}
+
+pin_project_lite::pin_project! {
+    /// The future of [`limited`]. It stores `fut` once: an `async fn` would store it twice, as its argument and pinned.
+    struct Limited<F> {
+        limit: Option<Duration>,
+        #[pin]
+        fut: F,
+    }
+}
+
+impl<F: Future> Future for Limited<F> {
+    type Output = F::Output;
+
+    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<F::Output> {
+        let this = self.project();
+        let _outer = Limit::set(*this.limit);
+        this.fut.poll(cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future::Ready;
+
+    #[test]
+    fn a_limited_future_stores_its_future_once() {
+        let limited = super::limited(None, std::future::ready([0_u8; 1024]));
+        assert!(size_of_val(&limited) < 2 * size_of::<Ready<[u8; 1024]>>(), "{} bytes", size_of_val(&limited));
+    }
 }
