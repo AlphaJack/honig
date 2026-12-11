@@ -120,14 +120,14 @@ pub(crate) fn shape(space: &Space<'_>, t: &Ty) -> TokenStream {
     }
 }
 
-/// Returns the `QueryMedia` of an `in: querystring` parameter: a form, text, or else JSON.
+/// Returns the `QueryMedia` of an `in: querystring` parameter: a form, text, JSON, or another media type as is.
 pub(crate) fn query_media(p: &Param) -> TokenStream {
     match p.content {
         Some(MediaKind::Form) => quote!(::honig::__private::QueryMedia::Form),
         Some(MediaKind::Text) => quote!(::honig::__private::QueryMedia::Text),
+        Some(MediaKind::Bytes) => quote!(::honig::__private::QueryMedia::AsIs),
         Some(
             MediaKind::Json
-            | MediaKind::Bytes
             | MediaKind::Multipart
             | MediaKind::MultipartMixed
             | MediaKind::JsonLines

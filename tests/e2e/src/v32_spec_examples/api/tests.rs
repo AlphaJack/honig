@@ -237,6 +237,52 @@ fn documented_examples_decode() {
         got,
         "page=4&pageSize=50",
     );
+    let got = serde_json::from_str::<
+        types::QuerystringFormMetadata,
+    >(r#"{"foo":"a + b","bar":true}"#)
+        .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
+        .map(|v| {
+            let v = __private::to_value(&v).unwrap_or_else(|e| panic!("{e}"));
+            let mut q = Vec::new();
+            __private::encode_querystring(&mut q, &v, __private::QueryMedia::Form);
+            q.join("&")
+        });
+    wire(
+        &mut mismatches,
+        "/paths/~1querystring~1form/get/parameters/0/examples/spacesAndPluses/serializedValue",
+        got,
+        "foo=a+%2B+b&bar=true",
+    );
+    let got = serde_json::from_str::<
+        types::QuerystringJsonJson,
+    >(r#"{"numbers":[1,2],"flag":null}"#)
+        .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
+        .map(|v| {
+            let v = __private::to_value(&v).unwrap_or_else(|e| panic!("{e}"));
+            let mut q = Vec::new();
+            __private::encode_querystring(&mut q, &v, __private::QueryMedia::Json);
+            q.join("&")
+        });
+    wire(
+        &mut mismatches,
+        "/paths/~1querystring~1json/get/parameters/0/examples/TwoNoFlag/serializedValue",
+        got,
+        "%7B%22numbers%22%3A%5B1%2C2%5D%2C%22flag%22%3Anull%7D",
+    );
+    let got = serde_json::from_str::<String>(r#""$.a.b[1:1]""#)
+        .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
+        .map(|v| {
+            let v = __private::to_value(&v).unwrap_or_else(|e| panic!("{e}"));
+            let mut q = Vec::new();
+            __private::encode_querystring(&mut q, &v, __private::QueryMedia::AsIs);
+            q.join("&")
+        });
+    wire(
+        &mut mismatches,
+        "/paths/~1querystring~1jsonpath/get/parameters/0/examples/Selector/serializedValue",
+        got,
+        "%24.a.b%5B1%3A1%5D",
+    );
     assert!(
         mismatches.is_empty(), "examples that do not fit their schema:\n{}", mismatches
         .join("\n")

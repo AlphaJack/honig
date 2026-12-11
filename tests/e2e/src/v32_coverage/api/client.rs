@@ -797,6 +797,23 @@ impl Client {
             )
             .await
     }
+    pub async fn select_orders(
+        &self,
+        p: impl __private::IntoArg<'_, ops::select_orders::Params>,
+    ) -> Result<ops::select_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::select_orders::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::SelectOrders,
+                encode,
+                ops::select_orders::decode_response,
+            )
+            .await
+    }
     pub async fn search(
         &self,
         p: impl __private::IntoArg<'_, ops::search::Params>,

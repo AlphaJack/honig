@@ -210,6 +210,14 @@ paths:
         - {name: q, in: querystring, content: {text/plain: {schema: {type: string}}}}
       responses:
         "204": {description: Found.}
+  # A query string of another media type: the string as it is, percent-encoded whole.
+  /orders/select:
+    get:
+      operationId: selectOrders
+      parameters:
+        - {name: path, in: querystring, content: {application/jsonpath: {schema: {type: string}}}}
+      responses:
+        "204": {description: Selected.}
   /search:
     get:
       operationId: search
