@@ -198,7 +198,6 @@ pub mod xml_attribute_prefix_and_namespace {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -217,6 +216,7 @@ pub mod xml_attribute_prefix_and_namespace {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

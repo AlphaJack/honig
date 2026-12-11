@@ -32,7 +32,6 @@ pub mod put_stamp {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Stamp);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -52,6 +51,7 @@ pub mod put_stamp {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Stamp;);
+    ::honig::built_arg!(types::Stamp);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

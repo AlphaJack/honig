@@ -37,7 +37,6 @@ pub mod subscribe {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::SubscribeBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -57,6 +56,7 @@ pub mod subscribe {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::SubscribeBody;);
+    ::honig::built_arg!(types::SubscribeBody);
     pub mod callbacks {
         use ::honig::__private;
         #[must_use]
@@ -151,7 +151,6 @@ pub mod new_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Product);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -179,6 +178,7 @@ pub mod new_product {
         super::WebhookOperation,
     >;
     ::honig::value_arg!(types::Product;);
+    ::honig::built_arg!(types::Product);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,
@@ -235,7 +235,6 @@ pub mod on_event {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Event);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -259,6 +258,7 @@ pub mod on_event {
         super::WebhookOperation,
     >;
     ::honig::value_arg!(types::Event;);
+    ::honig::built_arg!(types::Event);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

@@ -59,7 +59,6 @@ pub mod get_item {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -84,6 +83,7 @@ pub mod get_item {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -223,7 +223,6 @@ pub mod put_blob {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, ::honig::Blob);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -246,6 +245,7 @@ pub mod put_blob {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, ::honig::Blob);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

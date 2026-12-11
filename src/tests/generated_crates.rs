@@ -588,6 +588,24 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
 
+/// The coverage description builds as a server alone: honig then has its `server` feature and not its `client` one.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_server_without_a_client_builds() {
+    let out = fresh("server-only");
+    std::fs::create_dir_all(&out).unwrap();
+    let spec = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("v32").join("coverage.yaml");
+    let opts = crate::emit::Options {
+        client: None,
+        server: Some(ServerSettings { allow_unimplemented: true }),
+        ..crate::emit::Options::default()
+    };
+    super::common::new_crate(&spec, &out, "server-only", &opts);
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let built = cargo("check", &out).output().expect("cargo runs");
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+}
+
 /// What `cargo check` prints for `spec`, generated as the module of a binary whose server implements no operation,
 /// in a crate that denies warnings. `None` when it builds clean.
 fn binary_warnings(name: &str, spec: &Path) -> Option<String> {

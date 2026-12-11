@@ -226,7 +226,6 @@ pub mod submit_form {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::SubmitFormBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -277,6 +276,7 @@ pub mod submit_form {
         super::Operation,
     >;
     ::honig::value_arg!(types::SubmitFormBody;);
+    ::honig::built_arg!(types::SubmitFormBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -480,7 +480,6 @@ pub mod get_blob {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -547,6 +546,7 @@ pub mod get_blob {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         server: Server,
@@ -791,7 +791,6 @@ pub mod put_blob {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, ::honig::Blob);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -859,6 +858,7 @@ pub mod put_blob {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!(String, ::honig::Blob);
     #[must_use]
     pub fn security<A: super::Schemes>(
         passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
@@ -1007,7 +1007,6 @@ pub mod append_blob {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1063,6 +1062,7 @@ pub mod append_blob {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     #[must_use]
     pub fn security<A: super::Schemes>(
         passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
@@ -2377,7 +2377,6 @@ pub mod get_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -2433,6 +2432,7 @@ pub mod get_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2554,7 +2554,6 @@ pub mod put_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2610,6 +2609,7 @@ pub mod put_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub mod links {
         use super::super::super::types;
         #[must_use]
@@ -2749,7 +2749,6 @@ pub mod delete_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2800,6 +2799,7 @@ pub mod delete_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2907,7 +2907,6 @@ pub mod options_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2958,6 +2957,7 @@ pub mod options_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3065,7 +3065,6 @@ pub mod head_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3116,6 +3115,7 @@ pub mod head_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3223,7 +3223,6 @@ pub mod patch_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3274,6 +3273,7 @@ pub mod patch_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3381,7 +3381,6 @@ pub mod trace_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3432,6 +3431,7 @@ pub mod trace_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3545,7 +3545,6 @@ pub mod search {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -3601,6 +3600,7 @@ pub mod search {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3702,7 +3702,6 @@ pub mod search_jars {
             fixed {}
         }
     }
-    ::honig::built_arg!(bool, bool, bool, bool);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3770,6 +3769,7 @@ pub mod search_jars {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!(bool, bool, bool, bool);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -3924,7 +3924,6 @@ pub mod create_receipt {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -3979,6 +3978,7 @@ pub mod create_receipt {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -4103,7 +4103,6 @@ pub mod get_reservation_cancellation {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4170,6 +4169,7 @@ pub mod get_reservation_cancellation {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -4301,7 +4301,6 @@ pub mod create_tasting {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4356,6 +4355,7 @@ pub mod create_tasting {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -4479,7 +4479,6 @@ pub mod move_ {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -4534,6 +4533,7 @@ pub mod move_ {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -4647,7 +4647,6 @@ pub mod match_ {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -4703,6 +4702,7 @@ pub mod match_ {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -5054,7 +5054,6 @@ pub mod get_report {
             }
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -5118,6 +5117,7 @@ pub mod get_report {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -5300,7 +5300,6 @@ pub mod get_catalog {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -5350,6 +5349,7 @@ pub mod get_catalog {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -5470,7 +5470,6 @@ pub mod get_catalog_params {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -5520,6 +5519,7 @@ pub mod get_catalog_params {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -6014,7 +6014,6 @@ pub mod add_note {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Note);
     #[derive(Debug, Clone, PartialEq)]
     pub struct Success {
         pub body: types::Note,
@@ -6099,6 +6098,7 @@ pub mod add_note {
         super::Operation,
     >;
     ::honig::value_arg!(types::Note; types::NoteTextNote, types::NoteImageNote);
+    ::honig::built_arg!(types::Note);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -6277,7 +6277,6 @@ pub mod find_box {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64, i64, i64, i64, i64, i64, i64, i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -6332,6 +6331,7 @@ pub mod find_box {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!(i64, i64, i64, i64, i64, i64, i64, i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

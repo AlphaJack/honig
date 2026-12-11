@@ -32,7 +32,6 @@ pub mod get_order {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -57,6 +56,7 @@ pub mod get_order {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -149,7 +149,6 @@ pub mod put_order {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::OrderRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -169,6 +168,7 @@ pub mod put_order {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::OrderRequest;);
+    ::honig::built_arg!(types::OrderRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

@@ -32,7 +32,6 @@ pub mod plan {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Route);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq)]
         pub enum Response {
@@ -57,6 +56,7 @@ pub mod plan {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Route;);
+    ::honig::built_arg!(types::Route);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

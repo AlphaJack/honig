@@ -34,7 +34,6 @@ pub mod get_export {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -62,6 +61,7 @@ pub mod get_export {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -157,7 +157,6 @@ pub mod get_thumbnail {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -181,6 +180,7 @@ pub mod get_thumbnail {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -267,7 +267,6 @@ pub mod count_sections {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -286,6 +285,7 @@ pub mod count_sections {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -384,7 +384,6 @@ pub mod get_manifest {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: Vec<String>,
@@ -421,6 +420,7 @@ pub mod get_manifest {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -583,7 +583,6 @@ pub mod replace_manifest {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -606,6 +605,7 @@ pub mod replace_manifest {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

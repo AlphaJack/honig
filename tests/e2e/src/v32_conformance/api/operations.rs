@@ -295,7 +295,6 @@ pub mod get_item {
             fixed {}
         }
     }
-    ::honig::built_arg!(String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -352,6 +351,7 @@ pub mod get_item {
         super::Operation,
     >;
     ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -493,7 +493,6 @@ pub mod post_closed {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Closed);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -518,6 +517,7 @@ pub mod post_closed {
         super::Operation,
     >;
     ::honig::value_arg!(types::Closed;);
+    ::honig::built_arg!(types::Closed);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -621,7 +621,6 @@ pub mod optional_body {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -645,6 +644,7 @@ pub mod optional_body {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -749,7 +749,6 @@ pub mod post_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Product);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -774,6 +773,7 @@ pub mod post_product {
         super::Operation,
     >;
     ::honig::value_arg!(types::Product; types::ProductJar, types::ProductCandle);
+    ::honig::built_arg!(types::Product);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -870,7 +870,6 @@ pub mod upload {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::UploadBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -895,6 +894,7 @@ pub mod upload {
         super::Operation,
     >;
     ::honig::value_arg!(types::UploadBody;);
+    ::honig::built_arg!(types::UploadBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1096,7 +1096,6 @@ pub mod filter {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1120,6 +1119,7 @@ pub mod filter {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
