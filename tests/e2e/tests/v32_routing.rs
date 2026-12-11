@@ -130,6 +130,20 @@ async fn an_options_lists_the_methods_of_the_path() {
     assert_eq!(send("OPTIONS", "/nowhere/at/all").await.status().as_u16(), 404);
 }
 
+/// RFC 9112 section 3.2: a target that is not a path is `400`, except an `OPTIONS` of the whole server (`*`), which
+/// gets `204`. RFC 9110 section 15.6.2: a method that no operation declares is `501`, on a path or not.
+#[tokio::test]
+async fn a_target_or_a_method_that_no_operation_can_take_is_refused() {
+    let status = |method, target: &'static str| async move { send(method, target).await.status().as_u16() };
+    assert_eq!(status("GET", "*").await, 400);
+    assert_eq!(status("CONNECT", "orders.example.com:443").await, 400);
+    let whole = send("OPTIONS", "*").await;
+    assert_eq!((whole.status().as_u16(), whole.headers().get("allow")), (204, None));
+    assert_eq!(status("FETCHALLTHEORDERSNOW", "/orders/search").await, 501);
+    assert_eq!(status("FETCHALLTHEORDERSNOW", "/nowhere").await, 501);
+    assert_eq!(status("POST", "/orders/search").await, 405, "an operation of another path declares `POST`");
+}
+
 /// RFC 9110 section 9.1: a server supports `HEAD` wherever it supports `GET`. A `HEAD` reaches the `GET` operation.
 /// Its answer has the headers without the body, and a body in memory keeps its length as `Content-Length`.
 #[tokio::test]

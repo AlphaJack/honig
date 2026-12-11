@@ -20,6 +20,11 @@ pub enum Rejection {
     NotFound,
     /// The path exists but the method does not (405). It lists the allowed methods.
     MethodNotAllowed(Vec<&'static str>),
+    /// No operation of the API declares the method (501, RFC 9110 section 15.6.2).
+    NotImplemented,
+    /// The request target is not a path (400): `*` with a method other than `OPTIONS`, or the authority of a
+    /// `CONNECT` (RFC 9112 section 3.2).
+    InvalidTarget,
     /// `Accept` matches none of the response media types the operation offers (406): those types.
     NotAcceptable(Vec<&'static str>),
     /// The request body exceeds the limit in bytes (413).
@@ -76,6 +81,8 @@ impl Rejection {
                 r.headers_mut().extend(e.headers.as_ref().clone());
             }
             Self::NotFound
+            | Self::NotImplemented
+            | Self::InvalidTarget
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
@@ -116,10 +123,11 @@ impl Rejection {
         match self {
             Self::NotFound => "not_found",
             Self::MethodNotAllowed(_) => "method_not_allowed",
+            Self::NotImplemented => "not_implemented",
             Self::NotAcceptable(_) => "not_acceptable",
             Self::PayloadTooLarge(_) => "payload_too_large",
             Self::UnsupportedMediaType(..) => "unsupported_media_type",
-            Self::Decode(_) | Self::Unreadable(_) => "bad_request",
+            Self::Decode(_) | Self::Unreadable(_) | Self::InvalidTarget => "bad_request",
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
             Self::Layer(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
@@ -137,10 +145,11 @@ impl Rejection {
         match self {
             Self::NotFound => S::NOT_FOUND,
             Self::MethodNotAllowed(_) => S::METHOD_NOT_ALLOWED,
+            Self::NotImplemented => S::NOT_IMPLEMENTED,
             Self::NotAcceptable(_) => S::NOT_ACCEPTABLE,
             Self::PayloadTooLarge(_) => S::PAYLOAD_TOO_LARGE,
             Self::UnsupportedMediaType(..) => S::UNSUPPORTED_MEDIA_TYPE,
-            Self::Decode(_) | Self::Unreadable(_) | Self::Invalid(_) => S::BAD_REQUEST,
+            Self::Decode(_) | Self::Unreadable(_) | Self::Invalid(_) | Self::InvalidTarget => S::BAD_REQUEST,
             Self::Unauthorized => S::UNAUTHORIZED,
             Self::Layer(e) | Self::Handler(e) => e.status,
             Self::Encode(_) => S::INTERNAL_SERVER_ERROR,
@@ -156,6 +165,8 @@ impl Rejection {
             Self::NotFound
             | Self::Unauthorized
             | Self::MethodNotAllowed(_)
+            | Self::NotImplemented
+            | Self::InvalidTarget
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
@@ -356,6 +367,8 @@ impl Rejection {
             Self::Layer(e) | Self::Handler(e) => e,
             other @ (Self::NotFound
             | Self::MethodNotAllowed(_)
+            | Self::NotImplemented
+            | Self::InvalidTarget
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
@@ -373,6 +386,8 @@ impl fmt::Display for Rejection {
         match self {
             Self::NotFound => f.write_str("no route matches the path"),
             Self::MethodNotAllowed(allow) => write!(f, "method not allowed; allowed: {}", allow_header(allow)),
+            Self::NotImplemented => f.write_str("no operation declares the method"),
+            Self::InvalidTarget => f.write_str("the request target is not a path"),
             Self::NotAcceptable(offered) => write!(f, "`Accept` matches none of: {}", offered.join(", ")),
             Self::PayloadTooLarge(limit) => write!(f, "request body exceeds {limit} bytes"),
             Self::UnsupportedMediaType(sent, declared) => {
@@ -507,6 +522,8 @@ mod tests {
         let table = [
             (Rejection::NotFound, 404, "not_found"),
             (Rejection::MethodNotAllowed(vec!["GET"]), 405, "method_not_allowed"),
+            (Rejection::NotImplemented, 501, "not_implemented"),
+            (Rejection::InvalidTarget, 400, "bad_request"),
             (Rejection::NotAcceptable(vec!["application/json"]), 406, "not_acceptable"),
             (Rejection::PayloadTooLarge(10), 413, "payload_too_large"),
             (unsupported, 415, "unsupported_media_type"),
@@ -539,6 +556,8 @@ mod tests {
         match rejection {
             Rejection::NotFound
             | Rejection::MethodNotAllowed(_)
+            | Rejection::NotImplemented
+            | Rejection::InvalidTarget
             | Rejection::NotAcceptable(_)
             | Rejection::PayloadTooLarge(_)
             | Rejection::UnsupportedMediaType(..)
@@ -608,6 +627,8 @@ mod tests {
         let shown = [
             (Rejection::NotFound, "no route matches the path"),
             (Rejection::MethodNotAllowed(vec!["GET", "PUT"]), "method not allowed; allowed: GET, PUT, OPTIONS"),
+            (Rejection::NotImplemented, "no operation declares the method"),
+            (Rejection::InvalidTarget, "the request target is not a path"),
             (Rejection::NotAcceptable(vec!["application/json"]), "`Accept` matches none of: application/json"),
             (Rejection::PayloadTooLarge(8), "request body exceeds 8 bytes"),
             (

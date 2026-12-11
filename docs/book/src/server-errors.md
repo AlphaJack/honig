@@ -22,7 +22,7 @@ Each of these answers goes out before or without your handler:
 
 | Status | Cause |
 |---|---|
-| `400` | A parameter or a value of the body is missing, does not decode or breaks a constraint; or the body did not arrive |
+| `400` | The request target is not a path (`*` or the authority of a `CONNECT`); a parameter or a value of the body is missing, does not decode or breaks a constraint; or the body did not arrive |
 | `401` | No credential that the operation asks for is present, or a `verify_` method rejected it; an `http` scheme adds `WWW-Authenticate` |
 | `403` | A credential passed but lacks a scope |
 | `404` | No operation has this path |
@@ -32,7 +32,7 @@ Each of these answers goes out before or without your handler:
 | `413` | The body is larger than `max_body_bytes` |
 | `415` | The `Content-Type` of the body is none that the operation declares |
 | `500` | A handler panicked, or its response could not be encoded |
-| `501` | The `Api` lacks the method, with `server = { allow_unimplemented = true }` |
+| `501` | No operation declares the method of the request; or the `Api` lacks the method, with `server = { allow_unimplemented = true }` |
 | `503` | A generic tower layer added with `operation_layer` failed, such as a timeout |
 
 ## Decide whether to write `error_response()`

@@ -66,17 +66,24 @@ impl<Id: Operation> Config<Id> {
         (self.errors)(rejected_request(operation, rejection, accept))
     }
 
-    /// Returns the response to a request that no operation matches (404 or 405) in a span of its own. An `OPTIONS`
-    /// of a path that declares no `options` gets `204` with the methods of the path in `Allow` (RFC 9110 section
-    /// 9.3.7).
+    /// Returns the response to a request that no operation matches (400, 404, 405 or 501) in a span of its own. An
+    /// `OPTIONS` of a path that declares no `options` gets `204` with the methods of the path in `Allow`, and one of
+    /// the whole server (`*`) gets `204` (RFC 9110 section 9.3.7).
     pub(crate) fn unrouted(&self, head: &http::request::Parts, rejection: Rejection) -> Response {
         let event = Event::new(None, &head.method);
-        if let (true, Rejection::MethodNotAllowed(allow)) = (head.method == http::Method::OPTIONS, &rejection) {
-            let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
-            if let Ok(value) = http::HeaderValue::from_str(&crate::reject::allow_header(allow)) {
-                resp.headers_mut().insert(http::header::ALLOW, value);
+        if head.method == http::Method::OPTIONS {
+            let allow = match &rejection {
+                Rejection::MethodNotAllowed(allow) => Some(Some(crate::reject::allow_header(allow))),
+                Rejection::InvalidTarget if head.uri.path() == "*" => Some(None),
+                _ => None,
+            };
+            if let Some(allow) = allow {
+                let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
+                if let Some(value) = allow.and_then(|a| http::HeaderValue::from_str(&a).ok()) {
+                    resp.headers_mut().insert(http::header::ALLOW, value);
+                }
+                return event.finish(resp);
             }
-            return event.finish(resp);
         }
         event.fail(&rejection);
         let resp = event.span().in_scope(|| self.reject(None, rejection, accept_of(&head.headers)));
