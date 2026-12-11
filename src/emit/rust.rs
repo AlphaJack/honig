@@ -198,7 +198,7 @@ pub(crate) fn counts(api: &Api, opts: &super::Options) -> (usize, usize) {
     (api.http.operations.len(), types)
 }
 
-/// Returns the names in `operations` that no operation of `api` has, by `operationId` or generated name.
+/// Returns the entries of `ids` that are the `operationId` of no operation of `api`.
 pub(crate) fn unknown_operations<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a str> {
     let listed = |name: &String| api.http.operations.iter().any(|op| http::listed(std::slice::from_ref(name), op));
     opts.operations.iter().flat_map(|s| &s.ids).filter(|n| !listed(n)).map(String::as_str).collect()
@@ -210,7 +210,8 @@ pub(crate) fn unknown_tags<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a s
     opts.operations.iter().flat_map(|s| &s.tags).filter(|t| !first(t)).map(String::as_str).collect()
 }
 
-/// Returns the operations without a tag that `ids` does not list, when `tags` lists a tag: no tag can select them.
+/// Returns the operations without a tag that `ids` does not list, when `tags` lists a tag: no tag can select them, and
+/// `ids` cannot select one without an `operationId`.
 pub(crate) fn untagged(api: &Api, opts: &super::Options) -> Vec<crate::diag::Diagnostic> {
     use crate::ir::http::OpKind;
     if opts.operations.as_ref().is_none_or(|s| s.tags.is_empty()) {
@@ -222,7 +223,11 @@ pub(crate) fn untagged(api: &Api, opts: &super::Options) -> Vec<crate::diag::Dia
         .filter(|op| op.tags.is_empty() && !matches!(op.kind, OpKind::Callback { .. }))
         .filter(|op| selects(opts, op) == Some(false))
         .map(|op| {
-            let message = "this operation has no tag, so `tags` cannot select it: add it to `ids`";
+            let message = if op.operation_id.is_some() {
+                "this operation has no tag, so `tags` cannot select it: add it to `ids`"
+            } else {
+                "this operation has no tag and no `operationId`, so `operations` cannot select it"
+            };
             crate::diag::Diagnostic::warning(&op.pointer, message)
         })
         .collect()
