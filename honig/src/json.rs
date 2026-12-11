@@ -1,6 +1,8 @@
 //! The JSON engine behind `json_decode` and `json_encode`. It is `serde_json` or `sonic-rs` with the `simd` feature on
-//! the targets that it has SIMD for. A body that fails to decode is decoded again by `serde_json`. That says where.
+//! the targets that it has SIMD for. Where the decode of a body that fails stopped says where it is wrong. `serde_json`
+//! decodes again a body that is not JSON: its words say what is wrong.
 
+mod located;
 #[cfg(not(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64"))))]
 mod plain;
 #[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
@@ -16,7 +18,7 @@ use serde_json::{Map, Value};
 
 use crate::ClientError;
 
-pub(crate) use imp::{from_slice, to_writer};
+pub(crate) use imp::{fails_before_its_end, from_slice, to_writer};
 
 /// Returns the text that a value of a format writes: what its length and `pattern` are checked on.
 pub fn format_text<T: Serialize + ?Sized>(v: &T) -> String {

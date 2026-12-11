@@ -3,11 +3,16 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-/// Creates `body` decoded or `None`.
-pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Option<T> {
-    let mut d = serde_json::Deserializer::from_slice(body);
-    let v = T::deserialize(crate::integral::Ints(&mut d)).ok()?;
-    d.end().ok().map(|()| v)
+use crate::path::Stop;
+
+/// Decodes `body`. A failure gives where the decode stopped and the message, without its position.
+pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Result<T, (Stop, String)> {
+    super::located::located(body)
+}
+
+/// Returns whether `body` fails to decode for another reason than its end.
+pub(crate) fn fails_before_its_end<T: DeserializeOwned>(body: &[u8]) -> bool {
+    super::located::located::<T>(body).is_err_and(|(stop, _)| !stop.ended)
 }
 
 /// Returns `v` appended to `out`. Wrap it in [`crate::finite::Finite`] to refuse a float JSON cannot write.

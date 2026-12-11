@@ -69,15 +69,11 @@ pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part
 pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
     // An empty body decodes as `null` (valid for Option and unit types).
     let body = if body.iter().all(u8::is_ascii_whitespace) { b"null".as_slice() } else { body };
-    // Tracking the pointer allocates per key. That doubles the cost of a large body. So only a body that fails
-    // to decode is decoded again with tracking to say where.
-    if let Some(value) = crate::json::from_slice(body) {
-        return Ok(value);
-    }
-    let mut de = serde_json::Deserializer::from_slice(body);
-    let value = crate::path::deserialize(crate::integral::Ints(&mut de))
-        .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)));
-    value.map_err(|(pointer, e)| crate::text::decode_err_at(status, body, crate::text::without_position(&e), pointer))
+    // Tracking the pointer while decoding slows every body down. A failure finds it from how far the decode read.
+    crate::json::from_slice(body).map_err(|(stop, message)| {
+        let pointer = crate::path::at(body, &stop, crate::json::fails_before_its_end::<T>);
+        crate::text::decode_err_at(status, body, message, pointer)
+    })
 }
 
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.
@@ -137,7 +133,191 @@ pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, serde_json::Error
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use serde::Deserialize;
     use serde_json::{Value, json};
+
+    #[derive(Deserialize)]
+    #[expect(dead_code, reason = "decoded for where it fails")]
+    struct Order {
+        buyer: Buyer,
+        lines: Vec<Line>,
+        #[serde(default, deserialize_with = "few")]
+        notes: BTreeMap<String, u8>,
+        #[serde(deserialize_with = "positive")]
+        priority: u8,
+    }
+
+    #[derive(Deserialize)]
+    #[expect(dead_code, reason = "decoded for where it fails")]
+    struct Buyer {
+        name: String,
+        postcode: Option<String>,
+    }
+
+    #[derive(Deserialize)]
+    #[expect(dead_code, reason = "decoded for where it fails")]
+    struct Line {
+        #[serde(deserialize_with = "filled")]
+        sku: String,
+        #[serde(deserialize_with = "positive")]
+        quantity: u8,
+        price: Price,
+        #[serde(deserialize_with = "few")]
+        tags: Vec<Tag>,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    #[expect(dead_code, reason = "decoded for where it fails")]
+    enum Tag {
+        Text(#[serde(deserialize_with = "filled")] String),
+        Detail {},
+    }
+
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    #[expect(dead_code, reason = "decoded for where it fails")]
+    struct Price {
+        cents: u32,
+        #[serde(deserialize_with = "euro")]
+        currency: String,
+    }
+
+    fn euro<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+        let text = String::deserialize(d)?;
+        if text == "EUR" { Ok(text) } else { Err(serde::de::Error::custom("must be EUR")) }
+    }
+
+    fn filled<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+        let text = String::deserialize(d)?;
+        if text.is_empty() { Err(serde::de::Error::custom("must not be empty")) } else { Ok(text) }
+    }
+
+    fn positive<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+        let n = u8::deserialize(d)?;
+        if n == 0 { Err(serde::de::Error::custom("must be at least 1")) } else { Ok(n) }
+    }
+
+
+    fn few<'de, D: serde::Deserializer<'de>, T: Deserialize<'de> + IntoIterator>(d: D) -> Result<T, D::Error>
+    where
+        for<'a> &'a T: IntoIterator,
+    {
+        let items = T::deserialize(d)?;
+        if (&items).into_iter().count() > 2 { Err(serde::de::Error::custom("must not have more than 2")) } else { Ok(items) }
+    }
+
+    const ORDER: &str = r#"{"buyer":{"name":"Anne","postcode":"10115"},"lines":[{"sku":"A-1","quantity":2,"price":{"cents":1950,"currency":"EUR"},"tags":["g",{}]},{"sku":"B-2","quantity":1,"price":{"cents":5,"currency":"EUR"},"tags":[]}],"notes":{"a/b~c\"d":1,"e":2},"priority":3}"#;
+
+    thread_local! {
+        static DECODES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[derive(Deserialize)]
+    #[expect(dead_code, reason = "decoded for how often it is")]
+    struct Parcel {
+        #[serde(deserialize_with = "counted")]
+        weight: u8,
+        label: String,
+    }
+
+    fn counted<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+        DECODES.set(DECODES.get() + 1);
+        u8::deserialize(d)
+    }
+
+    /// A body with a value of the wrong type is decoded once: where the decode stopped says where the value is.
+    #[test]
+    fn a_wrong_type_decodes_the_body_once() {
+        let refused = super::json_decode::<Parcel>(None, br#"{"weight":2,"label":5}"#);
+        assert!(matches!(refused, Err(crate::ClientError::Decode { pointer, .. }) if pointer == "/label"));
+        assert_eq!(DECODES.get(), 1);
+    }
+
+    /// Returns the pointer and the message that the tracker gives while decoding, `None` when `body` decodes.
+    fn tracked(body: &[u8]) -> Option<(String, String)> {
+        let mut d = serde_json::Deserializer::from_slice(body);
+        crate::path::deserialize::<_, Order>(crate::integral::Ints(&mut d))
+            .and_then(|_| d.end().map_err(|e| (String::new(), e)))
+            .err()
+            .map(|(pointer, e)| (pointer, crate::text::without_value(crate::text::without_position(&e))))
+    }
+
+    /// Returns the pointer and the message that [`super::json_decode`] gives, `None` when `body` decodes.
+    fn found(body: &[u8]) -> Option<(String, String)> {
+        match super::json_decode::<Order>(None, body) {
+            Ok(_) => None,
+            Err(crate::ClientError::Decode { pointer, message, .. }) => Some((pointer, message)),
+            Err(e) => Some((String::new(), format!("not a decode error: {e}"))),
+        }
+    }
+
+    /// A failed decode points where the tracker points and says what it says, without the tracker: with each byte of a
+    /// body removed, replaced by each byte that JSON gives a meaning, or preceded by it, and with the body cut short at
+    /// each byte. Compact and pretty.
+    #[test]
+    fn a_failure_points_where_the_tracker_does() {
+        let changes = [
+            (r#""sku":"B-2""#, r#""sku":5"#),
+            (r#""quantity":1"#, r#""quantity":300"#),
+            (r#""quantity":1"#, r#""quantity":"1""#),
+            (r#""quantity":1"#, r#""quantity":tru"#),
+            (r#""quantity":1,"#, ""),
+            (r#""name":"Anne","#, ""),
+            (r#""cents":5,"#, ""),
+            (r#","priority":3"#, ""),
+            (r#""currency":"EUR"}"#, r#""currency":"GBP"}"#),
+            (r#""currency":"EUR"},"tags":[]"#, r#""currency":"GBP"},"tags":[]"#),
+            (r#""cents":5"#, r#""cent":5"#),
+            (r#""cents":5"#, r#""cents":5,"cents":6"#),
+            (r#""tags":[]"#, r#""tags":[1]"#),
+            (r#""tags":[]"#, r#""tags":[""]"#),
+            (r#""tags":[]"#, r#""tags":["a",""]"#),
+            (r#""tags":[]"#, r#""tags":["a","b","c"]"#),
+            (r#""tags":[]"#, r#""tags":[{},{},{}]"#),
+            (r#""tags":["g",{}]"#, r#""tags":["g",{},{}]"#),
+            (r#""tags":[]"#, r#""tags":"gift""#),
+            (r#""name":"Anne""#, r#""name":null"#),
+            (r#""postcode":"10115""#, r#""postcode":10115"#),
+            (r#""e":2"#, r#""e":"two""#),
+            (r#""e":2"#, r#""e":2,"f":3"#),
+            (r#""e":2"#, r#""e":2,"f":{}"#),
+            (r#""lines":["#, r#""lines":{"#),
+            (r#""buyer":{"#, r#""buyer":[{"#),
+            (r#""priority":3"#, r#""priority":3,"lines":[]"#),
+        ];
+        let pretty = |text: &str| serde_json::to_string_pretty(&serde_json::from_str::<Value>(text).ok()?).ok();
+        let mut bodies: Vec<Vec<u8>> = vec![];
+        for (from, to) in changes {
+            let body = ORDER.replacen(from, to, 1);
+            assert_ne!(body, ORDER, "{from}");
+            bodies.extend(pretty(&body).map(String::into_bytes));
+            bodies.push(body.into_bytes());
+        }
+        for text in [Some(ORDER.to_owned()), pretty(ORDER)].into_iter().flatten() {
+            let bytes = text.as_bytes();
+            for at in 0..=bytes.len() {
+                let (before, after) = bytes.split_at_checked(at).unwrap_or_default();
+                let rest = after.get(1..).unwrap_or_default();
+                bodies.extend([before.to_vec(), [before, rest].concat()]);
+                for byte in *br#"{}[],:"0-x "# {
+                    bodies.extend([[before, &[byte], rest].concat(), [before, &[byte], after].concat()]);
+                }
+            }
+        }
+        bodies.retain(|body| !body.iter().all(u8::is_ascii_whitespace));
+        let mut mismatches = vec![];
+        for body in &bodies {
+            if found(body) != tracked(body) {
+                let text = String::from_utf8_lossy(body);
+                mismatches.push(format!("{text:?}\n  found {:?}\n  tracked {:?}", found(body), tracked(body)));
+            }
+        }
+        assert_eq!(found(ORDER.as_bytes()), None);
+        assert!(mismatches.is_empty(), "{} mismatches\n{}", mismatches.len(), mismatches.join("\n"));
+    }
 
     /// A `const` of a number accepts the number or text that spells it. Other text is refused.
     #[test]

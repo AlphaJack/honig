@@ -57,6 +57,185 @@ fn record(failed: &RefCell<Option<String>>, at: &Chain<'_>) {
     }
 }
 
+/// Forgets where a value decoded from its own text failed, before a body is decoded without the tracker.
+pub(crate) fn forget_nested() {
+    NESTED.with_borrow_mut(|n| *n = None);
+}
+
+/// Where a decode of a body stopped.
+pub(crate) struct Stop {
+    /// How many bytes it read.
+    pub(crate) read: usize,
+    /// It failed for a value that is JSON, not for the JSON itself.
+    pub(crate) in_value: bool,
+    /// It failed because the body ended.
+    pub(crate) ended: bool,
+}
+
+/// Returns the pointer of the value that a decode of `body` failed in, from where it stopped. One pass over the bytes
+/// read, without decoding them.
+///
+/// An error that a value raises after it was decoded gets its position only when the decoder is done with the object or
+/// the list around it: past the `}` or the `]` that ends it, or past the `,` of a list. An error of that object or list
+/// itself, or of the next item, has the same position. `fails_before_its_end` decodes `body` cut before that byte: when
+/// it still fails for another reason than its end, the value failed, not what is around it.
+pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u8]) -> bool) -> String {
+    let mut read = body.get(..stop.read).unwrap_or(body);
+    if stop.in_value
+        && let Some(end) = read.iter().rposition(|b| !b.is_ascii_whitespace())
+        && let Some((before, b"}" | b"]" | b",")) = read.split_at_checked(end).map(|(before, rest)| (before, rest.trim_ascii()))
+        && fails_before_its_end(before)
+    {
+        read = before;
+    }
+    // The last byte that a syntax error read is the one that JSON does not allow there.
+    let refused = if stop.in_value || stop.ended { None } else { read.split_last() };
+    let (mut frames, place, unfinished) = scan(refused.map_or(read, |(_, before)| before));
+    // After a number or a literal that is whole, the error is about what follows it. A digit there makes the number one
+    // that JSON does not allow.
+    let in_scalar = unfinished || refused.is_some_and(|(byte, before)| {
+        byte.is_ascii_digit() && before.last().is_some_and(u8::is_ascii_digit) && matches!(place, Place::Scalar)
+    });
+    let members = match place {
+        // An error of a key that is not about the syntax is the object's: a member that it does not have.
+        Place::Key => frames.len().saturating_sub(1),
+        Place::AfterKey if stop.in_value => frames.len().saturating_sub(1),
+        // What follows a value that decoded is not JSON, or is missing: the object fails, or the next item of the list.
+        Place::Done | Place::Scalar if !stop.in_value && !in_scalar => {
+            if let Some(Frame::Array(index)) = frames.last_mut() {
+                *index += 1;
+                frames.len()
+            } else {
+                frames.len().saturating_sub(1)
+            }
+        }
+        Place::AfterKey | Place::Colon | Place::Value | Place::Done | Place::Scalar => frames.len(),
+    };
+    let mut pointer: String = frames.iter().take(members).map(Frame::token).collect();
+    pointer.push_str(&NESTED.with_borrow_mut(Option::take).unwrap_or_default());
+    pointer
+}
+
+/// Returns the objects and lists that `read` ends in, the outermost first, where it ends in the innermost, and whether
+/// it ends in a number or a literal that is not whole.
+fn scan(read: &[u8]) -> (Vec<Frame<'_>>, Place, bool) {
+    let mut frames = vec![];
+    let mut unfinished = false;
+    let mut place = Place::Value;
+    let mut i = 0;
+    while let Some(&b) = read.get(i) {
+        i += 1;
+        match (b, place) {
+            (b'"', Place::Key) => match string_end(read, i) {
+                Some(end) => {
+                    if let Some(Frame::Object(key)) = frames.last_mut() {
+                        *key = read.get(i - 1..end);
+                    }
+                    (i, place) = (end, Place::AfterKey);
+                }
+                None => i = read.len(),
+            },
+            (b':', Place::AfterKey) => place = Place::Colon,
+            (b'"', Place::Value | Place::Colon) => match string_end(read, i) {
+                Some(end) => (i, place) = (end, Place::Scalar),
+                None => i = read.len(),
+            },
+            (b'{', Place::Value | Place::Colon) => {
+                frames.push(Frame::Object(None));
+                place = Place::Key;
+            }
+            (b'[', Place::Value | Place::Colon) => {
+                frames.push(Frame::Array(0));
+                place = Place::Value;
+            }
+            (b'}', Place::Key | Place::Done | Place::Scalar) if matches!(frames.last(), Some(Frame::Object(_))) => {
+                frames.pop();
+                place = Place::Done;
+            }
+            // `]` closes a list that is empty or done, not one after a `,`.
+            (b']', Place::Value) if matches!(frames.last(), Some(Frame::Array(0))) => {
+                frames.pop();
+                place = Place::Done;
+            }
+            (b']', Place::Done | Place::Scalar) if matches!(frames.last(), Some(Frame::Array(_))) => {
+                frames.pop();
+                place = Place::Done;
+            }
+            (b',', Place::Done | Place::Scalar) => match frames.last_mut() {
+                Some(Frame::Object(key)) => {
+                    *key = None;
+                    place = Place::Key;
+                }
+                Some(Frame::Array(index)) => {
+                    *index += 1;
+                    place = Place::Value;
+                }
+                None => {}
+            },
+            // A number or a literal: it ends where a delimiter starts.
+            (b'-' | b'0'..=b'9' | b'a'..=b'z', Place::Value | Place::Colon) => {
+                let rest = read.get(i..).unwrap_or_default();
+                let end = i + rest.iter().position(|c| b" \t\n\r,]}".contains(c)).unwrap_or(rest.len());
+                let token = read.get(i - 1..end).unwrap_or_default();
+                unfinished = end == read.len() && serde_json::from_slice::<de::IgnoredAny>(token).is_err();
+                (i, place) = (end, Place::Scalar);
+            }
+            // Whitespace, or a byte that JSON does not allow there: the last byte read, where the decoder stopped.
+            _ => {}
+        }
+    }
+    (frames, place, unfinished)
+}
+
+/// Where the scan of [`at`] is in the innermost object or list.
+#[derive(Clone, Copy)]
+enum Place {
+    /// Before a key or in it.
+    Key,
+    /// After a key, before its `:`.
+    AfterKey,
+    /// After the `:` of a key.
+    Colon,
+    /// Before a value or in it.
+    Value,
+    /// After an object or a list.
+    Done,
+    /// After a string, a number or a literal.
+    Scalar,
+}
+
+/// An object with the text of its current key, quotes included, or a list with the index of its current item.
+enum Frame<'a> {
+    Object(Option<&'a [u8]>),
+    Array(usize),
+}
+
+impl Frame<'_> {
+    /// Returns the reference token of the current member: `/` and the key escaped as RFC 6901 says, or the index.
+    fn token(&self) -> String {
+        match self {
+            Self::Object(Some(text)) => {
+                let key = serde_json::from_slice::<String>(text)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(text).trim_matches('"').to_owned());
+                format!("/{}", key.replace('~', "~0").replace('/', "~1"))
+            }
+            Self::Object(None) => String::new(),
+            Self::Array(index) => format!("/{index}"),
+        }
+    }
+}
+
+/// Returns the index after the closing quote of the string whose text starts at `from`. `None`: `read` ends in it.
+fn string_end(read: &[u8], mut from: usize) -> Option<usize> {
+    while let Some(at) = read.get(from..).and_then(|rest| memchr::memchr2(b'"', b'\\', rest)) {
+        if read.get(from + at) == Some(&b'"') {
+            return Some(from + at + 1);
+        }
+        from += at + 2;
+    }
+    None
+}
+
 struct Tracked<'a, 'b, D> {
     de: D,
     at: &'a Chain<'a>,

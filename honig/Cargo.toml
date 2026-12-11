@@ -68,8 +68,8 @@ idna = { version = "1", optional = true }
 icu_properties = { version = "2", optional = true }
 # `pattern` checks: ECMA-262 as JSON Schema interprets it.
 corvus-regex-ecma262 = { version = "0.2.7", optional = true }
-# `simd`: SIMD JSON. serde_json still reports where a body that fails to
-# decode is wrong. sonic-rs has SIMD on x86_64 and aarch64 only. Elsewhere JSON stays on serde_json.
+# `simd`: SIMD JSON. serde_json still words what is wrong with a body that is
+# not JSON. sonic-rs has SIMD on x86_64 and aarch64 only. Elsewhere JSON stays on serde_json.
 
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 # 0.5.11: the depth limit fits a 2 MiB stack in debug builds too (cloudwego/sonic-rs#267).
