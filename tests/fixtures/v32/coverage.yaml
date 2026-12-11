@@ -236,6 +236,14 @@ paths:
       operationId: exportOrders
       responses:
         2XX: {description: The orders., content: {application/jsonl: {itemSchema: {$ref: '#/components/schemas/Product'}}}}
+  # A required query parameter with one allowed value: the client sends it without an argument.
+  /orders/beta:
+    get:
+      operationId: listBetaOrders
+      parameters:
+        - {name: channel, in: query, required: true, schema: {type: string, const: beta}}
+      responses:
+        "204": {description: Listed.}
   # Two media types that decode the same way: one branch for both.
   /receipts:
     post:

@@ -14,7 +14,7 @@ use crate::ir::Api;
 use crate::ir::http::{Content, OpKind, Operation, Param, Resp, Status, Style};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
-use crate::ir::types::{JsonKind, Leaf, Ty};
+use crate::ir::types::{JsonKind, Kind, Leaf, Ty};
 
 /// Operations per router dispatch function (keeps each under `too_many_lines`).
 pub(crate) const DISPATCH_CHUNK: usize = 25;
@@ -325,10 +325,22 @@ pub(crate) fn param_init(space: &Space<'_>, p: &Param, n: &proc_macro2::Ident) -
     quote!(#n: #start,)
 }
 
-/// Returns the value an optional parameter starts at: its spec `default`, else `None`. A parameter without either is
-/// required: it has no start.
+/// Returns the value an optional parameter starts at: its spec `default`, the one value of a `const`, else `None`. A
+/// parameter without either is required: it has no start.
 pub(crate) fn param_start(space: &Space<'_>, p: &Param) -> TokenStream {
-    spec_default(space, p).unwrap_or_else(|| quote!(None))
+    spec_default(space, p).unwrap_or_else(|| {
+        if is_const(space, &p.ty) {
+            // The unit struct itself: an alias of it is no value.
+            ty(space, space.types.unalias(&p.ty), true)
+        } else {
+            quote!(None)
+        }
+    })
+}
+
+/// Returns whether `t` allows one value only: the caller never chooses it.
+pub(crate) fn is_const(space: &Space<'_>, t: &Ty) -> bool {
+    matches!(space.types.unalias(t), Ty::Named(id) if matches!(space.types.get(*id).kind, Kind::Const(_)))
 }
 
 /// Returns `use super::operations as ops;` when `api` has an operation: the client and the server refer to `ops` only

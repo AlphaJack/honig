@@ -304,6 +304,14 @@ impl api::Api for Products {
         Ok(ops::copy_products::Response::NoContent)
     }
 
+    async fn list_beta_orders(
+        &self,
+        req: ops::list_beta_orders::HandlerRequest<Self>,
+    ) -> Answer<ops::list_beta_orders::Response> {
+        self.keep(&req.params);
+        Ok(ops::list_beta_orders::Response::NoContent)
+    }
+
     async fn get_product(&self, req: ops::get_product::HandlerRequest<Self>) -> Answer<ops::get_product::Response> {
         self.keep(&req.params);
         let product = lamp_numbered(req.params.product_id).map_err(|e| {
@@ -506,6 +514,16 @@ async fn each_method_reaches_its_operation() {
     let copy = ops::copy_products::Params { x_trace: Some("01234567-89ab-4def-8123-456789abcdef".parse().unwrap()) };
     assert_eq!(client.copy_products(copy.clone()).await.ok(), Some(ops::copy_products::Response::NoContent));
     assert_eq!(products.last(), Some(copy));
+}
+
+/// A required parameter with one allowed value takes no argument: the client sends that value and the server checks it.
+#[tokio::test]
+async fn a_parameter_with_one_value_is_sent_without_an_argument() {
+    let products = Arc::new(Products::default());
+    let sent = ops::list_beta_orders::Params::new();
+    let got = served(&products).list_beta_orders(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::list_beta_orders::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
 }
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
