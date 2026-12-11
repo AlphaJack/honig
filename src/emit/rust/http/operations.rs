@@ -21,6 +21,7 @@ use crate::emit::rust::syntax::{Member, builder_setter, converts};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::emit::rust::types::parses;
+use crate::emit::rust::{Entry, ItemKind, Part};
 use crate::ir::Api;
 use crate::ir::http::{Content, Link, LinkTarget, Location, OpKind, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
@@ -36,7 +37,7 @@ fn conveniences(opts: &crate::emit::Options) -> bool {
 /// the API. A binary that only serves it (no client) never refers to them. So they are left out and not left unused.
 /// In a binary an item that nothing refers to is dead code, and a handler may build only some of the responses of its
 /// operation, or none when it is left to its `501` default.
-pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> TokenStream {
+pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Vec<Part> {
     let (binary, serves, conveniences) = (opts.rust.binary, opts.server.is_some(), conveniences(opts));
     let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, opts));
     let dead_code = match (binary, serves, conveniences) {
@@ -75,10 +76,18 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
             op.responses.iter().flat_map(|r| &r.contents).any(|c| super::codec::xml_child(space, c).is_some())
         });
     let types = super::shared::types_import(roots);
-    quote! {
-        #header #types #servers #security #scopes #operation #hook_operation #schemes #hook_schemes
-        #(#mods)* #responses #tags
+    let mut parts = vec![(None, quote!(#header #types #servers #security))];
+    parts.extend(scopes);
+    parts.push((None, quote!(#operation #hook_operation #schemes #hook_schemes)));
+    for (op, module) in api.http.operations.iter().zip(mods) {
+        let name = snake_ident(&op.name).to_string();
+        parts.push((Some(Entry { name, kind: ItemKind::Operation, pointer: Some(op.pointer.clone()) }), module));
     }
+    parts.push((None, quote!(#responses)));
+    if let Some(tags) = tags {
+        parts.push((Some(Entry { name: "tags".to_owned(), kind: ItemKind::Tags, pointer: None }), tags));
+    }
+    parts
 }
 
 /// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.

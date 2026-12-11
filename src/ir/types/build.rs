@@ -240,6 +240,7 @@ impl<'a> Builder<'a> {
         let id = TypeId(self.defs.len());
         self.defs.push(TypeDef {
             name,
+            pointer: Some(ptr.to_owned()),
             doc: None,
             kind: Kind::Pending,
             xml: XmlHint::default(),

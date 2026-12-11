@@ -1,12 +1,12 @@
 //! The generator as one JavaScript function: the text of a description in, the items of its module out.
 
-use cargo_honig::__private::{RUNTIME_VERSION, generate_files, lines};
+use cargo_honig::__private::{self, RUNTIME_VERSION, generate_files, lines};
 use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use serde_json::{Value, json};
-use syn::{Fields, Item, Type};
+use syn::{Item, Type};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// Returns the module generated from `files`, a JSON object of file path to text.
@@ -33,20 +33,24 @@ pub fn generate(files: &str) -> String {
     let blocking =
         honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
     let settings = sources.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
-    let (files, diagnostics, operations, types, yours, output, settings, runtime) = match generate_files(&sources) {
-        Ok((g, output, runtime)) => {
-            let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
-            let yours = your_code(&g.files, &handlers, blocking);
-            let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
-            let mut features = vec!["axum", "reqwest"];
-            features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
-            let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
-            let runtime = if settings.is_some() { None } else { runtime };
-            (g.files, g.diagnostics, g.operations, g.types, yours, output, settings, runtime)
-        }
-        Err(d) => (vec![], d, 0, 0, json!({}), String::new(), None, None),
-    };
-    let files: Vec<Value> = files.iter().map(|(name, code)| file_json(name, code)).collect();
+    let (files, items, diagnostics, operations, types, yours, output, settings, runtime) =
+        match generate_files(&sources) {
+            Ok((g, output, runtime)) => {
+                let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
+                let yours = your_code(&g.files, &handlers, blocking);
+                let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
+                let mut features = vec!["axum", "reqwest"];
+                features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+                let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
+                let runtime = if settings.is_some() { None } else { runtime };
+                (g.files, g.items, g.diagnostics, g.operations, g.types, yours, output, settings, runtime)
+            }
+            Err(d) => (vec![], vec![], d, 0, 0, json!({}), String::new(), None, None),
+        };
+    let files: Vec<Value> = files
+        .iter()
+        .map(|(name, code)| file_json(name, code, &items.iter().filter(|i| &i.file == name).collect::<Vec<_>>()))
+        .collect();
     let pointers: Vec<&str> = diagnostics.0.iter().map(|d| d.pointer.as_str()).collect();
     let lines = diagnostic_lines(&pointers, &sources);
     let diagnostics: Vec<Value> = diagnostics
@@ -593,29 +597,22 @@ fn flatten(t: TokenTree) -> Vec<TokenTree> {
     if let TokenTree::Group(g) = &t { g.stream().into_iter().flat_map(flatten).collect() } else { vec![t] }
 }
 
-/// One item that the page lists: a type, an operation module or another top-level item, with its `impl` blocks.
-struct Group {
-    kind: &'static str,
-    name: String,
-    /// The line of the file where the item starts, from 1.
-    line: usize,
-    code: String,
-}
-
 /// Returns a generated file for the page: its name, its code, its items and the names it defines.
-#[expect(clippy::disallowed_methods, reason = "reads a generated file back to list its items")]
-fn file_json(name: &str, code: &str) -> Value {
+#[expect(clippy::disallowed_methods, reason = "reads a generated file back to index the names it defines")]
+fn file_json(name: &str, code: &str, index: &[&__private::Item]) -> Value {
     let Ok(file) = syn::parse_file(code) else {
         return json!({ "name": name, "items": [], "definitions": [], "code": code });
     };
     let mut found = vec![];
     definitions(&file.items, "", &mut found);
-    json!({ "name": name, "items": items(&file, code), "definitions": found, "code": code })
+    let items = items(code, index, &found);
+    let found: Vec<Value> = found.iter().map(|(path, line)| json!({ "path": path, "line": line })).collect();
+    json!({ "name": name, "items": items, "definitions": found, "code": code })
 }
 
 /// Adds each name that `items` define as its path inside the file and the line of the name, such as
 /// `pokemon_list::Request` or `Client::pokemon_list`: the page finds a path that you search for with them.
-fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
+fn definitions(items: &[Item], prefix: &str, out: &mut Vec<(String, usize)>) {
     for item in items {
         match item {
             Item::Struct(s) => add(out, prefix, &s.ident),
@@ -671,142 +668,44 @@ fn definitions(items: &[Item], prefix: &str, out: &mut Vec<Value>) {
 }
 
 /// Adds `ident` under `prefix` to the definitions.
-fn add(out: &mut Vec<Value>, prefix: &str, ident: &proc_macro2::Ident) {
-    out.push(json!({ "path": format!("{prefix}{ident}"), "line": ident.span().start().line }));
+fn add(out: &mut Vec<(String, usize)>, prefix: &str, ident: &proc_macro2::Ident) {
+    out.push((format!("{prefix}{ident}"), ident.span().start().line));
 }
 
-/// Returns the top-level items of `file`, printed as `code`. An `impl` or a helper macro joins the type whose name it
-/// starts with.
-fn items(file: &syn::File, code: &str) -> Vec<Value> {
+/// One item that the page lists, with the lines of its code.
+struct Group<'a> {
+    kind: &'static str,
+    name: &'a str,
+    /// The lines of the file, from 1. `None` as its end: up to the next item.
+    line: usize,
+    end: Option<usize>,
+}
+
+/// Returns the items that the page lists in a file printed as `code`: each type and operation of the generator's
+/// `index`, then each other top-level name of `found` outside them as `other`, which ends where the next item starts.
+fn items(code: &str, index: &[&__private::Item], found: &[(String, usize)]) -> Vec<Value> {
     let lines: Vec<&str> = code.lines().collect();
-    let starts: Vec<usize> = file.items.iter().map(start_line).collect();
-    let mut groups: Vec<Group> = vec![];
-    let mut pending = vec![];
-    for (i, item) in file.items.iter().enumerate() {
-        let end = starts.get(i + 1).map_or(lines.len(), |next| next - 1);
-        let text = lines[starts[i] - 1..end].join("\n").trim_end().to_owned();
-        match define(item) {
-            Some((kind, name)) => groups.push(Group { kind, name, line: starts[i], code: text }),
-            None => pending.push((owner(item), label(item), starts[i], text)),
-        }
-    }
-    for (name, label, line, text) in pending {
-        let base = name.as_deref().map(|n| n.strip_suffix("Variants").unwrap_or(n));
-        match groups.iter_mut().find(|g| Some(g.name.as_str()) == base) {
-            Some(g) => {
-                g.code.push_str("\n\n");
-                g.code.push_str(&text);
-            }
-            None => groups.push(Group { kind: "other", name: label, line, code: text }),
-        }
-    }
+    let inside = |line: usize| index.iter().any(|i| (i.line..=i.end).contains(&line));
+    let mut groups: Vec<Group<'_>> =
+        index.iter().map(|i| Group { kind: i.kind.as_str(), name: &i.name, line: i.line, end: Some(i.end) }).collect();
+    groups.extend(
+        found.iter().filter(|(path, line)| !path.contains("::") && !inside(*line)).map(|(path, line)| Group {
+            kind: "other",
+            name: path,
+            line: *line,
+            end: None,
+        }),
+    );
     groups.sort_by_key(|g| g.line);
-    groups.into_iter().map(|g| json!({ "kind": g.kind, "name": g.name, "line": g.line, "code": g.code })).collect()
-}
-
-/// The line where `item` starts, its doc comments and attributes included.
-fn start_line(item: &Item) -> usize {
-    item.to_token_stream().into_iter().next().map_or(1, |t| t.span().start().line)
-}
-
-/// The kind and name of what `item` defines, or `None` for an `impl` or a helper macro.
-fn define(item: &Item) -> Option<(&'static str, String)> {
-    Some(match item {
-        Item::Struct(s) => {
-            let name = s.ident.to_string();
-            let union = |ty: &Type| matches!(ty, Type::Path(p) if p.path.segments.last().is_some_and(|l| l.ident == format!("{name}Variants")));
-            let kind = match &s.fields {
-                Fields::Unnamed(f) if f.unnamed.len() == 1 => {
-                    if f.unnamed.first().is_some_and(|field| union(&field.ty)) { "union" } else { "newtype" }
-                }
-                Fields::Named(_) | Fields::Unnamed(_) | Fields::Unit => "struct",
-            };
-            (kind, name)
-        }
-        Item::Enum(e) if e.ident.to_string().ends_with("Variants") => return None,
-        Item::Enum(e) => ("enum", e.ident.to_string()),
-        Item::Type(t) => ("alias", t.ident.to_string()),
-        Item::Mod(m) if m.ident == "tags" => ("tags", m.ident.to_string()),
-        Item::Mod(m) => ("operation", m.ident.to_string()),
-        Item::Trait(t) => ("trait", t.ident.to_string()),
-        Item::Const(c) => ("const", c.ident.to_string()),
-        Item::Static(s) => ("static", s.ident.to_string()),
-        Item::Fn(f) => ("fn", f.sig.ident.to_string()),
-        Item::Macro(m) if m.mac.path.segments.last().is_some_and(|l| l.ident == "object") => {
-            ("struct", after_keyword(m.mac.tokens.clone())?.to_string())
-        }
-        Item::ExternCrate(_)
-        | Item::ForeignMod(_)
-        | Item::Impl(_)
-        | Item::Macro(_)
-        | Item::TraitAlias(_)
-        | Item::Union(_)
-        | Item::Use(_)
-        | Item::Verbatim(_)
-        | _ => return None,
-    })
-}
-
-/// The type that an `impl`, an enum of union branches or a helper macro belongs to.
-fn owner(item: &Item) -> Option<String> {
-    match item {
-        Item::Impl(i) => {
-            let Type::Path(p) = &*i.self_ty else { return None };
-            p.path.segments.last().map(|l| l.ident.to_string())
-        }
-        Item::Enum(e) => Some(e.ident.to_string()),
-        Item::Macro(m) => m
-            .mac
-            .tokens
-            .clone()
-            .into_iter()
-            .find_map(|t| if let TokenTree::Ident(i) = t { Some(i.to_string()) } else { None }),
-        Item::Const(_)
-        | Item::ExternCrate(_)
-        | Item::Fn(_)
-        | Item::ForeignMod(_)
-        | Item::Mod(_)
-        | Item::Static(_)
-        | Item::Struct(_)
-        | Item::Trait(_)
-        | Item::TraitAlias(_)
-        | Item::Type(_)
-        | Item::Union(_)
-        | Item::Use(_)
-        | Item::Verbatim(_)
-        | _ => None,
-    }
-}
-
-/// A short name for an item that belongs to no type of this file: `impl Trait for Type`, `use …` or `macro!`.
-fn label(item: &Item) -> String {
-    let path = |p: &syn::Path| p.segments.iter().map(|s| s.ident.to_string()).collect::<Vec<_>>().join("::");
-    match item {
-        Item::Impl(i) => {
-            let ty =
-                if let Type::Path(p) = &*i.self_ty { path(&p.path) } else { i.self_ty.to_token_stream().to_string() };
-            match &i.trait_ {
-                Some((t, _)) => format!("impl {} for {ty}", path(t)),
-                None => format!("impl {ty}"),
-            }
-        }
-        Item::Use(u) => format!("use {}", u.tree.to_token_stream()).replace(" :: ", "::").replace(" ,", ","),
-        Item::Macro(m) => format!("{}!", path(&m.mac.path)),
-        Item::Const(_)
-        | Item::Enum(_)
-        | Item::ExternCrate(_)
-        | Item::Fn(_)
-        | Item::ForeignMod(_)
-        | Item::Mod(_)
-        | Item::Static(_)
-        | Item::Struct(_)
-        | Item::Trait(_)
-        | Item::TraitAlias(_)
-        | Item::Type(_)
-        | Item::Union(_)
-        | Item::Verbatim(_)
-        | _ => item.to_token_stream().into_iter().take(3).map(|t| t.to_string()).collect::<Vec<_>>().join(" "),
-    }
+    let starts: Vec<usize> = groups.iter().map(|g| g.line).collect();
+    groups
+        .iter()
+        .zip(starts.iter().skip(1).map(|next| next - 1).chain([lines.len()]))
+        .map(|(g, next)| {
+            let text = lines.get(g.line - 1..g.end.unwrap_or(next)).unwrap_or_default().join("\n");
+            json!({ "kind": g.kind, "name": g.name, "line": g.line, "code": text.trim_end() })
+        })
+        .collect()
 }
 
 /// The identifier after the first `struct` or `enum` in `tokens`.
@@ -953,7 +852,7 @@ mod tests {
     #[test]
     fn a_file_lists_the_paths_it_defines() {
         let code = "pub mod get_product {\n    pub type Request<A> = ();\n}\nimpl Client {\n    pub fn get_product(&self) {}\n}\n";
-        let file = super::file_json("operations.rs", code);
+        let file = super::file_json("operations.rs", code, &[]);
         let found: Vec<String> = file["definitions"]
             .as_array()
             .unwrap()
@@ -1112,8 +1011,8 @@ impl Api for MyApi {
         assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));
     }
 
-    /// The tabs of the page list each item of the shop's internal API under its kind, and each impl of a type or an
-    /// operation joins it.
+    /// The tabs of the page list each item of the shop's internal API under its kind, with each impl of the type. Each
+    /// other top-level name owns the lines up to the next item, for the search.
     #[test]
     fn the_items_of_the_shop_have_their_kinds() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -1121,28 +1020,24 @@ impl Api for MyApi {
         let settings = "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\n";
         let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
         let out: serde_json::Value = serde_json::from_str(&super::generate(&files)).unwrap();
-        let mut found = std::collections::BTreeSet::new();
+        let mut found = std::collections::BTreeMap::new();
         for file in out["files"].as_array().unwrap() {
             for item in file["items"].as_array().unwrap() {
-                found.insert(format!("{} {} {}", file["name"].as_str().unwrap(), item["kind"], item["name"]));
+                let key = format!("{} {} {}", file["name"].as_str().unwrap(), item["kind"], item["name"]);
+                found.insert(key, item["code"].as_str().unwrap().to_owned());
             }
         }
         for want in [
             r#"operations.rs "operation" "get_product""#,
-            r#"types.rs "enum" "Product""#,
+            r#"types.rs "union" "Product""#,
             r#"types.rs "struct" "Jar""#,
             r#"types.rs "enum" "ProductEventEvent""#,
-            r#"server.rs "trait" "Api""#,
+            r#"operations.rs "enum" "BearerScope""#,
+            r#"server.rs "other" "Api""#,
         ] {
-            assert!(found.contains(want), "no {want} in {found:#?}");
+            assert!(found.contains_key(want), "no {want} in {:#?}", found.keys());
         }
-        let model = |f: &&String| f.starts_with("types.rs ") || f.starts_with("operations.rs ");
-        let other: Vec<&String> =
-            found.iter().filter(model).filter(|f| f.contains(r#" "other" "#) && !f.contains(r#" "use "#)).collect();
-        assert_eq!(
-            other,
-            Vec::<&String>::new(),
-            "items of the model, other than imports, that join no type or operation"
-        );
+        let product = &found[r#"types.rs "union" "Product""#];
+        assert!(product.contains("impl From<Jar> for Product") && product.contains("impl Product {"), "{product}");
     }
 }

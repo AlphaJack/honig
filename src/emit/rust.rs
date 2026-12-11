@@ -47,6 +47,72 @@ pub(crate) struct Options {
     pub crates: Vec<String>,
 }
 
+/// What a generated item declares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ItemKind {
+    /// The module of an operation.
+    Operation,
+    /// The module of the tags, one module per tag.
+    Tags,
+    /// An object schema, or a constant one.
+    Struct,
+    /// An enum of strings or integers.
+    Enum,
+    /// A `oneOf` or `anyOf`.
+    Union,
+    /// A string or a number with limits, or a type with checks of its own.
+    Newtype,
+    /// Another type under a name of its own.
+    Alias,
+}
+
+impl ItemKind {
+    /// Returns the kind in lowercase: `operation`, `tags`, `struct`, `enum`, `union`, `newtype` or `alias`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Operation => "operation",
+            Self::Tags => "tags",
+            Self::Struct => "struct",
+            Self::Enum => "enum",
+            Self::Union => "union",
+            Self::Newtype => "newtype",
+            Self::Alias => "alias",
+        }
+    }
+}
+
+/// An item of a generated file that the description declares: a type or an operation, where it starts and the pointer
+/// of what declares it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Item {
+    /// The file, such as `types.rs`.
+    pub file: String,
+    /// The Rust name of the item.
+    pub name: String,
+    /// What it declares.
+    pub kind: ItemKind,
+    /// The line of the file where its first item starts, from 1.
+    pub line: usize,
+    /// The last line of its last item.
+    pub end: usize,
+    /// The pointer of its schema or operation. `None` for a type that Honig derives from another one.
+    pub pointer: Option<String>,
+}
+
+/// The tokens of a part of a file, led by the item that they declare, if any.
+pub(crate) type Part = (Option<Entry>, TokenStream);
+
+/// An [`Item`] before it is printed: without its file and line.
+#[derive(Debug, Clone)]
+pub(crate) struct Entry {
+    pub name: String,
+    pub kind: ItemKind,
+    pub pointer: Option<String>,
+}
+
 /// The method of an operation as your `impl` of the server trait writes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Handler {
@@ -107,7 +173,7 @@ pub(crate) const FILES: [(&str, &str); 6] = [
 /// The files of a generated module, each printed, or the error of a file whose tokens form no Rust file.
 #[derive(Debug)]
 pub(crate) struct Trees {
-    files: Vec<(&'static str, Result<String, Error>)>,
+    files: Vec<(&'static str, Result<Text, Error>)>,
     /// The first line of every file: the `@generated` marker (code review tools collapse such files in diffs).
     header: String,
 }
@@ -292,13 +358,13 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
     if opts.client.is_some() {
-        files.push(("client.rs", Box::new(|| http::client(api, space, opts))));
+        files.push(("client.rs", Box::new(|| vec![(None, http::client(api, space, opts))])));
     }
     if opts.server.is_some() {
-        files.push(("server.rs", Box::new(|| http::server(api, space, aliases, opts))));
+        files.push(("server.rs", Box::new(|| vec![(None, http::server(api, space, aliases, opts))])));
     }
     let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
-    printed.extend(examples.map(|tokens| print_file("tests.rs", tokens, binary)));
+    printed.extend(examples.map(|tokens| print_file("tests.rs", vec![(None, tokens)], binary)));
     let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
     for (_, _, names) in &printed {
         used.extend(names.iter().cloned());
@@ -306,7 +372,8 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     honig_names(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
     let library: Vec<proc_macro2::Ident> = used.difference(&declared).map(|n| syntax::ident(n)).collect();
     let reexport = (!library.is_empty()).then(|| quote!(pub use ::honig::{#(#library),*};));
-    let mut files = vec![("mod.rs", print::print("mod.rs", quote!(#root #reexport), binary))];
+    let root = print::print("mod.rs", quote!(#root #reexport), binary).map(|code| (code, vec![]));
+    let mut files = vec![("mod.rs", root)];
     files.extend(printed.into_iter().map(|(name, code, _)| (name, code)));
     let header = format!(
         "{MARKER} from {} {}. Do not edit, rerun `cargo honig generate`.\n",
@@ -317,17 +384,25 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
 }
 
 /// Emits the tokens of one file of the module.
-type Emit<'a> = Box<dyn Fn() -> TokenStream + Sync + 'a>;
+type Emit<'a> = Box<dyn Fn() -> Vec<Part> + Sync + 'a>;
+
+/// A file printed: its text and the bytes of each of its entries.
+type Text = (String, Vec<(std::ops::Range<usize>, Entry)>);
+
+/// The files of a module as (name, source), and the items of the description in them.
+pub(crate) type Files = (Vec<(String, String)>, Vec<Item>);
 
 /// One file of the module: its name, its text and the names of Honig that it refers to.
-type Printed = (&'static str, Result<String, Error>, BTreeSet<String>);
+type Printed = (&'static str, Result<Text, Error>, BTreeSet<String>);
 
 /// Returns the file `name` printed from `tokens`, and the names of Honig that it refers to by `::honig::<name>`: the
 /// library items that your code meets in the generated signatures, which `mod.rs` re-exports.
-fn print_file(name: &'static str, tokens: TokenStream, binary: bool) -> Printed {
+fn print_file(name: &'static str, parts: Vec<Part>, binary: bool) -> Printed {
     let mut used = BTreeSet::new();
-    honig_names(tokens.clone(), &mut used, None);
-    (name, print::print(name, tokens, binary), used)
+    for (_, tokens) in &parts {
+        honig_names(tokens.clone(), &mut used, None);
+    }
+    (name, print::print_parts(name, parts, binary), used)
 }
 
 /// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`. Adds every identifier of
@@ -360,13 +435,28 @@ fn honig_names(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mu
 /// in diffs).
 pub(crate) const MARKER: &str = "// @generated by Honig";
 
-/// Returns the files of `trees` as Rust source, each led by the header.
+/// Returns the files of `trees` as Rust source, each led by the header, and the items that the description declares.
 ///
 /// # Errors
 /// Tokens that do not form a Rust file. That is a bug in the generator. The message points to it.
-pub(crate) fn print(trees: Trees) -> Result<Vec<(String, String)>, Error> {
+pub(crate) fn print(trees: Trees) -> Result<Files, Error> {
     let header = trees.header;
-    trees.files.into_iter().map(|(name, code)| Ok((name.to_owned(), format!("{header}{}", code?)))).collect()
+    let (mut files, mut items) = (vec![], vec![]);
+    for (name, text) in trees.files {
+        let (code, ranges) = text?;
+        // Each range ends with the line break of its last line. The header is one line.
+        let (mut line, mut at) = (2, 0);
+        for (range, entry) in ranges {
+            line += code.get(at..range.start).unwrap_or_default().matches('\n').count();
+            let breaks = code.get(range.clone()).unwrap_or_default().matches('\n').count();
+            let end = (line + breaks).saturating_sub(1).max(line);
+            at = range.start;
+            let Entry { name: item, kind, pointer } = entry;
+            items.push(Item { file: name.to_owned(), name: item, kind, line, end, pointer });
+        }
+        files.push((name.to_owned(), format!("{header}{code}")));
+    }
+    Ok((files, items))
 }
 
 /// Returns the generated `mod.rs`: the docs of the module, its files and the re-exports that your code refers to.

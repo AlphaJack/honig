@@ -139,6 +139,7 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
         let (doc, xml) = (def.doc.clone(), def.xml.clone());
         let shape = TypeDef {
             name,
+            pointer: None,
             doc,
             kind: std::mem::replace(&mut types.defs[i].kind, Kind::Pending),
             xml,
@@ -179,6 +180,7 @@ impl Wrapper<'_> {
         let name = if self.taken.contains(&name.key()) { name.and(&Name::new("Checked")) } else { name.clone() };
         self.types.defs.push(TypeDef {
             name: unique(name, self.taken),
+            pointer: None,
             doc: None,
             kind: Kind::Checked(Box::new(Checked { base: t.clone(), constraints: c.clone() })),
             xml: XmlHint::default(),

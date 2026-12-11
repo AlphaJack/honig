@@ -3349,3 +3349,57 @@ fn operation_modules_import_then_use_short_paths() {
     assert!(!module.contains("::honig::http::"), "{module}");
     assert!(!module.contains("struct Params"), "{module}");
 }
+
+/// The index of the generated files gives each operation and type its kind, the line where it starts and the pointer
+/// it comes from. The next item of the file starts after its last line.
+#[test]
+fn the_index_gives_each_type_and_operation_its_kind_line_and_pointer() {
+    let paths = json!({ "/products/{id}": { "get": {
+        "operationId": "getProduct",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "ok", "content": { "application/json": {
+            "schema": { "$ref": "#/components/schemas/Product" } } } } },
+    } } });
+    let schemas = json!({ "schemas": {
+        "Product": {
+            "oneOf": [{ "$ref": "#/components/schemas/Jar" }, { "$ref": "#/components/schemas/Course" }],
+            "discriminator": { "propertyName": "kind" },
+        },
+        "Jar": { "type": "object", "required": ["kind"], "properties": {
+            "kind": { "const": "Jar" }, "sku": { "$ref": "#/components/schemas/Sku" } } },
+        "Course": { "type": "object", "required": ["kind"], "properties": {
+            "kind": { "const": "Course" }, "grade": { "$ref": "#/components/schemas/Grade" } } },
+        "Sku": { "type": "string", "pattern": "^[A-Z]+$" },
+        "Grade": { "type": "string", "enum": ["a", "b"] },
+    } });
+    let generated =
+        common::generate(&common::spec("3.1.0", &paths, &schemas), &[], &crate::emit::Options::default()).unwrap();
+    let found: Vec<String> = generated
+        .items
+        .iter()
+        .map(|i| format!("{} {:?} {} {}", i.file, i.kind, i.name, i.pointer.as_deref().unwrap_or("-")))
+        .collect();
+    for want in [
+        "operations.rs Operation get_product /paths/~1products~1{id}/get",
+        "types.rs Union Product /components/schemas/Product",
+        "types.rs Struct Jar /components/schemas/Jar",
+        "types.rs Newtype Sku /components/schemas/Sku",
+        "types.rs Enum Grade /components/schemas/Grade",
+    ] {
+        assert!(found.iter().any(|f| f == want), "no {want} in {found:#?}");
+    }
+    for (i, item) in generated.items.iter().enumerate() {
+        let lines: Vec<&str> = common::file(&generated.files, &item.file).lines().collect();
+        let block = lines[item.line - 1..item.end].join("\n");
+        let first = lines[item.line - 1];
+        let starts = ["///", "#[", "pub ", "::honig::object!"];
+        assert!(starts.iter().any(|s| first.starts_with(s)), "{} starts at {first:?}", item.name);
+        let declares = [format!("mod {} ", item.name), format!("struct {}", item.name), format!("enum {} ", item.name)];
+        assert!(declares.iter().any(|d| block.contains(d.as_str())), "{} is not in\n{block}", item.name);
+        let last = lines[item.end - 1];
+        assert!(last.starts_with('}') || last.ends_with(';'), "{} ends at {last:?}", item.name);
+        if let Some(next) = generated.items.get(i + 1).filter(|n| n.file == item.file) {
+            assert!(item.end < next.line, "{} overlaps {}", item.name, next.name);
+        }
+    }
+}
