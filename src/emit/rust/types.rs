@@ -7,6 +7,7 @@ use quote::{format_ident, quote};
 use std::collections::BTreeMap;
 
 use super::syntax::{Member, doc_opt, has_float, holds, ident, lit, ty};
+use super::{Entry, ItemKind, Part};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
@@ -30,7 +31,7 @@ pub(super) fn emit(
     space: &Space<'_>,
     aliases: &BTreeMap<usize, usize>,
     opts: &crate::emit::Options,
-) -> TokenStream {
+) -> Vec<Part> {
     // Whether any body travels as XML.
     let xml = api
         .http
@@ -40,16 +41,19 @@ pub(super) fn emit(
         .any(|c| c.kind == crate::ir::media::MediaKind::Xml);
     let (extra, binary) = (opts.rust.derives.as_slice(), opts.rust.binary);
     let mut items = vec![];
+    // The index into `items` where the items of each type start, and its entry.
+    let mut starts = vec![];
     let mut builders = vec![];
     // Whether a builder refers to a generated type: then the module imports `types`.
     let mut builders_name_types = false;
     for (i, def) in space.types.defs.iter().enumerate() {
         let id = TypeId(i);
+        let name = type_ident(&def.name);
+        starts.push((items.len(), entry(def, &name, aliases.contains_key(&i))));
         if let Some(path) = &def.rust_type {
             external(&mut items, def, path);
             continue;
         }
-        let name = type_ident(&def.name);
         let doc = doc_opt(space.types.get(id).doc.as_deref());
         if let Some(&first) = aliases.get(&i) {
             let first = type_ident(&space.types.defs[first].name);
@@ -107,7 +111,48 @@ pub(super) fn emit(
     // A library exports the constructors. A binary may build a type only by decoding it.
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
     let builders = builders_mod(&builders, builders_name_types);
-    quote! { #header #(#items)* #builders }
+    parts(quote!(#header), items, starts, quote!(#builders))
+}
+
+/// Splits `items` into one part per type, from its start to the next, between the `header` and the `builders`.
+fn parts(
+    header: TokenStream,
+    items: Vec<TokenStream>,
+    starts: Vec<(usize, Option<Entry>)>,
+    builders: TokenStream,
+) -> Vec<Part> {
+    let mut parts = vec![(None, header)];
+    let mut items = items.into_iter();
+    let ends: Vec<usize> = starts.iter().skip(1).map(|(start, _)| *start).chain([usize::MAX]).collect();
+    for ((start, entry), end) in starts.into_iter().zip(ends) {
+        parts.push((entry, items.by_ref().take(end.saturating_sub(start)).collect()));
+    }
+    parts.push((None, builders));
+    parts
+}
+
+/// The entry of the items of `def`. None for your own type or a constant twin, which `use` brings in. Another twin is
+/// an alias of the first.
+fn entry(def: &TypeDef, name: &proc_macro2::Ident, twin: bool) -> Option<Entry> {
+    let kind = match (&def.rust_type, twin) {
+        (Some(_), _) => return None,
+        (None, true) if matches!(def.kind, Kind::Const(_)) => return None,
+        (None, true) => ItemKind::Alias,
+        (None, false) => item_kind(&def.kind)?,
+    };
+    Some(Entry { name: name.to_string(), kind, pointer: def.pointer.clone() })
+}
+
+/// The kind of the items of a type, or `None` for a type that emits none.
+fn item_kind(kind: &Kind) -> Option<ItemKind> {
+    Some(match kind {
+        Kind::Struct(_) | Kind::Const(_) => ItemKind::Struct,
+        Kind::StrEnum(_) | Kind::IntEnum(_) => ItemKind::Enum,
+        Kind::Union(_) => ItemKind::Union,
+        Kind::Alias(_) => ItemKind::Alias,
+        Kind::Newtype(_) | Kind::Checked(_) => ItemKind::Newtype,
+        Kind::Pending => return None,
+    })
 }
 
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the

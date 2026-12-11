@@ -12,6 +12,8 @@ use crate::emit::rust::{self, needs};
 pub struct Generated {
     /// Files to write as (path relative to the module directory, contents).
     pub files: Vec<(String, String)>,
+    /// The types and the operations of the files, in the order of each file.
+    pub items: Vec<rust::Item>,
     /// Every diagnostic from loading and building.
     pub diagnostics: Diagnostics,
     /// Number of generated operations.
@@ -174,8 +176,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     if diagnostics.refused() {
         return Err(diagnostics);
     }
-    let files = match rust::print(trees.0) {
-        Ok(files) => files,
+    let (files, items) = match rust::print(trees.0) {
+        Ok(printed) => printed,
         Err(e) => {
             diagnostics.error("", format!("{e} (a Honig bug: please report it)"));
             return Err(diagnostics);
@@ -209,6 +211,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
             },
         ),
         files,
+        items,
         diagnostics,
         operations,
         types,

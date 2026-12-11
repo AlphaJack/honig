@@ -7,6 +7,7 @@ use quote::{format_ident, quote};
 
 use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident};
+use crate::emit::rust::{Entry, ItemKind, Part};
 use crate::ir::Api;
 use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
@@ -113,7 +114,7 @@ pub(crate) fn scope_enum(api: &Api, scheme: &Scheme) -> Option<proc_macro2::Iden
 /// Returns one scope enum per scheme with scopes or roles: one variant per scope with `as_str` and `from_name`. A
 /// validator returns the scopes of a credential in it, so it cannot grant a scope of another scheme or one that the
 /// description does not list.
-pub(crate) fn scope_enums(api: &Api) -> TokenStream {
+pub(crate) fn scope_enums(api: &Api) -> Vec<Part> {
     let enums = api.schemes.iter().filter_map(|scheme| {
         let names = scheme_scopes(api, scheme);
         let name = scope_enum(api, scheme)?;
@@ -132,29 +133,34 @@ pub(crate) fn scope_enums(api: &Api) -> TokenStream {
             let n = lit(n);
             quote!(#n => Some(Self::#v),)
         });
-        Some(quote! {
-            #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-            pub enum #name {
-                #(#decls)*
-            }
-
-            impl #name {
-                #[must_use]
-                pub const fn as_str(self) -> &'static str {
-                    match self {
-                        #(#to_str)*
-                    }
+        let pointer = format!("/components/securitySchemes/{}", crate::json::escape_token(&scheme.name));
+        let entry = Entry { name: name.to_string(), kind: ItemKind::Enum, pointer: Some(pointer) };
+        Some((
+            Some(entry),
+            quote! {
+                #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+                pub enum #name {
+                    #(#decls)*
                 }
 
-                #[must_use]
-                pub fn from_name(name: &str) -> Option<Self> {
-                    match name {
-                        #(#by_name)*
-                        _ => None,
+                impl #name {
+                    #[must_use]
+                    pub const fn as_str(self) -> &'static str {
+                        match self {
+                            #(#to_str)*
+                        }
+                    }
+
+                    #[must_use]
+                    pub fn from_name(name: &str) -> Option<Self> {
+                        match name {
+                            #(#by_name)*
+                            _ => None,
+                        }
                     }
                 }
-            }
-        })
+            },
+        ))
     });
-    quote!(#(#enums)*)
+    enums.collect()
 }

@@ -188,6 +188,8 @@ impl Ty {
 pub(crate) struct TypeDef {
     /// Type name that is unique in the API.
     pub name: Name,
+    /// The pointer of the schema it was built from. `None` for a type that Honig derives from another one.
+    pub pointer: Option<String>,
     /// Title and description.
     pub doc: Option<String>,
     /// What kind of type it is.

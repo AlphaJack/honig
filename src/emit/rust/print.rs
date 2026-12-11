@@ -11,54 +11,102 @@ use quote::ToTokens;
 /// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows. An
 /// inherent impl that follows one of the same type joins it ([`merge_impls`]).
 pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
-    let mut out = String::new();
-    // Where `use ::honig::__private;` goes when an item refers to it: after the inner attributes of the file.
-    let (mut used, mut import_at) = (false, 0);
-    let mut item = TokenStream::new();
-    let mut pending: Option<syn::File> = None;
-    let mut tokens = tokens.into_iter().peekable();
-    while let Some(token) = tokens.next() {
-        let ends = match &token {
-            TokenTree::Punct(p) => p.as_char() == ';',
-            TokenTree::Group(g) => {
-                g.delimiter() == Delimiter::Brace
-                    && !matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ';')
-            }
-            TokenTree::Ident(_) | TokenTree::Literal(_) => false,
-        };
-        item.extend([token]);
-        if ends || tokens.peek().is_none() {
-            let mut parsed: syn::File = syn::parse2(std::mem::take(&mut item))
-                .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
-            if !parsed.attrs.is_empty() {
-                let attrs = std::mem::take(&mut parsed.attrs);
-                let head = syn::parse2(quote::quote!(#(#attrs)*))
-                    .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
-                out.push_str(&rewritten(head, binary, &mut used));
-                import_at = out.len();
-            }
-            if let Some(last) = &mut pending
-                && let ([syn::Item::Impl(before)], [syn::Item::Impl(next)]) =
-                    (last.items.as_mut_slice(), parsed.items.as_mut_slice())
-                && same_impl(before, next)
-            {
-                before.items.append(&mut next.items);
-                continue;
-            }
-            if let Some(last) = pending.replace(parsed) {
-                out.push_str(&rewritten(last, binary, &mut used));
-            }
+    print_parts(file, vec![(None, tokens)], binary).map(|(out, _)| out)
+}
+
+/// Returns a file printed from `parts` as [`print()`] does, and the byte range of each part that has an entry. An impl
+/// never joins one of another part.
+pub(super) fn print_parts(
+    file: &str,
+    parts: Vec<super::Part>,
+    binary: bool,
+) -> Result<super::Text, crate::error::Error> {
+    let mut printer = Printer { file, binary, out: String::new(), used: false, import_at: 0, pending: None };
+    let mut ranges = vec![];
+    let mut open: Option<(usize, super::Entry)> = None;
+    for (entry, tokens) in parts {
+        printer.flush();
+        if let Some((start, entry)) = open.take() {
+            ranges.push((start..printer.out.len(), entry));
         }
+        open = entry.map(|entry| (printer.out.len(), entry));
+        printer.items(tokens)?;
     }
-    if let Some(last) = pending {
-        out.push_str(&rewritten(last, binary, &mut used));
-    }
+    printer.flush();
+    ranges.extend(open.map(|(start, entry)| (start..printer.out.len(), entry)));
+    let Printer { mut out, used, import_at, .. } = printer;
     if used {
         let import = syn::parse2(import_private().into_token_stream())
             .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
-        out.insert_str(import_at, &super::macro_text::unparse(import));
+        let import = super::macro_text::unparse(import);
+        out.insert_str(import_at, &import);
+        let shift = |at: usize| if at >= import_at { at + import.len() } else { at };
+        for (range, _) in &mut ranges {
+            *range = shift(range.start)..shift(range.end);
+        }
     }
-    Ok(out)
+    Ok((out, ranges))
+}
+
+/// A file as it is printed.
+struct Printer<'a> {
+    file: &'a str,
+    binary: bool,
+    out: String,
+    /// Whether an item refers to `__private`.
+    used: bool,
+    /// Where `use ::honig::__private;` goes when an item refers to it: after the inner attributes of the file.
+    import_at: usize,
+    /// The last item, not printed yet: an inherent impl that follows may join it.
+    pending: Option<syn::File>,
+}
+
+impl Printer<'_> {
+    /// Prints the items of `tokens`, but the last, which stays pending.
+    fn items(&mut self, tokens: TokenStream) -> Result<(), crate::error::Error> {
+        let unparsable = |source| crate::error::Error::Unparsable { file: self.file.to_owned(), source };
+        let mut item = TokenStream::new();
+        let mut tokens = tokens.into_iter().peekable();
+        while let Some(token) = tokens.next() {
+            let ends = match &token {
+                TokenTree::Punct(p) => p.as_char() == ';',
+                TokenTree::Group(g) => {
+                    g.delimiter() == Delimiter::Brace
+                        && !matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ';')
+                }
+                TokenTree::Ident(_) | TokenTree::Literal(_) => false,
+            };
+            item.extend([token]);
+            if ends || tokens.peek().is_none() {
+                let mut parsed: syn::File = syn::parse2(std::mem::take(&mut item)).map_err(unparsable)?;
+                if !parsed.attrs.is_empty() {
+                    let attrs = std::mem::take(&mut parsed.attrs);
+                    let head = syn::parse2(quote::quote!(#(#attrs)*)).map_err(unparsable)?;
+                    self.out.push_str(&rewritten(head, self.binary, &mut self.used));
+                    self.import_at = self.out.len();
+                }
+                if let Some(last) = self.pending.as_mut()
+                    && let ([syn::Item::Impl(before)], [syn::Item::Impl(next)]) =
+                        (last.items.as_mut_slice(), parsed.items.as_mut_slice())
+                    && same_impl(before, next)
+                {
+                    before.items.append(&mut next.items);
+                    continue;
+                }
+                if let Some(last) = self.pending.replace(parsed) {
+                    self.out.push_str(&rewritten(last, self.binary, &mut self.used));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Prints the pending item.
+    fn flush(&mut self) {
+        if let Some(last) = self.pending.take() {
+            self.out.push_str(&rewritten(last, self.binary, &mut self.used));
+        }
+    }
 }
 
 /// Returns `file` printed, with the rewrites that clippy asks for. Sets `used` when it refers to `__private`.
