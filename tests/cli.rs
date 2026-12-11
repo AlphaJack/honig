@@ -132,7 +132,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     let add = format!("cargo add honig@={version} --features {}", SHOP.join(","));
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
-    assert!(err.ends_with(&format!("is missing. Run:\n\n{add}\n")), "{err}");
+    assert!(err.contains("is missing. Run:") && err.ends_with(&format!("\n\n{add}\n")), "{err}");
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
     // The dependencies come last as bare commands: the block pastes into a shell.
@@ -407,10 +407,8 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     // A feature that the code needs is missing: nothing is written, and the error says the line that adds it.
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(2), "{err}");
-    assert!(
-        err.ends_with("lacks the features that generated code needs. Run:\n\ncargo add honig --features server\n"),
-        "{err}"
-    );
+    assert!(err.contains("lacks the features that generated code needs. Run:"), "{err}");
+    assert!(err.ends_with("\n\ncargo add honig --features server\n"), "{err}");
     assert!(!dir.join("src").join("api").exists(), "a module was written");
     std::fs::write(dir.join("Cargo.toml"), manifest.replace("[\"client\"]", "[\"client\", \"server\"]")).unwrap();
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
@@ -455,6 +453,24 @@ fn generate_names_a_package_or_output_that_does_not_fit() {
     assert!(err.contains("Give each module its own `output`"), "{err}");
 }
 
+/// A diagnostic shows its line of the description with a `^` under its column, then where the line is. Output that is
+/// no terminal gets no color.
+#[test]
+fn a_diagnostic_shows_its_line_with_a_mark_under_the_column() {
+    let dir = scratch_crate("cli_rendered");
+    let path = dir.join("broken.yaml");
+    let description = "openapi: 3.1.0\ninfo: {title: Shop, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    \
+                       Price: {type: number, minimum: [}\n";
+    std::fs::write(&path, description).unwrap();
+    let out = run(&["validate", path.to_str().unwrap()]);
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert!(err.starts_with("error: invalid YAML: mismatched bracket"), "{err}");
+    assert!(err.contains(&format!(" --> {}:6:36\n", path.display())), "{err}");
+    let mark = format!("  | {}^\n", " ".repeat(35));
+    assert!(err.contains(&format!("6 |     Price: {{type: number, minimum: [}}\n{mark}")), "{err}");
+    assert!(!err.contains('\u{1b}'), "{err}");
+}
+
 /// The `coverage` description passes with one warning. `--deny-warnings` makes it an error: `validate` exits with 1,
 /// and `generate` writes nothing, with or without `--check`.
 #[test]
@@ -465,8 +481,9 @@ fn deny_warnings_fails_on_a_warning() {
     let denied = run(&["validate", spec, "--deny-warnings"]);
     assert_eq!(denied.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&denied.stderr);
-    let at = format!("error: {spec}:");
-    assert!(stderr.starts_with(&at) && stderr.contains(": /components/schemas/OneOfOverlap/oneOf"), "{stderr}");
+    let at = format!("--> {spec}:");
+    assert!(stderr.starts_with("error: ") && stderr.contains(&at), "{stderr}");
+    assert!(stderr.contains(" /components/schemas/OneOfOverlap/oneOf\n"), "{stderr}");
     let dir = scratch_crate("cli_deny_warnings");
     std::fs::copy(fixture("coverage.yaml"), dir.join("openapi.yaml")).unwrap();
     in_crate(&dir, &["init", "openapi.yaml"]);

@@ -60,6 +60,9 @@ serde-saphyr = { version = "3", default-features = false, features = ["deseriali
 toml_edit = "0.25"
 serde_json_path = { version = "0.7", optional = true }
 clap = { version = "4", features = ["derive"] }
+# Diagnostics with their line of the source; color only on a terminal and not under `NO_COLOR`.
+annotate-snippets = "0.12"
+anstream = "1"
 cargo_metadata = "0.23.1"
 # Which characters a Rust identifier may contain: names keep the letters of every script.
 unicode-ident = "1"

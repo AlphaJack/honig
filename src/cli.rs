@@ -3,9 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use std::collections::BTreeMap;
+
+use annotate_snippets::{AnnotationKind, Renderer, Snippet};
 use clap::{CommandFactory, Parser, Subcommand};
 
-use crate::diag::Diagnostics;
+use crate::diag::{Diagnostic, Diagnostics, Level};
 use crate::emit::Options;
 use crate::generate::{self, generate_all};
 use crate::settings;
@@ -103,9 +106,62 @@ impl Args {
     }
 }
 
+/// Prints each group of `d`: its message, then each place with its line of the source and a `^` under the column, or its
+/// pointer where no source is at hand. Color goes only to a terminal, and not under `NO_COLOR`.
 fn print(d: &Diagnostics, quiet: bool) {
-    for line in d.lines(quiet) {
-        eprintln!("{line}");
+    let mut sources = BTreeMap::new();
+    for group in d.groups(quiet) {
+        anstream::eprintln!("{}", rendered(&group, &mut sources));
+    }
+}
+
+/// Returns `group` as `annotate-snippets` renders it, with the paragraphs of its message after the first unchanged at
+/// the end: a block of commands there pastes into a shell. `sources` keeps the text of each file read, `None` where
+/// reading failed.
+fn rendered(group: &[&Diagnostic], sources: &mut BTreeMap<String, Option<String>>) -> String {
+    for place in group.iter().filter_map(|d| d.place.as_ref()) {
+        sources.entry(place.file.clone()).or_insert_with(|| crate::disk::read(Path::new(&place.file)).ok());
+    }
+    let Some(first) = group.first() else { return String::new() };
+    let level = match first.level {
+        Level::Error => annotate_snippets::Level::ERROR,
+        Level::Warning => annotate_snippets::Level::WARNING,
+    };
+    let (title, rest) = first.message.split_once("\n\n").map_or((first.message.as_str(), None), |(t, r)| (t, Some(r)));
+    let mut report = annotate_snippets::Group::with_title(level.primary_title(title));
+    for d in group {
+        let line = d.place.as_ref().and_then(|place| {
+            let text = sources.get(&place.file)?.as_deref()?;
+            let index = usize::try_from(place.line).ok()?.checked_sub(1)?;
+            Some((place, text.lines().nth(index)?))
+        });
+        report = match line {
+            Some((place, line)) => {
+                let mark = AnnotationKind::Primary.span(span(line, place.column));
+                let mark = if d.pointer.is_empty() { mark } else { mark.label(d.pointer.as_str()) };
+                let start = usize::try_from(place.line).unwrap_or(usize::MAX);
+                report.element(Snippet::source(line).line_start(start).path(place.file.as_str()).annotation(mark))
+            }
+            None => report.element(annotate_snippets::Level::NOTE.message(format!("at {}", d.at()))),
+        };
+    }
+    let rendered = Renderer::styled().render(&[report]);
+    match rest {
+        Some(rest) => format!("{rendered}\n\n{rest}"),
+        None => rendered,
+    }
+}
+
+/// Returns the bytes of `line` that a mark covers: the character at `column`, counted from 1, or the line without its
+/// indent when there is no column.
+fn span(line: &str, column: Option<u64>) -> std::ops::Range<usize> {
+    let column = column.and_then(|c| usize::try_from(c).ok()?.checked_sub(1));
+    match column.and_then(|c| line.char_indices().nth(c)) {
+        Some((start, char)) => start..start + char.len_utf8(),
+        None => {
+            let start = line.len() - line.trim_start().len();
+            start..line.trim_end().len().max(start)
+        }
     }
 }
 
@@ -411,7 +467,7 @@ fn options(
 /// A setting is wrong or a file is missing, reported against `Cargo.toml`. Otherwise as [`generate_all`].
 pub fn generate_files(
     files: &[(String, String)],
-) -> Result<(generate::Generated, PathBuf, Option<crate::diag::Diagnostic>), Diagnostics> {
+) -> Result<(generate::Generated, PathBuf, Option<Diagnostic>), Diagnostics> {
     let path = Path::new("Cargo.toml");
     let read = |p: &Path| {
         files.iter().find(|(name, _)| Path::new(name) == p).map(|(_, text)| text.clone()).ok_or_else(|| {
@@ -419,7 +475,7 @@ pub fn generate_files(
             crate::error::Error::Io { path: p.to_path_buf(), source }
         })
     };
-    let text = read(path).map_err(|e| Diagnostics(vec![crate::diag::Diagnostic::error("", e.to_string())]))?;
+    let text = read(path).map_err(|e| Diagnostics(vec![Diagnostic::error("", e.to_string())]))?;
     let refused = |e: crate::error::Error| Diagnostics(vec![settings::diagnostic(&e, &text, path)]);
     let manifest = settings::Manifest::parse(&text).map_err(refused)?;
     let module = *settings::modules(&manifest, path)
@@ -433,7 +489,7 @@ pub fn generate_files(
     for line in serde_lines(&manifest) {
         let message = format!("generated code needs this dependency. Run:\n\n{line}");
         let place = Some(settings::table_place(&text, path, "dependencies"));
-        generated.diagnostics.push(crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error("", message) });
+        generated.diagnostics.push(Diagnostic { place, ..Diagnostic::error("", message) });
     }
     let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features)
         .err()
@@ -534,21 +590,24 @@ pub fn run(args: impl IntoIterator<Item = String>) -> ExitCode {
     match dispatch(cli.command, &args) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("{}", located(&e, &args.manifest));
+            print_failure(&e, &args.manifest);
             ExitCode::from(2)
         }
     }
 }
 
-/// Returns the line that prints `e`: with its place in `manifest` when it is a setting found there.
-fn located(e: &Failure, manifest: &Path) -> String {
+/// Prints `e`: with its line of `manifest` when it is a setting found there.
+fn print_failure(e: &Failure, manifest: &Path) {
     let placed = match (e, crate::disk::read(manifest)) {
         (Failure::Generator(e), Ok(text)) => {
             Some(settings::diagnostic(e, &text, manifest)).filter(|d| d.place.is_some())
         }
         _ => None,
     };
-    placed.map_or_else(|| format!("error: {e}"), |d| d.to_string())
+    match placed {
+        Some(d) => anstream::eprintln!("{}", rendered(&[&d], &mut BTreeMap::new())),
+        None => eprintln!("error: {e}"),
+    }
 }
 
 /// Returns the command's `--help`. Unwrapped: a dependency that turns on the `wrap_help` of clap would wrap it to the

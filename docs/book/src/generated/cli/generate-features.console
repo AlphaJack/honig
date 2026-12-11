@@ -1,4 +1,8 @@
 $ cargo honig generate
-error: Cargo.toml:6:1: the honig dependency lacks the features that generated code needs. Run:
+error: the honig dependency lacks the features that generated code needs. Run:
+ --> Cargo.toml:6:1
+  |
+6 | honig = { version = "=x.y.z", features = ["client", "server", "base64", "idn", "pkce"] }
+  | ^
 
 cargo add honig --features pattern

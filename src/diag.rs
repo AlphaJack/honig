@@ -13,6 +13,15 @@ pub enum Level {
     Error,
 }
 
+impl fmt::Display for Level {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Warning => "warning",
+            Self::Error => "error",
+        })
+    }
+}
+
 /// Where a diagnostic is: a file and a line in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -73,11 +82,7 @@ impl Diagnostic {
 
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let level = match self.level {
-            Level::Warning => "warning",
-            Level::Error => "error",
-        };
-        write!(f, "{level}: ")?;
+        write!(f, "{}: ", self.level)?;
         if let Some(place) = &self.place {
             write!(f, "{place}: ")?;
         }
@@ -148,30 +153,42 @@ impl Diagnostics {
         self.0.extend(other.0);
     }
 
+    /// Returns one group per distinct (level, message) in the order first recorded, each with every diagnostic of it.
+    /// `quiet` keeps only errors.
+    pub(crate) fn groups(&self, quiet: bool) -> Vec<Vec<&Diagnostic>> {
+        let mut groups: Vec<Vec<&Diagnostic>> = vec![];
+        for d in self.0.iter().filter(|d| !quiet || d.level == Level::Error) {
+            match groups.iter_mut().find(|g| g.first().is_some_and(|g| g.level == d.level && g.message == d.message)) {
+                Some(group) => group.push(d),
+                None => groups.push(vec![d]),
+            }
+        }
+        groups
+    }
+
     /// Returns the lines to print: one per distinct (level, message) in the order first recorded. A message recorded at
     /// several pointers is printed once and lists every pointer under it. `quiet` keeps only errors.
     #[must_use]
     pub fn lines(&self, quiet: bool) -> Vec<String> {
-        let mut groups: Vec<(&Diagnostic, Vec<String>)> = vec![];
-        for d in self.0.iter().filter(|d| !quiet || d.level == Level::Error) {
-            let pointer = if d.pointer.is_empty() { "#" } else { &d.pointer };
-            let at = d.place.as_ref().map_or_else(|| pointer.to_owned(), |p| format!("{p}: {pointer}"));
-            match groups.iter_mut().find(|(g, _)| g.level == d.level && g.message == d.message) {
-                Some((_, places)) => places.push(at),
-                None => groups.push((d, vec![at])),
-            }
-        }
-        groups
+        self.groups(quiet)
             .into_iter()
-            .map(|(d, pointers)| {
-                if pointers.len() == 1 {
-                    return d.to_string();
+            .filter_map(|group| {
+                let [d, ..] = group[..] else { return None };
+                if group.len() == 1 {
+                    return Some(d.to_string());
                 }
-                let level = if d.level == Level::Error { "error" } else { "warning" };
-                let at: String = pointers.iter().map(|p| format!("\n  at {p}")).collect();
-                format!("{level}: {} ({} places){at}", d.message, pointers.len())
+                let at: String = group.iter().map(|d| format!("\n  at {}", d.at())).collect();
+                Some(format!("{}: {} ({} places){at}", d.level, d.message, group.len()))
             })
             .collect()
+    }
+}
+
+impl Diagnostic {
+    /// Returns where the diagnostic is: its place, then its pointer, `#` for the whole document.
+    pub(crate) fn at(&self) -> String {
+        let pointer = if self.pointer.is_empty() { "#" } else { &self.pointer };
+        self.place.as_ref().map_or_else(|| pointer.to_owned(), |p| format!("{p}: {pointer}"))
     }
 }
 
