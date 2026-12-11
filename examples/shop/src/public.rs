@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 
 use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
-use crate::{Granted, Shop, digest, in_seconds, lock, unavailable, unexpired};
+use crate::store::{digest, in_seconds, lock, unavailable, unexpired};
+use crate::{Granted, Shop};
 
 // ANCHOR: accounts
 /// The ID of an account, as `create_account` returns it.

@@ -146,7 +146,7 @@ pub struct Base {
     router: Router,
     upload: Bytes,
     scan: Vec<u8>,
-    shipment: cost::Shipment,
+    shipment: cost::servers::Shipment,
     member: Member,
     manifest: Vec<String>,
 }
@@ -177,22 +177,23 @@ struct Hive {
 }
 
 fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
-    (0..(size / cost::PARCEL).max(1)).map(|i| (format!("Parcel {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
+    (0..(size / cost::payload::PARCEL).max(1))
+        .map(|i| (format!("Parcel {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
 }
 
-/// Both clients with [`cost::SIZE`] set to `size`, the generated one sending to `server`.
+/// Both clients with [`cost::payload::SIZE`] set to `size`, the generated one sending to `server`.
 ///
 /// # Panics
 ///
 /// When a client or a value that it sends cannot be built.
 pub fn at(size: usize, server: Server) -> (Head, Base) {
-    let (generated, baseline) = cost::at(size);
+    let (generated, baseline) = cost::servers::at(size);
     let router = match server {
         Server::Generated => generated,
         Server::Baseline => baseline.clone(),
     };
     let over = || TowerTransport::new(router.clone());
-    let raw = cost::upload_body(size);
+    let raw = cost::payload::upload_body(size);
     let shipment = xml::api::types::Shipment::new(
         1,
         "Anne".to_owned(),
@@ -227,7 +228,7 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
             body: shipment,
             media: xml::api::operations::create_shipment::Media::Xml,
         },
-        replace_manifest: dl::api::operations::replace_manifest::Params::new("x".to_owned(), cost::manifest()),
+        replace_manifest: dl::api::operations::replace_manifest::Params::new("x".to_owned(), cost::payload::manifest()),
         add_customer: val::api::operations::add_customer::Params::new(
             val::api::operations::add_customer::Body::XWwwFormUrlencoded(customer),
         ),
@@ -236,16 +237,16 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
         router: baseline,
         upload: raw.clone(),
         scan: raw.to_vec(),
-        shipment: cost::Shipment {
+        shipment: cost::servers::Shipment {
             namespace: "https://example.com/shipments".to_owned(),
             id: 1,
             recipient: "Anne".to_owned(),
-            parcels: cost::Parcels {
-                parcel: parcels(size).map(|(name, grams)| cost::Parcel { name, grams: Some(grams) }).collect(),
+            parcels: cost::servers::Parcels {
+                parcel: parcels(size).map(|(name, grams)| cost::servers::Parcel { name, grams: Some(grams) }).collect(),
             },
         },
         member: Member { name: "Alice".to_owned(), age: 30, tier: "gold" },
-        manifest: cost::manifest(),
+        manifest: cost::payload::manifest(),
     };
     (head, base)
 }
@@ -356,7 +357,8 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             Seen::Counted(counted.bytes, counted.chunks)
         }
         Kind::MultipartB64 => {
-            call(r, post("POST", "/mp/scans", cost::SCAN_TYPE, cost::scan_form(&c.scan)), 204).await?;
+            call(r, post("POST", "/mp/scans", cost::payload::SCAN_TYPE, cost::payload::scan_form(&c.scan)), 204)
+                .await?;
             Seen::Done
         }
         Kind::Download => Seen::Bytes(call(r, get("/dl/exports/x", "application/zip"), 200).await?.to_vec()),
@@ -382,7 +384,7 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             let sent = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{xml}");
             let body = call(r, post("POST", "/xml/shipments", "application/xml", sent), 201).await?;
             let text = std::str::from_utf8(&body).map_err(|e| e.to_string())?;
-            let b: cost::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
+            let b: cost::servers::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
             shipment(b.id, b.recipient, b.parcels.parcel.into_iter().map(|a| (a.name, a.grams)))
         }
         Kind::Form => {
@@ -398,7 +400,7 @@ pub async fn same_answer(h: &Head, b: &Base, trip: Kind) -> Result<(), String> {
     let at = format!(
         "{} at {}",
         trip.name(),
-        bench_support::table::size(cost::SIZE.load(std::sync::atomic::Ordering::Relaxed))
+        bench_support::table::size(cost::payload::SIZE.load(std::sync::atomic::Ordering::Relaxed))
     );
     let (ours, theirs) = (head(h, trip).await, base(b, trip).await);
     match (ours, theirs) {

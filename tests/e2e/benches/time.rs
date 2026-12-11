@@ -14,8 +14,8 @@ fn main() -> std::process::ExitCode {
     let table = cost::bench_table("head_µs", "base_µs", Some("main_µs"), "99999.9");
     let (mut rows, mut failed) = (vec![], vec![]);
     for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
-        let (generated, baseline) = cost::at(size);
-        let (bare, bare_baseline, bare_path) = cost::bare(size);
+        let (generated, baseline) = cost::servers::at(size);
+        let (bare, bare_baseline, bare_path) = cost::servers::bare(size);
         let measured =
             cost::paths(size).into_iter().map(|path| row(&runtime, &generated, &baseline, &path, (at, size)));
         for measured in measured.chain([row(&runtime, &bare, &bare_baseline, &bare_path, (at, size))]) {

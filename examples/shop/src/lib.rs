@@ -6,6 +6,7 @@ pub mod cli;
 pub mod demo;
 mod internal;
 mod public;
+mod store;
 
 pub use public::{AccountId, Shopper, problem};
 /// A client for the lab that certifies the honey: its certificates resume with range requests.
@@ -18,9 +19,8 @@ pub mod telemetry;
 pub mod warehouse;
 pub mod webhooks;
 
-use sha2::Digest as _;
 use std::collections::BTreeMap;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 
 use api::internal::operations::StaffScope;
 use api::public::operations::AccountScope;
@@ -63,25 +63,13 @@ pub struct Shop {
 // ANCHOR_END: shop
 
 use api::public::Granted;
+use store::{digest, in_seconds};
 
 /// A value and when it ends.
 type Expiring<T> = (T, honig::jiff::Timestamp);
 
 /// What each token grants and when it ends, by the token's SHA-256.
 type Tokens<V, S> = Mutex<BTreeMap<[u8; 32], Expiring<Granted<V, S>>>>;
-
-/// The value stored under `key` until it ends. An ended one is removed.
-fn unexpired<T: Clone>(map: &mut BTreeMap<[u8; 32], Expiring<T>>, key: &[u8; 32]) -> Option<T> {
-    if map.get(key).is_some_and(|(_, expires)| *expires <= honig::jiff::Timestamp::now()) {
-        map.remove(key);
-    }
-    map.get(key).map(|(value, _)| value.clone())
-}
-
-/// The time `seconds` from now.
-fn in_seconds(seconds: u32) -> honig::jiff::Timestamp {
-    honig::jiff::Timestamp::now() + honig::jiff::SignedDuration::from_secs(seconds.into())
-}
 
 /// The title and the media type of the image of a label.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,19 +231,6 @@ impl Shop {
     pub fn labels(&self) -> BTreeMap<String, Label> {
         self.labels.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
-}
-
-fn digest(credential: &str) -> [u8; 32] {
-    sha2::Sha256::digest(credential).into()
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, honig::ApiError> {
-    mutex.lock().map_err(unavailable)
-}
-
-/// A `500` that each API's `error_response` sends in its own format. The span of the request records the cause.
-fn unavailable(cause: impl std::fmt::Display) -> honig::ApiError {
-    honig::ApiError::from(std::io::Error::other(cause.to_string()))
 }
 
 /// An amount of euros in whole cents: `"7.50"` is 750. More than two decimal places is an error, so the code calculates
