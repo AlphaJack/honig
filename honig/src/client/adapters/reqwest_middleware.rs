@@ -143,7 +143,7 @@ mod tests {
             .with(IdempotentOnly(Counted(Arc::clone(&reached))))
             .with(Answered)
             .build();
-        let mut transport = crate::ReqwestMiddlewareTransport::with_client(stack);
+        let mut transport = ReqwestMiddlewareTransport::with_client(stack);
         let mut sent = vec![];
         for marked in [false, true] {
             let mut req = http::Request::post("http://shop.test/orders").body(crate::Body::default()).unwrap();
