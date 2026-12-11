@@ -393,6 +393,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         scaffold: http::scaffold::scaffold(
             api,
             space,
+            aliases,
             &api.http.operations.iter().collect::<Vec<_>>(),
             opts.server.is_some(),
             opts.client.is_some(),

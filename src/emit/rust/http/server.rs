@@ -136,7 +136,7 @@ fn error_response_method(rejection: &TokenStream, filled: bool, typed: Option<&T
 }
 
 /// Returns the path of the one error body type of `ops` under `types`, unless the default problem fits.
-fn typed_error(
+pub(crate) fn typed_error(
     ops: &[&Operation],
     space: &Space<'_>,
     twins: &std::collections::BTreeMap<usize, usize>,

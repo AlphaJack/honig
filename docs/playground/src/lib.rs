@@ -422,6 +422,11 @@ client = true
         assert!(client.contains("ops::get_product::Params::new(todo!(\"product_id\") as i64)"), "{client}");
         let client = internal["yours"]["client.rs"].as_str().unwrap();
         assert!(client.contains(".into_result()?;"), "{client}");
+        let server = internal["yours"]["server.rs"].as_str().unwrap();
+        assert!(
+            server.contains("fn error_response(rejection: &api::RejectedRequest) -> api::types::Error"),
+            "{server}"
+        );
         assert!(internal["yours"]["main.rs"].as_str().unwrap().contains("server::serve("));
     }
 
