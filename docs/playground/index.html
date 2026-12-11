@@ -53,13 +53,21 @@
         </div>
         <div id="diags"></div>
       </div>
-      <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div>
+      <div
+        id="split"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        aria-label="Resize panes"
+      ></div>
       <div class="pane">
         <nav class="tabs" id="kinds" aria-label="Generated items"></nav>
         <nav class="tabs files" id="files" aria-label="Generated files"></nav>
         <nav class="tabs files" id="yours" aria-label="Your code"></nav>
         <div class="view" id="view">
-          <div class="list"><ul id="items"></ul></div>
+          <div class="list">
+            <ul id="items" role="listbox" tabindex="0" aria-label="Items"></ul>
+          </div>
           <div class="editor" id="code">
             <button id="copy-file" hidden title="Copy this file into your crate">Copy</button>
             <button

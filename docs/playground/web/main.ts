@@ -1,7 +1,9 @@
 import "./style.css";
+import { divider } from "./divider.ts";
 import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
+import { addOption, listbox } from "./listbox.ts";
 import { definitions, every, skipper } from "./search.ts";
 import { innermost, type Source } from "./source.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
@@ -411,7 +413,6 @@ function listItem(
   onclick: () => void,
 ) {
   const li = document.createElement("li");
-  li.className = chosen ? "on" : "";
   li.title = label;
   if (hint?.kind) {
     const em = document.createElement("em");
@@ -426,7 +427,7 @@ function listItem(
     li.append(s);
   }
   li.onclick = onclick;
-  $("items").append(li);
+  addOption($("items"), li, chosen);
 }
 
 function renderList(k: Kind) {
@@ -962,25 +963,8 @@ $("merge").addEventListener(
   "click",
   () => void addUrl($<HTMLInputElement>("url").value.trim(), true),
 );
-$("split").addEventListener("pointerdown", (e) => {
-  const main = document.querySelector("main")!;
-  const split = $("split");
-  split.setPointerCapture(e.pointerId);
-  split.classList.add("drag");
-  document.body.classList.add("dragging");
-  const move = (ev: PointerEvent) => {
-    const box = main.getBoundingClientRect();
-    const x = Math.min(Math.max(ev.clientX - box.left, 240), box.width - 320);
-    document.body.style.setProperty("--left", `${x}px`);
-  };
-  const up = () => {
-    split.removeEventListener("pointermove", move);
-    split.classList.remove("drag");
-    document.body.classList.remove("dragging");
-  };
-  split.addEventListener("pointermove", move);
-  split.addEventListener("pointerup", up, { once: true });
-});
+listbox($("items"));
+divider($("split"), document.querySelector("main")!);
 startWorker();
 const fragment = location.hash.slice(1);
 if (fragment) void restore(fragment);
