@@ -68,8 +68,9 @@ fn open_with(script: &Arc<Script>, method: &'static str) -> ItemStream<String> {
 
 /// Decodes every answer that is not the stream as a status that the description does not declare.
 fn undeclared(resp: Response) -> Pending<'static, Option<ClientError>> {
-    let status = resp.status();
-    Box::pin(async move { Some(ClientError::UnexpectedStatus { status, body: resp.into_body().into_parts().0 }) })
+    let (head, body) = resp.into_parts();
+    let body = body.into_parts().0;
+    Box::pin(async move { Some(ClientError::UnexpectedStatus { status: head.status, headers: head.headers, body }) })
 }
 
 /// Body pieces in order. `None` breaks the connection.

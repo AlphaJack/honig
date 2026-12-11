@@ -149,10 +149,7 @@ impl Client {
                         && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
                     {
                         let (head, body) = resp.into_parts();
-                        return __private::unexpected_status(
-                            head.status,
-                            body.into_parts().0,
-                        );
+                        return __private::unexpected_status(head, body.into_parts().0);
                     }
                     ops::get_blob::decode_response(resp.map(|body| body.into_parts().0))
                 },
@@ -194,7 +191,7 @@ impl Client {
                     if head.status == ::honig::http::StatusCode::NOT_MODIFIED
                         && !conditional
                     {
-                        return __private::unexpected_status(head.status, body);
+                        return __private::unexpected_status(head, body);
                     }
                     match head.status {
                         ::honig::http::StatusCode::OK => {
@@ -251,7 +248,7 @@ impl Client {
                                     ))?,
                             })
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )
@@ -342,7 +339,7 @@ impl Client {
                                 ))?,
                         })
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -442,7 +439,7 @@ impl Client {
                                 ))?,
                         })
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -493,7 +490,7 @@ impl Client {
                         __private::json_decode(Some(status), &body)
                             .map(ops::append_blob::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -549,7 +546,7 @@ impl Client {
                     let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(
                         status,
                     ) else {
-                        return __private::unexpected_status(head.status, body);
+                        return __private::unexpected_status(head, body);
                     };
                     Ok(ops::list_products::Response::Successful {
                         status: typed,
@@ -557,7 +554,7 @@ impl Client {
                 } else {
                     let Ok(typed) = ops::list_products::DefaultStatus::try_from(status)
                     else {
-                        return __private::unexpected_status(head.status, body);
+                        return __private::unexpected_status(head, body);
                     };
                     __private::check_media_of(
                         &head,
@@ -805,7 +802,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let again = __private::resendable(&req);
@@ -883,7 +880,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let resp = __private::send_streaming(&self.transport, req).await?;
@@ -1036,7 +1033,7 @@ impl Client {
                             ),
                         )
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -1585,7 +1582,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::OK {
                         Ok(ops::new_product::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -1624,7 +1621,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::OK {
                         Ok(ops::on_sold::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -1654,7 +1651,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::OK {
                         Ok(ops::shared::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

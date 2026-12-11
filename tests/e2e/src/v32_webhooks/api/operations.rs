@@ -96,7 +96,7 @@ pub mod subscribe {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {

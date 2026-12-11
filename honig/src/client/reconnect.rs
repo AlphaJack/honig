@@ -58,7 +58,11 @@ impl<Tr: Transport> Reconnect for Resend<Tr> {
                     let busy = s == http::StatusCode::TOO_MANY_REQUESTS
                         || http::StatusCode::from_u16(s).is_ok_and(|s| s.is_server_error());
                     if busy {
-                        return Reconnected::Retry(ClientError::UnexpectedStatus { status: head.status, body });
+                        return Reconnected::Retry(ClientError::UnexpectedStatus {
+                            status: head.status,
+                            headers: head.headers,
+                            body,
+                        });
                     }
                     let declared = declared(Response::from_parts(head, Body::new(body))).await;
                     declared.map_or(Reconnected::Done, Reconnected::Fatal)

@@ -180,7 +180,7 @@ pub mod sign_in {
             http::StatusCode::UNAUTHORIZED => Ok(Response::Unauthorized),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -270,7 +270,7 @@ pub mod sign_out {
             })
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -401,7 +401,7 @@ pub mod checkout {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {

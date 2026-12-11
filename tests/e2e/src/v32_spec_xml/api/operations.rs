@@ -71,7 +71,7 @@ pub mod no_xml_object {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -145,7 +145,7 @@ pub mod no_xml_object_array {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -244,7 +244,7 @@ pub mod xml_attribute_prefix_and_namespace {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -332,7 +332,7 @@ pub mod xml_array_item_names {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -408,7 +408,7 @@ pub mod xml_array_name_without_wrapper {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -482,7 +482,7 @@ pub mod xml_array_wrapped {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -558,7 +558,7 @@ pub mod xml_array_wrapped_item_names {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -634,7 +634,7 @@ pub mod xml_array_wrapped_renamed {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -707,7 +707,7 @@ pub mod elements_with_attributes_and_text {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -781,7 +781,7 @@ pub mod referenced_element_with_cdata {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -854,7 +854,7 @@ pub mod ordered_elements {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -927,7 +927,7 @@ pub mod ordered_elements_and_text {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -1001,7 +1001,7 @@ pub mod xml_with_null_values {
             __private::check_media_of(&head, &body, &["application/xml"])?;
             __private::xml_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {

@@ -115,7 +115,7 @@ async fn a_poisoned_inbox_answers_500() {
     tokio::spawn(async move { axum::serve(listener, app).await });
     let sender = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
     let answer = notify(&sender, &url, ready()).await;
-    let Err(api::ClientError::UnexpectedStatus { status, body }) = answer else { panic!("{answer:?}") };
+    let Err(api::ClientError::UnexpectedStatus { status, body, .. }) = answer else { panic!("{answer:?}") };
     assert_eq!(status, 500);
     assert!(String::from_utf8_lossy(&body).contains("the inbox lock is poisoned"), "the handler answered, not a panic");
 }

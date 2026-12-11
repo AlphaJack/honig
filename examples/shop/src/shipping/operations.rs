@@ -147,7 +147,7 @@ pub mod create_shipment {
                 ),
             )
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
 }
@@ -228,7 +228,7 @@ pub mod list_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
 }
@@ -352,7 +352,7 @@ pub mod label_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
 }
@@ -540,7 +540,7 @@ pub mod get_shipment {
                     ),
                 )
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
 }

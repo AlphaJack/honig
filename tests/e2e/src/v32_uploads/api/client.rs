@@ -73,7 +73,7 @@ impl Client {
                         __private::json_decode(Some(status), &body)
                             .map(ops::put_file::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

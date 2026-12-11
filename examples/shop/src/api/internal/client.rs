@@ -180,7 +180,7 @@ impl Client {
                     ::honig::http::StatusCode::CONFLICT => {
                         Ok(ops::stream_product_events::Response::Conflict)
                     }
-                    _ => __private::unexpected_status(head.status, body),
+                    _ => __private::unexpected_status(head, body),
                 }
             },
         );
@@ -285,10 +285,7 @@ impl Client {
                         && resp.status() == ::honig::http::StatusCode::NOT_MODIFIED
                     {
                         let (head, body) = resp.into_parts();
-                        return __private::unexpected_status(
-                            head.status,
-                            body.into_parts().0,
-                        );
+                        return __private::unexpected_status(head, body.into_parts().0);
                     }
                     ops::get_product_photo::decode_response(
                         resp.map(|body| body.into_parts().0),
@@ -330,7 +327,7 @@ impl Client {
                     if head.status == ::honig::http::StatusCode::NOT_MODIFIED
                         && !conditional
                     {
-                        return __private::unexpected_status(head.status, body);
+                        return __private::unexpected_status(head, body);
                     }
                     let ct = __private::content_type_of(&head.headers);
                     match head.status {
@@ -388,7 +385,7 @@ impl Client {
                         ::honig::http::StatusCode::NOT_FOUND => {
                             Ok(ops::get_product_photo::Response::NotFound)
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )
@@ -445,7 +442,7 @@ impl Client {
                         ::honig::http::StatusCode::PRECONDITION_FAILED => {
                             Ok(ops::put_product_photo::Response::PreconditionFailed)
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )
@@ -494,7 +491,7 @@ impl Client {
                         __private::json_decode(Some(status), &body)
                             .map(ops::import_products::Response::Ok)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -721,7 +718,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::NO_CONTENT {
                         Ok(ops::export_ready::Response::NoContent)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

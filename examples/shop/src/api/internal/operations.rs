@@ -341,7 +341,7 @@ pub mod list_products {
             })
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/json"])?;
             Ok(Response::Default {
@@ -544,7 +544,7 @@ pub mod create_product {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Default {
@@ -715,7 +715,7 @@ pub mod create_export {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Accepted)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -889,7 +889,7 @@ pub mod export_products {
                 ),
             )
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -1163,7 +1163,7 @@ pub mod get_product {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -1322,7 +1322,7 @@ pub mod delete_product {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::NotFound)
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -1545,7 +1545,7 @@ pub mod get_product_photo {
                 })
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -1945,7 +1945,7 @@ pub mod put_label {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -2077,7 +2077,7 @@ pub mod report_stock {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]

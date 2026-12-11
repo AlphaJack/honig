@@ -432,18 +432,17 @@ async fn device_token<T: Transport>(
     ];
     let request = token_request(token_url, &form)?;
     let resp = crate::send(transport, request, BODY_LIMIT).await?;
-    let status = resp.status().as_u16();
-    let body = resp.into_body();
-    if http::StatusCode::from_u16(status).is_ok_and(|s| s.is_success()) {
+    let (head, body) = resp.into_parts();
+    let status = head.status.as_u16();
+    if head.status.is_success() {
         return json_decode(Some(status), body.bytes()).map(DevicePoll::Ready);
     }
     match serde_json::from_slice::<OAuthError>(body.bytes()).map(|e| e.error).as_deref() {
         Ok("authorization_pending") => Ok(DevicePoll::Pending),
         Ok("slow_down") => Ok(DevicePoll::SlowDown),
-        _ => Err(ClientError::UnexpectedStatus {
-            status: http::StatusCode::from_u16(status).unwrap_or_default(),
-            body: body.into_parts().0,
-        }),
+        _ => {
+            Err(ClientError::UnexpectedStatus { status: head.status, headers: head.headers, body: body.into_parts().0 })
+        }
     }
 }
 
@@ -459,7 +458,8 @@ fn token_request(url: &str, form: &[String]) -> Result<Request, ClientError> {
 fn answer<R: serde::de::DeserializeOwned>(resp: Response) -> Result<R, ClientError> {
     let status = resp.status();
     if !status.is_success() {
-        return Err(ClientError::UnexpectedStatus { status, body: resp.into_body().into_parts().0 });
+        let (head, body) = resp.into_parts();
+        return Err(ClientError::UnexpectedStatus { status, headers: head.headers, body: body.into_parts().0 });
     }
     json_decode(Some(status.as_u16()), resp.body().bytes())
 }

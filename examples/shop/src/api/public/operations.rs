@@ -202,7 +202,7 @@ pub mod list_products {
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -356,7 +356,7 @@ pub mod get_product {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -556,7 +556,7 @@ pub mod authorize {
             __private::text_decode(Some(status), &body).map(Response::Ok)
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -756,7 +756,7 @@ pub mod token {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -910,7 +910,7 @@ pub mod authorize_device {
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -1067,7 +1067,7 @@ pub mod create_account {
             http::StatusCode::CONFLICT => Ok(Response::Conflict),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -1256,7 +1256,7 @@ pub mod sign_in {
             http::StatusCode::UNAUTHORIZED => Ok(Response::Unauthorized),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -1422,7 +1422,7 @@ pub mod sign_out {
             })
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -1575,7 +1575,7 @@ pub mod list_deals {
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -1768,7 +1768,7 @@ pub mod checkout {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -1941,7 +1941,7 @@ pub mod list_orders {
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/problem+json"])?;
             Ok(Response::Default {
@@ -2250,7 +2250,7 @@ pub mod cancel_order {
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -2456,7 +2456,7 @@ pub mod set_gift_note {
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {

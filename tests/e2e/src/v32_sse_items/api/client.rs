@@ -65,7 +65,7 @@ impl Client {
                 if head.status == ::honig::http::StatusCode::CONFLICT {
                     Ok(ops::hive_stream::Response::Conflict)
                 } else {
-                    __private::unexpected_status(head.status, body)
+                    __private::unexpected_status(head, body)
                 }
             },
         );
@@ -131,7 +131,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let resp = __private::send_streaming(&self.transport, req).await?;
@@ -184,7 +184,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let again = __private::resendable(&req);
@@ -249,7 +249,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let again = __private::resendable(&req);
@@ -325,7 +325,7 @@ impl Client {
                     if head.status == ::honig::http::StatusCode::NO_CONTENT {
                         Ok(ops::hive_batch::Response::NoContent)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -349,7 +349,7 @@ impl Client {
             limit,
             async move {
                 let (head, body, _) = __private::response_parts(resp);
-                __private::unexpected_status(head.status, body)
+                __private::unexpected_status(head, body)
             },
         );
         let resp = __private::send_streaming(&self.transport, req).await?;

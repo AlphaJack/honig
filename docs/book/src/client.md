@@ -53,7 +53,7 @@ A call returns `Err(api::ClientError)` when no declared response arrived:
 
 {{#include generated/errors.md}}
 
-`Decode`, `UnexpectedMedia` and `UnexpectedStatus` contain the raw response body.
+`Decode`, `UnexpectedMedia` and `UnexpectedStatus` contain the raw response body. `UnexpectedStatus` also keeps the response headers, such as `Retry-After`.
 
 ## Media types, conditions and links
 

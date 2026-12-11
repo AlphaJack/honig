@@ -104,7 +104,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::NO_CONTENT {
                         Ok(ops::order_shipped::Response::NoContent)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
