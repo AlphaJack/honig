@@ -861,7 +861,7 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
 
 /// Returns the type of the required body of `op` and its argument of `Params::new`, which accepts what converts into
 /// a binary body.
-fn new_body(space: &Space<'_>, op: &Operation) -> Option<(TokenStream, TokenStream)> {
+pub(crate) fn new_body(space: &Space<'_>, op: &Operation) -> Option<(TokenStream, TokenStream)> {
     let b = op.body.as_ref().filter(|b| b.required)?;
     let t = body_ty(space, &b.contents, "Body");
     let arg = if matches!(&b.contents[..], [c] if blob(c)) { quote!(body: impl Into<#t>) } else { quote!(body: #t) };
@@ -870,7 +870,7 @@ fn new_body(space: &Space<'_>, op: &Operation) -> Option<(TokenStream, TokenStre
 
 /// Returns the arguments of `Params::new` in order: path parameters by their place in the URL, then every other
 /// parameter that has neither `Option` nor a usable spec `default`.
-fn new_args<'a>(space: &Space<'_>, op: &'a Operation) -> Vec<&'a Param> {
+pub(crate) fn new_args<'a>(space: &Space<'_>, op: &'a Operation) -> Vec<&'a Param> {
     let mut args: Vec<&Param> = op.params.iter().filter(|p| is_required_param(space, p)).collect();
     // A stable sort. Path parameters go by URL position and the rest in declaration order after them.
     args.sort_by_key(|p| {
@@ -889,7 +889,7 @@ fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
 /// its own `try_from` first. A body of several media types is an enum of its own, which no parameter has. A query or
 /// header value always goes by name: a description that makes another one of its type required instead would keep a
 /// positional call compiling with a new meaning. With a required query or header value there is only `builder`.
-fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
+pub(crate) fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
     let args = new_args(space, op);
     if args.iter().any(|p| p.location != Location::Path) {
         return false;

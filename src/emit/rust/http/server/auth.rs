@@ -23,7 +23,7 @@ pub(crate) fn used_schemes<'a>(api: &'a Api, ops: &[&Operation]) -> Vec<(&'a Sch
 
 /// Returns the name of the method that checks a credential of the scheme whose `Credential` variant is `variant`:
 /// `verify_pat`.
-fn verify_name(variant: &str) -> proc_macro2::Ident {
+pub(crate) fn verify_name(variant: &str) -> proc_macro2::Ident {
     ident(&format!("verify_{}", crate::emit::rust::names::snake(&Name::new(variant))))
 }
 

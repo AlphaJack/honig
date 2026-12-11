@@ -10,6 +10,8 @@ mod codec;
 mod examples;
 mod operations;
 mod paths;
+#[cfg(feature = "scaffold")]
+pub(crate) mod scaffold;
 mod security;
 mod server;
 mod shared;
