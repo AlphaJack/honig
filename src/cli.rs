@@ -115,6 +115,10 @@ fn print(d: &Diagnostics, quiet: bool) {
     }
 }
 
+/// The longest line of a source that a diagnostic shows, in bytes. A longer one, such as a description that is JSON on
+/// one line, is no help to read, and rendering it for each diagnostic takes seconds: the pointer stands in for it.
+const LONGEST_LINE: usize = 1000;
+
 /// Returns `group` as `annotate-snippets` renders it, with the paragraphs of its message after the first unchanged at
 /// the end: a block of commands there pastes into a shell. `sources` keeps the text of each file read, `None` where
 /// reading failed.
@@ -133,7 +137,7 @@ fn rendered(group: &[&Diagnostic], sources: &mut BTreeMap<String, Option<String>
         let line = d.place.as_ref().and_then(|place| {
             let text = sources.get(&place.file)?.as_deref()?;
             let index = usize::try_from(place.line).ok()?.checked_sub(1)?;
-            Some((place, text.lines().nth(index)?))
+            Some((place, text.lines().nth(index).filter(|line| line.len() <= LONGEST_LINE)?))
         });
         report = match line {
             Some((place, line)) => {

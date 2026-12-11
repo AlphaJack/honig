@@ -471,6 +471,24 @@ fn a_diagnostic_shows_its_line_with_a_mark_under_the_column() {
     assert!(!err.contains('\u{1b}'), "{err}");
 }
 
+/// A line too long to read, such as a description that is JSON on one line, is left out: the diagnostic shows its
+/// place and pointer.
+#[test]
+fn a_diagnostic_on_a_long_line_shows_its_pointer() {
+    let dir = scratch_crate("cli_long_line");
+    let path = dir.join("shop.json");
+    let description = serde_json::json!({
+        "openapi": "3.1.0",
+        "info": {"title": "Shop", "version": "1", "description": "Honey and candles. ".repeat(60)},
+        "paths": {},
+        "components": {"schemas": {"Jar": {"type": "integer", "minimum": 10, "maximum": 5}}}
+    });
+    std::fs::write(&path, description.to_string()).unwrap();
+    let err = String::from_utf8(run(&["validate", path.to_str().unwrap()]).stderr).unwrap();
+    assert!(err.contains(&format!("= note: at {}:1: /components/schemas/Jar\n", path.display())), "{err}");
+    assert!(!err.contains("Honey and candles"), "{err}");
+}
+
 /// The `coverage` description passes with one warning. `--deny-warnings` makes it an error: `validate` exits with 1,
 /// and `generate` writes nothing, with or without `--check`.
 #[test]
