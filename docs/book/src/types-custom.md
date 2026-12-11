@@ -16,7 +16,7 @@ A module with only a client or only a server derives on a struct that only reque
 
 ## Reuse a type of your crate
 
-Put `x-rust-type: crate::domain::Money` on a schema `Money`, and Honig generates no type for it. `types::Money` becomes an alias of your type. Your type must meet two conditions:
+Put `x-rust-type: crate::domain::Money` on a schema `Money` of `components/schemas`, and Honig generates no type for it. `types::Money` becomes an alias of your type. The value is a path: name a type with generics, such as `Arc<str>`, with `pub type` in your crate. Your type must meet two conditions:
 
 - It encodes as the schema describes.
 - It implements `Debug`, `Clone`, `PartialEq` and the serde traits.

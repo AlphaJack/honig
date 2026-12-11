@@ -369,6 +369,22 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
     assert!(types.contains("__private::formats::Json<super::types::CentsLimits>"), "{types}");
 }
 
+/// An `x-rust-type` that Honig cannot use is a warning at its pointer, never dropped in silence: a path with generics
+/// and one on an inline property.
+#[test]
+fn an_unused_type_of_yours_is_a_warning() {
+    let own = |at: &str, schemas: Value| {
+        let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
+        let made = made.expect("a valid description generates");
+        assert!(made.diagnostics.iter().any(|d| d.pointer == at), "{at}: {:#?}", made.diagnostics);
+    };
+    let text = json!({"type": "string", "x-rust-type": "std::sync::Arc<str>"});
+    let holder = json!({"type": "object", "properties": {"t": {"$ref": "#/components/schemas/Text"}}});
+    own("/components/schemas/Text/x-rust-type", json!({"schemas": {"Text": text, "Holder": holder}}));
+    let inline = json!({"type": "object", "properties": {"t": {"type": "string", "x-rust-type": "crate::Text"}}});
+    own("/components/schemas/Holder/properties/t/x-rust-type", json!({"schemas": {"Holder": inline}}));
+}
+
 /// Each limit beside `x-rust-type` is checked, not only `maximum`: lengths, `pattern`, every bound, `multipleOf`, item
 /// and property counts and `uniqueItems`. A limit left out would let a value of yours through unchecked.
 #[test]
