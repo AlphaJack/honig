@@ -11,28 +11,38 @@ static GLOBAL: bench_support::counting::Counting = bench_support::counting::Coun
 fn main() -> std::process::ExitCode {
     let started = Instant::now();
     let runtime = cost::runtime();
-    let mut failed = vec![];
     let table = cost::bench_table("head_µs", "base_µs", Some("main_µs"), "99999.9");
-    let mut rows = vec![];
+    let (mut rows, mut failed) = (vec![], vec![]);
     for (at, size) in cost::BENCH_SIZES.into_iter().enumerate() {
         let (generated, baseline) = cost::at(size);
-        for path in cost::paths(size) {
-            let max = path.max_time[at];
-            let measured = runtime.block_on(async {
-                cost::same_answer(&generated, &baseline, &path).await?;
-                Ok::<_, String>(cost::times(&generated, &baseline, &path, max).await)
-            });
-            let timing = match measured {
-                Ok(timing) => timing,
-                Err(e) => {
-                    failed.push(e);
-                    continue;
-                }
-            };
-            let micros = |d: Duration| d.as_secs_f64() * 1e6;
-            let sides = [micros(timing.generated), micros(timing.baseline)];
-            rows.push(cost::Measured { path: path.name, size, sides, ratio: timing.ratio, max });
+        let (bare, bare_baseline, bare_path) = cost::bare(size);
+        let measured =
+            cost::paths(size).into_iter().map(|path| row(&runtime, &generated, &baseline, &path, (at, size)));
+        for measured in measured.chain([row(&runtime, &bare, &bare_baseline, &bare_path, (at, size))]) {
+            match measured {
+                Ok(measured) => rows.push(measured),
+                Err(e) => failed.push(e),
+            }
         }
     }
     cost::finish("time", &table, rows, failed, started)
+}
+
+/// Times `path` on the generated side and on its baseline at `size`, the `at`th of `cost::BENCH_SIZES`, once both
+/// sides give the same answer.
+fn row(
+    runtime: &tokio::runtime::Runtime,
+    generated: &impl cost::Serves,
+    baseline: &axum::Router,
+    path: &cost::Path,
+    (at, size): (usize, usize),
+) -> Result<cost::Measured, String> {
+    let max = path.max_time[at];
+    let timing = runtime.block_on(async {
+        cost::same_answer(generated, baseline, path).await?;
+        Ok::<_, String>(cost::times(generated, baseline, path, max).await)
+    })?;
+    let micros = |d: Duration| d.as_secs_f64() * 1e6;
+    let sides = [micros(timing.generated), micros(timing.baseline)];
+    Ok(cost::Measured { path: path.name, size, sides, ratio: timing.ratio, max })
 }
