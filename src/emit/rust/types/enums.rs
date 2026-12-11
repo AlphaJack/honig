@@ -278,7 +278,7 @@ pub(super) fn union_deserialize_impl(
         ::honig::tagged_deserialize!(#n);
         impl<'de> ::honig::__private::TaggedUnion<'de> for #n {
             const TAG: &'static str = #property;
-            fn knows(tag: &str) -> bool {
+            fn knows(#tag_arg: &str) -> bool {
                 #knows
             }
             fn from_tag<D: serde::Deserializer<'de>>(#tag_arg: &str, #d_arg: D) -> Result<Self, D::Error> {
@@ -509,24 +509,24 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
             let d = space.types.get(*id);
             matches!(&d.kind, Kind::Union(x) if has_other(x) || reads_added(d, x))
         });
+        // `oneOf`: every branch decodes and the matches are counted. The first one is the answer.
+        let matched = if counts {
+            quote! {{ matches += 1; found.get_or_insert(Self::#name(x)); }}
+        } else {
+            quote!(return Ok(Self::#name(x)))
+        };
         let attempt = if union {
             let it = ty(space, inner, false);
             let x = if boxed { quote!(x.as_ref()) } else { quote!(x) };
             quote! {
                 match v.decode_ref::<#t>() {
-                    Ok(x) if !matches!(#x, #it::Other(_)) => return Ok(Self::#name(x)),
+                    Ok(x) if !matches!(#x, #it::Other(_)) => #matched,
                     Ok(_) => {}
                     Err(e) => { first.get_or_insert_with(|| e.to_string()); }
                 }
             }
         } else {
             let decoded = decode_ref(space, &v.ty);
-            // `oneOf`: every branch decodes and the matches are counted. The first one is the answer.
-            let matched = if counts {
-                quote! {{ matches += 1; found.get_or_insert(Self::#name(x)); }}
-            } else {
-                quote!(return Ok(Self::#name(x)))
-            };
             quote! {
                 match #decoded {
                     Ok(x) => #matched,

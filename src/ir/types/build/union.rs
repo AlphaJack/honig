@@ -692,9 +692,11 @@ impl Builder<'_> {
                 let t = self.doc.local_pointer(dm);
                 branches.iter().position(|(b, _)| branch_ref(b).and_then(|r| self.doc.local_pointer(r)) == t)
             });
-            // A tag value of two branches picks neither: the union is then decoded as if it had no discriminator.
+            // A tag value of two branches picks neither, and a branch without a tag that is not the default is never
+            // picked: the union is then decoded as if it had no discriminator.
             let all: Vec<&String> = out.iter().flat_map(|v| &v.tags).collect();
-            if all.iter().collect::<BTreeSet<_>>().len() == all.len() {
+            let reachable = out.iter().enumerate().all(|(i, v)| !v.tags.is_empty() || default == Some(i));
+            if reachable && all.iter().collect::<BTreeSet<_>>().len() == all.len() {
                 return UnionMode::Tagged { property: prop.to_owned(), default };
             }
             for v in out.iter_mut() {

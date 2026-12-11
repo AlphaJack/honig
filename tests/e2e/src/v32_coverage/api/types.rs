@@ -5515,6 +5515,99 @@ impl From<CandlesObject2> for Candles {
         Self::Object2(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Calculation(pub(super) CalculationVariants);
+::honig::checked_deserialize!(Calculation, CalculationVariants, once);
+impl Calculation {
+    fn checked(
+        value: CalculationVariants,
+        json: &__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let hits = [
+                    json.matches::<CalculationCountOrCount>(),
+                    json.matches::<CalculationMaxOrMin>(),
+                ]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    __private::violation(
+                        out,
+                        &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(Calculation, CalculationVariants);
+::honig::checked_impls!(Calculation, CalculationVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Fulfillment(pub(super) FulfillmentVariants);
+::honig::checked_deserialize!(Fulfillment, FulfillmentVariants, once);
+impl Fulfillment {
+    fn checked(
+        value: FulfillmentVariants,
+        json: &__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let hits = [json.matches::<Pickup>(), json.matches::<Delivery>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    __private::violation(
+                        out,
+                        &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(Fulfillment, FulfillmentVariants);
+::honig::checked_impls!(Fulfillment, FulfillmentVariants);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pickup {
+    Object(PickupObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(Pickup { Object, Other });
+::honig::by_kind_deserialize!(
+    Pickup AnyOf {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<PickupObject> for Pickup {
+    fn from(branch: PickupObject) -> Self {
+        Self::Object(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Delivery {
+    Object(DeliveryObject),
+    Other(serde_json::Value),
+}
+::honig::union_serialize!(Delivery { Object, Other });
+::honig::by_kind_deserialize!(
+    Delivery AnyOf {
+        Object => Object,
+    };
+    Null | Bool | Integer | Number | String | Array => Other
+);
+impl From<DeliveryObject> for Delivery {
+    fn from(branch: DeliveryObject) -> Self {
+        Self::Object(branch)
+    }
+}
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
@@ -7450,6 +7543,83 @@ impl CandlesObject2 {
     }
 }
 pub use CandlesObject1Kind as CandlesObject2Kind;
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct CalculationCountOrCount {
+        pub operator: CalculationCountOrCountOperator,
+    }
+}
+impl CalculationCountOrCount {
+    #[must_use]
+    pub const fn new(operator: CalculationCountOrCountOperator) -> Self {
+        Self { operator }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum CalculationCountOrCountOperator {
+    Count2,
+    Count,
+}
+::honig::str_enum_impls!(
+    CalculationCountOrCountOperator { Count => "COUNT", Count2 => "count" }
+);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct CalculationMaxOrMin {
+        pub operator: CalculationMaxOrMinOperator,
+        pub key: String,
+    }
+}
+impl CalculationMaxOrMin {
+    #[must_use]
+    pub fn new(operator: CalculationMaxOrMinOperator, key: impl Into<String>) -> Self {
+        Self { operator, key: key.into() }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum CalculationMaxOrMinOperator {
+    Max,
+    Min,
+}
+::honig::str_enum_impls!(CalculationMaxOrMinOperator { Max => "max", Min => "min" });
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PickupObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub store: Option<String>,
+    }
+}
+impl PickupObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { store: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DeliveryObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub address: Option<String>,
+    }
+}
+impl DeliveryObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { address: None }
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -10097,6 +10267,124 @@ impl From<WrappedWrappedB> for WrappedVariants {
 impl From<WrappedWrappedC> for WrappedVariants {
     fn from(branch: WrappedWrappedC) -> Self {
         Self::C(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CalculationVariants {
+    CountOrCount(CalculationCountOrCount),
+    MaxOrMin(CalculationMaxOrMin),
+}
+::honig::union_serialize!(
+    CalculationVariants {} "operator" { CountOrCount => "count", MaxOrMin => "max" }
+);
+::honig::tagged_deserialize!(CalculationVariants);
+impl<'de> __private::TaggedUnion<'de> for CalculationVariants {
+    const TAG: &'static str = "operator";
+    fn knows(tag: &str) -> bool {
+        matches!(tag, "count" | "COUNT" | "max" | "min")
+    }
+    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+        match tag {
+            "count" | "COUNT" => {
+                <CalculationCountOrCount as serde::Deserialize>::deserialize(d)
+                    .map(Self::CountOrCount)
+            }
+            "max" | "min" => {
+                <CalculationMaxOrMin as serde::Deserialize>::deserialize(d)
+                    .map(Self::MaxOrMin)
+            }
+            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
+        }
+    }
+    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
+        let which = match v.tag("operator").as_deref() {
+            Some("count" | "COUNT") => 0,
+            Some("max" | "min") => 1,
+            _ => 2,
+        };
+        match which {
+            0 => v.decode_into(Self::CountOrCount),
+            1 => v.decode_into(Self::MaxOrMin),
+            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
+        }
+    }
+}
+impl From<CalculationCountOrCount> for CalculationVariants {
+    fn from(branch: CalculationCountOrCount) -> Self {
+        Self::CountOrCount(branch)
+    }
+}
+impl From<CalculationMaxOrMin> for CalculationVariants {
+    fn from(branch: CalculationMaxOrMin) -> Self {
+        Self::MaxOrMin(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FulfillmentVariants {
+    Pickup(Pickup),
+    Delivery(Delivery),
+}
+::honig::union_serialize!(FulfillmentVariants { Delivery, Pickup });
+impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
+        let fit_0 = v.kind() == __private::Kind::Object;
+        let fit_1 = v.kind() == __private::Kind::Object;
+        let mut first: Option<String> = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_1 {
+            match v.decode_ref::<Delivery>() {
+                Ok(x) if !matches!(x, Delivery::Other(_)) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Delivery(x));
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    first.get_or_insert_with(|| e.to_string());
+                }
+            }
+        }
+        if fit_0 {
+            match v.decode_ref::<Pickup>() {
+                Ok(x) if !matches!(x, Pickup::Other(_)) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Pickup(x));
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    first.get_or_insert_with(|| e.to_string());
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    __private::fail(
+                        __private::Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(
+            __private::fail(
+                __private::Keyword::OneOf,
+                first.unwrap_or_else(|| "matches no variant".to_owned()),
+            ),
+        )
+    }
+}
+impl From<Pickup> for FulfillmentVariants {
+    fn from(branch: Pickup) -> Self {
+        Self::Pickup(branch)
+    }
+}
+impl From<Delivery> for FulfillmentVariants {
+    fn from(branch: Delivery) -> Self {
+        Self::Delivery(branch)
     }
 }
 pub type ProductAttrsProperties = AttrsProperties;
@@ -13634,6 +13922,39 @@ pub mod builders {
         fixed {
             kind: types::CandlesObject2Kind {},
         }
+    }
+    ::honig::typestate_builder! {
+        plain CalculationCountOrCount => super::CalculationCountOrCount;
+        required {
+            operator: R0: types::CalculationCountOrCountOperator = "operator",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain CalculationMaxOrMin => super::CalculationMaxOrMin;
+        required {
+            operator: R0: types::CalculationMaxOrMinOperator = "operator",
+            key: R1: String = "key",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain PickupObject => super::PickupObject;
+        required {}
+        optional {
+            store: String = "store",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain DeliveryObject => super::DeliveryObject;
+        required {}
+        optional {
+            address: String = "address",
+        }
+        fixed {}
     }
     ::honig::typestate_builder! {
         plain SubmitFormBody => super::SubmitFormBody;

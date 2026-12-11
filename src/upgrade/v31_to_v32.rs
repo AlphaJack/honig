@@ -313,13 +313,12 @@ fn discriminator_maybe_optional(s: &Obj, prop: &str) -> bool {
             }
         }
     }
-    // A pure oneOf/anyOf of refs: what it requires is up to its variants, which may all require it.
-    let has_ref_variants = ["oneOf", "anyOf"]
-        .iter()
-        .filter_map(|k| s.get(*k).and_then(Value::as_array))
-        .flatten()
-        .any(|v| v.get("$ref").is_some());
-    !has_ref_variants
+    // What a oneOf/anyOf requires is up to its variants: a ref may require it, an inline one shows whether it does.
+    let variants: Vec<&Value> =
+        ["oneOf", "anyOf"].iter().filter_map(|k| s.get(*k).and_then(Value::as_array)).flatten().collect();
+    let has_ref_variants = variants.iter().any(|v| v.get("$ref").is_some());
+    let all_require = !variants.is_empty() && variants.iter().all(|v| v.as_object().is_some_and(requires));
+    !has_ref_variants && !all_require
 }
 
 fn collect_op_tags(root: &Obj, out: &mut BTreeSet<String>) {
