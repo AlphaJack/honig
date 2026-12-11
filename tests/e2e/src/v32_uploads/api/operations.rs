@@ -37,7 +37,6 @@ pub mod put_file {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, ::honig::Blob);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -61,6 +60,7 @@ pub mod put_file {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, ::honig::Blob);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

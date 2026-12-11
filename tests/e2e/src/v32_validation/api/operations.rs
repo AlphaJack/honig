@@ -439,7 +439,6 @@ pub mod login {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::LoginRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -464,6 +463,7 @@ pub mod login {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::LoginRequest;);
+    ::honig::built_arg!(types::LoginRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -556,7 +556,6 @@ pub mod add_customer {
             fixed {}
         }
     }
-    ::honig::built_arg!(Body);
     #[derive(Debug, Clone, PartialEq)]
     pub enum Body {
         Json(types::Customer),
@@ -581,6 +580,7 @@ pub mod add_customer {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
+    ::honig::built_arg!(Body);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -683,7 +683,6 @@ pub mod add_closed {
             fixed {}
         }
     }
-    ::honig::built_arg!(Body);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Body {
         Json(types::Closed),
@@ -709,6 +708,7 @@ pub mod add_closed {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
+    ::honig::built_arg!(Body);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -833,7 +833,6 @@ pub mod add_badge {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Body {
         Json(types::BadgeRequest),
@@ -857,6 +856,7 @@ pub mod add_badge {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -972,7 +972,6 @@ pub mod place_order {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Order);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -992,6 +991,7 @@ pub mod place_order {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Order;);
+    ::honig::built_arg!(types::Order);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

@@ -207,7 +207,11 @@ pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: 
     response_enum(&mut items, api, space, op, &bx);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
-    items.extend((client && conveniences).then(|| one_value_arg(space, op)).flatten());
+    // A client call accepts the one value of `Params::new` or a set builder.
+    if client && conveniences {
+        items.extend(one_value_arg(space, op));
+        items.extend(built_arg(space, op));
+    }
     items.extend(links_mod(api, space, op));
     items.extend(callbacks_mod(api, op));
     // Imports follow from the types used and not from a scan of the text.
@@ -923,16 +927,11 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if chooses_media(op) {
         fixed.push(quote!(media: super::Media::ALL[0]));
     }
-    let bodies = op.body.iter().flat_map(|b| &b.contents).map(|c| &c.ty);
     // A body of several media types is `super::Body`, which needs no import.
     let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });
     let uses_types = op.params.iter().map(|p| &p.ty).chain(single).any(|t| mentions(t).0);
     let types_import = super::shared::types_import(uses_types);
-    let parses = op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| parses(space, t));
-    let plain = (!parses).then(|| quote!(plain));
-    let body_ty = new_body(space, op).map(|(t, _)| t);
-    let given = new_args(space, op).into_iter().map(|p| ty(space, &p.ty, true)).chain(body_ty);
-    let built = (!parses).then(|| quote!(::honig::built_arg!(#(#given),*);));
+    let plain = plain_builder(space, op).then(|| quote!(plain));
     Some(quote! {
         pub mod builders {
             #types_import
@@ -943,8 +942,23 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
                 fixed { #(#fixed),* }
             }
         }
-        #built
     })
+}
+
+/// Returns whether `builders::Params` builds without parsing a value: then a set builder cannot fail.
+fn plain_builder(space: &Space<'_>, op: &Operation) -> bool {
+    let bodies = op.body.iter().flat_map(|b| &b.contents).map(|c| &c.ty);
+    !op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| parses(space, t))
+}
+
+/// Returns the client's `IntoArg` of a `builders::Params` whose required members are set, when it cannot fail.
+fn built_arg(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
+    if (op.params.is_empty() && op.body.is_none()) || !plain_builder(space, op) {
+        return None;
+    }
+    let body_ty = new_body(space, op).map(|(t, _)| t);
+    let given = new_args(space, op).into_iter().map(|p| ty(space, &p.ty, true)).chain(body_ty);
+    Some(quote!(::honig::built_arg!(#(#given),*);))
 }
 
 /// Returns whether `Params::new` can set the optional parameter `p` in a `const fn`? Yes for `None` or a spec default

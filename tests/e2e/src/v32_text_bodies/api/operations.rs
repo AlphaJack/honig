@@ -172,7 +172,6 @@ pub mod set_grade {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::SetGradeBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -192,6 +191,7 @@ pub mod set_grade {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::SetGradeBody;);
+    ::honig::built_arg!(types::SetGradeBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

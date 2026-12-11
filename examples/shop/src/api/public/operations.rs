@@ -266,7 +266,6 @@ pub mod get_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -313,6 +312,7 @@ pub mod get_product {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -448,7 +448,6 @@ pub mod authorize {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, String, String);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -486,6 +485,7 @@ pub mod authorize {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, String, String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -668,7 +668,6 @@ pub mod token {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::TokenRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -715,6 +714,7 @@ pub mod token {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::TokenRequest;);
+    ::honig::built_arg!(types::TokenRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -841,7 +841,6 @@ pub mod authorize_device {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::AuthorizeDeviceBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -875,6 +874,7 @@ pub mod authorize_device {
     pub use super::authorize::DefaultStatus;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AuthorizeDeviceBody;);
+    ::honig::built_arg!(types::AuthorizeDeviceBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -987,7 +987,6 @@ pub mod create_account {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::AccountRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1029,6 +1028,7 @@ pub mod create_account {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AccountRequest;);
+    ::honig::built_arg!(types::AccountRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1146,7 +1146,6 @@ pub mod sign_in {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Credentials);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub set_cookie: ::honig::SetCookie,
@@ -1197,6 +1196,7 @@ pub mod sign_in {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Credentials;);
+    ::honig::built_arg!(types::Credentials);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1649,7 +1649,6 @@ pub mod checkout {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::Cart);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1721,6 +1720,7 @@ pub mod checkout {
         super::Operation,
     >;
     ::honig::value_arg!(types::Cart;);
+    ::honig::built_arg!(types::Cart);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2145,7 +2145,6 @@ pub mod cancel_order {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2210,6 +2209,7 @@ pub mod cancel_order {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

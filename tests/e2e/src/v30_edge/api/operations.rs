@@ -457,7 +457,6 @@ pub mod create_order {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::OrderRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -532,6 +531,7 @@ pub mod create_order {
         super::Operation,
     >;
     ::honig::value_arg!(types::OrderRequest;);
+    ::honig::built_arg!(types::OrderRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1124,7 +1124,6 @@ pub mod cookie_form_fa {
             fixed {}
         }
     }
-    ::honig::built_arg!(Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1143,6 +1142,7 @@ pub mod cookie_form_fa {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1230,7 +1230,6 @@ pub mod cookie_form_fo {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::CookieFormFoColor);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1249,6 +1248,7 @@ pub mod cookie_form_fo {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(types::CookieFormFoColor);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

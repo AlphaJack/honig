@@ -57,7 +57,6 @@ pub mod form_with_xml {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -76,6 +75,7 @@ pub mod form_with_xml {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -180,7 +180,6 @@ pub mod parameter_examples {
             fixed {}
         }
     }
-    ::honig::built_arg!(String, Vec<i64>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -199,6 +198,7 @@ pub mod parameter_examples {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String, Vec<i64>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -395,7 +395,6 @@ pub mod querystring_form {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -414,6 +413,7 @@ pub mod querystring_form {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -499,7 +499,6 @@ pub mod querystring_json {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -518,6 +517,7 @@ pub mod querystring_json {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -599,7 +599,6 @@ pub mod basic_multipart_form {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -618,6 +617,7 @@ pub mod basic_multipart_form {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -741,7 +741,6 @@ pub mod multipart_form_with_encoding_objects {
             }
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -760,6 +759,7 @@ pub mod multipart_form_with_encoding_objects {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -896,7 +896,6 @@ pub mod multipart_form_with_multiple_files {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -915,6 +914,7 @@ pub mod multipart_form_with_multiple_files {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1010,7 +1010,6 @@ pub mod ordered_unnamed_multipart {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1029,6 +1028,7 @@ pub mod ordered_unnamed_multipart {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1149,7 +1149,6 @@ pub mod ordered_multipart_with_required_header {
             }
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1168,6 +1167,7 @@ pub mod ordered_multipart_with_required_header {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1277,7 +1277,6 @@ pub mod nested_multipart_mixed {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1296,6 +1295,7 @@ pub mod nested_multipart_mixed {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1522,7 +1522,6 @@ pub mod querystring_jsonpath {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1541,6 +1540,7 @@ pub mod querystring_jsonpath {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2252,7 +2252,6 @@ pub mod server_sent_event_streams {
             fixed {}
         }
     }
-    ::honig::built_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2272,6 +2271,7 @@ pub mod server_sent_event_streams {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>; Vec<types::ServerSentEventStreamsBodyItem>);
+    ::honig::built_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>);
     impl __private::DecodeRequest for Params {
         fn decode_request(
             incoming: __private::DecoderInput<'_>,

@@ -66,7 +66,6 @@ pub mod create_shipment {
             }
         }
     }
-    ::honig::built_arg!(types::Shipment);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -90,6 +89,7 @@ pub mod create_shipment {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Shipment;);
+    ::honig::built_arg!(types::Shipment);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -339,7 +339,6 @@ pub mod label_parcels {
             fixed {}
         }
     }
-    ::honig::built_arg!(Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -364,6 +363,7 @@ pub mod label_parcels {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec<String>;);
+    ::honig::built_arg!(Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -567,7 +567,6 @@ pub mod get_shipment {
             }
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -605,6 +604,7 @@ pub mod get_shipment {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,

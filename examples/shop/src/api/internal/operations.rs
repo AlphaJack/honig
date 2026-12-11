@@ -448,7 +448,6 @@ pub mod create_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::ProductRequest);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -500,6 +499,7 @@ pub mod create_product {
         super::Operation,
     >;
     ::honig::value_arg!(types::ProductRequest; types::JarRequest, types::CourseRequest);
+    ::honig::built_arg!(types::ProductRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1070,7 +1070,6 @@ pub mod get_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1109,6 +1108,7 @@ pub mod get_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub mod links {
         #[must_use]
         pub fn delete_product(
@@ -1247,7 +1247,6 @@ pub mod delete_product {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1281,6 +1280,7 @@ pub mod delete_product {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1410,7 +1410,6 @@ pub mod get_product_photo {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
         pub body: ::honig::Blob,
@@ -1461,6 +1460,7 @@ pub mod get_product_photo {
         super::Operation,
     >;
     ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -1657,7 +1657,6 @@ pub mod put_product_photo {
             fixed {}
         }
     }
-    ::honig::built_arg!(i64, ::honig::Blob);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1688,6 +1687,7 @@ pub mod put_product_photo {
         Security<A>,
         super::Operation,
     >;
+    ::honig::built_arg!(i64, ::honig::Blob);
     #[must_use]
     pub fn security<A: super::Schemes>(
         passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
@@ -1771,7 +1771,6 @@ pub mod import_products {
             fixed {}
         }
     }
-    ::honig::built_arg!(::honig::Items<types::StockLine>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -1801,6 +1800,7 @@ pub mod import_products {
         super::Operation,
     >;
     ::honig::value_arg!(::honig::Items<types::StockLine>; Vec<types::StockLine>);
+    ::honig::built_arg!(::honig::Items<types::StockLine>);
     #[must_use]
     pub fn security<A: super::Schemes>(
         passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
@@ -2022,7 +2022,6 @@ pub mod report_stock {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::StockLine);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2047,6 +2046,7 @@ pub mod report_stock {
         super::Operation,
     >;
     ::honig::value_arg!(types::StockLine;);
+    ::honig::built_arg!(types::StockLine);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -2143,7 +2143,6 @@ pub mod export_ready {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::ExportReady);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -2168,6 +2167,7 @@ pub mod export_ready {
         super::WebhookOperation,
     >;
     ::honig::value_arg!(types::ExportReady;);
+    ::honig::built_arg!(types::ExportReady);
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
         passed: Option<::honig::SatisfiedSecurity<super::WebhookSchemeValue<A>>>,

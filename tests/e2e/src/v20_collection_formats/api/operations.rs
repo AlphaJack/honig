@@ -101,7 +101,6 @@ pub mod list_items {
             fixed {}
         }
     }
-    ::honig::built_arg!(Vec<i64>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -126,6 +125,7 @@ pub mod list_items {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec<i64>;);
+    ::honig::built_arg!(Vec<i64>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -379,7 +379,6 @@ pub mod upload {
             fixed {}
         }
     }
-    ::honig::built_arg!(types::UploadBody);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -399,6 +398,7 @@ pub mod upload {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::UploadBody;);
+    ::honig::built_arg!(types::UploadBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -486,7 +486,6 @@ pub mod tag {
             fixed {}
         }
     }
-    ::honig::built_arg!();
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -505,6 +504,7 @@ pub mod tag {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
@@ -635,7 +635,6 @@ pub mod rows {
             fixed {}
         }
     }
-    ::honig::built_arg!(Vec<String>, Vec<String>, Vec<String>);
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub enum Response {
@@ -654,6 +653,7 @@ pub mod rows {
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(Vec<String>, Vec<String>, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
