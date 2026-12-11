@@ -318,6 +318,72 @@ pub(crate) const RUNTIME: &str = "honig";
 /// The table that contains one table per module.
 pub(crate) const ROOT: &str = "package.metadata.honig";
 
+/// Returns `e`, an error of the manifest at `file` with the text `text`, as a diagnostic at its place in the file.
+pub(crate) fn diagnostic(e: &Error, text: &str, file: &Path) -> crate::diag::Diagnostic {
+    let place = place(e, text, file);
+    let message = match (e, &place) {
+        (Error::Toml(t), Some(_)) => t.message().trim().to_owned(),
+        (Error::Runtime(message), Some(_)) => format!("the honig dependency {message}"),
+        (Error::Toml(_) | Error::Shape { .. } | Error::Runtime(_), None) | (_, Some(_)) => e.to_string(),
+        (_, None) => format!("{}: {e}", file.display()),
+    };
+    crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error("", message) }
+}
+
+/// Returns where `e` is in `text`, the manifest at `file`: the key of its setting, the header of its table, or where
+/// the TOML does not parse.
+pub(crate) fn place(e: &Error, text: &str, file: &Path) -> Option<crate::diag::Place> {
+    let span = match e {
+        Error::Toml(t) => t.span()?,
+        Error::Setting { table, key, .. } | Error::UnknownSetting { table, key, .. } => {
+            span_of(text, table, Some(key))?
+        }
+        Error::Module { table, .. } => span_of(text, table, None)?,
+        Error::Runtime(_) => return Some(table_place(text, file, "dependencies.honig")),
+        Error::Io { .. }
+        | Error::Metadata { .. }
+        | Error::Shape { .. }
+        | Error::NoTable(_)
+        | Error::Fetch { .. }
+        | Error::Scheme(_)
+        | Error::Unparsable { .. }
+        | Error::Fixture { .. } => return None,
+    };
+    Some(crate::diag::Place::at(file, text, span.start))
+}
+
+/// Returns the place of the entry at the dotted path `table` in `text`, the manifest at `file`: of its nearest table
+/// when it is missing, and the first line without that.
+pub(crate) fn table_place(text: &str, file: &Path, table: &str) -> crate::diag::Place {
+    let mut path = table;
+    let offset = loop {
+        if let Some(span) = span_of(text, path, None) {
+            break span.start;
+        }
+        match path.rsplit_once('.') {
+            Some((parent, _)) => path = parent,
+            None => break 0,
+        }
+    };
+    crate::diag::Place::at(file, text, offset)
+}
+
+/// Returns the span of `key` in the table at the dotted path `table` of `text`, or of the table itself without `key`.
+fn span_of(text: &str, table: &str, key: Option<&str>) -> Option<std::ops::Range<usize>> {
+    let doc = toml_edit::Document::parse(text).ok()?;
+    let mut current: &dyn TableLike = doc.as_table();
+    let mut found = None;
+    for part in toml_edit::Key::parse(table).ok()? {
+        let (name, item) = current.get_key_value(part.get())?;
+        found = item.as_table().and_then(toml_edit::Table::span).or_else(|| name.span());
+        current = item.as_table_like()?;
+    }
+    match key {
+        Some(key) => current.get_key_value(key)?.0.span(),
+        None => found,
+    }
+}
+
 /// The module that `init` writes and that tests use: `[package.metadata.honig.api]`, generated into `src/api`.
 pub(crate) const DEFAULT_MODULE: &str = "api";
 

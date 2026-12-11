@@ -38,9 +38,8 @@ interface Diagnostic {
   level: string;
   pointer: string;
   message: string;
-  // From 1, in the description that the diagnostic is about.
-  line?: number | null;
-  place?: Place | null;
+  // From the generator: the line and the column count from 1.
+  place: { file: string; line: number; column: number | null } | null;
 }
 interface Output {
   files: File[];
@@ -49,7 +48,6 @@ interface Output {
   types: number;
   yours?: Record<string, string>;
   output?: string;
-  runtime?: string | null;
   settings?: string | null;
 }
 interface Finished {
@@ -254,7 +252,7 @@ function renderSources() {
     b.className =
       "source" + (name === active ? " on" : "") + (name === SETTINGS ? " settings" : "");
     b.append(name);
-    const level = out?.diagnostics.find((d) => fileOf(d) === name)?.level;
+    const level = out?.diagnostics.find((d) => d.place?.file === name)?.level;
     if (level) {
       const dot = document.createElement("span");
       dot.className = "dot " + level;
@@ -561,35 +559,12 @@ function render() {
   }
 }
 
-// The file of a diagnostic: `file#pointer` when several descriptions merge, `Cargo.toml:` for a setting, else the
-// only description.
-function fileOf(d: Diagnostic) {
-  const named = d.pointer.match(/^([^#]+)#/);
-  if (named) return named[1]!;
-  if (d.message.startsWith(`${SETTINGS}:`)) return SETTINGS;
-  const descriptions = [...docs.keys()].filter((n) => n !== SETTINGS);
-  return descriptions.length === 1 ? descriptions[0]! : null;
-}
-
-// Where a diagnostic is in its file: the line and column of a parse error, else the line of its pointer. `lines`
-// keeps the lines of each file, split once for all the diagnostics of a run.
-function placeOf(d: Diagnostic, lines: Map<string, string[]>): Place | null {
-  const file = fileOf(d);
-  const model = file ? docs.get(file) : undefined;
-  if (!file || !model) return null;
-  const m = d.message.match(/line (\d+)(?: column (\d+))?/);
-  if (m) return { file, line: Number(m[1]) - 1, ch: m[2] ? Number(m[2]) - 1 : null };
-  if (file === SETTINGS) {
-    let text = lines.get(file);
-    if (!text) lines.set(file, (text = model.getLinesContent()));
-    // The first `key` that the message quotes, on its own line of the module's table.
-    const keys = [...d.message.matchAll(/`([\w.-]+)`/g)].map((k) => k[1]!);
-    const line = text.findIndex((l) =>
-      keys.some((k) => new RegExp(`^${k.replace(/[.]/g, "\\.")}\\s*=`).test(l)),
-    );
-    return { file, line: Math.max(line, 0), ch: null };
-  }
-  return { file, line: (d.line ?? 1) - 1, ch: null };
+// Where a diagnostic is, with the line and the column from 0 as the editor counts them.
+function placeOf(d: Diagnostic): Place | null {
+  const p = d.place;
+  return p && docs.has(p.file)
+    ? { file: p.file, line: p.line - 1, ch: p.column ? p.column - 1 : null }
+    : null;
 }
 
 // The marks of every file: a squiggle with the message, a mark on the scrollbar and a tinted line per diagnostic.
@@ -599,7 +574,7 @@ function renderMarks() {
     const markers: monaco.editor.IMarkerData[] = [];
     const lines: monaco.editor.IModelDeltaDecoration[] = [];
     for (const d of out?.diagnostics ?? []) {
-      const p = d.place;
+      const p = placeOf(d);
       if (!p || p.file !== name || p.line >= model.getLineCount()) continue;
       const line = p.line + 1;
       const text = model.getLineContent(line);
@@ -628,7 +603,7 @@ function diagnosticsText() {
   return [...out!.diagnostics]
     .sort((a, b) => order(a) - order(b))
     .map((d) => {
-      const p = d.place;
+      const p = placeOf(d);
       const where = [p ? `${p.file}:${p.line + 1}` : "", d.pointer].filter(Boolean).join(" ");
       return `${d.level}${where ? ` ${where}` : ""}: ${d.message}`;
     })
@@ -637,8 +612,6 @@ function diagnosticsText() {
 
 function renderDiags() {
   const o = out!;
-  const lines = new Map<string, string[]>();
-  for (const d of o.diagnostics) d.place = placeOf(d, lines);
   const box = $("diags");
   box.innerHTML = "";
   const errors = o.diagnostics.filter((d) => d.level === "error").length;
@@ -647,7 +620,7 @@ function renderDiags() {
   $("problems").hidden = !o.diagnostics.length;
   $("tally").textContent = `${count(errors, "error")}, ${count(warnings, "warning")}`;
   for (const d of [...o.diagnostics].sort((a, b) => order(a) - order(b))) {
-    const p = d.place;
+    const p = placeOf(d);
     const [first, ...rest] = d.message.split("\n");
     const div = document.createElement("div");
     div.className = "diag " + d.level;
@@ -765,7 +738,7 @@ async function restore(fragment: string) {
 function stopped(message: string, stats: string) {
   out = {
     files: [],
-    diagnostics: [{ level: "error", pointer: "", message }],
+    diagnostics: [{ level: "error", pointer: "", message, place: null }],
     operations: 0,
     types: 0,
   };
@@ -801,7 +774,6 @@ function finished({ data }: { data: Finished }) {
   out = o;
   // The version and the features of a fresh crate change no generated code, so the run stands.
   if (o.settings) docs.get(SETTINGS)?.setValue(o.settings);
-  if (o.runtime) o.diagnostics.push({ level: "error", pointer: "", message: o.runtime });
   showStats(Math.round(data.ms));
   renderDiags();
   render();

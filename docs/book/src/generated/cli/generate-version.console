@@ -1,4 +1,4 @@
 $ cargo honig generate
-error: Cargo.toml: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run:
+error: Cargo.toml:5:1: the honig dependency requires `^0.0.2`, generated code needs `=x.y.z`. Run:
 
 cargo add honig@=x.y.z

@@ -1,4 +1,4 @@
 $ cargo honig validate openapi.yaml
 ok: openapi.yaml
 $ cargo honig validate broken.yaml
-error: /info: missing field `version`
+error: broken.yaml:3: /info: missing field `version`

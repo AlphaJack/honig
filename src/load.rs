@@ -45,8 +45,8 @@ pub(crate) fn load_str(text: &str) -> Loaded {
     let mut diagnostics = Diagnostics::default();
     match crate::parse::parse_str(text) {
         Ok((v, _)) => process(v, resolve::Base::new(None), diagnostics),
-        Err(d) => {
-            diagnostics.push(d);
+        Err(e) => {
+            diagnostics.push(crate::diag::Diagnostic::error("", e.message));
             Loaded::failed(diagnostics)
         }
     }
@@ -83,6 +83,38 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
 /// Loads several root documents as one ([`crate::merge`]), each file read with `read`. One file loads as
 /// [`load_path_with`] does. `overlays` apply to the merged document.
 pub(crate) fn load_paths_with(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> Loaded {
+    let mut loaded = merged(paths, overlays, read);
+    let files: Vec<&PathBuf> = paths.iter().chain(overlays).collect();
+    place(&mut loaded.diagnostics, &files, paths.len() == 1, read);
+    loaded
+}
+
+/// Gives each diagnostic without a place the line of its pointer in its file, one of `files`: the file that the
+/// pointer starts with before `#`, else the first when `single` (one description).
+fn place(diagnostics: &mut Diagnostics, files: &[&PathBuf], single: bool, read: resolve::Read<'_>) {
+    for (i, file) in files.iter().enumerate() {
+        let own = |d: &crate::diag::Diagnostic| {
+            d.place.is_none()
+                && match d.pointer.split_once('#') {
+                    Some((name, _)) => Path::new(name) == file.as_path(),
+                    None => single && i == 0,
+                }
+        };
+        let pointers: Vec<&str> = diagnostics.iter().filter(|d| own(d)).map(|d| d.pointer.as_str()).collect();
+        if pointers.is_empty() {
+            continue;
+        }
+        let Ok(text) = read(file) else { continue };
+        let mut lines = crate::lines::lines(&text, &pointers).into_iter();
+        for d in diagnostics.0.iter_mut().filter(|d| own(d)) {
+            let line = lines.next().flatten();
+            d.place = line.map(|line| crate::diag::Place { file: file.display().to_string(), line, column: None });
+        }
+    }
+}
+
+/// Loads `paths` as [`load_paths_with`] does, before the diagnostics get their places.
+fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> Loaded {
     if let [path] = paths {
         return load_path_with(path, resolve::Base::new(path.parent()).reading(read), overlays);
     }
@@ -124,6 +156,13 @@ fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics)
 ///
 /// Swagger 2.0 documents are checked against the 2.0 rules (`validate::v20`).
 pub(crate) fn validate_path(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
+    let mut diagnostics = validated(path, read);
+    place(&mut diagnostics, &[&path.to_path_buf()], true, read);
+    diagnostics
+}
+
+/// Returns the problems of the description at `path` as [`validate_path`] does, before they get their places.
+fn validated(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     let mut diagnostics = Diagnostics::default();
     let base = resolve::Base::new(path.parent()).reading(read);
     let original = match base.load(path) {
