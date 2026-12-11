@@ -41,6 +41,16 @@ pub(super) struct Link {
     pub(super) connecting: Option<Connecting>,
     /// Failed reconnections in a row.
     pub(super) failures: u32,
+    /// Whether the method of the request is idempotent. Only then is it sent again without a `Last-Event-ID`.
+    pub(super) idempotent: bool,
+}
+
+impl SseState {
+    /// Returns whether the stream sends its request again when it ends or breaks off: an idempotent request always,
+    /// another one only to resume after an event `id`.
+    pub(super) fn resumes(&self) -> bool {
+        self.link.as_ref().is_some_and(|link| link.idempotent || !self.last_event_id.is_empty())
+    }
 }
 
 impl State {

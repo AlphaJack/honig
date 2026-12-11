@@ -50,9 +50,14 @@ impl Script {
     }
 }
 
-/// The first answer as a generated `<op>_stream` receives it.
+/// The first answer as a generated `<op>_stream` of a `GET` receives it.
 fn open(script: &Arc<Script>) -> ItemStream<String> {
-    let req = new_request("GET", "/events".to_owned(), vec![]).unwrap();
+    open_with(script, "GET")
+}
+
+/// The first answer as a generated `<op>_stream` of `method` receives it.
+fn open_with(script: &Arc<Script>, method: &'static str) -> ItemStream<String> {
+    let req = new_request(method, "/events".to_owned(), vec![]).unwrap();
     let again = resendable(&req);
     let transport = Scripted(Arc::clone(script));
     let resp = block_on(send_streaming(&transport, req)).unwrap();
@@ -124,6 +129,31 @@ fn a_broken_stream_resumes_after_the_last_event_and_drops_the_one_it_broke_insid
         ),
         (Some(SSE), Some("no-cache"))
     );
+}
+
+/// Sending a `POST` again runs the operation again. Only an event `id` lets the server resume instead.
+#[test]
+fn a_post_stream_is_sent_again_only_to_resume_after_an_id() {
+    let script = Script::new([
+        Answer::Stream(200, SSE, vec![Some("retry: 0\ndata: \"a\"\n\n")]),
+        Answer::Stream(200, SSE, vec![Some("data: \"b\"\n\n")]),
+    ]);
+    let got: Vec<String> = drain(&mut open_with(&script, "POST")).into_iter().map(Result::unwrap).collect();
+    assert_eq!(got, ["a"]);
+    assert_eq!(script.sent.lock().unwrap().len(), 1, "no second POST");
+
+    let script = Script::new([Answer::Stream(200, SSE, vec![Some("retry: 0\ndata: \"a\"\n\n"), None])]);
+    let got = drain(&mut open_with(&script, "POST"));
+    assert_matches!(&got[..], [Ok(a), Err(ClientError::Transport(_))] if a == "a", "{got:?}");
+    assert_eq!(script.sent.lock().unwrap().len(), 1, "a break is an error, not a second POST");
+
+    let script = Script::new([
+        Answer::Stream(200, SSE, vec![Some("retry: 0\nid: 1\ndata: \"a\"\n\n"), None]),
+        Answer::Stream(200, SSE, vec![Some("data: \"b\"\n\n")]),
+    ]);
+    let got: Vec<String> = drain(&mut open_with(&script, "POST")).into_iter().map(Result::unwrap).collect();
+    assert_eq!(got, ["a", "b"]);
+    assert_eq!(script.last_event_ids(), [None, Some("1".into()), Some("1".into())], "204 ends it");
 }
 
 #[test]
