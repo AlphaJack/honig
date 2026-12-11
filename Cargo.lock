@@ -1283,9 +1283,7 @@ name = "honig-playground"
 version = "0.0.0"
 dependencies = [
  "cargo-honig",
- "prettyplease",
  "proc-macro2",
- "quote",
  "serde_json",
  "syn 3.0.10",
  "toml_edit",

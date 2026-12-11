@@ -25,6 +25,9 @@ use std::collections::BTreeSet;
 use proc_macro2::TokenStream;
 use quote::quote;
 
+#[cfg(feature = "scaffold")]
+pub use http::scaffold::Scaffold;
+
 use crate::error::Error;
 use crate::ir::Api;
 use crate::ir::types::{Kind, Leaf, Ty};
@@ -174,6 +177,9 @@ pub(crate) const FILES: [(&str, &str); 6] = [
 #[derive(Debug)]
 pub(crate) struct Trees {
     files: Vec<(&'static str, Result<Text, Error>)>,
+    /// What the code around the module needs.
+    #[cfg(feature = "scaffold")]
+    pub scaffold: Scaffold,
     /// The first line of every file: the `@generated` marker (code review tools collapse such files in diffs).
     header: String,
 }
@@ -380,7 +386,18 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         one_line(&api.info.title),
         one_line(&api.info.version)
     );
-    Trees { files, header }
+    Trees {
+        files,
+        header,
+        #[cfg(feature = "scaffold")]
+        scaffold: http::scaffold::scaffold(
+            api,
+            space,
+            &api.http.operations.iter().collect::<Vec<_>>(),
+            opts.server.is_some(),
+            opts.client.is_some(),
+        ),
+    }
 }
 
 /// Emits the tokens of one file of the module.

@@ -48,6 +48,8 @@ pub use cli::{run, usage};
 pub mod __private {
     pub use crate::cli::generate_files;
     pub use crate::emit::Options;
+    #[cfg(feature = "scaffold")]
+    pub use crate::emit::rust::Scaffold;
     pub use crate::emit::rust::{Item, ItemKind, RUNTIME_VERSION};
     pub use crate::error::Error;
     pub use crate::fixtures::{e2e_files, fixtures};

@@ -24,6 +24,9 @@ pub struct Generated {
     pub runtime_features: Vec<&'static str>,
     /// The method of each operation as your `impl` of the server trait writes it.
     pub(crate) handlers: Vec<rust::Handler>,
+    /// The code around the module that the playground writes as yours.
+    #[cfg(feature = "scaffold")]
+    pub scaffold: rust::Scaffold,
 }
 
 /// Loads, validates, builds the IR and emits formatted files.
@@ -176,6 +179,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     if diagnostics.refused() {
         return Err(diagnostics);
     }
+    #[cfg(feature = "scaffold")]
+    let scaffold = trees.0.scaffold.clone();
     let (files, items) = match rust::print(trees.0) {
         Ok(printed) => printed,
         Err(e) => {
@@ -200,6 +205,8 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     let (operations, types) = rust::counts(api, opts);
     Ok(Generated {
         handlers,
+        #[cfg(feature = "scaffold")]
+        scaffold,
         runtime_features: needs::runtime_features(
             api,
             &opts.rust.libs,

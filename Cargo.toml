@@ -19,6 +19,8 @@ default = ["remote-refs", "overlays"]
 remote-refs = ["dep:ureq", "dep:rustls", "dep:rustls-graviola"]
 # Apply `overlays`. Their JSONPath engine brings a second `syn`.
 overlays = ["dep:serde_json_path"]
+# `Generated::scaffold`: the code around a module that the playground writes as yours.
+scaffold = []
 
 [workspace]
 members = ["honig", "tests/e2e", "tests/cost", "tests/bench-support", "examples/shop", "examples/shop/browser", "docs/playground"]

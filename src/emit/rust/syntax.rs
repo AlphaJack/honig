@@ -151,7 +151,7 @@ pub(crate) fn ty(space: &Space<'_>, t: &Ty, qualify: bool) -> TokenStream {
 }
 
 /// Returns [`ty`] with named types written by `named`.
-fn ty_with(space: &Space<'_>, t: &Ty, named: &dyn Fn(TypeId) -> TokenStream) -> TokenStream {
+pub(crate) fn ty_with(space: &Space<'_>, t: &Ty, named: &dyn Fn(TypeId) -> TokenStream) -> TokenStream {
     let inner = |x: &Ty| ty_with(space, x, named);
     match t {
         Ty::Leaf(Leaf::Bool) => quote!(bool),

@@ -1,6 +1,6 @@
 //! `client.rs`: the client over a `Transport`.
 
-mod auth;
+pub(super) mod auth;
 
 pub(crate) use auth::*;
 
