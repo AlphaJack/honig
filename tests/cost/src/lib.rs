@@ -13,12 +13,13 @@
 //! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use honig::Blob;
+use std::convert::Infallible;
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::Router;
-use axum::body::{Body, Bytes};
+use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::Multipart;
 use axum::http::{Request, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -28,7 +29,7 @@ use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
 use futures_util::StreamExt;
 use http_body_util::BodyExt;
-use tower::ServiceExt;
+use tower::{Service, ServiceExt};
 
 pub mod roundtrip;
 
@@ -644,6 +645,43 @@ pub fn baseline() -> Router {
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }
 
+/// A service that answers a request in the process: an axum router, or a generated server alone.
+pub trait Serves:
+    Service<Request<Body>, Response = axum::http::Response<Self::Body>, Error = Infallible, Future: Send> + Clone
+{
+    /// The body of its response.
+    type Body: HttpBody<Data = Bytes> + Unpin;
+}
+
+impl<S, B> Serves for S
+where
+    S: Service<Request<Body>, Response = axum::http::Response<B>, Error = Infallible, Future: Send> + Clone,
+    B: HttpBody<Data = Bytes> + Unpin,
+{
+    type Body = B;
+}
+
+/// The generated server of `json_get` alone, its baseline and its path. No axum router is in front of the generated
+/// server: against `json_get`, it shows how much of the time the router takes.
+pub fn bare(size: usize) -> (impl Serves, Router, Path) {
+    SIZE.store(size, Ordering::Relaxed);
+    let generated = dl::api::Server::new(Exports).max_body_bytes(LIMIT).into_service();
+    let baseline = Router::new().route("/exports/{id}/manifest", get(baseline_manifest));
+    let path = Path {
+        name: "json_get_bare",
+        method: "GET",
+        uri: "/exports/x/manifest",
+        content_type: "",
+        accept: "application/json",
+        body: Bytes::new(),
+        max_allocs: [1.0; BENCH_SIZES.len()],
+        max_time: [1.8, 1.3, 1.15, 1.15],
+        streamed: false,
+        refused: false,
+    };
+    (generated, baseline, path)
+}
+
 /// A request body of `n` bytes for the upload.
 pub fn upload_body(n: usize) -> Bytes {
     (0..n).map(|i| u8::try_from(i * 31 % 251).unwrap_or_default()).collect::<Vec<u8>>().into()
@@ -974,8 +1012,8 @@ fn request(path: &Path) -> Request<Body> {
 }
 
 /// Serves one request and collects its whole response. Its status and the frames of its body.
-pub async fn serve(router: &Router, path: &Path) -> (u16, usize) {
-    let Ok(resp) = router.clone().oneshot(request(path)).await;
+pub async fn serve<S: Serves>(service: &S, path: &Path) -> (u16, usize) {
+    let Ok(resp) = service.clone().oneshot(request(path)).await;
     let status = resp.status().as_u16();
     let mut body = resp.into_body();
     let mut frames = 0;
@@ -987,8 +1025,8 @@ pub async fn serve(router: &Router, path: &Path) -> (u16, usize) {
 }
 
 /// What a side answers in full: its status, its `Content-Type` and its body.
-async fn answer(router: &Router, path: &Path) -> (u16, String, Vec<u8>) {
-    let Ok(resp) = router.clone().oneshot(request(path)).await;
+async fn answer<S: Serves>(service: &S, path: &Path) -> (u16, String, Vec<u8>) {
+    let Ok(resp) = service.clone().oneshot(request(path)).await;
     let status = resp.status().as_u16();
     let content_type = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_owned();
     let mut body = resp.into_body();
@@ -1003,7 +1041,7 @@ async fn answer(router: &Router, path: &Path) -> (u16, String, Vec<u8>) {
 
 /// Both sides succeed, or both refuse a path that is refused, with the same answer: the same status, `Content-Type`
 /// and body bytes. Otherwise their costs compare different work.
-pub async fn same_answer(generated: &Router, baseline: &Router, path: &Path) -> Result<(), String> {
+pub async fn same_answer(generated: &impl Serves, baseline: &Router, path: &Path) -> Result<(), String> {
     let (ours, theirs) = (answer(generated, path).await, answer(baseline, path).await);
     let at = format!("{} at {}", path.name, table::size(size()));
     if (ours.0 >= 300) != path.refused || (theirs.0 >= 300) != path.refused {
@@ -1088,7 +1126,7 @@ const ROUND: Duration = Duration::from_millis(4);
 const ATTEMPTS: usize = 3;
 
 /// [`times_of`] a generated path and its baseline.
-pub async fn times(generated: &Router, baseline: &Router, path: &Path, max: f64) -> Timing {
+pub async fn times(generated: &impl Serves, baseline: &Router, path: &Path, max: f64) -> Timing {
     let head = async || {
         std::hint::black_box(serve(generated, path).await);
     };
