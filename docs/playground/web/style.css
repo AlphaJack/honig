@@ -372,6 +372,21 @@ button:hover {
   margin-left: 4px;
   font-variant-numeric: tabular-nums;
 }
+/* What the open tab shows, in one line. */
+.hint {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.hint[hidden] {
+  display: none;
+}
 .view {
   flex: 1;
   display: grid;

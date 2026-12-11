@@ -36,6 +36,28 @@ export function definitions(files: Searched[], query: string): Definition[] {
   return found;
 }
 
+/** A hit of the search: the tab of its file, such as `file:types.rs` or `yours:main.rs`, and the kind of its item. */
+export interface Hit {
+  file: string;
+  kind: string | null;
+}
+
+/**
+ * The hits that the tab `tab` shows: `all` every hit, a file tab those in its file, and a kind tab those of an item of
+ * its kind in one of its files.
+ */
+export function narrow<H extends Hit>(
+  hits: H[],
+  tab: string,
+  kinds: { id: string; files: string[] }[],
+): H[] {
+  if (tab === "all") return hits;
+  const kind = kinds.find((k) => k.id === tab);
+  return hits.filter((h) =>
+    kind ? h.kind === tab && kind.files.some((f) => h.file === "file:" + f) : h.file === tab,
+  );
+}
+
 /** A generated file as the search scans it: its text in lower case, where each line starts, and its items. */
 export interface Scanned {
   text: string;

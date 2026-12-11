@@ -4,7 +4,7 @@ import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
-import { definitions, every, skipper } from "./search.ts";
+import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { innermost, type Source } from "./source.ts";
 import init, { with_file } from "../pkg/honig_playground.js";
 import { freeName, listOf } from "./files.ts";
@@ -28,6 +28,8 @@ interface File {
   code: string;
   items: Item[];
   definitions: { path: string; line: number }[];
+  // The id of the tab of the file.
+  tab?: string;
   lines?: string[];
   lower?: string[];
   spaced?: string[];
@@ -52,6 +54,8 @@ interface Output {
   operations: number;
   types: number;
   yours?: Record<string, string>;
+  // Your code as the search scans it.
+  mine?: File[];
   output?: string;
   settings?: string | null;
 }
@@ -202,6 +206,8 @@ tests = false
 
 let out: Output | null = null;
 let tab = "operation";
+// The tab open before the query: clearing the query returns to it from All.
+let before: string | null = null;
 let selected: string | null = null;
 let timer = 0;
 // The files of the crate: one model each, so each keeps its own marks, and the view state of each.
@@ -391,14 +397,15 @@ function tabButton(
   b.onclick = () => {
     tab = id;
     selected = null;
-    $<HTMLInputElement>("search").value = "";
     render();
   };
   nav.append(b);
 }
 
-function renderTabs() {
+// With the hits of a query, each tab counts those that it shows.
+function renderTabs(hits: SearchHit[] | null) {
   const o = out!;
+  const count = (id: string, n: number | null) => (hits ? narrow(hits, id, KINDS).length : n);
   $("kinds").innerHTML = "";
   $("files").innerHTML = "";
   $("yours").innerHTML = "";
@@ -409,13 +416,21 @@ function renderTabs() {
   label($("files"), `${o.output}/ (generated)`);
   if (YOURS.some((y) => o.yours?.[y.id])) label($("yours"), "src/ (your code)");
   for (const y of YOURS)
-    if (o.yours?.[y.id]) tabButton($("yours"), "yours:" + y.id, y.label, null, y.hint);
+    if (o.yours?.[y.id])
+      tabButton($("yours"), "yours:" + y.id, y.label, count("yours:" + y.id, null), y.hint);
+  if (hits) tabButton($("kinds"), "all", "All", hits.length);
   for (const k of KINDS) {
     const n = itemsOf(k).length;
-    if (n) tabButton($("kinds"), k.id, k.label, n, k.hint);
+    if (n) tabButton($("kinds"), k.id, k.label, count(k.id, n), k.hint);
   }
   for (const f of o.files)
-    tabButton($("files"), "file:" + f.name, f.name, null, FILE_HINTS[f.name]);
+    tabButton(
+      $("files"),
+      "file:" + f.name,
+      f.name,
+      count("file:" + f.name, null),
+      FILE_HINTS[f.name],
+    );
 }
 
 function listItem(
@@ -471,21 +486,37 @@ function openAt(file: string, line: number) {
   render();
 }
 
-// Every line of the generated files that matches the query, once per item: `logit_bias` finds the field, its
-// `serde(rename)` and each type and operation that refers to it. A hit opens its whole file at that line.
-function renderSearch(q: string) {
+interface SearchHit extends Hit {
+  key: string;
+  name: string;
+  owner: Item | null;
+  at: number;
+  line: string;
+  score: number;
+}
+
+// The files that the search scans: the generated ones, then your code.
+function searchable() {
+  const o = out!;
+  for (const f of o.files) f.tab ??= "file:" + f.name;
+  o.mine ??= YOURS.filter((y) => o.yours?.[y.id]).map((y) => ({
+    name: "src/" + y.id,
+    tab: "yours:" + y.id,
+    code: o.yours![y.id]!,
+    items: [],
+    definitions: [],
+  }));
+  return [...o.files, ...o.mine];
+}
+
+// Every line of the files that matches the query, once per item: `logit_bias` finds the field, its `serde(rename)` and
+// each type and operation that refers to it. A hit opens its whole file at that line.
+function search(q: string) {
   const needle = q.toLowerCase().split(/\s+/).join(" ");
   const words = needle.split(" ");
-  const hits: {
-    key: string;
-    file: string;
-    owner: Item | null;
-    at: number;
-    line: string;
-    score: number;
-  }[] = [];
+  const hits: SearchHit[] = [];
   // Each file is split and lowercased once per run, not once per keystroke.
-  for (const f of out!.files) {
+  for (const f of searchable()) {
     f.lines ??= f.code.split("\n");
     f.lower ??= f.code.toLowerCase().split("\n");
     f.spaced ??= f.items.map((i) => spaced(i.name));
@@ -500,20 +531,22 @@ function renderSearch(q: string) {
     }
   }
   // A path such as `ops::pokemon_list::HandlerRequest` finds where it is defined first.
-  const files = out!.files as Required<File>[];
+  const files = searchable() as Required<File>[];
   for (const d of definitions(files, q)) {
     const f = files.find((file) => file.name === d.file)!;
     const owner = f.items.findLast((item) => item.line - 1 <= d.at) ?? null;
     hits.push({
       key: `${d.file}:${d.at}`,
-      file: d.file,
+      name: f.name,
+      file: f.tab,
+      kind: owner?.kind ?? null,
       owner,
       at: d.at,
       line: f.lines[d.at]!.trim(),
       score: 4,
     });
   }
-  search: for (const f of files) {
+  for (const f of files) {
     const starts = f.items.map((i) => i.line - 1);
     const scanned = { text: f.text, offsets: f.offsets, starts, names: f.spaced };
     const next = every(words.map((w) => skipper(scanned, w)));
@@ -532,37 +565,49 @@ function renderSearch(q: string) {
         owner?.name.toLowerCase() === needle || name === needle
           ? 3
           : rank(owner?.name ?? l, needle) || rank(name, needle);
-      hits.push({ key, file: f.name, owner, at: n, line: l.trim(), score });
-      if (hits.length === 300) break search;
+      hits.push({
+        key,
+        name: f.name,
+        file: f.tab,
+        kind: owner?.kind ?? null,
+        owner,
+        at: n,
+        line: l.trim(),
+        score,
+      });
     }
   }
-  hits.sort((a, b) => b.score - a.score);
+  return hits.sort((a, b) => b.score - a.score);
+}
+
+// The hits of the open tab, at most 300 in the list.
+function renderSearch(q: string, all: SearchHit[]) {
+  const hits = narrow(all, tab, KINDS);
   if (!hits.some((h) => h.key === selected)) selected = hits[0]?.key ?? null;
   $("items").innerHTML = "";
-  for (const h of hits) {
+  for (const h of hits.slice(0, 300)) {
     listItem(
       h.owner?.name ?? `line ${h.at + 1}`,
-      { kind: h.file, line: h.line },
+      { kind: h.name, line: h.line },
       h.key === selected,
       () => {
         selected = h.key;
-        renderSearch(q);
+        renderSearch(q, all);
       },
     );
   }
   const pick = hits.find((h) => h.key === selected);
   $("view").className = "view";
-  for (const b of document.querySelectorAll("#files .tab"))
-    b.classList.toggle("on", b.textContent === pick?.file);
-  if (pick) show(out!.files.find((f) => f.name === pick.file)!.code, pick.at);
+  if (pick) show(searchable().find((f) => f.tab === pick.file)!.code, pick.at);
   else {
     show(null);
-    $("empty").textContent = `Nothing generated contains “${q}”.`;
+    $("empty").textContent = `Nothing in this tab contains “${q}”.`;
   }
 }
 
 function render() {
   if (!out) return;
+  $("hint").hidden = true;
   if (!out.files.length) {
     $("kinds").innerHTML = $("files").innerHTML = $("yours").innerHTML = "";
     $("view").className = "view file";
@@ -570,17 +615,28 @@ function render() {
     $("empty").textContent = "No code: fix the errors under the files on the left.";
     return;
   }
+  const q = $<HTMLInputElement>("search").value.trim();
+  // A query opens All; clearing it returns from All to the tab open before.
+  if (q && before == null) [before, tab] = [tab, "all"];
+  if (!q && before != null) [tab, before] = [tab === "all" ? before : tab, null];
   const visible = KINDS.filter((k) => itemsOf(k).length).map((k) => k.id);
-  if (!/^(file|yours):/.test(tab) && !visible.includes(tab)) tab = visible[0] ?? "file:mod.rs";
+  if (!/^(file|yours):/.test(tab) && !(q && tab === "all") && !visible.includes(tab))
+    tab = visible[0] ?? "file:mod.rs";
   if (tab.startsWith("file:") && !out.files.some((f) => "file:" + f.name === tab))
     tab = "file:mod.rs";
   if (tab.startsWith("yours:") && !out.yours?.[tab.slice(6)]) tab = visible[0] ?? "file:mod.rs";
-  const q = $<HTMLInputElement>("search").value.trim();
-  renderTabs();
-  if (q) {
-    for (const b of document.querySelectorAll("#kinds .tab")) b.classList.remove("on");
-    renderSearch(q);
-  } else if (tab.startsWith("file:")) {
+  const hits = q ? search(q) : null;
+  renderTabs(hits);
+  if (hits) {
+    renderSearch(q, hits);
+    return;
+  }
+  $("hint").textContent =
+    (tab.startsWith("file:")
+      ? FILE_HINTS[tab.slice(5)]
+      : [...KINDS, ...YOURS].find((t) => t.id === tab.replace(/^yours:/, ""))?.hint) ?? "";
+  $("hint").hidden = !$("hint").textContent;
+  if (tab.startsWith("file:")) {
     $("view").className = "view file";
     show(out.files.find((f) => "file:" + f.name === tab)!.code);
   } else if (tab.startsWith("yours:")) {
