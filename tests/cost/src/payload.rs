@@ -1,0 +1,110 @@
+//! The payload of each path: its size and the request bodies of that size.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use axum::body::Bytes;
+
+use e2e::v32_sse_items as sse;
+
+/// The payload of every path in bytes, set before the routers serve.
+pub static SIZE: AtomicUsize = AtomicUsize::new(0);
+/// The chunks of a download and the frames of a request body: 64 KiB, as a socket delivers them.
+pub const FRAME: usize = 64 << 10;
+/// About the bytes of one SSE or JSON Lines item on the wire.
+pub(crate) const ITEM: usize = 32;
+/// The bytes of items that one chunk of a hand-rolled feed gathers when they are ready, as the generated side does.
+pub(crate) const READY_BYTES: usize = 16 << 10;
+/// About the bytes of one manifest entry in JSON.
+pub(crate) const ENTRY: usize = 26;
+/// The largest body either side accepts: above the largest size.
+pub(crate) const LIMIT: usize = 64 << 20;
+
+pub(crate) fn size() -> usize {
+    SIZE.load(Ordering::Relaxed)
+}
+
+pub(crate) fn chunks() -> impl Iterator<Item = Vec<u8>> + Send {
+    let n = size();
+    (0..n.div_ceil(FRAME)).map(move |i| vec![7; FRAME.min(n - i * FRAME)])
+}
+
+pub(crate) fn hive(i: usize) -> sse::api::types::HiveEvent {
+    sse::api::types::HiveEvent { hive: format!("t{i}"), jars: i64::try_from(i).unwrap_or_default() }
+}
+
+pub(crate) fn items() -> usize {
+    (size() / ITEM).max(1)
+}
+
+/// The entries of the manifest at [`SIZE`]: one photo path each.
+pub fn manifest() -> Vec<String> {
+    (0..(size() / ENTRY).max(1)).map(|i| format!("photos/product-{i:08}.jpg")).collect()
+}
+
+/// A request body of `n` bytes for the upload.
+pub fn upload_body(n: usize) -> Bytes {
+    (0..n).map(|i| u8::try_from(i * 31 % 251).unwrap_or_default()).collect::<Vec<u8>>().into()
+}
+
+/// A multipart body whose `scan` part is `n` bytes in base64, broken into MIME lines.
+pub fn scan_body(n: usize) -> Bytes {
+    scan_form(&upload_body(n))
+}
+
+/// A multipart body whose `scan` part is `raw` in base64, broken into MIME lines.
+pub fn scan_form(raw: &[u8]) -> Bytes {
+    // Each line ends in CRLF, the last one too: the CRLF of the closing delimiter.
+    let lines = encodify::base64::MIME.encode(raw);
+    let mut body =
+        b"--XyZ\r\nContent-Disposition: form-data; name=\"scan\"\r\nContent-Transfer-Encoding: base64\r\n\r\n".to_vec();
+    body.extend_from_slice(lines.as_bytes());
+    body.extend_from_slice(b"--XyZ--\r\n");
+    body.into()
+}
+
+/// The content type of [`scan_body`].
+pub const SCAN_TYPE: &str = "multipart/form-data; boundary=XyZ";
+
+/// About the bytes of one parcel in the XML of a shipment.
+pub const PARCEL: usize = 64;
+
+/// A shipment in XML of about `n` bytes: its parcels grow with it.
+pub fn shipment_body(n: usize) -> Bytes {
+    let parcels: String = (0..(n / PARCEL).max(1))
+        .map(|i| format!("<parcel><name>Parcel {i}</name><grams>{}</grams></parcel>", 1900 + i % 100))
+        .collect();
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><sh:shipment xmlns:sh=\"https://example.com/shipments\" id=\"1\">\
+         <recipient>Anne</recipient><parcels>{parcels}</parcels></sh:shipment>"
+    )
+    .into()
+}
+
+/// The manifest in JSON: a body of about `n` bytes.
+pub fn manifest_body() -> Bytes {
+    serde_json::to_vec(&manifest()).unwrap_or_default().into()
+}
+
+/// About the bytes of one line of an order in JSON.
+const ORDER_LINE: usize = 100;
+
+/// An order in JSON of about `n` bytes: its lines grow with it. With `refused`, the last line orders none.
+pub fn order_body(n: usize, refused: bool) -> Bytes {
+    let count = (n / ORDER_LINE).max(1);
+    let lines: Vec<String> = (0..count)
+        .map(|i| {
+            let quantity = if refused && i + 1 == count { 0 } else { 1 + i % 5 };
+            let (sku, cents) = (i % 10_000, 1900 + i % 100);
+            format!(
+                r#"{{"sku":"SKU-{sku:04}","quantity":{quantity},"price":{{"cents":{cents},"currency":"EUR"}},"tags":["gift","fragile"]}}"#
+            )
+        })
+        .collect();
+    let buyer = r#"{"name":"Anne","address":{"street":"1 Market Square","postcode":"10115"}}"#;
+    format!(r#"{{"buyer":{buyer},"lines":[{}]}}"#, lines.join(",")).into()
+}
+
+/// A form of a member: it is small whatever the size.
+pub fn member_body() -> Bytes {
+    Bytes::from_static(b"name=Alice&age=30&tier=gold")
+}

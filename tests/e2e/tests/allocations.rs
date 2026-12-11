@@ -26,7 +26,7 @@ fn no_generated_path_allocates_much_more_than_its_baseline() {
     let table = cost::bench_table("head_allocs", "base_allocs", None, "999999");
     let mut rows = vec![];
     for size in cost::BENCH_SIZES {
-        let (generated, baseline) = cost::at(size);
+        let (generated, baseline) = cost::servers::at(size);
         for path in cost::paths(size) {
             let (allocs, baseline_allocs) = runtime.block_on(async {
                 cost::same_answer(&generated, &baseline, &path).await.unwrap();
@@ -139,7 +139,7 @@ fn a_download_of_a_stated_length_is_collected_without_growing() {
 fn the_futures_of_a_request_stay_small() {
     const MAX_PEAK: isize = 6200;
     let runtime = cost::runtime();
-    let (generated, _) = cost::at(256);
+    let (generated, _) = cost::servers::at(256);
     let path = cost::paths(256).into_iter().find(|p| p.name == "json_get").expect("the json_get path");
     let peak = (0..3)
         .map(|_| {

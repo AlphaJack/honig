@@ -7,7 +7,8 @@ use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
 use crate::api::internal::{self as api, operations as ops, types};
-use crate::{Label, Shop, TOKEN, digest, lock, unexpired};
+use crate::store::{digest, lock, unexpired};
+use crate::{Label, Shop, TOKEN};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
