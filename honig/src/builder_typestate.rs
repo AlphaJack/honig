@@ -84,7 +84,10 @@ macro_rules! typestate_builder {
         plain $builder:ident => $($target:ident)::+;
         required { $($field:ident $(($setter:ident))? : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
         optional {
-            $($ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal $(=> $wrap:ident, $ostart:expr)?),* $(,)?
+            $(
+                $(#[$oattr:meta])* $ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal
+                $(=> $wrap:ident, $ostart:expr)?
+            ),* $(,)?
         }
         fixed { $($xfield:ident : $xstart:expr),* $(,)? }
     ) => {
@@ -121,7 +124,7 @@ macro_rules! typestate_builder {
 
         #[allow(clippy::allow_attributes, unused_mut, reason = "a builder without optional values")]
         impl<$($gen),*> $builder<$($gen),*> {
-            $($crate::typestate_builder!(@set_plain $ofield $(($osetter))? : $oty);)*
+            $($crate::typestate_builder!(@set_plain $(#[$oattr])* $ofield $(($osetter))? : $oty);)*
         }
 
         impl $builder<$($crate::Set<$ty>),*> {
@@ -143,7 +146,10 @@ macro_rules! typestate_builder {
         $builder:ident => $($target:ident)::+ $(, try_from $($outer:ident)::+)?;
         required { $($field:ident $(($setter:ident))? : $gen:ident : $ty:ty = $wire:literal),* $(,)? }
         optional {
-            $($ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal $(=> $wrap:ident, $ostart:expr)?),* $(,)?
+            $(
+                $(#[$oattr:meta])* $ofield:ident $(($osetter:ident))? : $oty:ty = $owire:literal
+                $(=> $wrap:ident, $ostart:expr)?
+            ),* $(,)?
         }
         fixed { $($xfield:ident : $xstart:expr),* $(,)? }
     ) => {
@@ -183,7 +189,7 @@ macro_rules! typestate_builder {
 
         #[allow(clippy::allow_attributes, unused_mut, reason = "a builder without optional values")]
         impl<$($gen),*> $builder<$($gen),*> {
-            $($crate::typestate_builder!(@set_optional $ofield $(($osetter))? : $oty = $owire);)*
+            $($crate::typestate_builder!(@set_optional $(#[$oattr])* $ofield $(($osetter))? : $oty = $owire);)*
         }
 
         impl $builder<$($crate::Checked<$ty>),*> {
@@ -212,15 +218,19 @@ macro_rules! typestate_builder {
             }
         }
     };
-    (@set_plain $f:ident : $t:ty) => { $crate::typestate_builder!(@set_plain $f ($f) : $t); };
-    (@set_plain $f:ident ($s:ident) : $t:ty) => {
+    (@set_plain $(#[$a:meta])* $f:ident : $t:ty) => { $crate::typestate_builder!(@set_plain $(#[$a])* $f ($f) : $t); };
+    (@set_plain $(#[$a:meta])* $f:ident ($s:ident) : $t:ty) => {
+        $(#[$a])*
         pub fn $s(mut self, value: impl Into<$t>) -> Self {
             self.$f = Some(value.into());
             self
         }
     };
-    (@set_optional $f:ident : $t:ty = $w:literal) => { $crate::typestate_builder!(@set_optional $f ($f) : $t = $w); };
-    (@set_optional $f:ident ($s:ident) : $t:ty = $w:literal) => {
+    (@set_optional $(#[$a:meta])* $f:ident : $t:ty = $w:literal) => {
+        $crate::typestate_builder!(@set_optional $(#[$a])* $f ($f) : $t = $w);
+    };
+    (@set_optional $(#[$a:meta])* $f:ident ($s:ident) : $t:ty = $w:literal) => {
+        $(#[$a])*
         pub fn $s(mut self, value: impl TryInto<$t, Error: ::core::fmt::Display>) -> Self {
             let (value, error) = $crate::__private::parse_unless_failed($w, value, self.__error.take());
             self.__error = error;

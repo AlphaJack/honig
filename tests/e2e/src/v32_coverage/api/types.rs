@@ -14197,7 +14197,7 @@ pub mod builders {
         }
         optional {
             filter: types::SubmitFormBodyFilter = "filter",
-            note: String = "note",
+            #[deprecated] note: String = "note",
             blob: ::honig::Binary = "blob",
         }
         fixed {}
@@ -14510,7 +14510,7 @@ pub mod builders {
         optional {
             nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
             lot: types::ProductLot = "lot",
-            secret: String = "secret",
+            #[deprecated] secret: String = "secret",
             tags: types::ProductRequestTags = "tags",
             point: types::ProductRequestPoint = "point",
             attrs: types::ProductAttrs = "attrs",
@@ -14528,7 +14528,7 @@ pub mod builders {
         optional {
             nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
             lot: types::CandleLot = "lot",
-            secret: String = "secret",
+            #[deprecated] secret: String = "secret",
             tags: types::CandleRequestTags = "tags",
             point: types::CandleRequestPoint = "point",
             attrs: types::CandleAttrs = "attrs",
@@ -14834,7 +14834,7 @@ pub mod builders {
         optional {
             nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
             lot: types::ProductLot = "lot",
-            secret: String = "secret",
+            #[deprecated] secret: String = "secret",
             tags: types::ProductRequestTags = "tags",
             point: types::ProductRequestPoint = "point",
             attrs: types::ProductAttrs = "attrs",
@@ -14852,7 +14852,7 @@ pub mod builders {
         optional {
             nickname: String = "nickname" => nullable, ::honig::Nullable::Absent,
             lot: types::CandleLot = "lot",
-            secret: String = "secret",
+            #[deprecated] secret: String = "secret",
             tags: types::CandleRequestTags = "tags",
             point: types::CandleRequestPoint = "point",
             attrs: types::CandleAttrs = "attrs",

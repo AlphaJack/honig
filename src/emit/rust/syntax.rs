@@ -38,18 +38,26 @@ pub(crate) struct Member {
     setter: Ident,
     ty: TokenStream,
     wire: Literal,
+    deprecated: bool,
 }
 
 impl Member {
     /// Returns the member `name` of type `ty`, which the wire spells `wire`.
     pub(crate) fn new(name: &Name, ty: TokenStream, wire: &str) -> Self {
-        Self { name: snake_ident(name), setter: builder_setter(name), ty, wire: lit(wire) }
+        Self { name: snake_ident(name), setter: builder_setter(name), ty, wire: lit(wire), deprecated: false }
+    }
+
+    /// Marks the setter of an optional member `#[deprecated]` when `deprecated`.
+    pub(crate) const fn deprecated(mut self, deprecated: bool) -> Self {
+        self.deprecated = deprecated;
+        self
     }
 
     /// Returns the name of the member and, when it differs, of its setter: `kind` or `new (new_)`.
     fn named(&self) -> TokenStream {
-        let Self { name, setter, .. } = self;
-        if name == setter { quote!(#name) } else { quote!(#name (#setter)) }
+        let Self { name, setter, deprecated, .. } = self;
+        let deprecated = deprecated.then(|| quote!(#[deprecated]));
+        if name == setter { quote!(#deprecated #name) } else { quote!(#deprecated #name (#setter)) }
     }
 
     /// Returns the entry of the `i`-th required member: the builder's type changes once it is set.
