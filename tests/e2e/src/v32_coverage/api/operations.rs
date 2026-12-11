@@ -4599,6 +4599,12 @@ pub mod get_reservation_cancellation {
             /// No such reservation.
             #[status(http::StatusCode::NOT_FOUND)]
             NotFound,
+            /// Try later.
+            #[status(http::StatusCode::SERVICE_UNAVAILABLE)]
+            #[show_body]
+            ServiceUnavailable(
+                types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            ),
         }
         impl Response {
             pub fn into_result(
@@ -4616,6 +4622,12 @@ pub mod get_reservation_cancellation {
                 body: types::WarehouseInventoryReservationCancellationConfirmationSummary,
             ) -> Self {
                 Self::Ok(body)
+            }
+            #[must_use]
+            pub const fn service_unavailable(
+                body: types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            ) -> Self {
+                Self::ServiceUnavailable(body)
             }
         }
     }
@@ -4691,6 +4703,11 @@ pub mod get_reservation_cancellation {
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            http::StatusCode::SERVICE_UNAVAILABLE => {
+                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::json_decode(Some(status), &body)
+                    .map(Response::ServiceUnavailable)
+            }
             _ => __private::unexpected_status(head, body),
         }
     }
@@ -4744,6 +4761,13 @@ pub mod get_reservation_cancellation {
                     }
                     Self::NotFound => {
                         __private::new_response(http::StatusCode::NOT_FOUND)
+                    }
+                    Self::ServiceUnavailable(body) => {
+                        __private::body_response(
+                            http::StatusCode::SERVICE_UNAVAILABLE,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
                     }
                 },
             )

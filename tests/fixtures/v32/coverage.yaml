@@ -262,7 +262,8 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
-  # A success type whose name wraps the signature of `into_result` over lines, with a comma after `ErrorResponse`.
+  # A success type whose name wraps the signature of `into_result` over lines, with a comma after `ErrorResponse`, and
+  # an error type whose name wraps its variant over lines, with a comma after the type.
   /reservations/{id}/cancellation:
     get:
       operationId: getReservationCancellation
@@ -271,6 +272,7 @@ paths:
       responses:
         "200": {description: The confirmation., content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseInventoryReservationCancellationConfirmationSummary'}}}}
         "404": {description: No such reservation.}
+        "503": {description: Try later., content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem'}}}}
   # Properties that are all read-only: a request sends `{}` for each judge of the map, and the two empty request
   # types keep their own names.
   /tastings:
@@ -402,6 +404,10 @@ components:
       type: object
       properties:
         reservation: {type: string}
+    WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem:
+      type: object
+      properties:
+        retry: {type: string}
     Price:
       anyOf:
         - type: integer
