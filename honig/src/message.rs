@@ -282,14 +282,32 @@ pub fn target(base_url: &str, uri: &http::Uri) -> String {
     if uri.scheme().is_some() { uri.to_string() } else { format!("{base_url}{}", path_and_query(uri)) }
 }
 
-/// Puts `base_url` before the path of `req`, as [`target`] does.
+/// Puts `base_url`, without the last `climb` segments of its path, before the path of `req`, as [`target`] does.
 ///
 /// # Errors
 /// The base URL and the path make no URI.
-pub fn at_base(req: &mut Request, base_url: &str) -> Result<(), ClientError> {
-    let uri = http::Uri::try_from(target(base_url, req.uri())).map_err(|e| ClientError::Encode(e.to_string()))?;
+pub fn at_base(req: &mut Request, base_url: &str, climb: usize) -> Result<(), ClientError> {
+    let base = climbed(base_url, climb);
+    let uri = http::Uri::try_from(target(&base, req.uri())).map_err(|e| ClientError::Encode(e.to_string()))?;
     *req.uri_mut() = uri;
     Ok(())
+}
+
+/// Returns `base_url` without the last `climb` segments of its path: no higher than its root.
+fn climbed(base_url: &str, climb: usize) -> Cow<'_, str> {
+    if climb == 0 {
+        return base_url.into();
+    }
+    let (origin, path) = match base_url.split_once("://") {
+        Some((scheme, rest)) => {
+            let (authority, path) = rest.split_once('/').unwrap_or((rest, ""));
+            (format!("{scheme}://{authority}"), path)
+        }
+        None => (String::new(), base_url),
+    };
+    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    let kept = segments.len().saturating_sub(climb);
+    segments.into_iter().take(kept).fold(origin, |url, segment| format!("{url}/{segment}")).into()
 }
 
 #[cfg(test)]

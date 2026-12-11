@@ -288,7 +288,7 @@ pub mod submit_form {
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/forms");
-        let path = __private::operation_path(SERVERS, path);
+        let (path, climb) = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         __private::Message::set_body(
@@ -330,7 +330,7 @@ pub mod submit_form {
             super::SECURITY_0,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -562,7 +562,7 @@ pub mod get_blob {
         path.push_str(
             &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
         );
-        let path = __private::operation_path(&[server.url()], path);
+        let (path, climb) = __private::operation_path(&[server.url()], path);
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
@@ -582,7 +582,7 @@ pub mod get_blob {
             super::SECURITY_0,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -1396,7 +1396,7 @@ pub mod list_products {
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(SERVERS, path);
+        let (path, climb) = __private::operation_path(SERVERS, path);
         let mut query: Vec<String> = Vec::new();
         __private::encode_query(
             &mut query,
@@ -1491,7 +1491,7 @@ pub mod list_products {
             super::SECURITY_0,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -1845,7 +1845,7 @@ pub mod create_product {
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(SERVERS, path);
+        let (path, climb) = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
         if let Some(h) = __private::encode_header(
@@ -1902,7 +1902,7 @@ pub mod create_product {
             super::SECURITY_1,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -2115,7 +2115,7 @@ pub mod search_products {
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(SERVERS, path);
+        let (path, climb) = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("QUERY", path, query)?;
         req.headers_mut()
@@ -2142,7 +2142,7 @@ pub mod search_products {
             super::SECURITY_0,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -2311,7 +2311,7 @@ pub mod copy_products {
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let path = String::from("/products");
-        let path = __private::operation_path(SERVERS, path);
+        let (path, climb) = __private::operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = __private::new_request("COPY", path, query)?;
         if let Some(h) = __private::encode_header(
@@ -2326,7 +2326,7 @@ pub mod copy_products {
             super::SECURITY_0,
             credentials.with(),
         )?;
-        __private::at_base(&mut req, base_url)?;
+        __private::at_base(&mut req, base_url, climb)?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
