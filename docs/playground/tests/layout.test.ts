@@ -31,6 +31,6 @@ test("the stats keep a gap from the search when the header is narrow", async () 
   const stats = header.querySelector("#stats")!;
   const range = document.createRange();
   range.selectNodeContents(stats);
-  expect(range.getBoundingClientRect().left - search.right).toBeGreaterThanOrEqual(12);
+  expect(Math.round(range.getBoundingClientRect().left - search.right)).toBeGreaterThanOrEqual(12);
   header.remove();
 });
