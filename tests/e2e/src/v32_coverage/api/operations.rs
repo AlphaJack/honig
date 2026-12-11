@@ -64,6 +64,7 @@ pub enum Operation {
     HeadProduct,
     PatchProduct,
     TraceProduct,
+    LookupOrders,
     Search,
     SearchJars,
     ExportOrders,
@@ -3543,6 +3544,163 @@ pub mod trace_product {
         }
     }
 }
+pub mod lookup_orders {
+    use ::honig::__private;
+    use ::honig::http;
+    pub const NAME: &str = "lookup_orders";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/orders/lookup";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub q: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { q: None }
+        }
+        #[must_use]
+        pub fn q(mut self, value: impl Into<String>) -> Self {
+            self.q = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params; required {} optional { q : String = "q" }
+            fixed {}
+        }
+    }
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// Found.
+            #[status(http::StatusCode::NO_CONTENT)]
+            NoContent,
+        }
+    }
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+        Params,
+        Security<A>,
+        super::Operation,
+    >;
+    ::honig::built_arg!();
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl __private::IntoArg<'p, Params>,
+        credentials: &impl __private::ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = __private::IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/orders/lookup");
+        let mut query: Vec<String> = Vec::new();
+        __private::encode_querystring(
+            &mut query,
+            &__private::to_value(&p.q)?,
+            __private::QueryMedia::Text,
+        );
+        let mut req = __private::new_request("GET", path, query)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = __private::response_parts(resp);
+        if head.status == http::StatusCode::NO_CONTENT {
+            Ok(Response::NoContent)
+        } else {
+            __private::unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl __private::DecodeRequest for Params {
+        fn decode_request(
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { raw_query, .. } = incoming;
+            Ok(Self {
+                q: __private::from_param(
+                    __private::decode_querystring(
+                        raw_query,
+                        "/query/q",
+                        __private::QueryMedia::Text,
+                    )?,
+                    "/query/q",
+                )?,
+            })
+        }
+    }
+    impl __private::EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::NoContent = &self;
+            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+        }
+    }
+}
 pub mod search {
     use ::honig::__private;
     use ::honig::http;
@@ -3642,7 +3800,11 @@ pub mod search {
         let mut path = String::from(base_url);
         path.push_str("/search");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_querystring(&mut query, &__private::to_value(&p.q)?, true);
+        __private::encode_querystring(
+            &mut query,
+            &__private::to_value(&p.q)?,
+            __private::QueryMedia::Form,
+        );
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -3683,7 +3845,11 @@ pub mod search {
             let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 q: __private::from_param(
-                    __private::decode_querystring(raw_query, "/query/q", true)?,
+                    __private::decode_querystring(
+                        raw_query,
+                        "/query/q",
+                        __private::QueryMedia::Form,
+                    )?,
                     "/query/q",
                 )?,
             })

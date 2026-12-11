@@ -15,7 +15,7 @@ use super::security::Securities;
 use super::shared::{Boxing, VariantShape, operation_variant};
 use super::shared::{blob, boxing, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
 use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
-use super::shared::{status_check, status_pattern, status_value};
+use super::shared::{query_media, status_check, status_pattern, status_value};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
@@ -380,8 +380,8 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
     let query = op.params.iter().filter_map(|p| match p.location {
         Location::Query => Some(query_param(space, p, in_ops)),
         Location::QueryString => {
-            let (v, form) = (value_expr(p), p.content == Some(MediaKind::Form));
-            Some(quote!(::honig::__private::encode_querystring(&mut query, &#v, #form);))
+            let (v, media) = (value_expr(p), query_media(p));
+            Some(quote!(::honig::__private::encode_querystring(&mut query, &#v, #media);))
         }
         Location::Path | Location::Header | Location::Cookie | Location::Part => None,
     });

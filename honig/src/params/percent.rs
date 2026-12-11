@@ -26,6 +26,31 @@ const RESERVED_KEPT: &AsciiSet = &COMPONENT
     .remove(b';')
     .remove(b'=');
 
+/// The characters that RFC 3986 allows in a query: [`RESERVED_KEPT`] without `#`, `[` and `]`.
+const QUERY_KEPT: &AsciiSet = &RESERVED_KEPT.add(b'#').add(b'[').add(b']');
+
+/// Returns `s` as a query string: what a URI query cannot hold is percent-encoded, and an escape `%XX` stays.
+pub(crate) fn query_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some((before, after)) = rest.split_once('%') {
+        out.extend(utf8_percent_encode(before, QUERY_KEPT));
+        out.push('%');
+        match after.get(..2).filter(|hex| hex.bytes().all(|b| b.is_ascii_hexdigit())) {
+            Some(hex) => {
+                out.push_str(hex);
+                rest = after.get(2..).unwrap_or_default();
+            }
+            None => {
+                out.push_str("25");
+                rest = after;
+            }
+        }
+    }
+    out.extend(utf8_percent_encode(rest, QUERY_KEPT));
+    out
+}
+
 /// [`RESERVED_KEPT`] that still encodes `/`, `?` and `#`. A path value that contains
 /// one would end its segment, its path or the URL (3.2 Path Templating: "MUST
 /// NOT contain any unescaped generic syntax characters").

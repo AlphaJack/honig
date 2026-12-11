@@ -202,6 +202,14 @@ paths:
         responses: {'204': {description: Copied}}
   /products/{productId}:
     $ref: '#/components/pathItems/ProductItem'
+  # A query string in a format that OpenAPI does not define: the string is the query.
+  /orders/lookup:
+    get:
+      operationId: lookupOrders
+      parameters:
+        - {name: q, in: querystring, content: {text/plain: {schema: {type: string}}}}
+      responses:
+        "204": {description: Found.}
   /search:
     get:
       operationId: search

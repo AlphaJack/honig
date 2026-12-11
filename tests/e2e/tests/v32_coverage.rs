@@ -312,6 +312,14 @@ impl api::Api for Products {
         Ok(ops::list_beta_orders::Response::NoContent)
     }
 
+    async fn lookup_orders(
+        &self,
+        req: ops::lookup_orders::HandlerRequest<Self>,
+    ) -> Answer<ops::lookup_orders::Response> {
+        self.keep(&req.params);
+        Ok(ops::lookup_orders::Response::NoContent)
+    }
+
     async fn get_product(&self, req: ops::get_product::HandlerRequest<Self>) -> Answer<ops::get_product::Response> {
         self.keep(&req.params);
         let product = lamp_numbered(req.params.product_id).map_err(|e| {
@@ -524,6 +532,17 @@ async fn a_parameter_with_one_value_is_sent_without_an_argument() {
     let got = served(&products).list_beta_orders(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::list_beta_orders::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
+}
+
+/// A text query string is the query: indexed brackets, which OpenAPI does not define, reach the server as pairs.
+#[tokio::test]
+async fn a_text_query_string_is_sent_as_the_query() {
+    let products = Arc::new(Products::default());
+    let sent = ops::lookup_orders::Params::new().q("expand[0]=customer&expand[1]=invoice");
+    let got = served(&products).lookup_orders(sent).await;
+    assert_eq!(got.ok(), Some(ops::lookup_orders::Response::NoContent));
+    let arrived = ops::lookup_orders::Params::new().q("expand%5B0%5D=customer&expand%5B1%5D=invoice");
+    assert_eq!(products.last(), Some(arrived));
 }
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
