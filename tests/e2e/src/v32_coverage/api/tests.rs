@@ -148,8 +148,8 @@ fn documented_examples_decode() {
             r#"{"color":"red"}"#,
             param::<std::collections::BTreeMap<String, String>>,
         ),
-        ("/paths/~1products/get/parameters/4/examples/small", "1", param::<i64>),
-        ("/paths/~1products/get/parameters/4/examples/wire", "3", param::<i64>),
+        ("/paths/~1products/get/parameters/5/examples/small", "1", param::<i64>),
+        ("/paths/~1products/get/parameters/5/examples/wire", "3", param::<i64>),
         (
             "/paths/~1products/get/responses/200/content/application~1json/examples/one",
             r#"[{"id":1,"name":"Honey","kind":"jar"}]"#,
@@ -236,7 +236,7 @@ fn documented_examples_decode() {
         });
     wire(
         &mut mismatches,
-        "/paths/~1products/get/parameters/4/examples/wire/serializedValue",
+        "/paths/~1products/get/parameters/5/examples/wire/serializedValue",
         got,
         "3",
     );

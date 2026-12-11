@@ -1614,6 +1614,24 @@ fn an_ignored_header_parameter_is_a_warning() {
     }
 }
 
+/// A `deepObject` array is outside OAS 3.2 section 4.12.5: one warning for the parameter, however many operations
+/// share it.
+#[test]
+fn a_deep_object_array_is_a_warning() {
+    let get = |id: &str| {
+        json!({"get": {"operationId": id, "parameters": [{"$ref": "#/components/parameters/expand"}],
+        "responses": {"204": {"description": "ok"}}}})
+    };
+    let paths = json!({"/a": get("a"), "/b": get("b")});
+    let expand = json!({"name": "expand", "in": "query", "style": "deepObject", "explode": true,
+        "schema": {"type": "array", "items": {"type": "string"}}});
+    let made = common::generate(&doc(&paths, &json!({"parameters": {"expand": expand}})), &[], &Options::default())
+        .expect("generates");
+    let warned = made.diagnostics.iter().filter(|d| d.message.contains("`expand[]=item`")).collect::<Vec<_>>();
+    assert_eq!(warned.len(), 1, "{:#?}", made.diagnostics);
+    assert_eq!(warned[0].pointer, "/components/parameters/expand/style");
+}
+
 /// `x-enum-varnames` as a list names the values by position, so a reordered `enum` renames them: it warns. An object
 /// from value to name does not.
 #[test]

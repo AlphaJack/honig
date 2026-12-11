@@ -553,6 +553,7 @@ async fn list_products_answers_in_the_media_type_asked_for() {
             .limit(5.try_into().unwrap_or_else(|e| panic!("{e}")))
             .tags(vec!["a".to_owned(), "b c".to_owned()])
             .filter([("color".to_owned(), "red".to_owned())].into())
+            .expand(vec!["category".to_owned(), "price list".to_owned()])
             .session("s1")
             .x_rate(3)
             .x_trace("01234567-89ab-4def-8123-456789abcdef".parse::<honig::UuidStr>().unwrap())
@@ -677,7 +678,20 @@ static FIXTURE: malformed::Fixture = malformed::Fixture {
         (ops::search::METHOD, ops::search::PATH),
     ],
     segments: &["7"],
-    query_names: &["tags", "limit", "legacy", "filter", "filter[a]", "filter[b]", "empty", "q", "url", "kind", "page"],
+    query_names: &[
+        "tags",
+        "limit",
+        "legacy",
+        "filter",
+        "filter[a]",
+        "filter[b]",
+        "expand[]",
+        "empty",
+        "q",
+        "url",
+        "kind",
+        "page",
+    ],
     header_names: &["X-Key", "X-Trace", "X-Rate"],
 };
 

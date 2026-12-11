@@ -242,6 +242,15 @@ pub(crate) fn encode_query_value(out: &mut Vec<String>, name: &str, v: &Value, e
     match (style, v) {
         (_, Value::Null) => {}
         (Style::DeepObject, Value::Object(_)) => deep(out, &key, v, &e, order),
+        // `deepObject` is defined for objects. An array sends `name[]=item`, the form that servers of that style read.
+        (Style::DeepObject, Value::Array(a)) => {
+            for x in a {
+                let mut pair = String::new();
+                push_all(&mut pair, &[&key, "%5B%5D="]);
+                e(&mut pair, &scalar_ref(x));
+                out.push(pair);
+            }
+        }
         (_, Value::Array(a)) if explode && style.delimiter().is_none() => {
             for x in a {
                 let mut pair = start();
@@ -380,6 +389,21 @@ mod tests {
         let mut cookie = vec![];
         encode_cookie(&mut cookie, "line", &order, form).unwrap();
         assert_eq!(cookie, ["quantity=1"]);
+    }
+
+    /// A `deepObject` array is sent as `name[]=item` and decodes back from that form.
+    #[test]
+    fn a_deep_object_array_is_sent_with_empty_brackets() {
+        use super::{Serialization, Style, encode_query};
+        use crate::params::{Shape, decode_query, parse_query};
+        let mut query = vec![];
+        let deep = Serialization { style: Style::DeepObject, explode: true, allow_reserved: false };
+        encode_query(&mut query, "expand", &["customer", "invoice"], deep).unwrap();
+        assert_eq!(query, ["expand%5B%5D=customer", "expand%5B%5D=invoice"]);
+        let sent = query.join("&");
+        let pairs = parse_query(&sent);
+        let decoded = decode_query(&pairs, "expand", "/query/expand", Style::DeepObject, Shape::Array, true);
+        assert_eq!(decoded.ok().flatten(), Some(serde_json::json!(["customer", "invoice"])));
     }
 
     /// An item that holds the character its style splits on would arrive as several: the encoder refuses it.
