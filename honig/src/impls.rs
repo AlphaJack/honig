@@ -55,8 +55,7 @@ macro_rules! str_enum_impls {
         }
         impl<'de> ::serde::Deserialize<'de> for $n {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let s = <std::borrow::Cow<'de, str> as ::serde::Deserialize>::deserialize(d)?;
-                Self::try_from(&*s).map_err(::serde::de::Error::custom)
+                $crate::__private::decode_str(d, |s| Self::try_from(s))
             }
         }
     };

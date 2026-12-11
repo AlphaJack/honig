@@ -96,8 +96,7 @@ pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def
         }
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let s = <std::borrow::Cow<'de, str> as serde::Deserialize>::deserialize(d)?;
-                Ok(Self::from(&*s))
+                __private::decode_str(d, |s| Ok::<_, std::convert::Infallible>(Self::from(s)))
             }
         }
     });
