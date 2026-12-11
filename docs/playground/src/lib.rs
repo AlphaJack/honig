@@ -83,19 +83,28 @@ fn described(items: &[__private::Item], files: &[(String, String)]) -> Vec<Optio
     found
 }
 
-/// Returns `settings` with `name` in the `descriptions` of its first module: after the others with `merge`, else
-/// alone. Fails when `settings` does not parse or has no module with a list of descriptions.
+/// Returns `settings` with `name` in the list `list` (`descriptions` or `overlays`) of its first module.
+///
+/// With `keep` it follows the others, else both lists are emptied first. Fails when `settings` does not parse or has
+/// no module with a list of descriptions.
 #[wasm_bindgen]
-pub fn with_description(settings: &str, name: &str, merge: bool) -> Result<String, String> {
+pub fn with_file(settings: &str, list: &str, name: &str, keep: bool) -> Result<String, String> {
     let mut doc: toml_edit::DocumentMut = settings.parse().map_err(|e| format!("Cargo.toml: {e}"))?;
     let modules = doc["package"]["metadata"]["honig"].as_table_like_mut();
-    let list = modules
-        .and_then(|m| m.iter_mut().find_map(|(_, module)| module.get_mut("descriptions")?.as_array_mut()))
+    let module = modules
+        .and_then(|m| {
+            m.iter_mut().find_map(|(_, module)| module.as_table_like_mut().filter(|t| t.contains_key("descriptions")))
+        })
         .ok_or("Cargo.toml: no module under [package.metadata.honig] lists its descriptions")?;
-    if !merge {
-        *list = toml_edit::Array::new();
+    if !keep {
+        for key in ["descriptions", "overlays"] {
+            if let Some(files) = module.get_mut(key).and_then(toml_edit::Item::as_array_mut) {
+                *files = toml_edit::Array::new();
+            }
+        }
     }
-    list.push(name);
+    let files = module.entry(list).or_insert(toml_edit::value(toml_edit::Array::new()));
+    files.as_array_mut().ok_or_else(|| format!("Cargo.toml: {list} is not a list"))?.push(name);
     Ok(doc.to_string())
 }
 
@@ -262,7 +271,7 @@ fn after_keyword(tokens: TokenStream) -> Option<proc_macro2::Ident> {
 #[cfg(test)]
 #[expect(clippy::disallowed_methods, reason = "the tests read the shop's description and build the page's crate")]
 mod tests {
-    use super::{honig_features, with_description, with_runtime};
+    use super::{honig_features, with_file, with_runtime};
 
     #[test]
     fn the_features_may_span_lines() {
@@ -315,12 +324,22 @@ client = true
     /// A list over several lines, as you may write it, takes the new description and keeps its comment.
     #[test]
     fn a_description_joins_the_list_of_the_module() {
-        let merged = with_description(SETTINGS, "billing.yaml", true).unwrap();
+        let merged = with_file(SETTINGS, "descriptions", "billing.yaml", true).unwrap();
         assert!(merged.contains("# Several descriptions merge into one API.\n"), "{merged}");
         assert!(merged.contains("\"public.yaml\",") && merged.contains("\"billing.yaml\""), "{merged}");
-        let alone = with_description(SETTINGS, "billing.yaml", false).unwrap();
+        let alone = with_file(SETTINGS, "descriptions", "billing.yaml", false).unwrap();
         assert!(alone.contains("descriptions = [\"billing.yaml\"]"), "{alone}");
-        assert!(with_description("[package]\n", "billing.yaml", true).is_err());
+        assert!(with_file("[package]\n", "descriptions", "billing.yaml", true).is_err());
+    }
+
+    /// An overlay joins `overlays`, which the module may not have yet. A file that replaces the others empties both lists.
+    #[test]
+    fn an_overlay_joins_the_overlays_and_a_replacement_empties_them() {
+        let patched = with_file(SETTINGS, "overlays", "fix.overlay.yaml", true).unwrap();
+        assert!(patched.contains("overlays = [\"fix.overlay.yaml\"]"), "{patched}");
+        assert!(patched.contains("\"public.yaml\","), "{patched}");
+        let alone = with_file(&patched, "descriptions", "billing.yaml", false).unwrap();
+        assert!(alone.contains("descriptions = [\"billing.yaml\"]") && alone.contains("overlays = []"), "{alone}");
     }
 
     #[test]

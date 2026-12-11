@@ -500,6 +500,12 @@ body.busy #diags {
   font-size: 16px;
   padding: 4px 8px;
 }
+#add-name {
+  align-self: center;
+  width: 26ch;
+  font: 12px var(--mono);
+  padding: 3px 6px;
+}
 .search {
   padding: 8px;
   border-bottom: 1px solid var(--line);

@@ -13,7 +13,7 @@ workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-cargo-honig = { path = "../..", default-features = false, features = ["scaffold"] }
+cargo-honig = { path = "../..", default-features = false, features = ["scaffold", "overlays"] }
 # Line numbers of items: the page shows each type as it was printed.
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 serde_json = "1"

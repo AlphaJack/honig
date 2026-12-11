@@ -6,7 +6,8 @@ import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
 import { definitions, every, skipper } from "./search.ts";
 import { innermost, type Source } from "./source.ts";
-import init, { with_description } from "../pkg/honig_playground.js";
+import init, { with_file } from "../pkg/honig_playground.js";
+import { freeName, listOf } from "./files.ts";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
@@ -220,10 +221,14 @@ function newDoc(name: string, text: string) {
   model.onDidChangeContent((e) => {
     if (e.isFlush) return;
     origins.delete(name);
+    unpick();
     schedule();
   });
   return model;
 }
+
+// The example select shows a blank entry once the files are no longer the example's.
+const unpick = () => ($<HTMLSelectElement>("example").value = "");
 
 function dropDoc(name: string) {
   docs.get(name)?.dispose();
@@ -270,6 +275,7 @@ function renderSources() {
       x.onclick = (e) => {
         e.stopPropagation();
         dropDoc(name);
+        unpick();
         if (active === name) open(SETTINGS);
         else renderSources();
         run();
@@ -283,23 +289,29 @@ function renderSources() {
   add.id = "add";
   add.title = "Add a file: another description to merge, or an overlay";
   add.textContent = "+";
-  add.onclick = () => {
-    const name = prompt(
-      "File name, such as fix.overlay.yaml or billing.yaml. List it in Cargo.toml under descriptions or overlays.",
-    );
-    if (!name || docs.has(name)) return;
-    docs.set(
-      name,
-      newDoc(
-        name,
-        name.includes("overlay")
-          ? "overlay: 1.2.0\ninfo:\n  title: Fix\n  version: 1.0.0\nactions: []\n"
-          : "",
-      ),
-    );
-    open(name);
-  };
+  add.onclick = () => add.replaceWith(nameField());
   nav.append(add);
+}
+
+// The field that the + of the file strip turns into: a name adds an empty file, an address fetches one. Escape or a
+// click elsewhere leaves it.
+function nameField() {
+  const field = document.createElement("input");
+  field.id = "add-name";
+  field.setAttribute("aria-label", "Name or address of the new file");
+  field.placeholder = "billing.yaml, fix.overlay.yaml or a URL";
+  field.onblur = renderSources;
+  field.onkeydown = (e) => {
+    if (e.key === "Escape") renderSources();
+    if (e.key !== "Enter") return;
+    const value = field.value.trim();
+    unpick();
+    if (/^https?:\/\//.test(value)) void addUrl(value, true);
+    else if (value) void added(value, addFile(value, starter(value), true));
+    else renderSources();
+  };
+  queueMicrotask(() => field.focus());
+  return field;
 }
 
 // Sorted by name: the generator keeps the order of the description, which is hard to scan in a long list.
@@ -735,6 +747,7 @@ async function link(files: Record<string, string>) {
 async function restore(fragment: string) {
   try {
     busyFor("Opening the link…");
+    unpick();
     const stored = await decode(fragment);
     const files: Record<string, string> = {};
     for (const [name, file] of Object.entries(stored)) {
@@ -830,23 +843,45 @@ function loadExample(files: Record<string, string>) {
 // the worker runs its own.
 let toml: Promise<unknown> | undefined;
 
-// Adds the description at `url` as a file and lists it in `descriptions`. With `merge` it joins the open descriptions
-// into one API, else it replaces them.
-async function addUrl(url: string, merge: boolean) {
+// The text of a new file: an overlay with no action, else a description with no path.
+const starter = (name: string) =>
+  name.includes("overlay")
+    ? "overlay: 1.2.0\ninfo:\n  title: Fix\n  version: 1.0.0\nactions: []\n"
+    : `openapi: 3.2.0\ninfo:\n  title: ${name.replace(/\..*$/, "")}\n  version: 1.0.0\npaths: {}\n`;
+
+// Adds a file with `text` and lists it in Cargo.toml: an overlay under `overlays`, else under `descriptions`. With
+// `keep` it joins the other files, else it replaces them. Returns its name: `name`, or `name` with `-2` when taken.
+async function addFile(name: string, text: string, keep: boolean) {
+  if (!docs.has(SETTINGS)) docs.set(SETTINGS, newDoc(SETTINGS, settingsFor([])));
+  if (!keep) for (const other of docs.keys()) if (other !== SETTINGS) dropDoc(other);
+  name = freeName(name, (n) => docs.has(n));
+  docs.set(name, newDoc(name, text));
+  const settings = docs.get(SETTINGS)!;
+  await (toml ??= init({ module_or_path: wasm }));
+  settings.setValue(with_file(settings.getValue(), listOf(text), name, keep));
+  open(name);
+  return name;
+}
+
+// Runs once `adding` has added the file `name`, else says why it could not.
+async function added(name: string, adding: Promise<unknown>) {
+  try {
+    await adding;
+    run();
+  } catch (e) {
+    renderSources();
+    $("stats").textContent = `Cannot add ${name}: ${reason(e)}`;
+  }
+}
+
+// Adds the file at `url` as `addFile` does.
+async function addUrl(url: string, keep: boolean) {
   if (!url) return;
   try {
     busyFor("Fetching…");
     const body = await text(url);
-    if (!docs.has(SETTINGS)) docs.set(SETTINGS, newDoc(SETTINGS, settingsFor([])));
-    if (!merge) for (const name of docs.keys()) if (name !== SETTINGS) dropDoc(name);
-    let name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "openapi.yaml");
-    while (docs.has(name)) name = name.replace(/(\.\w+)?$/, (ext) => `-2${ext}`);
-    docs.set(name, newDoc(name, body));
-    origins.set(name, url);
-    const settings = docs.get(SETTINGS)!;
-    await (toml ??= init({ module_or_path: wasm }));
-    settings.setValue(with_description(settings.getValue(), name, merge));
-    open(name);
+    const name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "openapi.yaml");
+    origins.set(await addFile(name, body, keep), url);
     busy = false;
     run();
   } catch (e) {
@@ -855,6 +890,7 @@ async function addUrl(url: string, merge: boolean) {
   }
 }
 
+$<HTMLSelectElement>("example").add(Object.assign(new Option("Examples", ""), { hidden: true }));
 for (const [i, e] of EXAMPLES.entries())
   $<HTMLSelectElement>("example").add(new Option(e.label, String(i)));
 spec.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
@@ -955,17 +991,35 @@ $<HTMLSelectElement>("example").addEventListener("change", (e) => {
     loadExample(example.files!);
   }
 });
-$("fetch").addEventListener(
-  "click",
-  () => void addUrl($<HTMLInputElement>("url").value.trim(), false),
-);
-$("merge").addEventListener(
-  "click",
-  () => void addUrl($<HTMLInputElement>("url").value.trim(), true),
+$("fetch").addEventListener("click", () => {
+  unpick();
+  void addUrl($<HTMLInputElement>("url").value.trim(), false);
+});
+// A file dropped on the left pane joins the crate. In the capture phase: the editor would insert its text.
+const left = $("spec").closest(".pane")!;
+left.addEventListener("dragover", (e) => e.preventDefault(), true);
+left.addEventListener(
+  "drop",
+  (e) => {
+    const files = [...((e as DragEvent).dataTransfer?.files ?? [])];
+    if (!files.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    unpick();
+    for (const f of files)
+      void added(
+        f.name,
+        f.text().then((t) => addFile(f.name, t, true)),
+      );
+  },
+  true,
 );
 listbox($("items"));
 divider($("split"), document.querySelector("main")!);
 startWorker();
 const fragment = location.hash.slice(1);
 if (fragment) void restore(fragment);
-else loadExample(EXAMPLES[0]!.files!);
+else {
+  $<HTMLSelectElement>("example").value = "0";
+  loadExample(EXAMPLES[0]!.files!);
+}
