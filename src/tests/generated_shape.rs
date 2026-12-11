@@ -3169,6 +3169,25 @@ fn an_object_derives_the_serde_traits_of_its_side() {
     assert_eq!(sides(listed), [both; 4], "a derive setting adds the side to the type and what it refers to");
 }
 
+/// A JSON text value encodes and decodes what it carries, so that type derives both serde traits on either side.
+#[test]
+fn a_json_text_value_carries_both_serde_traits() {
+    let part = json!({"contentMediaType": "application/json", "contentSchema": {"$ref": "#/components/schemas/Order"}});
+    let form = json!({"type": "object", "required": ["order"], "properties": {"order": part}});
+    let body = json!({"required": true, "content": {"multipart/form-data": {"schema": form}}});
+    let post = json!({"operationId": "order", "requestBody": body, "responses": {"204": {"description": "done"}}});
+    let order = json!({"type": "object", "properties": {"sku": {"type": "string"}}});
+    let doc = common::spec("3.2.0", &json!({"/orders": {"post": post}}), &json!({"schemas": {"Order": order}}));
+    let server = crate::emit::Options { client: None, ..crate::emit::Options::default() };
+    let client = crate::emit::Options { server: None, ..crate::emit::Options::default() };
+    for opts in [server, client] {
+        let files = common::generate(&doc, &[], &opts).expect("generates").files;
+        let types = common::squash(common::file(&files, "types.rs"));
+        let order = types.split("::honig::object!{").find(|o| o.contains("pubstructOrder{")).expect("an object Order");
+        assert!(order.starts_with("#[impls(Serialize,Deserialize)]"), "{order}");
+    }
+}
+
 /// The default of a checked type is built with call syntax, through the type that its twins alias: `Name(20)`.
 #[test]
 fn a_checked_default_is_built_by_its_declared_type() {
