@@ -85,7 +85,12 @@ pub(crate) fn scheme_trait(api: &Api, ops: &[&Operation], tr: &str, values: &str
 
 /// Returns the impl of `tr`, the trait of `operations` that [`scheme_trait`] returns, for each `Api`, and the import
 /// of `values`, its enum, as `SchemeValue`. `None` when `ops` use no scheme.
-pub(crate) fn scheme_impl(api: &Api, ops: &[&Operation], tr: &TokenStream, values: &TokenStream) -> Option<TokenStream> {
+pub(crate) fn scheme_impl(
+    api: &Api,
+    ops: &[&Operation],
+    tr: &TokenStream,
+    values: &TokenStream,
+) -> Option<TokenStream> {
     let used = used_schemes(api, ops);
     if used.is_empty() {
         return None;
