@@ -111,8 +111,8 @@ impl api::Api for Shop {
     // ANCHOR: error_response
     /// A request that the server refuses itself (no route, input that does not decode, a handler `Err`) in the shop's `Error`: the
     /// detail goes in `message`.
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        rejection.json(&types::Error::new(rejection.message()))
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
+        types::Error::new(rejection.message())
     }
     // ANCHOR_END: error_response
 

@@ -26,7 +26,7 @@ use crate::ir::Api;
 use crate::ir::http::{Location, OpKind, Operation, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
-use crate::ir::types::{Kind, Ty, TypeId};
+use crate::ir::types::TypeId;
 
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
@@ -125,11 +125,36 @@ fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&st
 
 /// Returns `error_response` of `Api` or `webhooks::Api`: how the API answers a request that the server refuses itself.
 /// Where the server's default problem fits every error body of the description ([`default_fits`]), it has a default.
-/// Otherwise your impl writes it.
-fn error_response_method(rejection: &TokenStream, filled: bool) -> TokenStream {
-    let body = if filled { quote!({ rejection.response() }) } else { quote!(;) };
-    quote! {
-        fn error_response(rejection: #rejection) -> ::honig::Response #body
+/// Where every error body is one type ([`shared_error_body`]), your impl returns that type. Otherwise it returns the
+/// response.
+fn error_response_method(rejection: &TokenStream, filled: bool, typed: Option<&TokenStream>) -> TokenStream {
+    match typed {
+        _ if filled => quote!(fn error_response(rejection: #rejection) -> ::honig::Response { rejection.response() }),
+        Some(body) => quote!(fn error_response(rejection: &#rejection) -> #body;),
+        None => quote!(fn error_response(rejection: #rejection) -> ::honig::Response;),
+    }
+}
+
+/// Returns the path of the one error body type of `ops` under `types`, unless the default problem fits.
+pub(crate) fn typed_error(
+    ops: &[&Operation],
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+    filled: bool,
+    types: &TokenStream,
+) -> Option<TokenStream> {
+    let id = shared_error_body(ops, space, twins).filter(|_| !filled)?;
+    let name = type_ident(&space.types.get(id).name);
+    Some(quote!(#types::#name))
+}
+
+/// Returns the `error_renderer` closure: a typed `error_response` goes out through [`honig::RejectedRequest::json`],
+/// with the status and headers of the rejection.
+fn renderer(typed: bool) -> TokenStream {
+    if typed {
+        quote!(|rejection| rejection.json(&A::error_response(&rejection)))
+    } else {
+        quote!(|rejection| A::error_response(rejection))
     }
 }
 
@@ -146,11 +171,12 @@ pub(crate) fn server(
     let live = opts.rust.binary.then(|| quote!(#[warn(dead_code)]));
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
     let filled = default_fits(api, space);
-    let router = router(api, live.as_ref());
+    let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
+    let typed = typed_error(&path_ops, space, twins, filled, &quote!(super::types));
+    let router = router(api, live.as_ref(), &renderer(typed.is_some()));
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
-    let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let future = (!path_ops.is_empty()).then(|| {
         quote!(
             use ::honig::ApiError;
@@ -160,7 +186,7 @@ pub(crate) fn server(
     let sec = Securities::new(api);
     let ops = path_ops.iter().map(|op| server_op(api, &sec, op));
     let op_call = (!path_ops.is_empty()).then(op_call);
-    let webhooks = webhooks(api, &sec, allow_unimplemented, filled, live.as_ref());
+    let webhooks = webhooks(api, space, twins, &sec, allow_unimplemented, filled, live.as_ref());
     let schemes = scheme_types(api, &path_ops);
     let values =
         scheme_impl(api, &path_ops, &quote!(super::operations::Schemes), &quote!(super::operations::SchemeValue));
@@ -174,7 +200,8 @@ pub(crate) fn server(
         );
         quote!(use super::operations::Operation; #impls)
     });
-    let error_response = (!path_ops.is_empty()).then(|| error_response_method(&quote!(RejectedRequest), filled));
+    let error_response =
+        (!path_ops.is_empty()).then(|| error_response_method(&quote!(RejectedRequest), filled, typed.as_ref()));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);
     let problem = sends_problem(api).then(|| {
@@ -240,13 +267,8 @@ pub(crate) fn sends_problem(api: &Api) -> bool {
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
 /// builds an `ApiError` from one of them. A twin is the type that it aliases.
 fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap<usize, usize>) -> Vec<TokenStream> {
-    let mut ids: Vec<TypeId> = (api.http.operations.iter())
-        .flat_map(|op| op.responses.iter().filter(|r| r.is_error()))
-        .flat_map(|r| r.contents.iter().filter(|c| c.kind == MediaKind::Json))
-        .filter_map(|c| if let Ty::Named(id) = space.types.unalias(&c.ty) { Some(*id) } else { None })
-        .map(|id| twins.get(&id.0).map_or(id, |first| TypeId(*first)))
-        .filter(|id| matches!(space.types.get(*id).kind, Kind::Struct(_) | Kind::Union(_)))
-        .collect();
+    let mut ids: Vec<TypeId> =
+        error_contents(api.http.operations.iter()).filter_map(|c| error_body(c, space, twins)).collect();
     ids.sort_unstable();
     ids.dedup();
     ids.into_iter()
@@ -283,6 +305,8 @@ fn webhook_route(found: &[TokenStream]) -> TokenStream {
 /// Returns the `webhooks` module: its `Api` trait and the server of each webhook or callback when the description declares any.
 fn webhooks(
     api: &Api,
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
     sec: &Securities,
     allow_unimplemented: bool,
     filled: bool,
@@ -299,7 +323,8 @@ fn webhooks(
             &quote!(super::super::operations::WebhookSchemeValue),
         );
         let value = value_type(api, &hooks, "SchemeValue");
-        let error_response = error_response_method(&quote!(RejectedRequest), filled);
+        let typed = typed_error(&hooks, space, twins, filled, &quote!(super::super::types));
+        let error_response = error_response_method(&quote!(RejectedRequest), filled, typed.as_ref());
         let verify = verify_methods(api, &hooks, allow_unimplemented);
         let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
         let hook_enum = hook_variants(&hooks);
@@ -330,7 +355,7 @@ fn webhooks(
                 served.unwrap_or_else(|rejection| error_renderer(*rejection))
             })
         };
-        let operations_impl = operations_impl(&value, &route, &dispatch, &call, live);
+        let operations_impl = operations_impl(&value, &route, &dispatch, &call, &renderer(typed.is_some()), live);
         // The webhook side under the names of the main side, in a module that says which side.
         quote! {
             pub mod webhooks {

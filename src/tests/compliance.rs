@@ -1414,7 +1414,7 @@ fn an_error_body_that_refuses_the_default_problem_requires_error_response() {
         );
         common::squash(&server_of(&d))
     };
-    let required = "fnerror_response(rejection:RejectedRequest)->::honig::Response;";
+    let required = "fnerror_response(rejection:&RejectedRequest)->super::types::";
     let rfc = json!({"title": {"type": "string"}, "status": {"type": "integer"}, "detail": {"type": "string"}, "type": {"type": "string"}});
     for schema in [
         json!({"type": "object", "required": ["detail", "object"],
@@ -1451,7 +1451,7 @@ fn an_unfillable_error_body_requires_error_response() {
     let generated = common::generate(&d, &[], &Options::default()).expect("generates");
     assert!(generated.diagnostics.is_empty(), "{:?}", generated.diagnostics);
     let server = common::squash(common::file(&generated.files, "server.rs"));
-    assert!(server.contains("fnerror_response(rejection:RejectedRequest)->::honig::Response;"), "{server}");
+    assert!(server.contains("fnerror_response(rejection:&RejectedRequest)->super::types::"), "{server}");
 }
 
 /// `allOf: [$ref: Base, {type: object, properties: ...}]` merges into one struct that contains every member: its fields

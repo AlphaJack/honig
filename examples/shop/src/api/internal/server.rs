@@ -7,7 +7,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     type Bearer: Clone + Send + Sync + 'static;
     type Staff: Clone + Send + Sync + 'static;
     type Warehouse: Clone + Send + Sync + 'static;
-    fn error_response(rejection: RejectedRequest) -> ::honig::Response;
+    fn error_response(rejection: &RejectedRequest) -> super::types::Error;
     fn verify_bearer(
         &self,
         credential: &str,
@@ -366,7 +366,7 @@ impl<A: Api> __private::Operations for Routes<A> {
     fn error_renderer(
         &self,
     ) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
-        |rejection| A::error_response(rejection)
+        |rejection| rejection.json(&A::error_response(&rejection))
     }
     fn route(
         &self,

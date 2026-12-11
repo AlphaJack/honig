@@ -7,7 +7,7 @@ use syn::Item;
 
 use super::client::auth::setter_name;
 use super::operations::{new_args, new_body, params_new_is_safe};
-use super::server::{default_fits, takes_nothing, used_schemes, verify_name};
+use super::server::{default_fits, takes_nothing, typed_error, used_schemes, verify_name};
 use super::shared::{blob, is_path};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{converts, ident, lit, snake_ident, ty_with, type_ident};
@@ -42,11 +42,18 @@ struct Example {
 }
 
 /// Returns what the scaffold of `ops`, the path operations that the module generates, needs.
-pub(crate) fn scaffold(api: &Api, space: &Space<'_>, ops: &[&Operation], server: bool, client: bool) -> Scaffold {
+pub(crate) fn scaffold(
+    api: &Api,
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+    ops: &[&Operation],
+    server: bool,
+    client: bool,
+) -> Scaffold {
     let ops: Vec<&Operation> = ops.iter().copied().filter(|op| is_path(op)).collect();
     Scaffold {
         base: base_path(api),
-        server: server.then(|| server_items(api, space, &ops)),
+        server: server.then(|| server_items(api, space, twins, &ops)),
         client: client.then(|| example(api, space, &ops)).flatten(),
     }
 }
@@ -62,7 +69,12 @@ fn base_path(api: &Api) -> String {
 }
 
 /// The items of `impl api::Api` by group. Each stub is `async fn` with a `todo!()` body.
-fn server_items(api: &Api, space: &Space<'_>, ops: &[&Operation]) -> [Vec<TokenStream>; 4] {
+fn server_items(
+    api: &Api,
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+    ops: &[&Operation],
+) -> [Vec<TokenStream>; 4] {
     let schemes = used_schemes(api, ops);
     let types = schemes.iter().map(|(_, variant)| {
         let name = ident(variant);
@@ -85,13 +97,20 @@ fn server_items(api: &Api, space: &Space<'_>, ops: &[&Operation]) -> [Vec<TokenS
             }
         }
     });
-    let error_response = (!ops.is_empty() && !default_fits(api, space)).then(|| {
-        quote! {
-            fn error_response(rejection: api::RejectedRequest) -> api::Response {
-                todo!()
-            }
-        }
-    });
+    let filled = default_fits(api, space);
+    let error_response =
+        (!ops.is_empty() && !filled).then(|| match typed_error(ops, space, twins, filled, &quote!(api::types)) {
+            Some(body) => quote! {
+                fn error_response(rejection: &api::RejectedRequest) -> #body {
+                    todo!()
+                }
+            },
+            None => quote! {
+                fn error_response(rejection: api::RejectedRequest) -> api::Response {
+                    todo!()
+                }
+            },
+        });
     let handlers = ops.iter().map(|op| super::api_handler(op));
     [types.collect(), checks.collect(), error_response.into_iter().collect(), handlers.collect()]
 }

@@ -265,7 +265,7 @@ fn call_body() -> TokenStream {
     }
 }
 
-pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
+pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStream) -> TokenStream {
     let bases = served_bases(api);
     let strip_base = (!bases.is_empty()).then(|| {
         quote! {
@@ -308,7 +308,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>) -> TokenStream {
             #route
         }
     };
-    let operations_impl = operations_impl(&value, &route, &verify, &call, live);
+    let operations_impl = operations_impl(&value, &route, &verify, &call, renderer, live);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
@@ -351,6 +351,7 @@ pub(crate) fn operations_impl(
     route: &TokenStream,
     verify: &TokenStream,
     call: &TokenStream,
+    renderer: &TokenStream,
     live: Option<&TokenStream>,
 ) -> TokenStream {
     // Without `security` no `verify_` method returns a value, so the request depends on no `Api`.
@@ -364,7 +365,7 @@ pub(crate) fn operations_impl(
             type Operation = Operation;
 
             fn error_renderer(&self) -> fn(::honig::RejectedRequest<Operation>) -> ::honig::Response {
-                |rejection| A::error_response(rejection)
+                #renderer
             }
 
 
