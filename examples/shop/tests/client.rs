@@ -119,9 +119,9 @@ async fn the_server_refuses_an_empty_page() {
         reqwest::Client::new().get(format!("{base_url}/products?limit={limit}")).bearer_auth(shop::TOKEN).send()
     };
     let refused = page("0").await.unwrap();
-    let mut answer = honig::http::Response::new(Default::default());
-    (*answer.status_mut(), *answer.headers_mut()) = (refused.status(), refused.headers().clone());
-    *answer.body_mut() = refused.bytes().await.unwrap();
+    let (status, headers) = (refused.status(), refused.headers().clone());
+    let mut answer = honig::http::Response::new(refused.bytes().await.unwrap());
+    (*answer.status_mut(), *answer.headers_mut()) = (status, headers);
     let refused = ops::list_products::decode_response(answer).unwrap().into_result();
     let Err(ops::list_products::ErrorResponse::Default { status, body }) = refused else { panic!("{refused:?}") };
     assert_eq!(status.as_u16(), 400);
