@@ -448,6 +448,57 @@ impl Client {
             )
             .await
     }
+    pub async fn append_blob(
+        &self,
+        server: ops::append_blob::Server,
+        p: impl __private::IntoArg<'_, ops::append_blob::Params>,
+    ) -> Result<ops::append_blob::Response, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
+        let p = __private::IntoArg::into_arg(p).into_owned();
+        let mut path = String::from("/blobs/");
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
+        let path = __private::operation_path(&[server.url()], path);
+        let query = Vec::new();
+        let mut req = __private::new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
+        if let Some(body) = p.body {
+            __private::set_blob(&mut req, "application/octet-stream", body);
+        }
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::AppendBlob)
+            .await?;
+        __private::apply_auth(
+            &mut req,
+            &credentials.values,
+            ops::SECURITY_0,
+            Credentials::WITH,
+        )?;
+        __private::at_base(&mut req, base_url)?;
+        __private::propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
+        __private::limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = __private::response_parts(resp);
+                    let status = head.status.as_u16();
+                    if head.status == ::honig::http::StatusCode::OK {
+                        __private::check_media_of(&head, &body, &["application/json"])?;
+                        __private::json_decode(Some(status), &body)
+                            .map(ops::append_blob::Response::Ok)
+                    } else {
+                        __private::unexpected_status(head.status, body)
+                    }
+                },
+            )
+            .await
+    }
     /// List products
     pub async fn list_products(
         &self,

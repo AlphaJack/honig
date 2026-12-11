@@ -52,6 +52,7 @@ pub enum Operation {
     SubmitForm,
     GetBlob,
     PutBlob,
+    AppendBlob,
     ListProducts,
     CreateProduct,
     SearchProducts,
@@ -818,6 +819,197 @@ pub mod put_blob {
                 __private::set_blob(&mut r, "application/octet-stream", body);
                 r
             })
+        }
+    }
+}
+pub mod append_blob {
+    use ::honig::__private;
+    use ::honig::http;
+    use super::super::server;
+    use super::super::types;
+    pub const NAME: &str = "append_blob";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/blobs/{id}";
+    pub const SERVERS: &[::honig::ServerUrl] = &[
+        ::honig::ServerUrl::new(
+            "https://{region}.blobs.example.com",
+            Some("regional"),
+            &[("region", "eu", &["eu", "us"])],
+        ),
+        ::honig::ServerUrl::new(
+            "https://archive.blobs.example.com",
+            Some("archive"),
+            &[],
+        ),
+    ];
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Server {
+        Regional,
+        Archive,
+    }
+    impl Server {
+        #[must_use]
+        pub const fn url(self) -> ::honig::ServerUrl {
+            match self {
+                Self::Regional => {
+                    ::honig::ServerUrl::new(
+                        "https://{region}.blobs.example.com",
+                        Some("regional"),
+                        &[("region", "eu", &["eu", "us"])],
+                    )
+                }
+                Self::Archive => {
+                    ::honig::ServerUrl::new(
+                        "https://archive.blobs.example.com",
+                        Some("archive"),
+                        &[],
+                    )
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+        pub body: Option<::honig::Blob>,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into(), body: None }
+        }
+        #[must_use]
+        pub fn body(mut self, value: impl Into<::honig::Blob>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                id: R0: String = "id",
+            }
+            optional {
+                body: ::honig::Blob = "body",
+            }
+            fixed {}
+        }
+    }
+    ::honig::built_arg!(String);
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// How many bytes arrived, if a body was sent.
+            #[status(http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::AppendBlobOk),
+        }
+    }
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::AppendBlobOk, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::AppendBlobOk) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: server::Api> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: server::Api> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: server::Api> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+        Params,
+        Security<A>,
+        super::Operation,
+    >;
+    ::honig::value_arg!(String;);
+    #[must_use]
+    pub fn security<A: server::Api>(
+        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl __private::DecodeRequest for Params {
+        fn decode_request(
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
+            __private::check_media(
+                __private::Message::content_type(req),
+                &["application/octet-stream"],
+            )?;
+            Ok(Self {
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
+                body: if body.is_empty() && !stream.is_some()
+                    && __private::Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(::honig::Blob::from_request(body, &stream))
+                },
+            })
+        }
+    }
+    impl __private::EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                __private::body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    __private::json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
