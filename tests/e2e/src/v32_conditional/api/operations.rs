@@ -9,7 +9,6 @@ pub enum Operation {
 pub mod a {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "a";
     pub const METHOD: &str = "POST";
@@ -58,7 +57,7 @@ pub mod a {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -70,8 +69,7 @@ pub mod a {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -111,7 +109,6 @@ pub mod a {
 pub mod b {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "b";
     pub const METHOD: &str = "POST";
@@ -160,7 +157,7 @@ pub mod b {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -172,8 +169,7 @@ pub mod b {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -213,7 +209,6 @@ pub mod b {
 pub mod c {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "c";
     pub const METHOD: &str = "POST";
@@ -262,7 +257,7 @@ pub mod c {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -274,8 +269,7 @@ pub mod c {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

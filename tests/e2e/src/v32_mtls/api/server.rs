@@ -102,63 +102,12 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Mtls(A::Mtls),
-    Bearer(A::Bearer),
-    QueryKey(A::QueryKey),
-    BasicAuth(A::BasicAuth),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Mtls(v) => Self::Mtls(v.clone()),
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::QueryKey(v) => Self::QueryKey(v.clone()),
-            Self::BasicAuth(v) => Self::BasicAuth(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Mtls(..) => "Mtls",
-                Self::Bearer(..) => "Bearer",
-                Self::QueryKey(..) => "QueryKey",
-                Self::BasicAuth(..) => "BasicAuth",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn mtls(self) -> Option<A::Mtls> {
-        match self {
-            Self::Mtls(v) => Some(v),
-            Self::Bearer(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::Mtls(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn query_key(self) -> Option<A::QueryKey> {
-        match self {
-            Self::QueryKey(v) => Some(v),
-            Self::Mtls(_) | Self::Bearer(_) | Self::BasicAuth(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn basic_auth(self) -> Option<A::BasicAuth> {
-        match self {
-            Self::BasicAuth(v) => Some(v),
-            Self::Mtls(_) | Self::Bearer(_) | Self::QueryKey(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Mtls = <A as Api>::Mtls;
+    type Bearer = <A as Api>::Bearer;
+    type QueryKey = <A as Api>::QueryKey;
+    type BasicAuth = <A as Api>::BasicAuth;
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem(pub ::honig::Problem);

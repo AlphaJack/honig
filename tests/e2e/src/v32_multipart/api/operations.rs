@@ -10,7 +10,6 @@ pub enum Operation {
 pub mod upload {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "upload";
     pub const METHOD: &str = "POST";
@@ -56,7 +55,7 @@ pub mod upload {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -91,8 +90,7 @@ pub mod upload {
             &parts,
         )?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -168,7 +166,6 @@ pub mod upload {
 pub mod put_icon {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "put_icon";
     pub const METHOD: &str = "PUT";
@@ -229,7 +226,7 @@ pub mod put_icon {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -241,8 +238,7 @@ pub mod put_icon {
             &p.part_types.choose(&[("icon", "image/png, image/jpeg")])?,
         )?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -287,7 +283,6 @@ pub mod put_icon {
 pub mod upload_scan {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "upload_scan";
     pub const METHOD: &str = "POST";
@@ -337,7 +332,7 @@ pub mod upload_scan {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -350,8 +345,7 @@ pub mod upload_scan {
             &[("scan", "Content-Transfer-Encoding", "base64".to_owned())],
         )?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -395,7 +389,6 @@ pub mod upload_scan {
 pub mod deploy {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "deploy";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/deploy";
@@ -451,7 +444,7 @@ pub mod deploy {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -462,8 +455,7 @@ pub mod deploy {
             let (ct, bytes) = __private::multipart_encode(body, &[])?;
             __private::Message::set_body(&mut req, ct, bytes);
         }
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

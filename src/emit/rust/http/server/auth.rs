@@ -68,6 +68,41 @@ pub(crate) fn value_type(api: &Api, ops: &[&Operation], values: &str) -> TokenSt
     if used_schemes(api, ops).is_empty() { quote!(()) } else { quote!(#values<A>) }
 }
 
+/// Returns, for `operations`, the trait `tr` with one associated type per scheme that `ops` use, and the enum
+/// `values` of them. `None` when `ops` use no scheme.
+pub(crate) fn scheme_trait(api: &Api, ops: &[&Operation], tr: &str, values: &str) -> Option<TokenStream> {
+    let value = scheme_value_enum(api, ops, values, tr)?;
+    let (tr, types) = (ident(tr), scheme_types(api, ops));
+    Some(quote! {
+        #[doc(hidden)]
+        pub trait #tr {
+            #types
+        }
+
+        #value
+    })
+}
+
+/// Returns the impl of `tr`, the trait of `operations` that [`scheme_trait`] returns, for each `Api`, and the import
+/// of `values`, its enum, as `SchemeValue`. `None` when `ops` use no scheme.
+pub(crate) fn scheme_impl(api: &Api, ops: &[&Operation], tr: &TokenStream, values: &TokenStream) -> Option<TokenStream> {
+    let used = used_schemes(api, ops);
+    if used.is_empty() {
+        return None;
+    }
+    let types = used.iter().map(|(_, v)| {
+        let name = ident(v);
+        quote!(type #name = <A as Api>::#name;)
+    });
+    Some(quote! {
+        use #values as SchemeValue;
+
+        impl<A: Api> #tr for A {
+            #(#types)*
+        }
+    })
+}
+
 /// Returns one associated type per scheme that `ops` use: what its `verify_` method finds.
 pub(crate) fn scheme_types(api: &Api, ops: &[&Operation]) -> TokenStream {
     let types = used_schemes(api, ops).into_iter().map(|(_, variant)| {
@@ -151,10 +186,11 @@ fn single_scheme(api: &Api, op: &Operation) -> Option<String> {
     }
 }
 
-/// Returns the trait that `op` is a method of, below the server module: `Api` for a path operation, `webhooks::Api`
-/// for a webhook or callback.
+/// Returns the trait in `operations` with the scheme types of the trait that `op` is a method of: `Schemes` for a
+/// path operation, `WebhookSchemes` for a webhook or callback. The server implements it for each `Api`, so that
+/// `operations` never refers to the server.
 fn trait_of(op: &Operation) -> TokenStream {
-    if crate::emit::rust::http::shared::is_path(op) { quote!(Api) } else { quote!(webhooks::Api) }
+    if crate::emit::rust::http::shared::is_path(op) { quote!(Schemes) } else { quote!(WebhookSchemes) }
 }
 
 /// Returns the `Security` of `op`: one variant per alternative of its `security` with what the `verify_` method of
@@ -166,7 +202,7 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
     let tr = trait_of(op);
     if let Some(scheme) = single_scheme(api, op) {
         let scheme = ident(&scheme);
-        return Some(quote!(pub type Security<A> = <A as super::super::server::#tr>::#scheme;));
+        return Some(quote!(pub type Security<A> = <A as super::#tr>::#scheme;));
     }
     let mut seen: Vec<String> = Vec::new();
     let (mut clones, mut names) = (vec![], vec![]);
@@ -191,18 +227,18 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
         .collect();
     // A derive would demand `A: Clone`, the whole `Api`: each value is `Clone` already.
     Some(quote! {
-        pub enum Security<A: super::super::server::#tr> {
+        pub enum Security<A: super::#tr> {
             #(#variants)*
         }
 
-        impl<A: super::super::server::#tr> Clone for Security<A> {
+        impl<A: super::#tr> Clone for Security<A> {
             fn clone(&self) -> Self {
                 match self { #(#clones)* }
             }
         }
 
         // The variant only: a value is a credential.
-        impl<A: super::super::server::#tr> std::fmt::Debug for Security<A> {
+        impl<A: super::#tr> std::fmt::Debug for Security<A> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.write_str(match self { #(#names)* })
             }
@@ -250,11 +286,11 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
     };
     let tr = trait_of(op);
     let value =
-        if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(webhooks::SchemeValue) };
+        if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(WebhookSchemeValue) };
     quote! {
         #[must_use]
-        pub fn security<A: super::super::server::#tr>(
-            passed: Option<::honig::SatisfiedSecurity<super::super::server::#value<A>>>,
+        pub fn security<A: super::#tr>(
+            passed: Option<::honig::SatisfiedSecurity<super::#value<A>>>,
         ) -> Option<Security<A>> {
             #take
             let mut values = passed.values.into_iter();

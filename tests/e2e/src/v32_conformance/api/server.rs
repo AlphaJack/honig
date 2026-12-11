@@ -105,43 +105,10 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Bearer(A::Bearer),
-    CookieKey(A::CookieKey),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::CookieKey(v) => Self::CookieKey(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Bearer(..) => "Bearer",
-                Self::CookieKey(..) => "CookieKey",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::CookieKey(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn cookie_key(self) -> Option<A::CookieKey> {
-        match self {
-            Self::CookieKey(v) => Some(v),
-            Self::Bearer(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Bearer = <A as Api>::Bearer;
+    type CookieKey = <A as Api>::CookieKey;
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::Open)],

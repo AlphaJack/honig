@@ -131,53 +131,11 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Bearer(A::Bearer),
-    Staff(A::Staff),
-    Warehouse(A::Warehouse),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::Staff(v) => Self::Staff(v.clone()),
-            Self::Warehouse(v) => Self::Warehouse(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Bearer(..) => "Bearer",
-                Self::Staff(..) => "Staff",
-                Self::Warehouse(..) => "Warehouse",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::Staff(_) | Self::Warehouse(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn staff(self) -> Option<A::Staff> {
-        match self {
-            Self::Staff(v) => Some(v),
-            Self::Bearer(_) | Self::Warehouse(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn warehouse(self) -> Option<A::Warehouse> {
-        match self {
-            Self::Warehouse(v) => Some(v),
-            Self::Bearer(_) | Self::Staff(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Bearer = <A as Api>::Bearer;
+    type Staff = <A as Api>::Staff;
+    type Warehouse = <A as Api>::Warehouse;
 }
 use super::operations::{BearerScope, StaffScope};
 impl __private::Sealed for super::types::Error {}
@@ -238,32 +196,9 @@ pub mod webhooks {
     }
     pub type Context = ::honig::Context<Operation>;
     pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-    pub enum SchemeValue<A: Api> {
-        Bearer(A::Bearer),
-    }
-    impl<A: Api> Clone for SchemeValue<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v) => Self::Bearer(v.clone()),
-            }
-        }
-    }
-    impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::Bearer(..) => "Bearer",
-                },
-            )
-        }
-    }
-    impl<A: Api> SchemeValue<A> {
-        #[must_use]
-        pub fn bearer(self) -> Option<A::Bearer> {
-            match self {
-                Self::Bearer(v) => Some(v),
-            }
-        }
+    use super::super::operations::WebhookSchemeValue as SchemeValue;
+    impl<A: Api> super::super::operations::WebhookSchemes for A {
+        type Bearer = <A as Api>::Bearer;
     }
     pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
     impl<A: Api> __private::Operations for Routes<A> {

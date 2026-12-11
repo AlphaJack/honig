@@ -58,11 +58,40 @@ pub enum Operation {
     CreateRefund,
     Open,
 }
+#[doc(hidden)]
+pub trait Schemes {
+    type Bearer: Clone + Send + Sync + 'static;
+}
+pub enum SchemeValue<A: Schemes> {
+    Bearer(A::Bearer),
+}
+impl<A: Schemes> Clone for SchemeValue<A> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Bearer(v) => Self::Bearer(v.clone()),
+        }
+    }
+}
+impl<A: Schemes> std::fmt::Debug for SchemeValue<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            match self {
+                Self::Bearer(..) => "Bearer",
+            },
+        )
+    }
+}
+impl<A: Schemes> SchemeValue<A> {
+    #[must_use]
+    pub fn bearer(self) -> Option<A::Bearer> {
+        match self {
+            Self::Bearer(v) => Some(v),
+        }
+    }
+}
 pub mod list_orders {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
@@ -83,7 +112,7 @@ pub mod list_orders {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -91,14 +120,18 @@ pub mod list_orders {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -112,8 +145,8 @@ pub mod list_orders {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -135,8 +168,6 @@ pub mod list_orders {
 pub mod create_order {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "create_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders";
@@ -157,7 +188,7 @@ pub mod create_order {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -165,14 +196,18 @@ pub mod create_order {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_1,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -186,8 +221,8 @@ pub mod create_order {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -209,8 +244,6 @@ pub mod create_order {
 pub mod list_refunds {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "list_refunds";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/refunds";
@@ -231,7 +264,7 @@ pub mod list_refunds {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -239,14 +272,18 @@ pub mod list_refunds {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/refunds");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_2,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -260,8 +297,8 @@ pub mod list_refunds {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -283,8 +320,6 @@ pub mod list_refunds {
 pub mod create_refund {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "create_refund";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/refunds";
@@ -305,7 +340,7 @@ pub mod create_refund {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -313,14 +348,18 @@ pub mod create_refund {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/refunds");
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_3, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_3,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -334,8 +373,8 @@ pub mod create_refund {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -357,7 +396,6 @@ pub mod create_refund {
 pub mod open {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
@@ -381,14 +419,13 @@ pub mod open {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/public");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

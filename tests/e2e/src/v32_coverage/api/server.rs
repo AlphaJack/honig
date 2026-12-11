@@ -252,53 +252,11 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Bearer(A::Bearer),
-    ApiKey(A::ApiKey),
-    Oauth2(A::Oauth2),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::ApiKey(v) => Self::ApiKey(v.clone()),
-            Self::Oauth2(v) => Self::Oauth2(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Bearer(..) => "Bearer",
-                Self::ApiKey(..) => "ApiKey",
-                Self::Oauth2(..) => "Oauth2",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::ApiKey(_) | Self::Oauth2(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn api_key(self) -> Option<A::ApiKey> {
-        match self {
-            Self::ApiKey(v) => Some(v),
-            Self::Bearer(_) | Self::Oauth2(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn oauth2(self) -> Option<A::Oauth2> {
-        match self {
-            Self::Oauth2(v) => Some(v),
-            Self::Bearer(_) | Self::ApiKey(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Bearer = <A as Api>::Bearer;
+    type ApiKey = <A as Api>::ApiKey;
+    type Oauth2 = <A as Api>::Oauth2;
 }
 use super::operations::Oauth2Scope;
 impl __private::Sealed for super::types::Error {}
@@ -385,53 +343,11 @@ pub mod webhooks {
     }
     pub type Context = ::honig::Context<Operation>;
     pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
-    pub enum SchemeValue<A: Api> {
-        Bearer(A::Bearer),
-        ApiKey(A::ApiKey),
-        Oauth2(A::Oauth2),
-    }
-    impl<A: Api> Clone for SchemeValue<A> {
-        fn clone(&self) -> Self {
-            match self {
-                Self::Bearer(v) => Self::Bearer(v.clone()),
-                Self::ApiKey(v) => Self::ApiKey(v.clone()),
-                Self::Oauth2(v) => Self::Oauth2(v.clone()),
-            }
-        }
-    }
-    impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::Bearer(..) => "Bearer",
-                    Self::ApiKey(..) => "ApiKey",
-                    Self::Oauth2(..) => "Oauth2",
-                },
-            )
-        }
-    }
-    impl<A: Api> SchemeValue<A> {
-        #[must_use]
-        pub fn bearer(self) -> Option<A::Bearer> {
-            match self {
-                Self::Bearer(v) => Some(v),
-                Self::ApiKey(_) | Self::Oauth2(_) => None,
-            }
-        }
-        #[must_use]
-        pub fn api_key(self) -> Option<A::ApiKey> {
-            match self {
-                Self::ApiKey(v) => Some(v),
-                Self::Bearer(_) | Self::Oauth2(_) => None,
-            }
-        }
-        #[must_use]
-        pub fn oauth2(self) -> Option<A::Oauth2> {
-            match self {
-                Self::Oauth2(v) => Some(v),
-                Self::Bearer(_) | Self::ApiKey(_) => None,
-            }
-        }
+    use super::super::operations::WebhookSchemeValue as SchemeValue;
+    impl<A: Api> super::super::operations::WebhookSchemes for A {
+        type Bearer = <A as Api>::Bearer;
+        type ApiKey = <A as Api>::ApiKey;
+        type Oauth2 = <A as Api>::Oauth2;
     }
     pub type OperationRequest<A> = ::honig::OperationRequest<Operation, SchemeValue<A>>;
     impl<A: Api> __private::Operations for Routes<A> {

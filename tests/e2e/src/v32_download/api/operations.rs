@@ -11,7 +11,6 @@ pub enum Operation {
 pub mod get_export {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "get_export";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}";
@@ -66,7 +65,7 @@ pub mod get_export {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -81,8 +80,7 @@ pub mod get_export {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/zip"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -136,7 +134,6 @@ pub mod get_export {
 pub mod get_thumbnail {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "get_thumbnail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/thumbnail";
@@ -187,7 +184,7 @@ pub mod get_thumbnail {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -200,8 +197,7 @@ pub mod get_thumbnail {
         let mut req = __private::new_request("GET", path, query)?;
         req.headers_mut()
             .append(http::header::ACCEPT, http::HeaderValue::from_static("image/*"));
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -252,7 +248,6 @@ pub mod get_thumbnail {
 pub mod count_sections {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "count_sections";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/sections";
@@ -294,7 +289,7 @@ pub mod count_sections {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -315,8 +310,7 @@ pub mod count_sections {
             },
         )?;
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -367,7 +361,6 @@ pub mod count_sections {
 pub mod get_manifest {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "get_manifest";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/exports/{id}/manifest";
@@ -431,7 +424,7 @@ pub mod get_manifest {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -447,8 +440,7 @@ pub mod get_manifest {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -554,7 +546,6 @@ pub mod get_manifest {
 pub mod replace_manifest {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "replace_manifest";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/exports/{id}/manifest";
@@ -618,7 +609,7 @@ pub mod replace_manifest {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -640,8 +631,7 @@ pub mod replace_manifest {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

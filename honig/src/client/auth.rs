@@ -161,6 +161,30 @@ pub async fn resolve_auth<'c, Op: Copy>(
     Ok(Cow::Owned(resolved))
 }
 
+/// The credentials of a generated client, which `encode_request` of each operation reads: the values by scheme, and
+/// the client method that sets each scheme's credential.
+pub trait ClientCredentials {
+    /// The operation that a source of a credential is asked for.
+    type Operation;
+    /// The credential of each scheme, by name.
+    fn values(&self) -> &Credentials<Self::Operation>;
+    /// Each scheme by name with the client method that sets its credential.
+    fn with(&self) -> &'static [(&'static str, &'static str)];
+}
+
+/// The credentials that the client resolved for one call, borrowed or with a source's fresh value.
+impl<C: ClientCredentials + Clone> ClientCredentials for Cow<'_, C> {
+    type Operation = C::Operation;
+
+    fn values(&self) -> &Credentials<Self::Operation> {
+        (**self).values()
+    }
+
+    fn with(&self) -> &'static [(&'static str, &'static str)] {
+        (**self).with()
+    }
+}
+
 /// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
 /// method that sets its credential.
 ///

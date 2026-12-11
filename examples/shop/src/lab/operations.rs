@@ -10,7 +10,6 @@ pub enum Operation {
 pub mod get_certificate {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "get_certificate";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/certificates/{batch}";
@@ -86,7 +85,7 @@ pub mod get_certificate {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -107,8 +106,7 @@ pub mod get_certificate {
         )? {
             __private::Message::set_header(&mut req, "Range", h)?;
         }
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

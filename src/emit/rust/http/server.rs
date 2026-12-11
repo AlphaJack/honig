@@ -162,7 +162,8 @@ pub(crate) fn server(
     let op_call = (!path_ops.is_empty()).then(op_call);
     let webhooks = webhooks(api, &sec, allow_unimplemented, filled, live.as_ref());
     let schemes = scheme_types(api, &path_ops);
-    let values = scheme_value_enum(api, &path_ops, "SchemeValue", "Api");
+    let values =
+        scheme_impl(api, &path_ops, &quote!(super::operations::Schemes), &quote!(super::operations::SchemeValue));
     let verify = verify_methods(api, &path_ops, allow_unimplemented);
     // The enum is in `operations.rs`, which client and server share.
     let operations = (!path_ops.is_empty()).then(|| {
@@ -291,7 +292,12 @@ fn webhooks(
     (!hooks.is_empty()).then(|| {
         let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
         let schemes = scheme_types(api, &hooks);
-        let values = scheme_value_enum(api, &hooks, "SchemeValue", "Api");
+        let values = scheme_impl(
+            api,
+            &hooks,
+            &quote!(super::super::operations::WebhookSchemes),
+            &quote!(super::super::operations::WebhookSchemeValue),
+        );
         let value = value_type(api, &hooks, "SchemeValue");
         let error_response = error_response_method(&quote!(RejectedRequest), filled);
         let verify = verify_methods(api, &hooks, allow_unimplemented);

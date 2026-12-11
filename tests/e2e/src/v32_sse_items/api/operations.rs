@@ -12,7 +12,6 @@ pub enum Operation {
 pub mod hive_stream {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "hive_stream";
     pub const METHOD: &str = "GET";
@@ -45,7 +44,7 @@ pub mod hive_stream {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/stream");
@@ -56,8 +55,7 @@ pub mod hive_stream {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     impl __private::EncodeResponse for Response {
@@ -86,7 +84,6 @@ pub mod hive_stream {
 pub mod hive_lines {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "hive_lines";
     pub const METHOD: &str = "GET";
@@ -117,7 +114,7 @@ pub mod hive_lines {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/lines");
@@ -128,8 +125,7 @@ pub mod hive_lines {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/jsonl"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     impl __private::EncodeResponse for Response {
@@ -154,7 +150,6 @@ pub mod hive_lines {
 pub mod hive_updates {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "hive_updates";
     pub const METHOD: &str = "GET";
@@ -185,7 +180,7 @@ pub mod hive_updates {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/updates");
@@ -196,8 +191,7 @@ pub mod hive_updates {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     impl __private::EncodeResponse for Response {
@@ -222,7 +216,6 @@ pub mod hive_updates {
 pub mod support_stream {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "support_stream";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/support/stream";
@@ -257,7 +250,7 @@ pub mod support_stream {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/support/stream");
@@ -268,8 +261,7 @@ pub mod support_stream {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     impl __private::EncodeResponse for Response {
@@ -378,7 +370,6 @@ pub mod hive_batch {
 pub mod hive_top {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "hive_top";
     pub const METHOD: &str = "GET";
@@ -409,7 +400,7 @@ pub mod hive_top {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/top");
@@ -420,8 +411,7 @@ pub mod hive_top {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/jsonl"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     impl __private::EncodeResponse for Response {
