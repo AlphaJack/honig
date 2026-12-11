@@ -23,11 +23,63 @@ pub enum Operation {
     CookieFormFa,
     CookieFormFo,
 }
+#[doc(hidden)]
+pub trait Schemes {
+    type Bearer: Clone + Send + Sync + 'static;
+    type ApiKey: Clone + Send + Sync + 'static;
+    type Tenant: Clone + Send + Sync + 'static;
+}
+pub enum SchemeValue<A: Schemes> {
+    Bearer(A::Bearer),
+    ApiKey(A::ApiKey),
+    Tenant(A::Tenant),
+}
+impl<A: Schemes> Clone for SchemeValue<A> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Bearer(v) => Self::Bearer(v.clone()),
+            Self::ApiKey(v) => Self::ApiKey(v.clone()),
+            Self::Tenant(v) => Self::Tenant(v.clone()),
+        }
+    }
+}
+impl<A: Schemes> std::fmt::Debug for SchemeValue<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            match self {
+                Self::Bearer(..) => "Bearer",
+                Self::ApiKey(..) => "ApiKey",
+                Self::Tenant(..) => "Tenant",
+            },
+        )
+    }
+}
+impl<A: Schemes> SchemeValue<A> {
+    #[must_use]
+    pub fn bearer(self) -> Option<A::Bearer> {
+        match self {
+            Self::Bearer(v) => Some(v),
+            Self::ApiKey(_) | Self::Tenant(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn api_key(self) -> Option<A::ApiKey> {
+        match self {
+            Self::ApiKey(v) => Some(v),
+            Self::Bearer(_) | Self::Tenant(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn tenant(self) -> Option<A::Tenant> {
+        match self {
+            Self::Tenant(v) => Some(v),
+            Self::Bearer(_) | Self::ApiKey(_) => None,
+        }
+    }
+}
 pub mod list_orders {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
@@ -135,11 +187,11 @@ pub mod list_orders {
         const DECLARED: &'static [u16] = &[];
     }
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
-    pub enum Security<A: server::Api> {
+    pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
     }
-    impl<A: server::Api> Clone for Security<A> {
+    impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
@@ -149,7 +201,7 @@ pub mod list_orders {
             }
         }
     }
-    impl<A: server::Api> std::fmt::Debug for Security<A> {
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -167,7 +219,7 @@ pub mod list_orders {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -221,8 +273,12 @@ pub mod list_orders {
                     "application/json, application/problem+json",
                 ),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -268,8 +324,8 @@ pub mod list_orders {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -376,8 +432,6 @@ pub mod list_orders {
 pub mod create_order {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "create_order";
     pub const METHOD: &str = "POST";
@@ -448,11 +502,11 @@ pub mod create_order {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: server::Api> {
+    pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
     }
-    impl<A: server::Api> Clone for Security<A> {
+    impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
@@ -462,7 +516,7 @@ pub mod create_order {
             }
         }
     }
-    impl<A: server::Api> std::fmt::Debug for Security<A> {
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -481,7 +535,7 @@ pub mod create_order {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -500,8 +554,12 @@ pub mod create_order {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -536,8 +594,8 @@ pub mod create_order {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -604,8 +662,6 @@ pub mod create_order {
 pub mod get_order {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "get_order";
     pub const METHOD: &str = "GET";
@@ -682,11 +738,11 @@ pub mod get_order {
         const DECLARED: &'static [u16] = &[200, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: server::Api> {
+    pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
     }
-    impl<A: server::Api> Clone for Security<A> {
+    impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
@@ -696,7 +752,7 @@ pub mod get_order {
             }
         }
     }
-    impl<A: server::Api> std::fmt::Debug for Security<A> {
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -729,7 +785,7 @@ pub mod get_order {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -750,8 +806,12 @@ pub mod get_order {
                     "application/json, application/problem+json",
                 ),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -800,8 +860,8 @@ pub mod get_order {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -877,8 +937,6 @@ pub mod get_order {
 pub mod upload_document {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "upload_document";
     pub const METHOD: &str = "POST";
@@ -926,11 +984,11 @@ pub mod upload_document {
             }
         }
     }
-    pub enum Security<A: server::Api> {
+    pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
         ApiKeyAndTenant(A::ApiKey, A::Tenant),
     }
-    impl<A: server::Api> Clone for Security<A> {
+    impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
@@ -940,7 +998,7 @@ pub mod upload_document {
             }
         }
     }
-    impl<A: server::Api> std::fmt::Debug for Security<A> {
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -958,7 +1016,7 @@ pub mod upload_document {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -975,8 +1033,12 @@ pub mod upload_document {
         let mut req = __private::new_request("POST", path, query)?;
         let (ct, bytes) = __private::multipart_encode(&p.body, &[])?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -990,8 +1052,8 @@ pub mod upload_document {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1045,7 +1107,6 @@ pub mod upload_document {
 pub mod cookie_form_fa {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "cookie_form_fa";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookie-form-f-a";
@@ -1085,7 +1146,7 @@ pub mod cookie_form_fa {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -1104,8 +1165,7 @@ pub mod cookie_form_fa {
             },
         )?;
         __private::set_cookies(&mut req, cookies)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -1151,7 +1211,6 @@ pub mod cookie_form_fa {
 pub mod cookie_form_fo {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "cookie_form_fo";
     pub const METHOD: &str = "GET";
@@ -1193,7 +1252,7 @@ pub mod cookie_form_fo {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -1212,8 +1271,7 @@ pub mod cookie_form_fo {
             },
         )?;
         __private::set_cookies(&mut req, cookies)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

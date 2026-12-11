@@ -23,7 +23,6 @@ pub enum Operation {
 pub mod search_orders {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "search_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/search";
@@ -47,14 +46,13 @@ pub mod search_orders {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders/search");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -80,7 +78,6 @@ pub mod search_orders {
 pub mod update_order {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "update_order";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/orders/{id}";
@@ -127,7 +124,7 @@ pub mod update_order {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -137,8 +134,7 @@ pub mod update_order {
         );
         let query = Vec::new();
         let mut req = __private::new_request("POST", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -179,7 +175,6 @@ pub mod update_order {
 pub mod status_at {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "status_at";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/status/@";
@@ -203,14 +198,13 @@ pub mod status_at {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/status/@");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -236,7 +230,6 @@ pub mod status_at {
 pub mod status_by_key {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "status_by_key";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/status/{key}";
@@ -288,7 +281,7 @@ pub mod status_by_key {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -303,8 +296,7 @@ pub mod status_by_key {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -353,7 +345,6 @@ pub mod status_by_key {
 pub mod latest_meta {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "latest_meta";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/latest/meta";
@@ -377,14 +368,13 @@ pub mod latest_meta {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/files/latest/meta");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -410,7 +400,6 @@ pub mod latest_meta {
 pub mod file_raw {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "file_raw";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/{dir}/raw";
@@ -462,7 +451,7 @@ pub mod file_raw {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -478,8 +467,7 @@ pub mod file_raw {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -528,7 +516,6 @@ pub mod file_raw {
 pub mod file_ext {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "file_ext";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/{name}.{ext}";
@@ -575,7 +562,7 @@ pub mod file_ext {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -594,8 +581,7 @@ pub mod file_ext {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -650,7 +636,6 @@ pub mod file_ext {
 pub mod mix_literal_tail {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "mix_literal_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.json/x";
@@ -697,7 +682,7 @@ pub mod mix_literal_tail {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -708,8 +693,7 @@ pub mod mix_literal_tail {
         path.push_str(".json/x");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -750,7 +734,6 @@ pub mod mix_literal_tail {
 pub mod mix_mixed_tail {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "mix_mixed_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.{b}/y-{c}";
@@ -799,7 +782,7 @@ pub mod mix_mixed_tail {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -822,8 +805,7 @@ pub mod mix_mixed_tail {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -884,7 +866,6 @@ pub mod mix_mixed_tail {
 pub mod mix_var_tail {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "mix_var_tail";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/m/{a}.json/{c}";
@@ -926,7 +907,7 @@ pub mod mix_var_tail {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -940,8 +921,7 @@ pub mod mix_var_tail {
         );
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

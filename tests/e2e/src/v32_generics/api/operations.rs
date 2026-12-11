@@ -10,7 +10,6 @@ pub enum Operation {
 pub mod list_products {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
@@ -40,7 +39,7 @@ pub mod list_products {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/products");
@@ -51,8 +50,7 @@ pub mod list_products {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -86,7 +84,6 @@ pub mod list_products {
 pub mod tag_tree {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "tag_tree";
     pub const METHOD: &str = "GET";
@@ -116,7 +113,7 @@ pub mod tag_tree {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/tags");
@@ -127,8 +124,7 @@ pub mod tag_tree {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -162,7 +158,6 @@ pub mod tag_tree {
 pub mod order_page {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "order_page";
     pub const METHOD: &str = "GET";
@@ -192,7 +187,7 @@ pub mod order_page {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/orders");
@@ -203,8 +198,7 @@ pub mod order_page {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -238,7 +232,6 @@ pub mod order_page {
 pub mod any_page {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "any_page";
     pub const METHOD: &str = "GET";
@@ -268,7 +261,7 @@ pub mod any_page {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/any");
@@ -279,8 +272,7 @@ pub mod any_page {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

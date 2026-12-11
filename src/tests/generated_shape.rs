@@ -148,8 +148,24 @@ fn one_scheme_alone_is_the_security_value() {
         .unwrap()
         .files;
     let ops = common::squash(common::file(&files, "operations.rs"));
-    assert!(ops.contains("pubtypeSecurity<A>=<Aasserver::Api>::Key;"), "{ops}");
-    assert!(ops.contains("pubenumSecurity<A:server::Api>{Key(A::Key),Token(A::Token)}"), "{ops}");
+    assert!(ops.contains("pubtypeSecurity<A>=<Aassuper::Schemes>::Key;"), "{ops}");
+    assert!(ops.contains("pubenumSecurity<A:super::Schemes>{Key(A::Key),Token(A::Token)}"), "{ops}");
+}
+
+/// `operations` is what the client and the server share, so it refers to neither: they refer to it. An operation
+/// with security, of the main side and of the webhook side, is where it used to.
+#[test]
+fn operations_refer_to_neither_the_client_nor_the_server() {
+    let schemes = json!({"securitySchemes": {
+        "key": {"type": "apiKey", "in": "header", "name": "X-Key"}, "token": {"type": "http", "scheme": "bearer"}}});
+    let op = |id: &str| json!({"operationId": id, "security": [{"key": []}, {"token": []}], "responses": {"204": {"description": "done"}}});
+    let mut doc = common::spec("3.2.0", &json!({"/a": {"get": op("a")}}), &schemes);
+    doc["webhooks"] = json!({"ping": {"post": op("ping")}});
+    let ops = common::squash(&common::generated(&doc, "operations.rs"));
+    assert!(ops.contains("pubenumSecurity<A:super::WebhookSchemes>"), "{ops}");
+    for side in ["client::", "server::"] {
+        assert!(!ops.contains(side), "{side} in {ops}");
+    }
 }
 
 /// A requirement of several schemes is a variant of `Security` named after them in name order, whatever the order of
@@ -3235,17 +3251,16 @@ fn client_methods_share_one_call() {
     assert_eq!(client.matches("self.call(").count(), 2, "{client}");
 }
 
-/// An operation's module imports `http` and `client` once and refers to `http::StatusCode` and `client::Credentials`.
-/// An operation without a value to send has no `Params`.
+/// An operation's module imports `http` once and refers to `http::StatusCode`. An operation without a value to send
+/// has no `Params`.
 #[test]
 fn operation_modules_import_then_use_short_paths() {
     let get = json!({"get": {"operationId": "a", "responses": {"200": {"description": "a"}}}});
     let doc = common::spec("3.2.0", &json!({"/a": get}), &json!({}));
     let ops = common::generated(&doc, "operations.rs");
     let module = op_module(&ops, "a");
-    assert!(module.contains("use ::honig::http;\n    use super::super::client;"), "{module}");
+    assert!(module.contains("use ::honig::http;"), "{module}");
     assert!(module.contains("http::StatusCode::OK"), "{module}");
     assert!(!module.contains("::honig::http::"), "{module}");
-    assert!(!module.contains("super::super::client::"), "{module}");
     assert!(!module.contains("struct Params"), "{module}");
 }

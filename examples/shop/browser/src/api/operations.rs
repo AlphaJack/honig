@@ -46,7 +46,6 @@ pub enum Operation {
 pub mod sign_in {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "sign_in";
     pub const METHOD: &str = "POST";
@@ -125,7 +124,7 @@ pub mod sign_in {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -142,8 +141,7 @@ pub mod sign_in {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -196,7 +194,6 @@ pub mod sign_in {
 pub mod sign_out {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "sign_out";
     pub const METHOD: &str = "DELETE";
@@ -238,7 +235,7 @@ pub mod sign_out {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/session");
@@ -249,8 +246,12 @@ pub mod sign_out {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/problem+json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -282,7 +283,6 @@ pub mod sign_out {
 pub mod checkout {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "checkout";
     pub const METHOD: &str = "POST";
@@ -357,7 +357,7 @@ pub mod checkout {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -376,8 +376,12 @@ pub mod checkout {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(

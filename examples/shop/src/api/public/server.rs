@@ -141,53 +141,11 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Session(A::Session),
-    Csrf(A::Csrf),
-    Account(A::Account),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Session(v) => Self::Session(v.clone()),
-            Self::Csrf(v) => Self::Csrf(v.clone()),
-            Self::Account(v) => Self::Account(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Session(..) => "Session",
-                Self::Csrf(..) => "Csrf",
-                Self::Account(..) => "Account",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn session(self) -> Option<A::Session> {
-        match self {
-            Self::Session(v) => Some(v),
-            Self::Csrf(_) | Self::Account(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn csrf(self) -> Option<A::Csrf> {
-        match self {
-            Self::Csrf(v) => Some(v),
-            Self::Session(_) | Self::Account(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn account(self) -> Option<A::Account> {
-        match self {
-            Self::Account(v) => Some(v),
-            Self::Session(_) | Self::Csrf(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Session = <A as Api>::Session;
+    type Csrf = <A as Api>::Csrf;
+    type Account = <A as Api>::Account;
 }
 use super::operations::AccountScope;
 impl __private::Sealed for super::types::Problem {}

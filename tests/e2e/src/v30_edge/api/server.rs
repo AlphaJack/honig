@@ -94,53 +94,11 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Bearer(A::Bearer),
-    ApiKey(A::ApiKey),
-    Tenant(A::Tenant),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::ApiKey(v) => Self::ApiKey(v.clone()),
-            Self::Tenant(v) => Self::Tenant(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Bearer(..) => "Bearer",
-                Self::ApiKey(..) => "ApiKey",
-                Self::Tenant(..) => "Tenant",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::ApiKey(_) | Self::Tenant(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn api_key(self) -> Option<A::ApiKey> {
-        match self {
-            Self::ApiKey(v) => Some(v),
-            Self::Bearer(_) | Self::Tenant(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn tenant(self) -> Option<A::Tenant> {
-        match self {
-            Self::Tenant(v) => Some(v),
-            Self::Bearer(_) | Self::ApiKey(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Bearer = <A as Api>::Bearer;
+    type ApiKey = <A as Api>::ApiKey;
+    type Tenant = <A as Api>::Tenant;
 }
 impl __private::Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}

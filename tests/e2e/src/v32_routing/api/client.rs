@@ -220,6 +220,15 @@ impl std::fmt::Debug for Credentials {
         f.debug_struct("Credentials").finish_non_exhaustive()
     }
 }
+impl __private::ClientCredentials for Credentials {
+    type Operation = ops::Operation;
+    fn values(&self) -> &__private::Credentials<ops::Operation> {
+        &self.values
+    }
+    fn with(&self) -> &'static [(&'static str, &'static str)] {
+        Self::WITH
+    }
+}
 impl Credentials {
     #[must_use]
     pub fn new() -> Self {

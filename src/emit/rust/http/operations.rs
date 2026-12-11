@@ -65,13 +65,20 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !super::shared::is_path(o)).collect();
     let hook_operation =
         (!hooks.is_empty()).then(|| super::server::operation_type(&format_ident!("WebhookOperation"), &hooks));
+    // The scheme types of the server's `Api` traits, which `Security` refers to without referring to the server.
+    let schemes = serves.then(|| super::server::scheme_trait(api, &paths, "Schemes", "SchemeValue")).flatten();
+    let hook_schemes =
+        serves.then(|| super::server::scheme_trait(api, &hooks, "WebhookSchemes", "WebhookSchemeValue")).flatten();
     // The XML root of a decoded body refers to `super::types` from inside the function of an operation module.
     let roots = opts.client.is_some()
         && api.http.operations.iter().filter(|op| super::client::has_codec(op)).any(|op| {
             op.responses.iter().flat_map(|r| &r.contents).any(|c| super::codec::xml_child(space, c).is_some())
         });
     let types = super::shared::types_import(roots);
-    quote! { #header #types #servers #security #scopes #operation #hook_operation #(#mods)* #responses #tags }
+    quote! {
+        #header #types #servers #security #scopes #operation #hook_operation #schemes #hook_schemes
+        #(#mods)* #responses #tags
+    }
 }
 
 /// Returns the descriptions of the servers as a numbered list. The number is the index into `SERVERS`.

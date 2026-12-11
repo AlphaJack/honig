@@ -22,10 +22,52 @@ pub enum Operation {
     Cookies,
     Filter,
 }
+#[doc(hidden)]
+pub trait Schemes {
+    type Bearer: Clone + Send + Sync + 'static;
+    type CookieKey: Clone + Send + Sync + 'static;
+}
+pub enum SchemeValue<A: Schemes> {
+    Bearer(A::Bearer),
+    CookieKey(A::CookieKey),
+}
+impl<A: Schemes> Clone for SchemeValue<A> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Bearer(v) => Self::Bearer(v.clone()),
+            Self::CookieKey(v) => Self::CookieKey(v.clone()),
+        }
+    }
+}
+impl<A: Schemes> std::fmt::Debug for SchemeValue<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            match self {
+                Self::Bearer(..) => "Bearer",
+                Self::CookieKey(..) => "CookieKey",
+            },
+        )
+    }
+}
+impl<A: Schemes> SchemeValue<A> {
+    #[must_use]
+    pub fn bearer(self) -> Option<A::Bearer> {
+        match self {
+            Self::Bearer(v) => Some(v),
+            Self::CookieKey(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn cookie_key(self) -> Option<A::CookieKey> {
+        match self {
+            Self::CookieKey(v) => Some(v),
+            Self::Bearer(_) => None,
+        }
+    }
+}
 pub mod open {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
@@ -49,14 +91,13 @@ pub mod open {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/public");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -82,8 +123,6 @@ pub mod open {
 pub mod inherits {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "inherits";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/inherits";
@@ -104,7 +143,7 @@ pub mod inherits {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -112,14 +151,18 @@ pub mod inherits {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/inherits");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -133,8 +176,8 @@ pub mod inherits {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -156,7 +199,6 @@ pub mod inherits {
 pub mod ping {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "ping";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/ping";
@@ -184,14 +226,13 @@ pub mod ping {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/ping");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -223,8 +264,6 @@ pub mod ping {
 pub mod get_item {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "get_item";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/items/{id}";
@@ -306,7 +345,7 @@ pub mod get_item {
         const DECLARED_CLASSES: &'static [u16] = &[2];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -316,7 +355,7 @@ pub mod get_item {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -337,8 +376,12 @@ pub mod get_item {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -367,8 +410,8 @@ pub mod get_item {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -425,8 +468,6 @@ pub mod get_item {
 pub mod post_closed {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "post_closed";
     pub const METHOD: &str = "POST";
@@ -470,7 +511,7 @@ pub mod post_closed {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -480,7 +521,7 @@ pub mod post_closed {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -492,8 +533,12 @@ pub mod post_closed {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -507,8 +552,8 @@ pub mod post_closed {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -544,8 +589,6 @@ pub mod post_closed {
 pub mod optional_body {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "optional_body";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/optional-body";
@@ -596,7 +639,7 @@ pub mod optional_body {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -605,7 +648,7 @@ pub mod optional_body {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -619,8 +662,12 @@ pub mod optional_body {
                 __private::json_encode_unchecked(body)?,
             );
         }
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -634,8 +681,8 @@ pub mod optional_body {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -677,8 +724,6 @@ pub mod optional_body {
 pub mod post_product {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "post_product";
     pub const METHOD: &str = "POST";
@@ -722,7 +767,7 @@ pub mod post_product {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -732,7 +777,7 @@ pub mod post_product {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -744,8 +789,12 @@ pub mod post_product {
             "application/json",
             __private::json_encode_unchecked(&p.body)?,
         );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -759,8 +808,8 @@ pub mod post_product {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -796,8 +845,6 @@ pub mod post_product {
 pub mod upload {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "upload";
     pub const METHOD: &str = "POST";
@@ -841,7 +888,7 @@ pub mod upload {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -851,7 +898,7 @@ pub mod upload {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -863,8 +910,12 @@ pub mod upload {
             &[("file", "image/png")],
         )?;
         __private::Message::set_body(&mut req, ct, bytes);
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -878,8 +929,8 @@ pub mod upload {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -919,8 +970,6 @@ pub mod upload {
 pub mod cookies {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "cookies";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookies";
@@ -945,7 +994,7 @@ pub mod cookies {
             Self::NoContent { set_cookie }
         }
     }
-    pub type Security<A> = <A as server::Api>::CookieKey;
+    pub type Security<A> = <A as super::Schemes>::CookieKey;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -953,14 +1002,18 @@ pub mod cookies {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/cookies");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_1,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -976,8 +1029,8 @@ pub mod cookies {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -1005,8 +1058,6 @@ pub mod cookies {
 pub mod filter {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     use super::super::types;
     pub const NAME: &str = "filter";
     pub const METHOD: &str = "GET";
@@ -1063,7 +1114,7 @@ pub mod filter {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
@@ -1072,7 +1123,7 @@ pub mod filter {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -1091,8 +1142,12 @@ pub mod filter {
             __private::Serialization::FORM,
         )?;
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -1106,8 +1161,8 @@ pub mod filter {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

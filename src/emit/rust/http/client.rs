@@ -181,6 +181,7 @@ fn limit_setters() -> TokenStream {
 /// Returns `Credentials`: the credentials of a client by scheme, with a setter per scheme. `encode_request` of each
 /// operation reads them, and `Client` stores into one.
 fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: &[TokenStream]) -> TokenStream {
+    let with_value = if with.is_some() { quote!(Self::WITH) } else { quote!(&[]) };
     // Only a client that sends operations asks its sources.
     let resolve = with.is_some().then(|| {
         quote! {
@@ -205,6 +206,18 @@ fn credentials_type(op_enum: &TokenStream, with: Option<&TokenStream>, setters: 
         impl std::fmt::Debug for Credentials {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.debug_struct("Credentials").finish_non_exhaustive()
+            }
+        }
+
+        impl ::honig::__private::ClientCredentials for Credentials {
+            type Operation = #op_enum;
+
+            fn values(&self) -> &::honig::__private::Credentials<#op_enum> {
+                &self.values
+            }
+
+            fn with(&self) -> &'static [(&'static str, &'static str)] {
+                #with_value
             }
         }
 
@@ -464,11 +477,10 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
             base_url: &str,
             #server
             #arg
-            credentials: &super::super::client::Credentials,
+            credentials: &impl ::honig::__private::ClientCredentials,
         ) -> Result<::honig::http::Request<::honig::Bytes>, ::honig::ClientError> {
             #build
-            let with = super::super::client::Credentials::WITH;
-            ::honig::__private::apply_auth(&mut req, &credentials.values, #security, with)?;
+            ::honig::__private::apply_auth(&mut req, credentials.values(), #security, credentials.with())?;
             #at_base
             Ok(req.map(|body| body.into_parts().0))
         }

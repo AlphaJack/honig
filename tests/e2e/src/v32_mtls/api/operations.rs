@@ -22,11 +22,74 @@ pub enum Operation {
     Token,
     Keyed,
 }
+#[doc(hidden)]
+pub trait Schemes {
+    type Mtls: Clone + Send + Sync + 'static;
+    type Bearer: Clone + Send + Sync + 'static;
+    type QueryKey: Clone + Send + Sync + 'static;
+    type BasicAuth: Clone + Send + Sync + 'static;
+}
+pub enum SchemeValue<A: Schemes> {
+    Mtls(A::Mtls),
+    Bearer(A::Bearer),
+    QueryKey(A::QueryKey),
+    BasicAuth(A::BasicAuth),
+}
+impl<A: Schemes> Clone for SchemeValue<A> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Mtls(v) => Self::Mtls(v.clone()),
+            Self::Bearer(v) => Self::Bearer(v.clone()),
+            Self::QueryKey(v) => Self::QueryKey(v.clone()),
+            Self::BasicAuth(v) => Self::BasicAuth(v.clone()),
+        }
+    }
+}
+impl<A: Schemes> std::fmt::Debug for SchemeValue<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            match self {
+                Self::Mtls(..) => "Mtls",
+                Self::Bearer(..) => "Bearer",
+                Self::QueryKey(..) => "QueryKey",
+                Self::BasicAuth(..) => "BasicAuth",
+            },
+        )
+    }
+}
+impl<A: Schemes> SchemeValue<A> {
+    #[must_use]
+    pub fn mtls(self) -> Option<A::Mtls> {
+        match self {
+            Self::Mtls(v) => Some(v),
+            Self::Bearer(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn bearer(self) -> Option<A::Bearer> {
+        match self {
+            Self::Bearer(v) => Some(v),
+            Self::Mtls(_) | Self::QueryKey(_) | Self::BasicAuth(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn query_key(self) -> Option<A::QueryKey> {
+        match self {
+            Self::QueryKey(v) => Some(v),
+            Self::Mtls(_) | Self::Bearer(_) | Self::BasicAuth(_) => None,
+        }
+    }
+    #[must_use]
+    pub fn basic_auth(self) -> Option<A::BasicAuth> {
+        match self {
+            Self::BasicAuth(v) => Some(v),
+            Self::Mtls(_) | Self::Bearer(_) | Self::QueryKey(_) => None,
+        }
+    }
+}
 pub mod private {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "private";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/private";
@@ -47,7 +110,7 @@ pub mod private {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Mtls;
+    pub type Security<A> = <A as super::Schemes>::Mtls;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -55,14 +118,18 @@ pub mod private {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/private");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_0, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -76,8 +143,8 @@ pub mod private {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -99,8 +166,6 @@ pub mod private {
 pub mod token {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "token";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/token";
@@ -121,7 +186,7 @@ pub mod token {
             }
         }
     }
-    pub type Security<A> = <A as server::Api>::Bearer;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type HandlerRequest<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
@@ -129,14 +194,18 @@ pub mod token {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/token");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_1, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_1,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -150,8 +219,8 @@ pub mod token {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -173,8 +242,6 @@ pub mod token {
 pub mod keyed {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
-    use super::super::server;
     pub const NAME: &str = "keyed";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keyed";
@@ -195,10 +262,10 @@ pub mod keyed {
             }
         }
     }
-    pub enum Security<A: server::Api> {
+    pub enum Security<A: super::Schemes> {
         BasicAuthAndQueryKey(A::BasicAuth, A::QueryKey),
     }
-    impl<A: server::Api> Clone for Security<A> {
+    impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::BasicAuthAndQueryKey(v0, v1) => {
@@ -207,7 +274,7 @@ pub mod keyed {
             }
         }
     }
-    impl<A: server::Api> std::fmt::Debug for Security<A> {
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
@@ -223,14 +290,18 @@ pub mod keyed {
     >;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/keyed");
         let query = Vec::new();
         let mut req = __private::new_request("GET", path, query)?;
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, super::SECURITY_2, with)?;
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_2,
+            credentials.with(),
+        )?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -244,8 +315,8 @@ pub mod keyed {
         }
     }
     #[must_use]
-    pub fn security<A: server::Api>(
-        passed: Option<::honig::SatisfiedSecurity<server::SchemeValue<A>>>,
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

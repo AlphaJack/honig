@@ -174,151 +174,16 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         })
         .collect()
 }
-pub enum SchemeValue<A: Api> {
-    Bearer(A::Bearer),
-    Oauth2(A::Oauth2),
-    Oidc(A::Oidc),
-    ApiKey(A::ApiKey),
-    QueryKey(A::QueryKey),
-    CookieKey(A::CookieKey),
-    Basic(A::Basic),
-    Mtls(A::Mtls),
-}
-impl<A: Api> Clone for SchemeValue<A> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Bearer(v) => Self::Bearer(v.clone()),
-            Self::Oauth2(v) => Self::Oauth2(v.clone()),
-            Self::Oidc(v) => Self::Oidc(v.clone()),
-            Self::ApiKey(v) => Self::ApiKey(v.clone()),
-            Self::QueryKey(v) => Self::QueryKey(v.clone()),
-            Self::CookieKey(v) => Self::CookieKey(v.clone()),
-            Self::Basic(v) => Self::Basic(v.clone()),
-            Self::Mtls(v) => Self::Mtls(v.clone()),
-        }
-    }
-}
-impl<A: Api> std::fmt::Debug for SchemeValue<A> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            match self {
-                Self::Bearer(..) => "Bearer",
-                Self::Oauth2(..) => "Oauth2",
-                Self::Oidc(..) => "Oidc",
-                Self::ApiKey(..) => "ApiKey",
-                Self::QueryKey(..) => "QueryKey",
-                Self::CookieKey(..) => "CookieKey",
-                Self::Basic(..) => "Basic",
-                Self::Mtls(..) => "Mtls",
-            },
-        )
-    }
-}
-impl<A: Api> SchemeValue<A> {
-    #[must_use]
-    pub fn bearer(self) -> Option<A::Bearer> {
-        match self {
-            Self::Bearer(v) => Some(v),
-            Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn oauth2(self) -> Option<A::Oauth2> {
-        match self {
-            Self::Oauth2(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn oidc(self) -> Option<A::Oidc> {
-        match self {
-            Self::Oidc(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn api_key(self) -> Option<A::ApiKey> {
-        match self {
-            Self::ApiKey(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn query_key(self) -> Option<A::QueryKey> {
-        match self {
-            Self::QueryKey(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn cookie_key(self) -> Option<A::CookieKey> {
-        match self {
-            Self::CookieKey(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::Basic(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn basic(self) -> Option<A::Basic> {
-        match self {
-            Self::Basic(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Mtls(_) => None,
-        }
-    }
-    #[must_use]
-    pub fn mtls(self) -> Option<A::Mtls> {
-        match self {
-            Self::Mtls(v) => Some(v),
-            Self::Bearer(_)
-            | Self::Oauth2(_)
-            | Self::Oidc(_)
-            | Self::ApiKey(_)
-            | Self::QueryKey(_)
-            | Self::CookieKey(_)
-            | Self::Basic(_) => None,
-        }
-    }
+use super::operations::SchemeValue as SchemeValue;
+impl<A: Api> super::operations::Schemes for A {
+    type Bearer = <A as Api>::Bearer;
+    type Oauth2 = <A as Api>::Oauth2;
+    type Oidc = <A as Api>::Oidc;
+    type ApiKey = <A as Api>::ApiKey;
+    type QueryKey = <A as Api>::QueryKey;
+    type CookieKey = <A as Api>::CookieKey;
+    type Basic = <A as Api>::Basic;
+    type Mtls = <A as Api>::Mtls;
 }
 use super::operations::{Oauth2Scope, OidcScope};
 #[derive(Debug, Clone, PartialEq, Eq)]

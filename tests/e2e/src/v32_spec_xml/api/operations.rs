@@ -19,7 +19,6 @@ pub enum Operation {
 pub mod no_xml_object {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "no_xml_object";
     pub const METHOD: &str = "GET";
@@ -49,7 +48,7 @@ pub mod no_xml_object {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/no-xml-object");
@@ -60,8 +59,7 @@ pub mod no_xml_object {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -95,7 +93,6 @@ pub mod no_xml_object {
 pub mod no_xml_object_array {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "no_xml_object_array";
     pub const METHOD: &str = "GET";
@@ -125,7 +122,7 @@ pub mod no_xml_object_array {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/no-xml-object/array");
@@ -136,8 +133,7 @@ pub mod no_xml_object_array {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -171,7 +167,6 @@ pub mod no_xml_object_array {
 pub mod xml_attribute_prefix_and_namespace {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_attribute_prefix_and_namespace";
     pub const METHOD: &str = "POST";
@@ -225,7 +220,7 @@ pub mod xml_attribute_prefix_and_namespace {
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl __private::IntoArg<'p, Params>,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let p = __private::IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -239,8 +234,7 @@ pub mod xml_attribute_prefix_and_namespace {
                 __private::xml_encode(body)?,
             );
         }
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -286,7 +280,6 @@ pub mod xml_attribute_prefix_and_namespace {
 pub mod xml_array_item_names {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_array_item_names";
     pub const METHOD: &str = "GET";
@@ -316,7 +309,7 @@ pub mod xml_array_item_names {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/arrays/item-names");
@@ -327,8 +320,7 @@ pub mod xml_array_item_names {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -362,7 +354,6 @@ pub mod xml_array_item_names {
 pub mod xml_array_name_without_wrapper {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_array_name_without_wrapper";
     pub const METHOD: &str = "GET";
@@ -394,7 +385,7 @@ pub mod xml_array_name_without_wrapper {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/arrays/unwrapped-name");
@@ -405,8 +396,7 @@ pub mod xml_array_name_without_wrapper {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -440,7 +430,6 @@ pub mod xml_array_name_without_wrapper {
 pub mod xml_array_wrapped {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_array_wrapped";
     pub const METHOD: &str = "GET";
@@ -470,7 +459,7 @@ pub mod xml_array_wrapped {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped");
@@ -481,8 +470,7 @@ pub mod xml_array_wrapped {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -516,7 +504,6 @@ pub mod xml_array_wrapped {
 pub mod xml_array_wrapped_item_names {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_array_wrapped_item_names";
     pub const METHOD: &str = "GET";
@@ -548,7 +535,7 @@ pub mod xml_array_wrapped_item_names {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped-item-names");
@@ -559,8 +546,7 @@ pub mod xml_array_wrapped_item_names {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -594,7 +580,6 @@ pub mod xml_array_wrapped_item_names {
 pub mod xml_array_wrapped_renamed {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_array_wrapped_renamed";
     pub const METHOD: &str = "GET";
@@ -626,7 +611,7 @@ pub mod xml_array_wrapped_renamed {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/arrays/wrapped-renamed");
@@ -637,8 +622,7 @@ pub mod xml_array_wrapped_renamed {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -672,7 +656,6 @@ pub mod xml_array_wrapped_renamed {
 pub mod elements_with_attributes_and_text {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "elements_with_attributes_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
@@ -701,7 +684,7 @@ pub mod elements_with_attributes_and_text {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/products");
@@ -712,8 +695,7 @@ pub mod elements_with_attributes_and_text {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -747,7 +729,6 @@ pub mod elements_with_attributes_and_text {
 pub mod referenced_element_with_cdata {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "referenced_element_with_cdata";
     pub const METHOD: &str = "GET";
@@ -777,7 +758,7 @@ pub mod referenced_element_with_cdata {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/docs");
@@ -788,8 +769,7 @@ pub mod referenced_element_with_cdata {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -823,7 +803,6 @@ pub mod referenced_element_with_cdata {
 pub mod ordered_elements {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "ordered_elements";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/one-two-three";
@@ -852,7 +831,7 @@ pub mod ordered_elements {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/one-two-three");
@@ -863,8 +842,7 @@ pub mod ordered_elements {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -898,7 +876,6 @@ pub mod ordered_elements {
 pub mod ordered_elements_and_text {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     pub const NAME: &str = "ordered_elements_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/report";
@@ -927,7 +904,7 @@ pub mod ordered_elements_and_text {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/report");
@@ -938,8 +915,7 @@ pub mod ordered_elements_and_text {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
@@ -973,7 +949,6 @@ pub mod ordered_elements_and_text {
 pub mod xml_with_null_values {
     use ::honig::__private;
     use ::honig::http;
-    use super::super::client;
     use super::super::types;
     pub const NAME: &str = "xml_with_null_values";
     pub const METHOD: &str = "GET";
@@ -1003,7 +978,7 @@ pub mod xml_with_null_values {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &client::Credentials,
+        credentials: &impl __private::ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/product");
@@ -1014,8 +989,7 @@ pub mod xml_with_null_values {
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        let with = client::Credentials::WITH;
-        __private::apply_auth(&mut req, &credentials.values, &[], with)?;
+        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
