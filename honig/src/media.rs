@@ -66,15 +66,17 @@ fn utf8_charset(content_type: &str) -> bool {
 /// decides. A request without `Accept` or with one that does not parse gets the first offered type.
 #[must_use]
 pub fn negotiate(accept: Option<&str>, offered: &[&str]) -> Option<usize> {
+    let Some(accept) = accept else { return (!offered.is_empty()).then_some(0) };
     // The ranges are parsed again for each offered type and not collected: a server offers one or two.
-    let ranges = match accept {
-        Some(a) if a.split(',').find_map(range).is_some() => move || a.split(',').filter_map(range),
-        _ => return (!offered.is_empty()).then_some(0),
-    };
-    let quality = |media: &str| {
+    let mut parsed = false;
+    let mut best: Option<(usize, u16)> = None;
+    for (i, media) in offered.iter().enumerate() {
         let essence = media_essence(media);
         let (kind, sub) = essence.split_once('/').unwrap_or((essence, ""));
-        ranges()
+        let q = accept
+            .split(',')
+            .filter_map(range)
+            .inspect(|_| parsed = true)
             .filter(|(k, s, _)| {
                 // A range that the description offers (`image/*`) accepts any type of it as `Accept` ranges do.
                 (*k == "*" || kind == "*" || k.eq_ignore_ascii_case(kind))
@@ -83,14 +85,14 @@ pub fn negotiate(accept: Option<&str>, offered: &[&str]) -> Option<usize> {
             // Specificity: an exact type, then `type/*` and then `*/*`.
             .max_by_key(|(k, s, _)| (*k != "*", *s != "*"))
             .map(|(.., q)| q)
-            .unwrap_or_default()
-    };
-    let mut best: Option<(usize, u16)> = None;
-    for (i, media) in offered.iter().enumerate() {
-        let q = quality(media);
+            .unwrap_or_default();
         if q > 0 && best.is_none_or(|(_, b)| q > b) {
             best = Some((i, q));
         }
+    }
+    // An `Accept` without a range that parses counts as none.
+    if !parsed {
+        return (!offered.is_empty()).then_some(0);
     }
     best.map(|(i, _)| i)
 }
