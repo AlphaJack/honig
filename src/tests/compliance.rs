@@ -598,7 +598,10 @@ fn an_unknown_operation_id_fails_generation() {
         "Order": {"type": "object", "properties": {"lines": {"type": "array", "items": {"$ref": "#/components/schemas/Line"}}}},
         "Line": {"type": "object", "properties": {"sku": {"type": "string"}}}}});
     let only = |names: &[&str]| Options {
-        operations: Some(names.iter().map(|n| (*n).to_owned()).collect()),
+        operations: Some(crate::settings::Selection {
+            ids: names.iter().map(|n| (*n).to_owned()).collect(),
+            ..crate::settings::Selection::default()
+        }),
         ..Options::default()
     };
     let err = common::generate(&doc(&paths, &schemas), &[], &only(&["getA", "getZ"])).expect_err("must fail");
@@ -618,7 +621,8 @@ fn a_filtered_module_warns_only_about_what_it_keeps() {
         "/b": {"get": {"operationId": "getB", "responses": shelf}}});
     let schemas = json!({"schemas": {"Shelf": {"items": {"type": "string"}}}});
     let warned = |names: Option<Vec<String>>| {
-        let opts = Options { operations: names, ..Options::default() };
+        let selection = names.map(|ids| crate::settings::Selection { ids, ..crate::settings::Selection::default() });
+        let opts = Options { operations: selection, ..Options::default() };
         let made = common::generate(&doc(&paths, &schemas), &[], &opts).expect("generates");
         made.diagnostics.iter().any(|d| d.pointer.starts_with("/components/schemas/Shelf"))
     };

@@ -5,4 +5,4 @@ client = false
 [package.metadata.honig.billing]
 descriptions = ["vendor/billing.yaml"]
 server = false
-operations = ["listOrders", "cancelOrder"]
+operations = { ids = ["listOrders", "cancelOrder"] }

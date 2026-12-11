@@ -190,7 +190,7 @@ tests = false
 # client = { allow_unknown_values = true }
 # server = { allow_unimplemented = true }
 # overlays = ["fix.overlay.yaml"]
-# operations = ["listProducts"]
+# operations = { ids = ["listProducts"], tags = ["orders"] }
 # keep_unknown_properties = true
 # formats = { uuid = "crate::Id" }
 # derives = { "*" = ["Hash"] }

@@ -160,7 +160,10 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     diagnostics.0.extend(built.diagnostics.0);
     let api = &built.api;
     for name in rust::unknown_operations(api, opts) {
-        diagnostics.error("", format!("`{name}` is not an operation of the description: check `operations`"));
+        diagnostics.error("", format!("`{name}` is not an operation of the description: check `ids` in `operations`"));
+    }
+    for tag in rust::unknown_tags(api, opts) {
+        diagnostics.error("", format!("`{tag}` is the first tag of no operation: check `tags` in `operations`"));
     }
     for key in rust::unknown_derives(api, opts) {
         diagnostics.error("", format!("`derives` names `{key}`, which is no generated type: check the name"));
@@ -191,6 +194,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         let filtered = |p: &str| ["/paths/", "/webhooks/", "/components/"].iter().any(|s| p.starts_with(s));
         diagnostics.0.retain(|d| d.level == crate::diag::Level::Error || !filtered(&d.pointer) || reached(&d.pointer));
     }
+    diagnostics.0.extend(rust::untagged(api, opts));
     let (operations, types) = rust::counts(api, opts);
     Ok(Generated {
         handlers,

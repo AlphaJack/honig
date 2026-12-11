@@ -2,7 +2,7 @@
 
 pub(crate) mod rust;
 
-use crate::settings::{ClientSettings, ServerSettings};
+use crate::settings::{ClientSettings, Selection, ServerSettings};
 
 /// What to generate whatever the language. Start from [`Options::default`] and set the fields you need.
 #[derive(Debug, Clone)]
@@ -16,9 +16,9 @@ pub struct Options {
     pub tests: bool,
     /// Objects without `additionalProperties` keep unknown keys in `extra`.
     pub keep_unknown: bool,
-    /// The only operations that the client calls and the server serves, by `operationId` (or their generated name).
-    /// `None` means every one. The module contains only those and the types that they reach.
-    pub operations: Option<Vec<String>>,
+    /// The only operations that the client calls and the server serves. `None` means every one. The module contains
+    /// only those and the types that they reach.
+    pub operations: Option<Selection>,
     /// Overlay files applied in order to the description before it is parsed.
     pub overlays: Vec<std::path::PathBuf>,
     /// What only Rust output needs: set from the crate's `Cargo.toml` by the command line.
