@@ -905,6 +905,15 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path {
+        name: "refuse",
+        prepare: |size| {
+            // A method that no operation declares is compared with every method of every path.
+            let method = "X".repeat(size);
+            let paths: &[&[(&str, u8)]] = &[&[("GET", 0), ("PUT", 1)], &[("POST", 2), ("DELETE", 3)]];
+            (size, on(method, move |m| runtime::refuse(paths, m, runtime::Rejection::NotFound)))
+        },
+    },
+    Path {
         name: "check_auth",
         prepare: |size| {
             let query = format!("{}&key=secret", long_query(size));

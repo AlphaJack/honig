@@ -18,19 +18,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A handler refuses a cursor that it never sent with the `default` response: `400` and `types::Error`.
     let cursor = request(Method::GET, "/products?cursor=abc", &auth, "")?;
     let answer = internal.handle(cursor).await;
-    println!("internal, unknown cursor:  {}", shown(answer).await?);
-    // The server refuses a method that the path does not have, in the format of `error_response`.
-    let patch = request(Method::PATCH, "/products", &auth, "")?;
-    let answer = internal.handle(patch).await;
-    println!("internal, PATCH /products: {}", shown(answer).await?);
+    println!("internal, unknown cursor:   {}", shown(answer).await?);
+    // The server refuses a method that the path does not have, in the format of `error_response`. Another path has
+    // `DELETE`: a method that no path has gets `501`.
+    let delete = request(Method::DELETE, "/products", &auth, "")?;
+    let answer = internal.handle(delete).await;
+    println!("internal, DELETE /products: {}", shown(answer).await?);
 
     // The public API keeps the default problem body: each invalid value has a pointer into the request.
     let answer = public.handle(request(Method::GET, "/products/abc", &[], "")?).await;
-    println!("public, product ID abc:    {}", shown(answer).await?);
-    let answer = public.handle(request(Method::PATCH, "/products", &[], "")?).await;
-    println!("public, PATCH /products:   {}", shown(answer).await?);
+    println!("public, product ID abc:     {}", shown(answer).await?);
+    let answer = public.handle(request(Method::DELETE, "/products", &[], "")?).await;
+    println!("public, DELETE /products:   {}", shown(answer).await?);
     // A response that the operation declares is no error of the server: the handler returns its variant.
     let answer = public.handle(request(Method::GET, "/products/99", &[], "")?).await;
-    println!("public, no product 99:     {}", shown(answer).await?);
+    println!("public, no product 99:      {}", shown(answer).await?);
     Ok(())
 }

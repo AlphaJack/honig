@@ -238,11 +238,14 @@ fn route_body(strip_base: &TokenStream) -> TokenStream {
         let path: &str = &path;
         #strip_base
         let Some((methods, captures)) = found.and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
-            return Err(::honig::Rejection::NotFound);
+            return Err(::honig::__private::refuse(METHODS, method, ::honig::Rejection::NotFound));
         };
         ::honig::__private::find_method(methods, method)
             .map(|(_, op)| (*op, ::honig::__private::Spans::of(path, &captures)))
-            .ok_or_else(|| ::honig::Rejection::MethodNotAllowed(::honig::__private::allowed_methods(methods)))
+            .ok_or_else(|| {
+                let allowed = ::honig::__private::allowed_methods(methods);
+                ::honig::__private::refuse(METHODS, method, ::honig::Rejection::MethodNotAllowed(allowed))
+            })
     }
 }
 

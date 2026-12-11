@@ -427,6 +427,10 @@ where
     async move {
         let config = &shared.config;
         let (path, raw_query) = split_uri(&head.uri);
+        // `*` or the authority of a `CONNECT` (RFC 9112 section 3.2): no path to route.
+        if !path.starts_with('/') || (head.uri.scheme().is_none() && head.uri.authority().is_some()) {
+            return config.unrouted(&head, Rejection::InvalidTarget);
+        }
         let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
             Ok(routed) => routed,
             Err(rejection) => return config.unrouted(&head, rejection),

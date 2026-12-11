@@ -48,6 +48,14 @@ pub fn find_method<'m, T>(methods: &'m [(&'static str, T)], method: &str) -> Opt
     exact(method).or_else(|| if method == "HEAD" { exact("GET") } else { None })
 }
 
+/// Returns `refusal` for a method that an operation of the API declares, and 501 for one that none declares (RFC 9110
+/// section 15.6.2). `HEAD` comes with `GET`, and the server answers `OPTIONS` itself.
+#[must_use]
+pub fn refuse<T>(paths: &[&[(&'static str, T)]], method: &str, refusal: crate::Rejection) -> crate::Rejection {
+    let declared = method == "OPTIONS" || paths.iter().any(|methods| find_method(methods, method).is_some());
+    if declared { refusal } else { crate::Rejection::NotImplemented }
+}
+
 /// Returns the `Allow` of a path: its methods and `HEAD` when it has `GET`.
 #[must_use]
 pub fn allowed_methods<T>(methods: &[(&'static str, T)]) -> Vec<&'static str> {

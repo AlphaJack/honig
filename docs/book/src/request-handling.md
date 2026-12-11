@@ -14,7 +14,7 @@ flowchart TD
     body --> decoding["6: Decoding and parsing"]
     decoding --> handler["7: Your handler"]
     handler --> response(["8: Response"])
-    routing -. "404, 405" .-> rejection(["Rejection in your error schema"])
+    routing -. "400, 404, 405, 501" .-> rejection(["Rejection in your error schema"])
     credentials -. "401, 403" .-> rejection
     operation -. "ApiError" .-> rejection
     body -. "406, 413" .-> rejection

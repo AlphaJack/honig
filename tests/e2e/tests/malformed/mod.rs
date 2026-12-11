@@ -272,6 +272,7 @@ where
     let body = honig::block_on(resp.into_body().collect())
         .map_err(|e| TestCaseError::fail(format!("{status}: the body failed: {e}")))?
         .to_bytes();
-    prop_assert!(status < 500, "{status}: {}", String::from_utf8_lossy(&body));
+    // 501 answers a method that no operation declares (RFC 9110 section 15.6.2).
+    prop_assert!(status < 500 || status == 501, "{status}: {}", String::from_utf8_lossy(&body));
     Ok(())
 }
