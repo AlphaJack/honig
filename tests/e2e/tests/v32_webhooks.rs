@@ -39,10 +39,10 @@ fn sender(receiver: &Arc<Receiver>, webhook: api::webhooks::Webhook) -> WebhookC
 async fn a_webhook_reaches_its_receiver_and_its_answer_comes_back() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, api::webhooks::Webhook::NewProduct);
-    let honey = types::Product { id: 1, name: "Honey".to_owned() };
+    let honey = types::Product::new(1, "Honey");
     let got = client.new_product("https://hooks.example/products", ops::new_product::Params::new(honey.clone())).await;
     assert_eq!(got.ok(), Some(ops::new_product::Response::Ok));
-    let stop = types::Product { id: 2, name: "stop".to_owned() };
+    let stop = types::Product::new(2, "stop");
     let got = client.new_product("https://hooks.example/products", ops::new_product::Params::new(stop.clone())).await;
     assert_eq!(got.ok(), Some(ops::new_product::Response::Gone), "410 is a declared answer, not an error");
     assert_eq!(*receiver.products.lock().unwrap(), [honey, stop]);
@@ -65,10 +65,7 @@ async fn a_webhook_server_reads_every_request_as_its_own_webhook() {
     let receiver = Arc::new(Receiver::default());
     let client = sender(&receiver, api::webhooks::Webhook::OnEvent);
     let got = client
-        .new_product(
-            "https://hooks.example/products",
-            ops::new_product::Params::new(types::Product { id: 1, name: "Honey".to_owned() }),
-        )
+        .new_product("https://hooks.example/products", ops::new_product::Params::new(types::Product::new(1, "Honey")))
         .await;
     assert_matches!(got, Err(api::ClientError::UnexpectedStatus { status: StatusCode::BAD_REQUEST, .. }), "{got:?}");
     assert!(receiver.products.lock().unwrap().is_empty() && receiver.events.lock().unwrap().is_empty());

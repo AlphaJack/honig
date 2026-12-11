@@ -113,13 +113,16 @@ pub async fn run(
         Command::Add { name, kind, sku, raw, seats } => {
             let product = match kind {
                 Kind::Jar if seats.is_none() => {
-                    let raw = raw.then_some(true);
-                    types::ProductRequest::Jar(types::JarRequest { raw, sku, ..types::JarRequest::new(name) })
+                    let mut jar = types::JarRequest::new(name);
+                    jar.raw = raw.then_some(true);
+                    jar.sku = sku;
+                    types::ProductRequest::Jar(jar)
                 }
-                Kind::Course if sku.is_none() && !raw => types::ProductRequest::Course(types::CourseRequest {
-                    seats: seats.into(),
-                    ..types::CourseRequest::new(name)
-                }),
+                Kind::Course if sku.is_none() && !raw => {
+                    let mut course = types::CourseRequest::new(name);
+                    course.seats = seats.into();
+                    types::ProductRequest::Course(course)
+                }
                 Kind::Jar | Kind::Course => return Err("--sku and --raw describe a jar, --seats a course".into()),
             };
             let added = add(&client, product).await?;

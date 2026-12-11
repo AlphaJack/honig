@@ -218,7 +218,7 @@ async fn the_shop_sends_each_change_to_its_feed() {
     client.delete_product(ops::delete_product::Params::new(product.id())).await.unwrap();
     for event in [types::ProductEventEvent::Created, types::ProductEventEvent::Deleted] {
         let sent = stream.recv().await.expect("an event").unwrap();
-        assert_eq!(sent, types::ProductEvent { event, product: product.clone() });
+        assert_eq!(sent, types::ProductEvent::new(event, product.clone()));
     }
 }
 

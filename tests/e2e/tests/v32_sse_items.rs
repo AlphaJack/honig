@@ -28,7 +28,7 @@ fn pieces(pieces: Vec<&'static [u8]>) -> ByteStream {
 }
 
 fn hive(hive: &str, jars: i64) -> types::HiveEvent {
-    types::HiveEvent { hive: hive.to_owned(), jars }
+    types::HiveEvent::new(hive, jars)
 }
 
 #[test]

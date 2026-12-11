@@ -9,7 +9,6 @@
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, header};
-use honig::Nullable;
 use honig::Streamed;
 use honig::TowerTransport;
 use http_body_util::BodyExt;
@@ -197,21 +196,14 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
     let shipment = xml::api::types::Shipment::new(
         1,
         "Anne".to_owned(),
-        parcels(size).map(|(name, grams)| xml::api::types::Parcel { name, grams: Some(grams) }).collect(),
+        parcels(size).map(|(name, grams)| xml::api::types::Parcel::builder().name(name).grams(grams).build()).collect(),
     );
-    let customer = val::api::types::Customer {
-        name: "Alice".try_into().expect("a valid name"),
-        handle: None,
-        age: Some(30.try_into().expect("a valid age")),
-        score: None,
-        tags: None,
-        tier: val::api::types::CustomerTier::Gold,
-        email: None,
-        site: None,
-        meta: None,
-        loyalty: None,
-        note: Nullable::Absent,
-    };
+    let customer = val::api::types::Customer::builder()
+        .name("Alice")
+        .tier(val::api::types::CustomerTier::Gold)
+        .age(30)
+        .build()
+        .expect("a valid customer");
     let head = Head {
         up: up::api::Client::new("/up", over()).unwrap(),
         mp: mp::api::Client::new("/mp", over()).unwrap(),
@@ -220,10 +212,7 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
         xml: xml::api::Client::new("/xml", over()).unwrap(),
         val: val::api::Client::new("/val", over()).unwrap(),
         put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
-        upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody {
-            label: None,
-            scan: raw.clone().into(),
-        }),
+        upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody::new(raw.clone())),
         create_shipment: xml::api::operations::create_shipment::Params {
             body: shipment,
             media: xml::api::operations::create_shipment::Media::Xml,

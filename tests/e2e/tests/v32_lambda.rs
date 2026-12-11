@@ -19,13 +19,11 @@ impl api::Api for Server {
             Some(RequestContext::ApiGatewayV1(c)) => c.identity.source_ip.clone(),
             _ => None,
         };
-        Ok(ops::get_item::Response::Ok(types::GetItemOk {
-            id: req.params.id,
-            tags: req.params.tag.unwrap_or_default(),
-            trace: req.params.x_trace,
-            session: req.params.session,
-            source_ip,
-        }))
+        let mut item = types::GetItemOk::new(req.params.id, req.params.tag.unwrap_or_default());
+        item.trace = req.params.x_trace;
+        item.session = req.params.session;
+        item.source_ip = source_ip;
+        Ok(ops::get_item::Response::Ok(item))
     }
 
     async fn put_blob(&self, req: ops::put_blob::HandlerRequest) -> Result<ops::put_blob::Response, api::ApiError> {

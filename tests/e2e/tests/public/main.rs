@@ -313,10 +313,8 @@ async fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops:
         }
         std::future::ready(Ok::<_, std::convert::Infallible>(resp))
     });
-    let credentials = types::Credentials {
-        email: "ann@example.com".try_into().unwrap(),
-        password: "a long passphrase".to_owned().try_into().unwrap(),
-    };
+    let credentials =
+        types::Credentials::builder().email("ann@example.com").password("a long passphrase").build().unwrap();
     api::Client::new("", transport).unwrap().sign_in(ops::sign_in::Params::new(credentials)).await
 }
 

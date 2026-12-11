@@ -5,14 +5,10 @@ use serde_json::json;
 
 #[test]
 fn bound_generics_are_monomorphized() {
-    let items = vec![types::Product { name: "Honey".to_owned() }];
-    let page = types::ProductPage { items, next: None };
+    let page = types::ProductPage::new(vec![types::Product::new("Honey")]);
     let first: &types::Product = &page.items[0];
     assert_eq!(first.name, "Honey");
-    let tree = types::StringTree {
-        value: "root".to_owned(),
-        children: Some(vec![types::StringTree { value: "leaf".to_owned(), children: None }]),
-    };
+    let tree = types::StringTree::builder().value("root").children(vec![types::StringTree::new("leaf")]).build();
     let leaf: &String = &tree.children.as_ref().expect("children")[0].value;
     assert_eq!(leaf, "leaf");
 }
@@ -27,20 +23,17 @@ fn unbound_generic_keeps_its_default() {
 struct Fixed;
 
 fn page() -> types::ProductPage {
-    let items = vec![types::Product { name: "Honey".to_owned() }];
-    types::ProductPage { items, next: Some("2".to_owned()) }
+    types::ProductPage::builder().items(vec![types::Product::new("Honey")]).next("2").build()
 }
 
 fn tree() -> types::StringTree {
-    types::StringTree {
-        value: "root".to_owned(),
-        children: Some(vec![types::StringTree { value: "leaf".to_owned(), children: Some(vec![]) }]),
-    }
+    let leaf = types::StringTree::builder().value("leaf").children(vec![]).build();
+    types::StringTree::builder().value("root").children(vec![leaf]).build()
 }
 
 /// A page bound inline: its items are products.
 fn orders() -> types::OrderPageOk {
-    types::OrderPageOk { data: Some(vec![types::Product { name: "Honey".to_owned() }]) }
+    types::OrderPageOk::builder().data(vec![types::Product::new("Honey")]).build()
 }
 
 fn any() -> types::Page {

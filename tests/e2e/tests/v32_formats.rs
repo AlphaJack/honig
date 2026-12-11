@@ -253,7 +253,7 @@ fn every_decimal128_number_is_one_type() {
     let digits34: api::Decimal128 = "1234567890123456789012345678901234".parse().expect("34 digits fit");
     let e: types::Event =
         serde_json::from_str(&format!(r#"{{"id": "{ID}", "at": "{AT}", "sum": {digits34}}}"#)).unwrap();
-    let invoice = types::Invoice { total: e.sum, floor: None };
+    let invoice = types::Invoice::builder().total(e.sum.expect("a sum")).build().unwrap();
     assert_eq!(invoice.total, Some(digits34));
     let digits39 = "123456789012345678901234567890123456789";
     assert!(digits39.parse::<honig::Decimal128>().is_err());

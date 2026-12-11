@@ -8,7 +8,7 @@ use shop::api::internal::{self as api, types};
 /// out as it is.
 // ANCHOR: error_response
 pub(crate) fn error_body(rejection: &api::RejectedRequest) -> api::Response {
-    rejection.json(&types::Error { message: rejection.message() })
+    rejection.json(&types::Error::new(rejection.message()))
 }
 // ANCHOR_END: error_response
 

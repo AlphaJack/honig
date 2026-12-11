@@ -26,5 +26,5 @@ async fn the_stock_decodes_as_the_overlay_fixed_it() {
     let client = client_answering(r#"{"sku": "ACA-0500", "jars": 12}"#);
     let params = ops::get_stock::Params::new("ACA-0500".to_owned());
     let ops::get_stock::Response::Ok(stock) = client.get_stock(params).await.unwrap() else { panic!("not 200") };
-    assert_eq!(stock, types::Stock { sku: "ACA-0500".to_owned(), jars: types::StockJars::new(12).unwrap() });
+    assert_eq!(stock, types::Stock::builder().sku("ACA-0500").jars(12).build().unwrap());
 }
