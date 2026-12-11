@@ -5,7 +5,7 @@
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
 
-use super::{root, sources};
+use super::support::{root, sources};
 
 /// The arguments of a macro that takes expressions, such as `writeln!`. None for one that does not, such as `quote!`.
 fn macro_args(mac: &syn::Macro) -> Option<Punctuated<syn::Expr, syn::Token![,]>> {
@@ -85,7 +85,7 @@ fn nested(source: &str) -> Vec<usize> {
 
 #[test]
 fn no_question_mark_is_nested_in_a_call_with_its_own() {
-    let mut files = super::all_sources();
+    let mut files = super::support::all_sources();
     for dir in ["examples/shop/src", "tests/e2e/src", "docs/playground/src"] {
         sources(&root().join(dir), &mut files);
     }

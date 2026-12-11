@@ -8,7 +8,7 @@ use std::fs;
 
 use honig::http::StatusCode;
 
-use super::root;
+use super::support::root;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

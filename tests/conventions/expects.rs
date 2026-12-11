@@ -15,9 +15,9 @@ fn module_wide(source: &str) -> bool {
 
 #[test]
 fn the_system_is_reached_one_function_at_a_time() {
-    let module_wide: Vec<String> = super::all_sources()
+    let module_wide: Vec<String> = super::support::all_sources()
         .into_iter()
-        .filter(|(file, source)| !super::is_test_file(file) && module_wide(source))
+        .filter(|(file, source)| !super::support::is_test_file(file) && module_wide(source))
         .map(|(file, _)| file)
         .collect();
     assert!(

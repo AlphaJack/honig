@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use super::root;
+use super::support::root;
 
 /// Whether every character outside the ASCII range on `line` is inside a string literal.
 fn only_in_strings(line: &str) -> bool {
@@ -22,7 +22,7 @@ fn only_in_strings(line: &str) -> bool {
 
 /// The `file:line` of each line of `text` with a character it may not contain.
 fn offending(file: &str, text: &str, code: bool) -> Vec<String> {
-    let mut in_tests = super::is_test_file(file);
+    let mut in_tests = super::support::is_test_file(file);
     text.lines()
         .enumerate()
         .filter(|(_, line)| {
@@ -52,7 +52,7 @@ fn prose() -> Vec<(String, String)> {
 #[test]
 fn text_is_ascii() {
     let mut found: Vec<String> =
-        super::all_sources().iter().flat_map(|(file, text)| offending(file, text, true)).collect();
+        super::support::all_sources().iter().flat_map(|(file, text)| offending(file, text, true)).collect();
     found.extend(prose().iter().flat_map(|(file, text)| offending(file, text, false)));
     assert!(found.is_empty(), "characters outside ASCII:\n{}", found.join("\n"));
 }

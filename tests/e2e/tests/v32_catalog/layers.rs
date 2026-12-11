@@ -76,7 +76,7 @@ async fn a_sender_over_the_limit_waits_and_another_goes_on() {
     let create = http::Request::post("/api/internal/v1/products")
         .header("Authorization", "Bearer secret")
         .header("Content-Type", "application/json")
-        .body(axum::body::Body::from(serde_json::to_vec(&super::honey()).unwrap()))
+        .body(axum::body::Body::from(serde_json::to_vec(&super::shared::honey()).unwrap()))
         .unwrap();
     assert_eq!(router.clone().oneshot(create).await.unwrap().status(), 201, "a write costs 5 of 6");
     assert_eq!(router.clone().oneshot(list("secret")).await.unwrap().status(), 200, "a query 1");
@@ -145,7 +145,7 @@ impl api::Api for Named {
 
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
         NAMED.lock().unwrap().push(rejection.operation);
-        super::error_body(&rejection)
+        super::shared::error_body(&rejection)
     }
 
     async fn verify_bearer(
@@ -192,7 +192,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
             .unwrap()
             .with_bearer("secret")
     };
-    let created = client(|req| req).create_product(create_product::Params::new(super::honey())).await;
+    let created = client(|req| req).create_product(create_product::Params::new(super::shared::honey())).await;
     assert!(matches!(created, Ok(create_product::Response::Created(_))), "{created:?}");
     let tampered: fn(api::Request) -> api::Request = |mut req| {
         *req.body_mut() = Body::new(b"{}".to_vec());
@@ -209,7 +209,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         req
     };
     for refused in [tampered, stale] {
-        let refused = client(refused).create_product(create_product::Params::new(super::honey())).await;
+        let refused = client(refused).create_product(create_product::Params::new(super::shared::honey())).await;
         assert!(
             matches!(
                 refused,

@@ -53,7 +53,7 @@ impl<'ast> Visit<'ast> for BareStatuses {
 
 #[test]
 fn generated_code_names_each_status() {
-    let found = super::generated_sources();
+    let found = super::support::generated_sources();
     let mut bare = vec![];
     for (file, text) in &found {
         let mut statuses = BareStatuses::default();

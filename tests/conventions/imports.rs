@@ -25,7 +25,7 @@ impl<'ast> Visit<'ast> for FullPaths {
 #[test]
 fn a_runtime_item_is_imported_once() {
     let mut found = Vec::new();
-    for (file, text) in super::all_sources() {
+    for (file, text) in super::support::all_sources() {
         let mut paths = FullPaths::default();
         paths.visit_file(&syn::parse_file(&text).unwrap());
         found.extend(paths.0.into_iter().map(|line| format!("{file}:{line}")));

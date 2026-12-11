@@ -79,7 +79,7 @@ fn picked(source: &str) -> Vec<usize> {
 
 #[test]
 fn each_systems_calls_are_in_a_file_of_their_own() {
-    let mut found: Vec<String> = super::all_sources()
+    let mut found: Vec<String> = super::support::all_sources()
         .into_iter()
         .flat_map(|(file, source)| picked(&source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();

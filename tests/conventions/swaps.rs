@@ -11,7 +11,7 @@ use quote::ToTokens;
 use syn::visit::Visit;
 use syn::visit_mut::VisitMut;
 
-use super::root;
+use super::support::root;
 
 /// The OAuth flow functions, whose argument order the generator fixes. So does the setter `with_<scheme>`.
 const FIXED_ORDER: [&str; 8] = [

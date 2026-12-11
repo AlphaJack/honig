@@ -19,22 +19,14 @@ use shop::{AccountId, Shop};
 
 mod oauth;
 mod orders;
+mod shared;
 #[path = "../support/wide_events.rs"]
 mod wide_events;
 
+use self::shared::shop;
+
 const ANN: AccountId = AccountId(0);
 const BOB: AccountId = AccountId(1);
-
-/// Two sessions of the web shop, and one token of an app per set of permissions.
-fn shop() -> Shop {
-    Shop::default()
-        .with_deal("Chestnut honey", "7.50".try_into().unwrap(), 10.try_into().unwrap(), 15.try_into().unwrap())
-        .with_session("s-ann", "c-ann", ANN)
-        .with_session("s-bob", "c-bob", BOB)
-        .with_grant("read", ANN, &[AccountScope::OrdersRead])
-        .with_grant("write", ANN, &[AccountScope::OrdersWrite])
-        .with_grant("none", ANN, &[])
-}
 
 #[derive(Default, Clone, Copy)]
 struct Creds {
