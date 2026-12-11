@@ -3,7 +3,6 @@
 use assert_matches::assert_matches;
 use honig::__private::new_request;
 use honig::Body;
-use honig::Nullable;
 use honig::Rejection;
 use honig::http::HeaderValue;
 use honig::http::header;
@@ -181,7 +180,7 @@ impl api::Api for Customers {
     ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = req.params.body;
-        let reply = types::Login { user, token: "t0k".to_owned() };
+        let reply = types::Login::builder().user(user).token("t0k").build();
         std::future::ready(Ok(ops::login::Response::Created(reply)))
     }
     fn get_mode(
@@ -273,19 +272,7 @@ async fn every_media_type_of_a_body_is_validated() {
 async fn a_customer_sent_as_a_form_arrives_whole() {
     let customers = Arc::new(Customers::default());
     let client = api::Client::new("", api::Server::new(Arc::clone(&customers)).into_service()).unwrap();
-    let customer = types::Customer {
-        name: "Ann".try_into().unwrap(),
-        handle: None,
-        age: Some(30.try_into().unwrap()),
-        score: None,
-        tags: None,
-        tier: types::CustomerTier::Gold,
-        email: None,
-        site: None,
-        meta: None,
-        loyalty: None,
-        note: Nullable::Absent,
-    };
+    let customer = types::Customer::builder().name("Ann").tier(types::CustomerTier::Gold).age(30).build().unwrap();
     let form = ops::add_customer::Body::XWwwFormUrlencoded(customer);
     let created = client.add_customer(ops::add_customer::Params::new(form.clone())).await.unwrap();
     assert_eq!(created, ops::add_customer::Response::Created);
@@ -570,7 +557,7 @@ fn a_null_only_property_takes_only_null() {
     assert_eq!(decode(json!({})), Ok(None));
     assert_eq!(decode(json!({"retired": null})), Ok(Some(())));
     assert_eq!(decode(json!({"retired": "abc"})), Err("invalid type: string \"abc\", expected unit".to_owned()));
-    let sent = types::Price { retired: Some(()), ..types::Price::default() };
+    let sent = types::Price::builder().retired(()).build().unwrap();
     assert_eq!(serde_json::to_value(&sent).unwrap(), json!({"retired": null}));
 }
 

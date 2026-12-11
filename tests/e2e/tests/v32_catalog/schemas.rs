@@ -6,12 +6,7 @@ use shop::api::internal::{self as api, types};
 /// `new` and the builder make the same value.
 #[test]
 fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::internal::BuildError> {
-    let honey = types::JarRequest {
-        sku: Some("ACA-0042".try_into()?),
-        raw: Some(true),
-        ..types::JarRequest::new("Acacia honey")
-    };
-    assert_eq!(honey, types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?);
+    assert_eq!(types::JarRequest::new("Acacia honey"), types::JarRequest::builder().name("Acacia honey").build()?);
     Ok(())
 }
 
@@ -33,10 +28,11 @@ fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::B
 
 /// A product moves out of its request with the ID that the server chose, field by field as a handler would write it.
 #[test]
-fn a_product_is_built_from_its_request() {
-    let request = types::JarRequest { raw: Some(true), ..types::JarRequest::new("Acacia honey") };
-    let by_hand = types::Product::Jar(types::Jar { raw: Some(true), ..types::Jar::new(7, "Acacia honey".to_owned()) });
+fn a_product_is_built_from_its_request() -> Result<(), shop::api::internal::BuildError> {
+    let request = types::JarRequest::builder().name("Acacia honey").raw(true).build()?;
+    let by_hand = types::Product::Jar(types::Jar::builder().id(7).name("Acacia honey").raw(true).build()?);
     assert_eq!(types::Product::from_request(types::ProductRequest::Jar(request), 7), by_hand);
+    Ok(())
 }
 
 /// A struct literal and a decoded text make the same value as the builder.
@@ -60,7 +56,8 @@ fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std:
 
 #[test]
 fn try_into_builds_a_checked_field() -> Result<(), shop::api::internal::BuildError> {
-    let honey = types::JarRequest { sku: Some("ACA-0042".try_into()?), ..types::JarRequest::new("Acacia honey") };
+    let sku: types::JarSku = "ACA-0042".try_into()?;
+    let honey = types::JarRequest::builder().name("Acacia honey").sku(sku).build()?;
     assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     Ok(())
 }

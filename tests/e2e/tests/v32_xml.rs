@@ -16,18 +16,13 @@ use std::sync::Arc;
 
 #[test]
 fn cdata_and_inline_nodes_on_the_wire() {
-    let shipment = types::Shipment {
-        id: 1,
-        service: None,
-        recipient: "Ann".to_owned(),
-        company: api::Nullable::Absent,
-        parcels: vec![],
-        labels: None,
-        fee: None,
-        next: None,
-        note: Some(types::Note { format: None, text: "<b>keep</b> ]]> upright".to_owned() }),
-        customs: Some(types::Customs { tariff: "0409".to_owned(), pieces: Some(12) }),
-    };
+    let shipment = types::Shipment::builder()
+        .id(1)
+        .recipient("Ann")
+        .parcels(vec![])
+        .note(types::Note::new("<b>keep</b> ]]> upright"))
+        .customs(types::Customs::builder().tariff("0409").pieces(12).build())
+        .build();
     let wire = String::from_utf8(xml_encode(&shipment).expect("encodes")).expect("utf-8");
     assert!(wire.contains("<note><![CDATA[<b>keep</b> ]]]]><![CDATA[> upright]]></note>"), "{wire}");
     assert!(wire.contains("<tariff>0409</tariff><pieces>12</pieces>") && !wire.contains("<customs"), "inline: {wire}");
@@ -171,10 +166,7 @@ async fn the_client_reads_one_type_from_either_media_type() {
 }
 
 fn parcels() -> Vec<types::Parcel> {
-    vec![
-        types::Parcel { name: "Acacia honey".to_owned(), grams: Some(500) },
-        types::Parcel { name: "Honeycomb".to_owned(), grams: None },
-    ]
+    vec![types::Parcel::builder().name("Acacia honey").grams(500).build(), types::Parcel::new("Honeycomb")]
 }
 
 /// The body that the server sends for `request`.
@@ -226,10 +218,7 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
     .list_parcels()
     .await
     .unwrap();
-    assert_eq!(
-        other,
-        ops::list_parcels::Response::Ok(vec![types::Parcel { name: "Honeycomb".to_owned(), grams: None }])
-    );
+    assert_eq!(other, ops::list_parcels::Response::Ok(vec![types::Parcel::new("Honeycomb")]));
 }
 
 /// The status and the `Content-Type` of `get_shipment` for `accept`.

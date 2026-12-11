@@ -60,7 +60,7 @@ fn inbox(inbox: Arc<Inbox>) -> axum::Router {
 
 /// The export 7, built at a URL of the shop.
 fn ready() -> types::ExportReady {
-    types::ExportReady { id: 7, download: "https://shop.example.com/exports/7.csv".parse().unwrap() }
+    types::ExportReady::builder().id(7).download("https://shop.example.com/exports/7.csv").build().unwrap()
 }
 
 #[tokio::test]

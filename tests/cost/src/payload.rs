@@ -29,7 +29,7 @@ pub(crate) fn chunks() -> impl Iterator<Item = Vec<u8>> + Send {
 }
 
 pub(crate) fn hive(i: usize) -> sse::api::types::HiveEvent {
-    sse::api::types::HiveEvent { hive: format!("t{i}"), jars: i64::try_from(i).unwrap_or_default() }
+    sse::api::types::HiveEvent::new(format!("t{i}"), i64::try_from(i).unwrap_or_default())
 }
 
 pub(crate) fn items() -> usize {

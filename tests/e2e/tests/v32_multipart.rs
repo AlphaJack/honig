@@ -75,7 +75,7 @@ fn served(store: &Arc<Store>) -> api::Client {
 #[tokio::test]
 async fn the_server_reads_a_part_sent_as_a_listed_type() {
     let store = Arc::new(Store::default());
-    let body = types::PutIconBody { name: Some("logo".to_owned()), icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
+    let body = types::PutIconBody::builder().name("logo").icon(vec![0xFF, 0xD8, 0xFF]).build();
     let sent = ops::put_icon::Params::new(body.clone()).part_types(api::PartTypes::from([("icon", "image/jpeg")]));
     served(&store).put_icon(sent).await.unwrap();
     let got = store.icon.lock().unwrap().take().expect("handler ran");
@@ -85,7 +85,7 @@ async fn the_server_reads_a_part_sent_as_a_listed_type() {
 /// The server decodes a base64-encoded part (see `a_base64_field_travels_transfer_encoded`) back to its bytes.
 #[tokio::test]
 async fn a_base64_part_arrives_decoded() {
-    let scan = types::UploadScanBody { label: Some("page 1".to_owned()), scan: api::Binary::from(vec![0, 1, 2, 0xFF]) };
+    let scan = types::UploadScanBody::builder().label("page 1").scan(vec![0, 1, 2, 0xFF]).build();
     let store = Arc::new(Store::default());
     served(&store).upload_scan(ops::upload_scan::Params::new(scan.clone())).await.unwrap();
     assert_eq!(store.scan.lock().unwrap().take().map(|p| p.body), Some(scan));
@@ -118,7 +118,7 @@ async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
         }),
     )
     .unwrap();
-    let body = types::PutIconBody { name: None, icon: api::Binary::from(vec![0xFF, 0xD8, 0xFF]) };
+    let body = types::PutIconBody::new(vec![0xFF, 0xD8, 0xFF]);
     let send =
         async |p: ops::put_icon::Params| client.put_icon(p).await.map(|_| part_head(&sent.lock().unwrap(), "icon"));
     let first = send(ops::put_icon::Params::new(body.clone())).await.unwrap();
@@ -134,16 +134,12 @@ fn params() -> ops::upload::Params {
     ops::upload::Params {
         image_x_checksum: "sha1-abcd".try_into().expect("4 characters or more"),
         meta_x_revision: Some(7),
-        body: types::UploadBody {
-            image: api::Binary::from(vec![0x89, b'P', b'N', b'G']),
-            meta: types::UploadBodyMeta { title: "gadget".to_owned(), width: None },
-            tags: None,
-            bundle: Some(types::UploadBodyBundle {
-                note: Some("# scan".to_owned()),
-                scan: Some(api::Binary::from(vec![0x89, b'P'])),
-            }),
-            pages: Some(vec!["one".to_owned(), "two".to_owned()]),
-        },
+        body: types::UploadBody::builder()
+            .image(vec![0x89, b'P', b'N', b'G'])
+            .meta(types::UploadBodyMeta::new("gadget"))
+            .bundle(types::UploadBodyBundle::builder().note("# scan").scan(vec![0x89, b'P']).build())
+            .pages(vec!["one".to_owned(), "two".to_owned()])
+            .build(),
     }
 }
 
@@ -246,7 +242,7 @@ async fn a_base64_field_travels_transfer_encoded() {
         }),
     )
     .unwrap();
-    let body = types::UploadScanBody { label: None, scan: api::Binary::from(b"hello".to_vec()) };
+    let body = types::UploadScanBody::new(b"hello".to_vec());
     client.upload_scan(ops::upload_scan::Params::new(body)).await.unwrap();
     let text = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
     let scan = part_head(text.as_bytes(), "scan");

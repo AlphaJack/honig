@@ -106,7 +106,7 @@ async fn each_collection_format_round_trips() {
 #[tokio::test]
 async fn form_data_parameters_arrive_as_a_multipart_body() {
     let seen = Arc::new(Seen::default());
-    let body = api::types::UploadBody { file: api::Binary::from(vec![0, 1, 0xFF]), note: Some("a note".to_owned()) };
+    let body = api::types::UploadBody::builder().file(vec![0, 1, 0xFF]).note("a note").build();
     let sent = ops::upload::Params::new(body);
     let got = served(&seen).upload(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::upload::Response::NoContent));
@@ -143,7 +143,7 @@ async fn allow_empty_value_reads_a_bare_flag() {
 /// A form array is on the wire as its `collectionFormat` says, `csv` when it has none, and the server splits it back.
 #[tokio::test]
 async fn a_form_array_keeps_its_collection_format() {
-    let body = api::types::TagBody { ids: Some(vec![1, 2]), pipes: Some(vec!["a".to_owned(), "b".to_owned()]) };
+    let body = api::types::TagBody::builder().ids(vec![1, 2]).pipes(vec!["a".to_owned(), "b".to_owned()]).build();
     let sent = ops::tag::Params { body: Some(body) };
     let seen = Arc::new(Seen::default());
     let got = served(&seen).tag(sent.clone()).await;

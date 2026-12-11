@@ -34,7 +34,6 @@ use hyper::body::Frame;
 use serde_json::json;
 
 #[tokio::test]
-#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
     let saw = Arc::clone(&seen);
@@ -53,13 +52,13 @@ async fn form_fields_follow_their_encoding_style() {
         }),
     )
     .unwrap();
-    let body = types::SubmitFormBody {
-        tags: vec!["a".to_owned(), "b".to_owned()],
-        filter: Some(types::SubmitFormBodyFilter { a: "x".to_owned(), b: None }),
-        note: Some("a/b?c".to_owned()),
-        priority: types::SubmitFormBodyPriority::N2,
-        blob: Some(api::Binary::from(vec![0xde, 0xad])),
-    };
+    let body = types::SubmitFormBody::builder()
+        .tags(vec!["a".to_owned(), "b".to_owned()])
+        .filter(types::SubmitFormBodyFilter::new("x"))
+        .note("a/b?c")
+        .priority(types::SubmitFormBodyPriority::N2)
+        .blob(vec![0xde, 0xad])
+        .build();
     client.submit_form(ops::submit_form::Params { body }).await.unwrap_or_else(|e| panic!("{e}"));
     let wire = seen.lock().map_or_default(|s| s.clone());
     assert!(wire.contains("tags=a|b") || wire.contains("tags=a%7Cb"), "pipeDelimited: {wire}");
@@ -69,9 +68,8 @@ async fn form_fields_follow_their_encoding_style() {
     assert!(wire.contains("priority=2"), "integer enums travel as numbers: {wire}");
 }
 
-#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 fn form(priority: types::SubmitFormBodyPriority) -> ops::submit_form::Params {
-    let body = types::SubmitFormBody { tags: vec!["a".to_owned()], filter: None, note: None, priority, blob: None };
+    let body = types::SubmitFormBody::new(vec!["a".to_owned()], priority);
     ops::submit_form::Params { body }
 }
 
@@ -265,7 +263,9 @@ impl api::Api for Products {
             Some(body) => i64::try_from(body.collect().await?.len()).ok(),
             None => None,
         };
-        Ok(ops::append_blob::Response::Ok(types::AppendBlobOk { bytes }))
+        let mut ok = types::AppendBlobOk::new();
+        ok.bytes = bytes;
+        Ok(ops::append_blob::Response::Ok(ok))
     }
 
     async fn list_products(
@@ -331,10 +331,7 @@ impl api::Api for Products {
     async fn get_product(&self, req: ops::get_product::HandlerRequest<Self>) -> Answer<ops::get_product::Response> {
         self.keep(&req.params);
         let product = lamp_numbered(req.params.product_id).map_err(|e| {
-            api::ApiError::new(
-                StatusCode::BAD_REQUEST,
-                &types::Error { message: Some(e.to_string()), ..types::Error::new() },
-            )
+            api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::builder().message(e.to_string()).build())
         })?;
         Ok(ops::get_product::Response::Ok(product))
     }
@@ -471,16 +468,15 @@ fn served(products: &Arc<Products>) -> api::Client {
 }
 
 #[tokio::test]
-#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn the_server_decodes_the_form_the_client_encodes() {
     let products = Arc::new(Products::default());
-    let body = types::SubmitFormBody {
-        tags: vec!["a".to_owned(), "b".to_owned()],
-        filter: Some(types::SubmitFormBodyFilter { a: "x".to_owned(), b: Some("y z".to_owned()) }),
-        note: Some("a/b?c".to_owned()),
-        priority: types::SubmitFormBodyPriority::N3,
-        blob: Some(api::Binary::from(vec![0xde, 0xad])),
-    };
+    let body = types::SubmitFormBody::builder()
+        .tags(vec!["a".to_owned(), "b".to_owned()])
+        .filter(types::SubmitFormBodyFilter::builder().a("x").b("y z").build())
+        .note("a/b?c")
+        .priority(types::SubmitFormBodyPriority::N3)
+        .blob(vec![0xde, 0xad])
+        .build();
     let sent = ops::submit_form::Params { body };
     let got = served(&products).submit_form(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::submit_form::Response::NoContent));
@@ -609,8 +605,7 @@ async fn create_product_reads_each_body_media_type() {
     let client = served(&products);
     let product: types::ProductRequest =
         serde_json::from_value(json!({"name": "Honey", "kind": "jar"})).unwrap_or_else(|e| panic!("{e}"));
-    let form =
-        types::CreateProductBodyRequest { meta: Some(product.clone()), photo: Some(api::Binary::from(vec![1, 2, 3])) };
+    let form = types::CreateProductBodyRequest::builder().meta(product.clone()).photo(vec![1, 2, 3]).build().unwrap();
     let part: std::collections::BTreeMap<String, serde_json::Value> = [("a".to_owned(), json!(1))].into();
     for body in [
         ops::create_product::Body::Json(product),
@@ -635,7 +630,7 @@ async fn query_and_event_stream_operations_round_trip() {
         Some(ops::search_products::Response::Ok(vec![honey()]))
     );
     assert_eq!(products.last(), Some(sent));
-    let q = types::SearchQ { term: Some("honey".to_owned()), page: Some(2), filters: None };
+    let q = types::SearchQ::builder().term("honey").page(2).build();
     let sent = ops::search::Params { q: Some(q) };
     let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
     let found = (async {
@@ -955,8 +950,8 @@ fn nested_one_of_variants_are_pascal_case() {
 /// `null` in its place.
 #[test]
 fn a_value_that_does_not_write_out_does_not_build() {
-    let fields = types::TextNoteProperties { point: Some([f64::NAN, 0.0]), ..types::TextNoteProperties::new("hi") };
-    let err = types::TextNote::try_from(fields).expect_err("NaN is no JSON number");
+    let built = types::TextNoteProperties::builder().text("hi").point([f64::NAN, 0.0]).build();
+    let err = built.and_then(types::TextNote::try_from).expect_err("NaN is no JSON number");
     assert!(err.to_string().contains("NaN") || err.to_string().contains("finite"), "{err}");
 }
 
@@ -989,10 +984,8 @@ fn a_one_of_refuses_a_value_that_two_branches_match() {
 /// A map whose values have only read-only properties sends `{}` for each key, and decodes each key back.
 #[test]
 fn a_map_of_read_only_objects_sends_each_key() {
-    let tasting = types::TastingRequest {
-        judges: Some([("ana".to_owned(), types::TastingJudgesValueRequest::new())].into()),
-        ..types::TastingRequest::new()
-    };
+    let tasting =
+        types::TastingRequest::builder().judges([("ana".to_owned(), types::TastingJudgesValueRequest::new())]).build();
     let sent = serde_json::to_value(&tasting).unwrap();
     assert_eq!(sent, json!({"judges": {"ana": {}}}));
     let back: types::TastingRequest = serde_json::from_value(sent).unwrap();
@@ -1026,11 +1019,8 @@ fn an_any_of_of_overlapping_objects_keeps_every_branch() {
     assert_eq!(options.client_settings.as_ref().and_then(|c| c.setup_future_usage.as_deref()), Some("off_session"));
     assert_eq!(serde_json::to_value(&options).unwrap(), both);
     let different = types::CardOptions {
-        settings: Some(types::CardSettings { capture_method: Some("manual".to_owned()), installments: None }),
-        client_settings: Some(types::CardClientSettings {
-            capture_method: Some("automatic".to_owned()),
-            setup_future_usage: None,
-        }),
+        settings: Some(types::CardSettings::builder().capture_method("manual").build()),
+        client_settings: Some(types::CardClientSettings::builder().capture_method("automatic").build()),
     };
     assert!(serde_json::to_value(&different).is_err(), "two branches give capture_method different values");
     assert!(serde_json::from_value::<types::CardOptions>(json!(3)).is_err(), "no branch");

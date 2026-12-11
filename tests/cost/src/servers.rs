@@ -74,7 +74,9 @@ impl up::api::Api for Files {
             chunks += 1;
         }
         let bytes = i64::try_from(bytes).unwrap_or_default();
-        Ok(up::api::operations::put_file::Response::Ok(up::api::types::PutFileOk { bytes, chunks }))
+        Ok(up::api::operations::put_file::Response::Ok(
+            up::api::types::PutFileOk::builder().bytes(bytes).chunks(chunks).build(),
+        ))
     }
 }
 

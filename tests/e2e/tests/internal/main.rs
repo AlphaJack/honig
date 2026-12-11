@@ -40,7 +40,7 @@ async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
 /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
 /// The image goes out as `image/png`, the first type that the description lists for it.
 async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api::ClientError> {
-    let body = types::PutLabelBody { title: Some("Acacia honey".to_owned()), image: api::Binary::from(png) };
+    let body = types::PutLabelBody::builder().title("Acacia honey").image(png).build();
     let sku = sku.try_into()?;
     client.put_label(ops::put_label::Params::new(sku, body)).await?.into_result()?;
     Ok(())

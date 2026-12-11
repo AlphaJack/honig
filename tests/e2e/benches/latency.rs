@@ -141,7 +141,7 @@ async fn times(send: &UnboundedSender<HiveEvent>, mut next: impl AsyncFnMut() ->
     for i in 0..WARMUP + EVENTS {
         let jars = i64::try_from(i).unwrap_or_default();
         let started = Instant::now();
-        send.send(HiveEvent { hive: format!("h{i}"), jars }).expect("the handler listens");
+        send.send(HiveEvent::new(format!("h{i}"), jars)).expect("the handler listens");
         let received = next().await;
         let took = started.elapsed();
         assert_eq!(received.jars, jars, "the events arrive in order");
