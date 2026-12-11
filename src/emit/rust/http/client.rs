@@ -425,12 +425,16 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
         })
     };
     let take = params_arg(op).is_some().then(|| take_params(op));
+    let keyed =
+        op.params.iter().any(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case("Idempotency-Key"));
+    let keyed = keyed.then(|| quote!(req.extensions_mut().insert(::honig::__private::DeclaresIdempotencyKey);));
     let build = quote! {
         #take
         #path
         #query_decl
         #(#query)*
         let mut req = ::honig::__private::new_request(#method, path, query)?;
+        #keyed
         #accept
         #headers_and_body
     };

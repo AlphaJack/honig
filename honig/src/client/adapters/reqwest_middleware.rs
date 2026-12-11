@@ -19,17 +19,19 @@ impl Execute for reqwest_middleware::ClientWithMiddleware {
     fn execute(
         &self,
         req: reqwest::Request,
+        mut extensions: http::Extensions,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend {
         let client = self.clone();
-        async move { Self::execute(&client, req).await.map_err(ClientError::transport) }
+        async move { client.execute_with_extensions(req, &mut extensions).await.map_err(ClientError::transport) }
     }
 }
 
 /// A middleware that only requests safe to send again pass through. The others skip it.
 ///
 /// Those are the idempotent methods `GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS` and `TRACE` (RFC 9110 section 9.2.2), and
-/// a request with an `Idempotency-Key` header, which the server runs once per key
-/// (draft-ietf-httpapi-idempotency-key-header).
+/// a request of an operation whose description declares the `Idempotency-Key` header: the server runs it once per key
+/// (draft-ietf-httpapi-idempotency-key-header). The header alone does not count: a server that does not know it sends a
+/// second order.
 ///
 /// A middleware that retries sends a failed `POST` again, which may create twice. Wrapped in `IdempotentOnly` it
 /// retries only what is safe to send again: `.with(IdempotentOnly(retry))`.
@@ -49,7 +51,9 @@ impl<M: reqwest_middleware::Middleware> reqwest_middleware::Middleware for Idemp
         'c: 'd,
         Self: 'd,
     {
-        if req.method().is_idempotent() || req.headers().contains_key("idempotency-key") {
+        if req.method().is_idempotent()
+            || extensions.get::<crate::client::transport::DeclaresIdempotencyKey>().is_some()
+        {
             self.0.handle(req, extensions, next)
         } else {
             Box::pin(next.run(req, extensions))
@@ -60,6 +64,7 @@ impl<M: reqwest_middleware::Middleware> reqwest_middleware::Middleware for Idemp
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::transport::DeclaresIdempotencyKey;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -104,20 +109,50 @@ mod tests {
         }
     }
 
-    /// A `GET` and a `POST` with an `Idempotency-Key` reach the wrapped middleware, a `POST` without one skips it.
+    /// A `GET` reaches the wrapped middleware. A `POST` or a `PATCH` reaches it only when its operation declares the
+    /// `Idempotency-Key` header: the header alone does not count.
     #[test]
-    fn a_post_with_an_idempotency_key_passes() {
+    fn a_post_of_an_operation_that_declares_an_idempotency_key_passes() {
         let reached = Arc::new(AtomicU32::new(0));
         let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
             .with(IdempotentOnly(Counted(Arc::clone(&reached))))
             .with(Answered)
             .build();
         let url = "http://shop.test/orders";
+        let keyed = |req: reqwest_middleware::RequestBuilder| req.header("idempotency-key", "9b1f6c2e");
+        let declared = |req: reqwest_middleware::RequestBuilder| keyed(req).with_extension(DeclaresIdempotencyKey);
         let mut sent = vec![];
-        for req in [stack.get(url), stack.post(url).header("idempotency-key", "order-7"), stack.post(url)] {
+        for req in [
+            stack.get(url),
+            keyed(stack.post(url)),
+            keyed(stack.patch(url)),
+            declared(stack.post(url)),
+            declared(stack.patch(url)),
+        ] {
             crate::block_on(req.send()).unwrap();
             sent.push(reached.swap(0, Ordering::Relaxed));
         }
-        assert_eq!(sent, [1, 1, 0]);
+        assert_eq!(sent, [1, 0, 0, 1, 1]);
+    }
+
+    /// The transport hands the extensions of a generated request to the stack: the mark reaches `IdempotentOnly`.
+    #[test]
+    fn the_transport_hands_the_mark_to_the_stack() {
+        let reached = Arc::new(AtomicU32::new(0));
+        let stack = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+            .with(IdempotentOnly(Counted(Arc::clone(&reached))))
+            .with(Answered)
+            .build();
+        let mut transport = crate::ReqwestMiddlewareTransport::with_client(stack);
+        let mut sent = vec![];
+        for marked in [false, true] {
+            let mut req = http::Request::post("http://shop.test/orders").body(crate::Body::default()).unwrap();
+            if marked {
+                req.extensions_mut().insert(DeclaresIdempotencyKey);
+            }
+            crate::block_on(tower_service::Service::call(&mut transport, req)).unwrap();
+            sent.push(reached.swap(0, Ordering::Relaxed));
+        }
+        assert_eq!(sent, [0, 1]);
     }
 }
