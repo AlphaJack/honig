@@ -692,7 +692,14 @@ impl Builder<'_> {
                 let t = self.doc.local_pointer(dm);
                 branches.iter().position(|(b, _)| branch_ref(b).and_then(|r| self.doc.local_pointer(r)) == t)
             });
-            return UnionMode::Tagged { property: prop.to_owned(), default };
+            // A tag value of two branches picks neither: the union is then decoded as if it had no discriminator.
+            let all: Vec<&String> = out.iter().flat_map(|v| &v.tags).collect();
+            if all.iter().collect::<BTreeSet<_>>().len() == all.len() {
+                return UnionMode::Tagged { property: prop.to_owned(), default };
+            }
+            for v in out.iter_mut() {
+                v.tags.clear();
+            }
         }
         // 2. Inferred tag: one property with a distinct constant in every branch.
         if all_objects && let Some(mode) = inferred_tag(branches, &resolved, out) {
