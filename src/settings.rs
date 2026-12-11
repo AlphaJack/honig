@@ -31,7 +31,11 @@ pub(crate) const SETTINGS: [(&str, Option<&str>, &str); 11] = [
     ),
     ("client", Some("true"), "generates the client; a table sets allow_unknown_values = true"),
     ("server", Some("true"), "generates the server; a table sets allow_unimplemented = true"),
-    ("operations", Some("all operations"), "lists the operationIds to generate"),
+    (
+        "operations",
+        Some("all operations"),
+        "selects operations by operationId and by first tag, like { ids = [\"getOrder\"], tags = [\"orders\"] }",
+    ),
     ("tests", Some("false"), "generates a test that the description's examples decode"),
     (
         "keep_unknown_properties",
@@ -75,9 +79,9 @@ pub(crate) struct Settings {
     pub keep_unknown: bool,
     /// The crate has no library target (no `[lib]` and no `src/lib.rs`). The module is visible to the crate only.
     pub binary: bool,
-    /// `operations = [...]`: the only operations that the client calls and the server serves, by `operationId`. `None`
-    /// for every one.
-    pub operations: Option<Vec<String>>,
+    /// `operations = { ids, tags }`: the only operations that the client calls and the server serves. `None` for every
+    /// one.
+    pub operations: Option<Selection>,
     /// `overlays`: Overlay files applied in order to the spec. They are relative to `root`.
     pub overlays: Vec<PathBuf>,
 }
@@ -464,12 +468,7 @@ pub(crate) fn settings<'a>(module: impl Into<Module<'a>>, path: &Path) -> Result
         Some(item) => item.as_bool().ok_or_else(|| setting(&name, "mod_rs", "true or false", shown(item)))?,
     };
     let (client, server) = halves(table, &name)?;
-    let operations = table
-        .get("operations")
-        .map(|item| {
-            string_array(Some(item)).ok_or_else(|| setting(&name, "operations", "a list of operationIds", shown(item)))
-        })
-        .transpose()?;
+    let operations = selection(table, &name)?;
     Ok(Settings {
         table: name.clone(),
         root,
@@ -553,6 +552,32 @@ fn half<'a>(
         });
     }
     Ok((true, Some(settings)))
+}
+
+/// Which operations an `operations` table selects: those that `ids` lists and those whose first tag `tags` lists.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Selection {
+    /// `ids`: operations by `operationId` or by their generated name.
+    pub ids: Vec<String>,
+    /// `tags`: operations by their first tag only, so two modules that list different tags never share an operation.
+    pub tags: Vec<String>,
+}
+
+/// Returns the `operations` table: `{ ids = [...], tags = [...] }`. `None` without it.
+fn selection(table: &dyn TableLike, module: &str) -> Result<Option<Selection>, Error> {
+    const KEYS: [&str; 2] = ["ids", "tags"];
+    let Some(item) = table.get("operations") else { return Ok(None) };
+    let wanted = "a table like { ids = [\"getOrder\"], tags = [\"orders\"] }";
+    let selection = item.as_table_like().ok_or_else(|| setting(module, "operations", wanted, shown(item)))?;
+    let table = format!("{module}.operations");
+    if let Some((unknown, _)) = selection.iter().find(|(k, _)| !KEYS.contains(k)) {
+        return Err(Error::UnknownSetting { table, key: unknown.to_owned(), known: KEYS.to_vec() });
+    }
+    let list = |key: &str, what: &str| match selection.get(key) {
+        None => Ok(vec![]),
+        Some(item) => string_array(Some(item)).ok_or_else(|| setting(&table, key, what, shown(item))),
+    };
+    Ok(Some(Selection { ids: list("ids", "a list of operationIds")?, tags: list("tags", "a list of tags")? }))
 }
 
 /// Returns the `derives` table: `Type = ["Path", ...]` with `"*"` for all.
@@ -970,18 +995,27 @@ mod tests {
         );
     }
 
-    /// One list of operations serves both halves. A list on a half is a setting that the half does not have.
+    /// One `operations` table serves both halves. A table on a half is a setting that the half does not have.
     #[test]
-    fn operations_are_one_list_for_both_halves() {
+    fn operations_are_one_table_for_both_halves() {
         let one =
             |module: &str| modules_of(&format!("[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\n{module}"));
-        let s = one("operations = [\"getOrder\"]\n").unwrap();
-        assert_eq!(s[0].operations, Some(vec!["getOrder".to_owned()]));
+        let s = one("operations = { ids = [\"getOrder\"], tags = [\"orders\"] }\n").unwrap();
+        let selection = Selection { ids: vec!["getOrder".to_owned()], tags: vec!["orders".to_owned()] };
+        assert_eq!(s[0].operations, Some(selection));
+        let tags = one("operations = { tags = [\"orders\"] }\n").unwrap();
+        assert_eq!(tags[0].operations, Some(Selection { ids: vec![], tags: vec!["orders".to_owned()] }));
         assert_eq!(one("client = true\n").unwrap()[0].operations, None);
         assert_eq!(
-            one("client = { operations = [\"getOrder\"] }\n").unwrap_err().to_string(),
+            one("client = { operations = { ids = [\"getOrder\"] } }\n").unwrap_err().to_string(),
             "[package.metadata.honig.api.client] has no setting `operations`. The settings are allow_unknown_values"
         );
+        assert_eq!(
+            one("operations = { tag = [\"orders\"] }\n").unwrap_err().to_string(),
+            "[package.metadata.honig.api.operations] has no setting `tag`. The settings are ids, tags"
+        );
+        let list = one("operations = [\"getOrder\"]\n").unwrap_err().to_string();
+        assert!(list.contains("a table like { ids = [\"getOrder\"], tags = [\"orders\"] }"), "{list}");
     }
 
     #[test]

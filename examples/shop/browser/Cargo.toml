@@ -18,4 +18,4 @@ serde = { version = "1", features = ["derive"] }
 descriptions = ["../public.yaml"]
 mod_rs = false
 server = false
-operations = ["signIn", "checkout", "signOut"]
+operations = { ids = ["signIn", "checkout", "signOut"] }

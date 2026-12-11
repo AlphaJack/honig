@@ -576,7 +576,10 @@ fn a_server_for_some_operations_holds_the_types_they_reach() {
     let opts = crate::emit::Options {
         client: None,
         server: Some(ServerSettings { allow_unimplemented: true }),
-        operations: Some(vec!["createOrder".to_owned()]),
+        operations: Some(crate::settings::Selection {
+            ids: vec!["createOrder".to_owned()],
+            ..crate::settings::Selection::default()
+        }),
         ..crate::emit::Options::default()
     };
     super::common::new_crate(&spec, &out, "served-subset", &opts);

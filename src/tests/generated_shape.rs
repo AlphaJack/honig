@@ -736,7 +736,10 @@ fn an_operation_is_listed_by_its_id_or_its_name() {
     );
     let listed = |names: &[&str]| {
         let opts = crate::emit::Options {
-            operations: Some(names.iter().map(|n| (*n).to_owned()).collect()),
+            operations: Some(crate::settings::Selection {
+                ids: names.iter().map(|n| (*n).to_owned()).collect(),
+                ..crate::settings::Selection::default()
+            }),
             ..crate::emit::Options::default()
         };
         let files = common::generate(&doc, &[], &opts).unwrap().files;
@@ -747,6 +750,43 @@ fn an_operation_is_listed_by_its_id_or_its_name() {
     assert_eq!(listed(&["get_c"]), [false, false, true]);
     assert_eq!(listed(&["fetchB"]), [false, true, false], "by id");
     assert_eq!(listed(&["fetch_b"]), [false, true, false], "by name");
+}
+
+/// The `tags` of `operations` select an operation by its first tag only, so two modules that list different tags never
+/// both serve one operation. `ids` adds to them. A tag that is no operation's first tag fails, and an operation without
+/// a tag that `ids` does not list gets a warning: no tag can select it.
+#[test]
+fn tags_select_an_operation_by_its_first_tag() {
+    let ok = json!({"204": {"description": "ok"}});
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/orders": {"get": {"operationId": "listOrders", "tags": ["orders", "customers"], "responses": ok}},
+            "/customers": {"get": {"operationId": "listCustomers", "tags": ["customers"], "responses": ok}},
+            "/health": {"get": {"operationId": "health", "responses": ok}}}),
+        &json!({}),
+    );
+    let generate = |tags: &[&str], ids: &[&str]| {
+        let strings = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect();
+        let selection = crate::settings::Selection { ids: strings(ids), tags: strings(tags) };
+        let opts = crate::emit::Options { operations: Some(selection), ..crate::emit::Options::default() };
+        common::generate(&doc, &[], &opts)
+    };
+    let selected = |tags: &[&str], ids: &[&str]| {
+        let generated = generate(tags, ids).unwrap();
+        let client = common::file(&generated.files, "client.rs").to_owned();
+        let warnings: Vec<String> = generated.diagnostics.0.iter().map(|d| d.pointer.clone()).collect();
+        let functions = ["list_orders(", "list_customers(", "health("];
+        (functions.map(|f| client.contains(&format!("pub async fn {f}"))), warnings)
+    };
+    let health = vec!["/paths/~1health/get".to_owned()];
+    assert_eq!(selected(&["customers"], &[]), ([false, true, false], health.clone()), "second tag");
+    assert_eq!(selected(&["orders"], &[]), ([true, false, false], health), "first tag");
+    assert_eq!(selected(&["orders"], &["health"]), ([true, false, true], vec![]), "union");
+    assert_eq!(selected(&[], &["health"]), ([false, false, true], vec![]), "no tag listed: no warning");
+    let errors =
+        |tags: &[&str]| -> Vec<String> { generate(tags, &[]).unwrap_err().0.into_iter().map(|d| d.message).collect() };
+    let missing = "is the first tag of no operation: check `tags` in `operations`";
+    assert_eq!(errors(&["billing"]), [format!("`billing` {missing}")]);
 }
 
 /// A tag nested deeper than 16 parents is left out, and a parent shows only for a descendant that shows.
