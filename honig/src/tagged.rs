@@ -200,6 +200,28 @@ impl<'de> Content<'de> {
     }
 }
 
+/// The first branch of a union that failed to decode a value: its error and [`point_into`] of its type.
+pub type FirstFailure = Option<(String, fn(&Content<'_>))>;
+
+/// Records where inside `v` decoding `T` fails, for the path tracker of the whole body.
+pub fn point_into<T: de::DeserializeOwned>(v: &Content<'_>) {
+    if let Some(pointer) = v.failure::<T>() {
+        crate::path::nested_failure(pointer);
+    }
+}
+
+/// Returns the error of a union that decodes `v` with no branch: the error of the first branch that failed, which points
+/// inside `v` where that branch fails, or "matches no variant" when no branch fits.
+pub fn no_branch<E: de::Error>(keyword: crate::Keyword, v: &Content<'_>, first: FirstFailure) -> E {
+    match first {
+        Some((message, point)) => {
+            point(v);
+            crate::violation::fail(keyword, message)
+        }
+        None => crate::violation::fail(keyword, "matches no variant"),
+    }
+}
+
 /// Whether an object can be a struct whose fields are `(name, present, kinds)`.
 ///
 /// Each field that must be present is, and each one present has one of its kinds (any kind when empty). An untagged

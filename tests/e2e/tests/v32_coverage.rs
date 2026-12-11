@@ -1424,3 +1424,10 @@ fn a_discriminator_without_mapping_picks_an_inline_branch() {
     assert!(matches!(max.into_inner(), types::CalculationVariants::MaxOrMin(_)));
     assert!(serde_json::from_value::<types::Calculation>(json!({"operator": "max"})).is_err());
 }
+
+/// A value that no branch of a union takes points where inside it the first branch that fits fails.
+#[test]
+fn a_union_error_points_inside_the_branch() {
+    let err = json_decode::<types::Consignment>(None, br#"{"shipping": {"carrier": "Parcelforce"}}"#).unwrap_err();
+    assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/shipping/carrier"), "{err:?}");
+}

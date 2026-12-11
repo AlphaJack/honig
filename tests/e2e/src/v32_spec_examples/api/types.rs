@@ -1042,7 +1042,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -1052,7 +1052,11 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Event(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<ServerSentEventStreamsBodyItemEvent>,
+                        ));
                 }
             }
         }
@@ -1063,7 +1067,13 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<
+                                ServerSentEventStreamsBodyItemObject1,
+                            >,
+                        ));
                 }
             }
         }
@@ -1074,7 +1084,13 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<
+                                ServerSentEventStreamsBodyItemObject2,
+                            >,
+                        ));
                 }
             }
         }
@@ -1090,12 +1106,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<ServerSentEventStreamsBodyItemEvent>
