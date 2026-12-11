@@ -200,7 +200,7 @@ pub fn allocs_at(budgets: &[f64; BENCH_SIZES.len()], size: usize) -> f64 {
     budgets[BENCH_SIZES.iter().rposition(|&s| s <= size).unwrap_or(0)]
 }
 
-/// Every kind of path at `size`. Set [`SIZE`] to it before the routers serve.
+/// Every kind of path at `size`. Set [`SIZE`](payload::SIZE) to it before the routers serve.
 pub fn paths(size: usize) -> Vec<Path> {
     let path = |name, method, uri, accept, (max_allocs, max_time)| Path {
         name,
