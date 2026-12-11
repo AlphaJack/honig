@@ -181,29 +181,10 @@ pub fn decode_query(
                 .filter(|(k, _, _)| k.strip_prefix(name) == Some("[]"))
                 .map(|(_, v, _)| Value::String(v.clone().into_owned()))
                 .collect();
-            (!items.is_empty()).then_some(Value::Array(items))
+            // Items that hold objects come as `name[0][key]`: an object keyed by index, which decodes as a list.
+            if items.is_empty() { decode_deep(pairs, name, at)? } else { Some(Value::Array(items)) }
         }
-        (Style::DeepObject, _) => {
-            let mut root = Map::new();
-            let mut any = false;
-            for (k, v, _) in pairs {
-                let Some(rest) = k.strip_prefix(name).filter(|r| r.starts_with('[')) else { continue };
-                any = true;
-                let keys: Vec<&str> = rest.split(['[', ']']).filter(|s| !s.is_empty()).collect();
-                if keys.len() > MAX_DEPTH {
-                    return Err(Rejection::invalid(at, format!("is nested deeper than {MAX_DEPTH} levels")));
-                }
-                insert_deep(&mut root, &keys, v).map_err(|depth| {
-                    let mut pointer = at.to_owned();
-                    for k in keys.iter().take(depth) {
-                        pointer.push('/');
-                        pointer.push_str(&k.replace('~', "~0").replace('/', "~1"));
-                    }
-                    Rejection::invalid(pointer, "is both a value and an object")
-                })?;
-            }
-            any.then_some(Value::Object(root))
-        }
+        (Style::DeepObject, _) => decode_deep(pairs, name, at)?,
         (_, Shape::Primitive) => values().next().map(|v| Value::String(v.to_owned())),
         (Style::SpaceDelimited, Shape::Array | Shape::Object) => split_one(values().next(), shape, ' ', at)?,
         (Style::PipeDelimited, Shape::Array | Shape::Object) => split_one(values().next(), shape, '|', at)?,
@@ -239,6 +220,29 @@ pub fn decode_query(
             }
         }
     })
+}
+
+/// Decodes a `deepObject` parameter from its `name[key]` pairs: nested keys nest objects and a repeated key is a list.
+fn decode_deep(pairs: &Query<'_>, name: &str, at: &str) -> Result<Option<Value>, Rejection> {
+    let mut root = Map::new();
+    let mut any = false;
+    for (k, v, _) in pairs {
+        let Some(rest) = k.strip_prefix(name).filter(|r| r.starts_with('[')) else { continue };
+        any = true;
+        let keys: Vec<&str> = rest.split(['[', ']']).filter(|s| !s.is_empty()).collect();
+        if keys.len() > MAX_DEPTH {
+            return Err(Rejection::invalid(at, format!("is nested deeper than {MAX_DEPTH} levels")));
+        }
+        insert_deep(&mut root, &keys, v).map_err(|depth| {
+            let mut pointer = at.to_owned();
+            for k in keys.iter().take(depth) {
+                pointer.push('/');
+                pointer.push_str(&k.replace('~', "~0").replace('/', "~1"));
+            }
+            Rejection::invalid(pointer, "is both a value and an object")
+        })?;
+    }
+    Ok(any.then_some(Value::Object(root)))
 }
 
 /// Splits the value of a comma-delimited query parameter at `at` as sent, when it is sent, and then decodes each part:

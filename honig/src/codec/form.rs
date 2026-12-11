@@ -491,4 +491,39 @@ mod tests {
         let got: Value = form_decode_with(None, b"meta=%7B%22a%22%3A1%7D&note=%7B%7D", &styles, &types).unwrap();
         assert_eq!(got, serde_json::json!({"meta": {"a": 1}, "note": "{}"}));
     }
+
+    /// A `deepObject` field sends an array of objects with indexes and an array of scalars with empty brackets, at any
+    /// depth, and decodes both back.
+    #[test]
+    fn a_deep_object_field_sends_arrays_in_brackets() {
+        #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+        struct Order {
+            lines: Vec<Line>,
+            shipping: Shipping,
+        }
+        #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+        struct Line {
+            quantity: u32,
+            sku: String,
+        }
+        #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+        struct Shipping {
+            countries: Vec<String>,
+        }
+        let deep = Serialization { style: Style::DeepObject, explode: true, allow_reserved: false };
+        let order = Order {
+            lines: vec![Line { quantity: 1, sku: "JAR-250".into() }, Line { quantity: 2, sku: "JAR-500".into() }],
+            shipping: Shipping { countries: vec!["DE".into(), "FR".into()] },
+        };
+        let body = form_encode_styled(&order, &[("lines", deep), ("shipping", deep)]).unwrap();
+        assert_eq!(
+            String::from_utf8(body.clone()).unwrap(),
+            "lines%5B0%5D%5Bquantity%5D=1&lines%5B0%5D%5Bsku%5D=JAR-250&lines%5B1%5D%5Bquantity%5D=2\
+             &lines%5B1%5D%5Bsku%5D=JAR-500&shipping%5Bcountries%5D%5B%5D=DE&shipping%5Bcountries%5D%5B%5D=FR"
+        );
+        let styles =
+            [("lines", Style::DeepObject, Shape::Array, true), ("shipping", Style::DeepObject, Shape::Object, true)];
+        let decoded: Order = form_decode_styled(None, &body, &styles).unwrap();
+        assert_eq!(decoded, order);
+    }
 }

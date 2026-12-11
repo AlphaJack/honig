@@ -3,7 +3,7 @@
 use std::fmt;
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::binary::{BINARY, raw_part};
 use crate::raw_value::RAW_VALUE;
@@ -78,6 +78,11 @@ pub(crate) fn boolean(text: &str) -> Option<bool> {
 /// Returns why a text is not a boolean.
 pub(crate) fn not_a_boolean() -> CoerceError {
     CoerceError("is not a boolean".to_owned())
+}
+
+/// Whether the keys of `o` are the indexes 0 to n-1, as `deepObject` items `name[0][key]` decode.
+fn is_indexed(o: &Map<String, Value>) -> bool {
+    !o.is_empty() && (0..o.len()).all(|i| o.contains_key(&i.to_string()))
 }
 
 /// Text parsed as a number of `$ty` by [`number`].
@@ -226,6 +231,11 @@ impl<'de> Deserializer<'de> for Coerce {
                     _ => v.visit_seq(CoerceSeq(vec![Value::String(s)].into_iter())),
                 }
             }
+            // `deepObject` items sent as `name[0][key]`: an object keyed by the indexes 0 to n-1.
+            Value::Object(mut o) if is_indexed(&o) => {
+                let items: Vec<Value> = (0..o.len()).filter_map(|i| o.remove(&i.to_string())).collect();
+                v.visit_seq(CoerceSeq(items.into_iter()))
+            }
             // A single repeated-key value arrives as a scalar.
             other @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_)) => {
                 v.visit_seq(CoerceSeq(vec![other].into_iter()))
@@ -257,7 +267,7 @@ impl<'de> Deserializer<'de> for Coerce {
                         Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
                         // An empty root (`<address/>`): an object with no properties set.
                         Ok(Value::String(text)) if text.trim().is_empty() => {
-                            Self(Value::Object(serde_json::Map::new())).deserialize_map(v)
+                            Self(Value::Object(Map::new())).deserialize_map(v)
                         }
                         Ok(_) => {
                             Err(CoerceError("expected an object, found an XML element without children".to_owned()))
