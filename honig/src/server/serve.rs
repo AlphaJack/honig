@@ -72,10 +72,12 @@ impl<Id: Operation> Config<Id> {
     pub(crate) fn unrouted(&self, head: &http::request::Parts, rejection: Rejection) -> Response {
         let event = Event::new(None, &head.method);
         if head.method == http::Method::OPTIONS {
-            let allow = match &rejection {
-                Rejection::MethodNotAllowed(allow) => Some(Some(crate::reject::allow_header(allow))),
-                Rejection::InvalidTarget if head.uri.path() == "*" => Some(None),
-                _ => None,
+            let allow = if let Rejection::MethodNotAllowed(allow) = &rejection {
+                Some(Some(crate::reject::allow_header(allow)))
+            } else if matches!(rejection, Rejection::InvalidTarget) && head.uri.path() == "*" {
+                Some(None)
+            } else {
+                None
             };
             if let Some(allow) = allow {
                 let mut resp = crate::message::new_response(http::StatusCode::NO_CONTENT);
