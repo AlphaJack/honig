@@ -31,6 +31,9 @@ pub enum Rejection {
     PayloadTooLarge(usize),
     /// The `Content-Type` of the body is none that the operation declares: (sent, declared) (415).
     UnsupportedMediaType(String, String),
+    /// The body has a `Content-Encoding` other than `identity`, which the server does not inflate: the coding sent
+    /// (415, RFC 9110 section 15.5.16). A layer outside the server inflates it.
+    UnsupportedEncoding(String),
     /// The body does not decode for a cause that points to no place in the request (400).
     Decode(String),
     /// The body did not arrive. The connection broke or a timeout of yours passed. It carries why (400).
@@ -77,6 +80,7 @@ impl Rejection {
         let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
+            Self::UnsupportedEncoding(_) => add_header(&mut r, "Accept-Encoding", "identity".into()),
             Self::Layer(e) | Self::Handler(e) => {
                 r.headers_mut().extend(e.headers.as_ref().clone());
             }
@@ -126,7 +130,7 @@ impl Rejection {
             Self::NotImplemented => "not_implemented",
             Self::NotAcceptable(_) => "not_acceptable",
             Self::PayloadTooLarge(_) => "payload_too_large",
-            Self::UnsupportedMediaType(..) => "unsupported_media_type",
+            Self::UnsupportedMediaType(..) | Self::UnsupportedEncoding(_) => "unsupported_media_type",
             Self::Decode(_) | Self::Unreadable(_) | Self::InvalidTarget => "bad_request",
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
@@ -148,7 +152,7 @@ impl Rejection {
             Self::NotImplemented => S::NOT_IMPLEMENTED,
             Self::NotAcceptable(_) => S::NOT_ACCEPTABLE,
             Self::PayloadTooLarge(_) => S::PAYLOAD_TOO_LARGE,
-            Self::UnsupportedMediaType(..) => S::UNSUPPORTED_MEDIA_TYPE,
+            Self::UnsupportedMediaType(..) | Self::UnsupportedEncoding(_) => S::UNSUPPORTED_MEDIA_TYPE,
             Self::Decode(_) | Self::Unreadable(_) | Self::Invalid(_) | Self::InvalidTarget => S::BAD_REQUEST,
             Self::Unauthorized => S::UNAUTHORIZED,
             Self::Layer(e) | Self::Handler(e) => e.status,
@@ -170,6 +174,7 @@ impl Rejection {
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
+            | Self::UnsupportedEncoding(_)
             | Self::Decode(_)
             | Self::Unreadable(_)
             | Self::Invalid(_) => Some(self.to_string()),
@@ -372,6 +377,7 @@ impl Rejection {
             | Self::NotAcceptable(_)
             | Self::PayloadTooLarge(_)
             | Self::UnsupportedMediaType(..)
+            | Self::UnsupportedEncoding(_)
             | Self::Decode(_)
             | Self::Unreadable(_)
             | Self::Invalid(_)
@@ -392,6 +398,9 @@ impl fmt::Display for Rejection {
             Self::PayloadTooLarge(limit) => write!(f, "request body exceeds {limit} bytes"),
             Self::UnsupportedMediaType(sent, declared) => {
                 write!(f, "Content-Type `{sent}` is not one of: {declared}")
+            }
+            Self::UnsupportedEncoding(sent) => {
+                write!(f, "Content-Encoding `{sent}` is not accepted; send the body as it is")
             }
             Self::Decode(why) | Self::Encode(why) => f.write_str(why),
             Self::Unreadable(why) => write!(f, "unreadable request body: {why}"),
@@ -527,6 +536,7 @@ mod tests {
             (Rejection::NotAcceptable(vec!["application/json"]), 406, "not_acceptable"),
             (Rejection::PayloadTooLarge(10), 413, "payload_too_large"),
             (unsupported, 415, "unsupported_media_type"),
+            (Rejection::UnsupportedEncoding("zstd".into()), 415, "unsupported_media_type"),
             (Rejection::Decode("no JSON".into()), 400, "bad_request"),
             (Rejection::Unreadable("timed out".into()), 400, "bad_request"),
             (Rejection::invalid("/query/limit", "is not a number"), 400, "invalid"),
@@ -561,6 +571,7 @@ mod tests {
             | Rejection::NotAcceptable(_)
             | Rejection::PayloadTooLarge(_)
             | Rejection::UnsupportedMediaType(..)
+            | Rejection::UnsupportedEncoding(_)
             | Rejection::Decode(_)
             | Rejection::Unreadable(_)
             | Rejection::Invalid(_)

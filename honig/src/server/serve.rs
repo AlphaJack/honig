@@ -198,6 +198,23 @@ impl<C, Id: Copy> Call<C, Id> {
     }
 }
 
+/// Refuses a body whose `Content-Encoding` is other than `identity`.
+///
+/// The server inflates no coding, so a body that no layer outside it inflated would decode as its compressed bytes.
+///
+/// # Errors
+/// [`Rejection::UnsupportedEncoding`] with the coding sent.
+fn check_encoding(headers: &http::HeaderMap) -> Result<(), Rejection> {
+    for value in headers.get_all(http::header::CONTENT_ENCODING) {
+        let text = String::from_utf8_lossy(value.as_bytes());
+        let coding = text.split(',').map(str::trim).find(|c| !c.is_empty() && !c.eq_ignore_ascii_case("identity"));
+        if let Some(coding) = coding {
+            return Err(Rejection::UnsupportedEncoding(coding.to_owned()));
+        }
+    }
+    Ok(())
+}
+
 /// Returns the `Accept` header as text.
 fn accept_text(headers: &http::HeaderMap) -> Option<std::borrow::Cow<'_, str>> {
     crate::message::first_header(headers, http::header::ACCEPT)
@@ -290,6 +307,8 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
                 .ok_or_else(|| exit.fail(Rejection::NotAcceptable(op.produces.to_vec())))?
         };
+        // 415 before the body is read: its compressed bytes would decode as nonsense.
+        check_encoding(request.headers()).map_err(|rejection| exit.fail(rejection))?;
         let limit = exit.config.max_body_bytes;
         // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
         // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.

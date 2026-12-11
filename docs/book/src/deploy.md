@@ -43,6 +43,6 @@ The server has no timeout for a body that stops arriving: it waits as long as th
 
 ## Compression
 
-The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the small upload that inflates past the limit gets `413` and cannot fill the server's memory.
+The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the small upload that inflates past the limit gets `413` and cannot fill the server's memory. A compressed body that reaches the server without the layer gets `415` with `Accept-Encoding: identity`.
 
 Next: [observability](observability.md).

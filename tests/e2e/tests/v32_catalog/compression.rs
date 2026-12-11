@@ -1,4 +1,5 @@
-//! The page "Deploy" of the book: compression outside the server, and the body limit on the inflated body.
+//! The page "Deploy" of the book: compression outside the server, the body limit on the inflated body, and `415` for
+//! a compressed body that reaches the server.
 
 use honig::Body;
 use honig::http::{Request, Response, StatusCode, header};
@@ -34,12 +35,17 @@ fn product(len: usize) -> Vec<u8> {
 
 /// A request of the staff that adds the product `body`, compressed with gzip.
 fn add(body: &[u8]) -> Request<Body> {
+    send("gzip", gzip(body))
+}
+
+/// A request of the staff that adds a product: `body` in the `Content-Encoding` `encoding`.
+fn send(encoding: &str, body: Vec<u8>) -> Request<Body> {
     Request::post("/api/internal/v1/products")
         .header("authorization", "Bearer secret")
         .header(header::CONTENT_TYPE, "application/json")
-        .header(header::CONTENT_ENCODING, "gzip")
+        .header(header::CONTENT_ENCODING, encoding)
         .header(header::ACCEPT_ENCODING, "gzip")
-        .body(Body::from(gzip(body)))
+        .body(Body::from(body))
         .unwrap()
 }
 
@@ -51,4 +57,14 @@ async fn a_compressed_body_counts_against_the_limit_once_inflated() {
     assert_eq!(refused.status(), StatusCode::PAYLOAD_TOO_LARGE);
     let added = compressed(1024 * 1024).oneshot(add(&product(100))).await.unwrap();
     assert_eq!(added.status(), StatusCode::CREATED);
+}
+
+#[tokio::test]
+async fn a_compressed_body_without_the_layer_is_refused_before_it_decodes() {
+    let server = || api::Server::new(Shop::default()).into_service();
+    let refused = server().oneshot(add(&product(3))).await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(refused.headers()[header::ACCEPT_ENCODING], "identity");
+    let plain = server().oneshot(send("identity", product(3))).await.unwrap();
+    assert_eq!(plain.status(), StatusCode::CREATED);
 }
