@@ -337,7 +337,7 @@ macro_rules! responses {
             [$($e)* $(#[doc = $doc])* $v,] $($rest)*);
     };
     (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
-        $(#[doc = $doc:expr])* #[status($c:expr)] #[show_body] $v:ident($t:ty), $($rest:tt)*) => {
+        $(#[doc = $doc:expr])* #[status($c:expr)] #[show_body] $v:ident($t:ty $(,)?), $($rest:tt)*) => {
         $crate::responses!(@v $phase $ctx
             [$($d)* Self::$v(body) => format_args!(
                 concat!("status {} (", stringify!($v), "): {}"), $c.as_u16(), $crate::__private::JsonText(body)
@@ -347,7 +347,7 @@ macro_rules! responses {
             [$($e)* $(#[doc = $doc])* $v($t),] $($rest)*);
     };
     (@v $phase:ident $ctx:tt [$($d:tt)*] [$($s:tt)*] [$($i:tt)*] [$($e:tt)*]
-        $(#[doc = $doc:expr])* #[status($c:expr)] $v:ident($t:ty), $($rest:tt)*) => {
+        $(#[doc = $doc:expr])* #[status($c:expr)] $v:ident($t:ty $(,)?), $($rest:tt)*) => {
         $crate::responses!(@v $phase $ctx
             [$($d)* Self::$v(..) => format_args!(concat!("status {} (", stringify!($v), ")"), $c.as_u16()),]
             [$($s)* Self::$v(..) => $c,]

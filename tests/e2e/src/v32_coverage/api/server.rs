@@ -281,6 +281,10 @@ impl<A: Api> super::operations::Schemes for A {
     type Oauth2 = <A as Api>::Oauth2;
 }
 use super::operations::Oauth2Scope;
+impl __private::Sealed
+for super::types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {}
+impl ::honig::ErrorBody
+for super::types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {}
 impl __private::Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
 impl __private::Sealed for super::types::ArchiveConflict {}
@@ -1225,6 +1229,10 @@ async fn create_receipt<A: Api>(
 static GET_RESERVATION_CANCELLATION_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
+    error_media: |status| match status {
+        ::honig::http::StatusCode::SERVICE_UNAVAILABLE => &["application/json"],
+        _ => &[],
+    },
     ..::honig::op!(ops::get_reservation_cancellation)
 };
 async fn get_reservation_cancellation<A: Api>(

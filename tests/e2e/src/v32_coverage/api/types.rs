@@ -18,6 +18,24 @@ impl WarehouseInventoryReservationCancellationConfirmationSummary {
         Self { reservation: None }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub retry: Option<String>,
+    }
+}
+impl WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { retry: None }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Price {
     Integer(i64),
@@ -12483,6 +12501,14 @@ pub mod builders {
         required {}
         optional {
             reservation: String = "reservation",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem => super::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem;
+        required {}
+        optional {
+            retry: String = "retry",
         }
         fixed {}
     }
