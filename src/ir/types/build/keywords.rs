@@ -864,6 +864,12 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
             }
         }
     }
+    // `enum: [null]` allows `null` alone, whatever else `type` lists beside `null`: OpenAPI 3.0 writes "only null" as
+    // `nullable: true` with `enum: [null]`.
+    let null_only = json::array(o, "enum").next().is_some() && json::array(o, "enum").all(Value::is_null);
+    if null_only && (types.is_empty() || types.iter().any(|t| t == "null")) {
+        types = vec!["null".to_owned()];
+    }
     let nullable = types.iter().any(|t| t == "null")
         || json::array(o, "enum").any(Value::is_null)
         || o.get("oneOf")

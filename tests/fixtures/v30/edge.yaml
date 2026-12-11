@@ -227,6 +227,14 @@ components:
           anyOf:
             - {$ref: '#/components/schemas/Money'}
             - {nullable: true}
+    # "Only null" in 3.0: `nullable: true` with `enum: [null]`. Beside an object branch it takes `null` alone.
+    Invoice:
+      type: object
+      properties:
+        credit:
+          oneOf:
+            - {$ref: '#/components/schemas/Money'}
+            - {type: object, nullable: true, enum: [null]}
     OrderPage:
       type: object
       required: [items]

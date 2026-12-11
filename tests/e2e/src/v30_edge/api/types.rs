@@ -185,6 +185,24 @@ impl Vehicle {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Invoice {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub credit: Option<InvoiceCreditChecked>,
+    }
+}
+impl Invoice {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { credit: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderPage {
         pub items: Vec<Order>,
@@ -415,6 +433,34 @@ impl From<Money> for OrderDiscount {
         Self::Money(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct InvoiceCredit(pub(super) InvoiceCreditVariants);
+::honig::checked_deserialize!(InvoiceCredit, InvoiceCreditVariants, once);
+impl InvoiceCredit {
+    fn checked(
+        value: InvoiceCreditVariants,
+        json: &__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let hits = [json.matches::<Money>(), json.matches::<()>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    __private::violation(
+                        out,
+                        &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(InvoiceCredit, InvoiceCreditVariants);
+::honig::checked_impls!(InvoiceCredit, InvoiceCreditVariants);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ListOrdersLimit(pub(super) i32);
@@ -607,6 +653,57 @@ impl From<Van> for VehicleVariants {
         Self::Van(branch)
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InvoiceCreditVariants {
+    Money(Money),
+    Null(()),
+}
+::honig::union_serialize!(InvoiceCreditVariants { Money, Null });
+::honig::by_kind_deserialize!(
+    InvoiceCreditVariants OneOf {
+        Null => Null,
+        Object => Money,
+    };
+    Bool | Integer | Number | String | Array => none
+);
+impl From<Money> for InvoiceCreditVariants {
+    fn from(branch: Money) -> Self {
+        Self::Money(branch)
+    }
+}
+impl From<()> for InvoiceCreditVariants {
+    fn from(branch: ()) -> Self {
+        Self::Null(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct InvoiceCreditChecked(pub(super) InvoiceCredit);
+::honig::checked_deserialize!(InvoiceCreditChecked, InvoiceCredit, once);
+impl InvoiceCreditChecked {
+    fn checked(
+        value: InvoiceCredit,
+        json: &__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let hits = [json.matches::<Money>(), json.matches::<()>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    __private::violation(
+                        out,
+                        &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(InvoiceCreditChecked, InvoiceCredit);
+::honig::checked_impls!(InvoiceCreditChecked, InvoiceCredit);
 pub mod builders {
     use super::super::types;
     ::honig::typestate_builder! {
@@ -679,6 +776,14 @@ pub mod builders {
             labels: std::collections::BTreeMap<String, String> = "labels",
             payment: types::OrderPayment = "payment",
             discount: types::OrderDiscount = "discount",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        Invoice => super::Invoice;
+        required {}
+        optional {
+            credit: types::InvoiceCreditChecked = "credit",
         }
         fixed {}
     }
