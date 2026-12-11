@@ -1618,6 +1618,25 @@ fn an_ignored_header_parameter_is_a_warning() {
     }
 }
 
+/// OAS 3.2 section 4.14.3.1: `itemSchema` describes each item of a sequential media type, so a body with one is a
+/// sequence whatever its name. A JSON lines name under `x-` is read as JSON lines with no word; a name of no known
+/// framing is read as JSON lines with a warning; a body of one value says that its `itemSchema` is not read.
+#[test]
+fn an_item_schema_makes_a_sequence() {
+    for (media, lines, warned) in
+        [("application/x-jsonl", true, false), ("application/vnd.shop.orders", true, true), ("text/csv", false, true)]
+    {
+        let paths = json!({"/orders": {"get": {"operationId": "export", "responses": {"200": {"description": "ok",
+            "content": {media: {"itemSchema": {"type": "object"}}}}}}}});
+        let made = common::generate(&doc(&paths, &json!({})), &[], &client_only()).expect("generates");
+        let client = common::file(&made.files, "client.rs");
+        assert_eq!(client.contains("Framing::JsonLines"), lines, "{media}: {client}");
+        let at = format!("/paths/~1orders/get/responses/200/content/{}/itemSchema", media.replace('/', "~1"));
+        let warnings = made.diagnostics.iter().filter(|d| d.pointer == at).count();
+        assert_eq!(warnings, usize::from(warned), "{media}: {:#?}", made.diagnostics);
+    }
+}
+
 /// A `deepObject` array is outside OAS 3.2 section 4.12.5: one warning for the parameter, however many operations
 /// share it.
 #[test]

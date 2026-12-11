@@ -6,7 +6,7 @@ use honig::__private::{class, reason};
 use honig::http::StatusCode;
 use serde_json::Value;
 
-use super::media::{MediaKind, XmlRoot, limits_text, unchecked_keywords, xml_root, xml_ty};
+use super::media::{MediaKind, XmlRoot, limits_text, sequence_kind, unchecked_keywords, xml_root, xml_ty};
 use super::names::{Name, reserved, unique, unique_sorted};
 use super::refs::resolve_value;
 use super::security::{Requirement, SecurityScheme, requirements};
@@ -1243,13 +1243,9 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
         let Some((media_obj, mptr)) = resolve_value(b, media_obj, &join(&join(ptr, "content"), media)) else {
             continue;
         };
-        let mut kind = MediaKind::of(media);
         let item_schema = media_obj.get("itemSchema");
         let schema = media_obj.get("schema");
-        // 3.2 itemSchema on a JSON media type also means a sequence.
-        if item_schema.is_some() && kind == MediaKind::Json {
-            kind = MediaKind::JsonLines;
-        }
+        let mut kind = sequence_kind(b, MediaKind::of(media), item_schema.is_some(), &mptr, media);
         unchecked_keywords(b, kind, schema, &join(&mptr, "schema"), media);
         let schema_ty =
             |b: &mut Builder<'_>| schema.map_or(Ty::Leaf(Leaf::Any), |s| b.ty(s, &join(&mptr, "schema"), hint));
