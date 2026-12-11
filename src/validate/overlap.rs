@@ -47,24 +47,32 @@ struct Found<'a> {
     errors: Vec<(String, String)>,
 }
 
-/// What tells an object branch apart: its properties, the required ones and the `const` or `enum` and `type` of each. Being closed
-/// does not: a closed branch still accepts a value of the properties that both declare.
+/// What tells an object branch apart: its properties, the required ones, the `const` or `enum` and `type` of each, and
+/// the properties that a `not` with `required` refuses. Being closed does not: a closed branch still accepts a value of
+/// the properties that both declare.
 #[derive(Default)]
 struct Object {
     properties: BTreeSet<String>,
     required: BTreeSet<String>,
     values: BTreeMap<String, Vec<Value>>,
-    types: BTreeMap<String, Value>,
+    types: BTreeMap<String, BTreeSet<String>>,
     schemas: BTreeMap<String, Value>,
+    /// Each property that `not: {required: [p]}` refuses, with the types that the `not` gives it: `None` refuses any.
+    refused: BTreeMap<String, Option<BTreeSet<String>>>,
 }
 
 impl Object {
-    /// Can no value match both `self` and `other`? A required property of one that the other does not declare or
-    /// types otherwise, or a property whose `const` or `enum` values the other never allows, tells them apart.
+    /// Can no value match both `self` and `other`? A required property of one that the other does not declare, types
+    /// otherwise or refuses, or a property whose `const` or `enum` values the other never allows, tells them apart.
     fn apart(&self, other: &Self) -> bool {
         let missing = |a: &Self, b: &Self| {
             a.required.iter().any(|r| {
-                !b.properties.contains(r) || a.types.get(r).is_some_and(|t| b.types.get(r).is_some_and(|u| u != t))
+                let types = a.types.get(r);
+                !b.properties.contains(r)
+                    || types.zip(b.types.get(r)).is_some_and(|(t, u)| both(t, u).is_empty())
+                    || b.refused.get(r).is_some_and(|refused| {
+                        refused.as_ref().is_none_or(|u| types.is_some_and(|t| t.iter().all(|x| within(x, u))))
+                    })
             })
         };
         let values =
@@ -100,16 +108,21 @@ impl Found<'_> {
         for (name, p) in branch.get("properties").and_then(Value::as_object).into_iter().flatten() {
             o.properties.insert(name.clone());
             o.schemas.insert(name.clone(), p.clone());
-            if let Some(c) = p.get("const") {
-                o.values.insert(name.clone(), vec![c.clone()]);
-            } else if let Some(listed) = p.get("enum").and_then(Value::as_array) {
-                o.values.insert(name.clone(), listed.clone());
+            let (values, types) = self.allowed(p);
+            if let Some(values) = values {
+                o.values.insert(name.clone(), values);
             }
-            if let Some(t) = p.get("type") {
-                o.types.insert(name.clone(), t.clone());
+            if let Some(types) = types {
+                o.types.insert(name.clone(), types);
             }
         }
         o.required.extend(array(branch, "required").filter_map(Value::as_str).map(String::from));
+        if let Some(not) = branch.get("not")
+            && let [Value::String(refused)] = &array(not, "required").cloned().collect::<Vec<_>>()[..]
+        {
+            let types = not.get("properties").and_then(|p| p.get(refused)).and_then(|p| self.allowed(p).1);
+            o.refused.insert(refused.clone(), types);
+        }
         for m in array(branch, "allOf") {
             let m = self.object(m, seen).unwrap_or_default();
             o.properties.extend(m.properties);
@@ -117,6 +130,7 @@ impl Found<'_> {
             o.values.extend(m.values);
             o.types.extend(m.types);
             o.schemas.extend(m.schemas);
+            o.refused.extend(m.refused);
         }
         (!o.properties.is_empty()).then_some(o)
     }
@@ -212,21 +226,71 @@ impl Found<'_> {
 
     /// Does `branch` (through `allOf` members and `$ref`s) fix `prop` with `const` or a one-value `enum`?
     fn pins(&self, branch: &Value, prop: &str) -> bool {
-        let pinned = |s: &Value| s.get("properties")?.get(prop).is_some_and(crate::json::fixes_one_value).then_some(());
-        self.doc.find_in_all_of(branch, pinned).is_some()
+        self.tag_values(branch, prop, &mut vec![]).is_some_and(|values| values.len() == 1)
     }
 
-    /// Returns the values that `branch` allows for `prop`: its `const`, or the list of its `enum`. `None` when it
-    /// allows any.
-    fn tag_values(&self, branch: &Value, prop: &str) -> Option<Vec<Value>> {
-        self.doc.find_in_all_of(branch, |b| {
-            let s = b.get("properties")?.get(prop)?;
-            match (s.get("const"), s.get("enum")) {
-                (Some(c), _) => Some(vec![c.clone()]),
-                (None, Some(Value::Array(values))) => Some(values.clone()),
-                (None, _) => None,
+    /// Returns the values that `branch` allows for `prop`: those of its `const` or `enum`, or of each branch of its
+    /// `oneOf` or `anyOf`. `None` when it allows any. `seen` contains the unions on the way: one met again allows any.
+    fn tag_values<'v>(&'v self, branch: &'v Value, prop: &str, seen: &mut Vec<&'v Value>) -> Option<Vec<Value>> {
+        let own = self.doc.find_in_all_of(branch, |b| self.allowed(b.get("properties")?.get(prop)?).0);
+        own.or_else(|| {
+            let union = self.doc.find_in_all_of(branch, |b| b.get("oneOf").or_else(|| b.get("anyOf")))?;
+            if seen.iter().any(|s| std::ptr::eq(*s, union)) {
+                return None;
             }
+            seen.push(union);
+            let values = union.as_array()?.iter().map(|b| self.tag_values(b, prop, seen)).collect::<Option<Vec<_>>>();
+            seen.pop();
+            values.map(|values| values.concat())
         })
+    }
+
+    /// Returns the values and the types that schema `s` allows, through `$ref`s and `allOf` members: the values that
+    /// every `const` and `enum` on the way lists, and the types that every `type` lists. Each is `None` when nothing
+    /// limits it.
+    fn allowed(&self, s: &Value) -> (Option<Vec<Value>>, Option<BTreeSet<String>>) {
+        let mut parts = vec![];
+        self.parts(s, &mut parts, &mut vec![]);
+        let mut values: Option<Vec<Value>> = None;
+        let mut types: Option<BTreeSet<String>> = None;
+        for part in parts {
+            let listed = match (part.get("const"), part.get("enum")) {
+                (Some(c), _) => Some(vec![c.clone()]),
+                (None, Some(Value::Array(listed))) => Some(listed.clone()),
+                (None, _) => None,
+            };
+            if let Some(listed) = listed {
+                values = Some(match values {
+                    Some(before) => before.into_iter().filter(|v| listed.contains(v)).collect(),
+                    None => listed,
+                });
+            }
+            let typed: Option<BTreeSet<String>> = match part.get("type") {
+                Some(Value::String(t)) => Some(BTreeSet::from([t.clone()])),
+                Some(Value::Array(listed)) => Some(listed.iter().filter_map(Value::as_str).map(String::from).collect()),
+                _ => None,
+            };
+            if let Some(typed) = typed {
+                types = Some(types.map_or_else(|| typed.clone(), |before| both(&before, &typed)));
+            }
+        }
+        (values, types)
+    }
+
+    /// Pushes `s` and each schema that it applies through `$ref`s and `allOf` members. `seen` contains the `$ref`s on
+    /// the way: one met again is a cycle, which adds nothing.
+    fn parts<'v>(&'v self, s: &'v Value, out: &mut Vec<&'v Value>, seen: &mut Vec<&'v str>) {
+        out.push(s);
+        for m in array(s, "allOf") {
+            self.parts(m, out, seen);
+        }
+        if let Some(r) = s.get("$ref").and_then(Value::as_str).filter(|r| !seen.contains(r))
+            && let Some(target) = self.doc.get(r)
+        {
+            seen.push(r);
+            self.parts(target, out, seen);
+            seen.pop();
+        }
     }
 }
 
@@ -255,6 +319,18 @@ fn without_annotations(v: &Value, parent: &str) -> Value {
 }
 
 /// Returns how a message names branch `i`: its `$ref` or its position.
+/// Does type `t` accept only values that one of `types` accepts? An `integer` is a `number`.
+fn within(t: &str, types: &BTreeSet<String>) -> bool {
+    types.contains(t) || (t == "integer" && types.contains("number"))
+}
+
+/// Returns the types whose values both `a` and `b` accept.
+fn both(a: &BTreeSet<String>, b: &BTreeSet<String>) -> BTreeSet<String> {
+    let narrow =
+        |x: &BTreeSet<String>, y: &BTreeSet<String>| x.iter().filter(|t| within(t, y)).cloned().collect::<Vec<_>>();
+    narrow(a, b).into_iter().chain(narrow(b, a)).collect()
+}
+
 fn name(branch: &Value, i: usize) -> String {
     branch.get("$ref").and_then(Value::as_str).map_or_else(|| format!("#{i}"), String::from)
 }
@@ -287,7 +363,7 @@ impl Visit for Found<'_> {
             return;
         }
         // Tags that no two branches share tell every value apart, as a `const` in each would.
-        let tags: Option<Vec<Vec<Value>>> = branches.iter().map(|b| self.tag_values(b, prop)).collect();
+        let tags: Option<Vec<Vec<Value>>> = branches.iter().map(|b| self.tag_values(b, prop, &mut vec![])).collect();
         let shared = |tags: &[Vec<Value>]| {
             tags.iter().enumerate().any(|(i, a)| tags[i + 1..].iter().any(|b| a.iter().any(|v| b.contains(v))))
         };
@@ -463,6 +539,66 @@ mod tests {
         schemas.insert("D20".into(), json!({"$ref": "#/components/schemas/D0"}));
         let cycle = json!({"openapi": "3.2.0", "components": {"schemas": schemas}});
         assert_eq!(warnings(cycle).len(), 1, "a cycle pins nothing");
+    }
+
+    /// Branches that a tag `enum` behind a `$ref`, an `enum` narrowed through `allOf`, a `not` with `required` or a
+    /// property typed through a `$ref` tell apart never warn. A value that both accept still does.
+    #[test]
+    fn branches_told_apart_through_refs_all_of_and_not_never_warn() {
+        let doc = |a: Value, b: Value, extra: Value| {
+            let mut schemas = json!({"U": {"oneOf": [a, b]}});
+            schemas.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            json!({"openapi": "3.2.0", "components": {"schemas": schemas}})
+        };
+        let object = |required: &[&str], properties: Value| json!({"type": "object", "required": required, "properties": properties});
+        let kind = |r: &str| {
+            object(
+                &["kind"],
+                json!({"kind": {"$ref": format!("#/components/schemas/{r}")}, "name": {"type": "string"}}),
+            )
+        };
+        let kinds = json!({"Jar": {"type": "string", "enum": ["jar"]}, "Other": {"type": "string", "enum": ["candle", "soap"]}});
+        assert_eq!(warnings(doc(kind("Jar"), kind("Other"), kinds.clone())), Vec::<String>::new());
+        assert_eq!(warnings(doc(kind("Jar"), kind("Jar"), kinds)).len(), 1);
+        let step = |op: &str| {
+            object(&["operation"], json!({"operation": {"allOf": [{"enum": ["add", "set"]}, {"enum": [op]}]}}))
+        };
+        assert_eq!(warnings(doc(step("add"), step("set"), json!({}))), Vec::<String>::new());
+        assert_eq!(warnings(doc(step("add"), step("add"), json!({}))).len(), 1);
+        let source = |required: &str, refused: Option<&str>| {
+            let mut s = object(&[required], json!({"url": {"type": "string"}, "html": {"type": "string"}}));
+            if let Some(refused) = refused {
+                s["not"] = json!({"required": [refused], "properties": {refused: {"type": "string"}}});
+            }
+            s
+        };
+        assert_eq!(warnings(doc(source("url", Some("html")), source("html", None), json!({}))), Vec::<String>::new());
+        assert_eq!(warnings(doc(source("url", None), source("html", None), json!({}))).len(), 1);
+        let result = |r: Value| object(&["result"], json!({"result": r}));
+        let job = json!({"Job": {"type": "object", "properties": {"id": {"type": "string"}}}});
+        let items = json!({"type": "array", "items": {"type": "string"}});
+        assert_eq!(
+            warnings(doc(result(items), result(json!({"$ref": "#/components/schemas/Job"})), job.clone())),
+            Vec::<String>::new()
+        );
+        assert_eq!(warnings(doc(result(json!({"type": "number"})), result(json!({"type": "integer"})), job)).len(), 1);
+    }
+
+    /// A discriminated branch that is itself a `oneOf` allows the tags of its branches: tags that no other branch
+    /// allows tell it apart.
+    #[test]
+    fn a_branch_that_is_a_one_of_allows_the_tags_of_its_branches() {
+        let item = |tag: &str| json!({"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "enum": [tag]}}});
+        let doc = |nested: &str| {
+            json!({"openapi": "3.2.0", "components": {"schemas": {
+                "Export": {"oneOf": [{"$ref": "#/components/schemas/Worker"}, {"$ref": "#/components/schemas/Stored"}],
+                        "discriminator": {"propertyName": "type"}},
+                "Worker": item("worker"),
+                "Stored": {"oneOf": [item(nested), {"allOf": [item(nested), {"properties": {"state": {"const": "deleted"}}, "required": ["state"]}]}]}
+            }}})
+        };
+        assert_eq!(warnings(doc("stored")), Vec::<String>::new());
+        assert_eq!(warnings(doc("worker")).len(), 1);
     }
 
     /// A tag pinned beside a `$ref` pins it: the keywords beside a `$ref` apply with it.
