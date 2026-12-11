@@ -193,6 +193,28 @@ fn discriminated_union() {
     assert_eq!(u.variants[1].tags, ["Jar"]);
 }
 
+/// A discriminator hints which branch to try. When two branches share a tag value it picks neither, and every branch
+/// with that value must still be tried.
+#[test]
+fn a_tag_value_of_two_branches_does_not_dispatch() {
+    let item = |roles: Value| {
+        json!({"type": "object", "required": ["type", "role"], "properties": {
+            "type": {"type": "string", "enum": ["message"]},
+            "role": {"type": "string", "enum": roles},
+        }})
+    };
+    let s = build(&json!({
+        "Item": {"oneOf": [{"$ref": "#/components/schemas/Sent"}, {"$ref": "#/components/schemas/Received"}],
+                "discriminator": {"propertyName": "type"}},
+        "Sent": item(json!(["customer", "staff"])),
+        "Received": item(json!(["assistant"])),
+    }));
+    let Kind::Union(u) = &by_name(&s, "Item").kind else { panic!() };
+    assert_eq!(u.mode, UnionMode::Tagged { property: "role".into(), default: None });
+    assert_eq!(u.variants[0].tags, ["customer", "staff"]);
+    assert_eq!(u.variants[1].tags, ["assistant"]);
+}
+
 #[test]
 fn recursion_is_boxed() {
     let s = build(&json!({"Node": {"type": "object", "properties": {
