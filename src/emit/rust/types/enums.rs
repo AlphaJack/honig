@@ -392,12 +392,19 @@ pub(super) fn conv(space: &Space<'_>, name: &str, t: &Ty) -> TokenStream {
 
 /// Returns the buffered value `v` decoded as `t` without consuming it. A library type has its text checked first.
 pub(super) fn decode_ref(space: &Space<'_>, t: &Ty) -> TokenStream {
+    let decoded = decoded(space, t);
+    match holds(space, t) {
+        Some(_) => quote!(v.decode_ref::<#decoded>().map(::honig::__private::formats::Validated::into_inner)),
+        None => quote!(v.decode_ref::<#decoded>()),
+    }
+}
+
+/// Returns the type that a value of `t` decodes as: `t`, or `Validated` where a library format checks its text.
+fn decoded(space: &Space<'_>, t: &Ty) -> TokenStream {
     let rust = ty(space, t, false);
     match holds(space, t) {
-        Some(h) => {
-            quote!(v.decode_ref::<::honig::__private::formats::Validated<#rust, #h>>().map(::honig::__private::formats::Validated::into_inner))
-        }
-        None => quote!(v.decode_ref::<#rust>()),
+        Some(h) => quote!(::honig::__private::formats::Validated<#rust, #h>),
+        None => rust,
     }
 }
 
@@ -522,15 +529,17 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
                 match v.decode_ref::<#t>() {
                     Ok(x) if !matches!(#x, #it::Other(_)) => #matched,
                     Ok(_) => {}
-                    Err(e) => { first.get_or_insert_with(|| e.to_string()); }
+                    Err(e) => { first.get_or_insert_with(|| (e.to_string(), ::honig::__private::point_into::<#t>)); }
                 }
             }
         } else {
+            let point = decoded(space, &v.ty);
+            let point = quote!(::honig::__private::point_into::<#point>);
             let decoded = decode_ref(space, &v.ty);
             quote! {
                 match #decoded {
                     Ok(x) => #matched,
-                    Err(e) => { first.get_or_insert_with(|| e.to_string()); }
+                    Err(e) => { first.get_or_insert_with(|| (e.to_string(), #point)); }
                 }
             }
         };
@@ -549,13 +558,13 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
     let end = if u.open {
         quote!(Ok(Self::Other(v.into_value())))
     } else {
-        quote!(Err(::honig::__private::fail(#keyword, first.unwrap_or_else(|| "matches no variant".to_owned()))))
+        quote!(Err(::honig::__private::no_branch(#keyword, #value, first)))
     };
     let (count, counted) = counting(counts);
     let tries = in_order(tries, scores);
     quote! {
         #(#lets)*
-        let mut first: Option<String> = None;
+        let mut first: ::honig::__private::FirstFailure = None;
         #count
         #tries
         #counted

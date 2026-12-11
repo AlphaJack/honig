@@ -796,7 +796,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
             );
         let fit_10 = v.kind() == __private::Kind::Object
             && __private::fits_fields(&v, &[("loan", true, &[__private::Kind::String])]);
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_01 {
@@ -806,7 +806,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Bank(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentBank>,
+                        ));
                 }
             }
         }
@@ -817,7 +821,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Card(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentCard>,
+                        ));
                 }
             }
         }
@@ -828,7 +836,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Cash(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentCash>,
+                        ));
                 }
             }
         }
@@ -839,7 +851,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Cheque(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentCheque>,
+                        ));
                 }
             }
         }
@@ -850,7 +866,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Crypto(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentCrypto>,
+                        ));
                 }
             }
         }
@@ -861,7 +881,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Gift(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentGift>,
+                        ));
                 }
             }
         }
@@ -872,7 +896,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Invoice(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentInvoice>,
+                        ));
                 }
             }
         }
@@ -883,7 +911,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Loan(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentLoan>,
+                        ));
                 }
             }
         }
@@ -894,7 +926,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Points(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentPoints>,
+                        ));
                 }
             }
         }
@@ -905,7 +941,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Voucher(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentVoucher>,
+                        ));
                 }
             }
         }
@@ -916,7 +956,11 @@ impl<'de> serde::Deserialize<'de> for Payment {
                     found.get_or_insert(Self::Wallet(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<PaymentWallet>,
+                        ));
                 }
             }
         }
@@ -932,12 +976,7 @@ impl<'de> serde::Deserialize<'de> for Payment {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<PaymentCard> for Payment {
@@ -3909,7 +3948,7 @@ impl<'de> serde::Deserialize<'de> for Overlap {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["name"], false), 0),
             (__private::kept_members(&v, &["name", "price"], false), 1),
@@ -3921,7 +3960,11 @@ impl<'de> serde::Deserialize<'de> for Overlap {
                     match v.decode_ref::<OverlapNamed>() {
                         Ok(x) => return Ok(Self::Named(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<OverlapNamed>,
+                                ));
                         }
                     }
                 }
@@ -3929,19 +3972,18 @@ impl<'de> serde::Deserialize<'de> for Overlap {
                     match v.decode_ref::<OverlapPriced>() {
                         Ok(x) => return Ok(Self::Priced(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<OverlapPriced>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<OverlapNamed> for Overlap {
@@ -3973,7 +4015,7 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                 &v,
                 &[("name", false, &[__private::Kind::String, __private::Kind::Null])],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["name", "amount"], false), 0),
             (__private::kept_members(&v, &["name"], false), 1),
@@ -3985,7 +4027,11 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                     match v.decode_ref::<PricedOverlapAmount>() {
                         Ok(x) => return Ok(Self::Amount(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<PricedOverlapAmount>,
+                                ));
                         }
                     }
                 }
@@ -3993,19 +4039,18 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
                     match v.decode_ref::<PricedOverlapNamedAmount>() {
                         Ok(x) => return Ok(Self::NamedAmount(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<PricedOverlapNamedAmount>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<PricedOverlapNamedAmount> for PricedOverlap {
@@ -4048,7 +4093,7 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -4058,7 +4103,11 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                     found.get_or_insert(Self::NamedOnly(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<OneOfOverlapNamedOnly>,
+                        ));
                 }
             }
         }
@@ -4069,7 +4118,11 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
                     found.get_or_insert(Self::PricedOnly(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<OneOfOverlapPricedOnly>,
+                        ));
                 }
             }
         }
@@ -4085,12 +4138,7 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<OneOfOverlapNamedOnly> for OneOfOverlap {
@@ -5246,7 +5294,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
         let fit_2 = v.kind() == __private::Kind::Object
             && __private::fits_fields(&v, &[("b", true, &[__private::Kind::String])]);
         let fit_3 = v.kind() == __private::Kind::String;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["a"], false), 0),
             (__private::kept_members(&v, &["b"], false), 1),
@@ -5260,7 +5308,11 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<LookupA>() {
                         Ok(x) => return Ok(Self::LookupA(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LookupA>,
+                                ));
                         }
                     }
                 }
@@ -5268,7 +5320,11 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<LookupB>() {
                         Ok(x) => return Ok(Self::LookupB(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LookupB>,
+                                ));
                         }
                     }
                 }
@@ -5276,7 +5332,11 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<String>() {
                         Ok(x) => return Ok(Self::String(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<String>,
+                                ));
                         }
                     }
                 }
@@ -5284,19 +5344,18 @@ impl<'de> serde::Deserialize<'de> for Lookup {
                     match v.decode_ref::<::honig::UuidStr>() {
                         Ok(x) => return Ok(Self::Uuid(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<::honig::UuidStr>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<LookupA> for Lookup {
@@ -5336,7 +5395,7 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
         let fit_2 = v.kind() == __private::Kind::String;
         let fit_3 = v.kind() == __private::Kind::Object
             && __private::fits_fields(&v, &[("a", true, &[__private::Kind::String])]);
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["a"], false), 0),
             (__private::kept_members(&v, &["b"], false), 1),
@@ -5350,7 +5409,11 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<LookupA>() {
                         Ok(x) => return Ok(Self::LookupA(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LookupA>,
+                                ));
                         }
                     }
                 }
@@ -5358,7 +5421,11 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<LookupB>() {
                         Ok(x) => return Ok(Self::LookupB(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LookupB>,
+                                ));
                         }
                     }
                 }
@@ -5366,7 +5433,11 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<String>() {
                         Ok(x) => return Ok(Self::String(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<String>,
+                                ));
                         }
                     }
                 }
@@ -5374,19 +5445,18 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
                     match v.decode_ref::<::honig::UuidStr>() {
                         Ok(x) => return Ok(Self::Uuid(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<::honig::UuidStr>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<String> for LookupFlipped {
@@ -5460,7 +5530,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
                     ("serial", true, &[__private::Kind::String]),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -5470,7 +5540,11 @@ impl<'de> serde::Deserialize<'de> for Candles {
                     found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CandlesObject1>,
+                        ));
                 }
             }
         }
@@ -5481,7 +5555,11 @@ impl<'de> serde::Deserialize<'de> for Candles {
                     found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CandlesObject2>,
+                        ));
                 }
             }
         }
@@ -5497,12 +5575,7 @@ impl<'de> serde::Deserialize<'de> for Candles {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<CandlesObject1> for Candles {
@@ -5606,6 +5679,24 @@ pub enum Delivery {
 impl From<DeliveryObject> for Delivery {
     fn from(branch: DeliveryObject) -> Self {
         Self::Object(branch)
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Consignment {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shipping: Option<ConsignmentShipping>,
+    }
+}
+impl Consignment {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { shipping: None }
     }
 }
 pub type ProductId = CandleId;
@@ -7620,6 +7711,117 @@ impl DeliveryObject {
         Self { address: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConsignmentShipping {
+    Carrier(ConsignmentShippingCarrier),
+    Store(ConsignmentShippingStore),
+}
+::honig::union_serialize!(ConsignmentShipping { Carrier, Store });
+impl<'de> serde::Deserialize<'de> for ConsignmentShipping {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
+        let fit_0 = v.kind() == __private::Kind::Object
+            && __private::fits_fields(
+                &v,
+                &[("carrier", true, &[__private::Kind::String])],
+            );
+        let fit_1 = v.kind() == __private::Kind::Object
+            && __private::fits_fields(
+                &v,
+                &[("store", true, &[__private::Kind::String])],
+            );
+        let mut first: __private::FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_0 {
+            match v.decode_ref::<ConsignmentShippingCarrier>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Carrier(x));
+                }
+                Err(e) => {
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<ConsignmentShippingCarrier>,
+                        ));
+                }
+            }
+        }
+        if fit_1 {
+            match v.decode_ref::<ConsignmentShippingStore>() {
+                Ok(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Store(x));
+                }
+                Err(e) => {
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<ConsignmentShippingStore>,
+                        ));
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    __private::fail(
+                        __private::Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
+    }
+}
+impl From<ConsignmentShippingCarrier> for ConsignmentShipping {
+    fn from(branch: ConsignmentShippingCarrier) -> Self {
+        Self::Carrier(branch)
+    }
+}
+impl From<ConsignmentShippingStore> for ConsignmentShipping {
+    fn from(branch: ConsignmentShippingStore) -> Self {
+        Self::Store(branch)
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ConsignmentShippingCarrier {
+        pub carrier: ConsignmentShippingCarrierCarrier,
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ConsignmentShippingCarrierCarrier(
+    pub(super) ::std::borrow::Cow<'static, str>,
+);
+::honig::checked_twin!(ConsignmentShippingCarrierCarrier, ContactName, String);
+impl ConsignmentShippingCarrierCarrier {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = __private::char_count(value) as u64;
+        if n <= 5u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(ConsignmentShippingCarrierCarrier);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ConsignmentShippingStore {
+        pub store: String,
+    }
+}
+impl ConsignmentShippingStore {
+    #[must_use]
+    pub fn new(store: impl Into<String>) -> Self {
+        Self { store: store.into() }
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -9496,7 +9698,7 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object;
         let fit_1 = v.kind() == __private::Kind::Object;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -9506,7 +9708,11 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
                     found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Candle>,
+                        ));
                 }
             }
         }
@@ -9517,7 +9723,11 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
                     found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Jar>,
+                        ));
                 }
             }
         }
@@ -9533,12 +9743,7 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<Candle> for ShapeVariants {
@@ -9736,7 +9941,7 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::String;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         {
@@ -9746,7 +9951,11 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
                     found.get_or_insert(Self::Offset(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CropOffset>,
+                        ));
                 }
             }
         }
@@ -9757,7 +9966,11 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
                     found.get_or_insert(Self::String(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<String>,
+                        ));
                 }
             }
         }
@@ -9773,12 +9986,7 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<String> for CropVariants {
@@ -10013,7 +10221,7 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["source", "buildType"], false), 0),
             (__private::kept_members(&v, &["source", "buildType"], false), 1),
@@ -10025,7 +10233,11 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                     match v.decode_ref::<BuildObject1>() {
                         Ok(x) => return Ok(Self::Object1(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<BuildObject1>,
+                                ));
                         }
                     }
                 }
@@ -10033,19 +10245,18 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
                     match v.decode_ref::<BuildObject2>() {
                         Ok(x) => return Ok(Self::Object2(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<BuildObject2>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<BuildObject1> for BuildVariants {
@@ -10214,7 +10425,7 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object;
         let fit_1 = v.kind() == __private::Kind::Object;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -10224,7 +10435,11 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
                     found.get_or_insert(Self::B(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<WrappedWrappedB>,
+                        ));
                 }
             }
         }
@@ -10235,7 +10450,11 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
                     found.get_or_insert(Self::C(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<WrappedWrappedC>,
+                        ));
                 }
             }
         }
@@ -10251,12 +10470,7 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<WrappedWrappedB> for WrappedVariants {
@@ -10330,7 +10544,7 @@ impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object;
         let fit_1 = v.kind() == __private::Kind::Object;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
@@ -10341,7 +10555,11 @@ impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Delivery>,
+                        ));
                 }
             }
         }
@@ -10353,7 +10571,11 @@ impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Pickup>,
+                        ));
                 }
             }
         }
@@ -10369,12 +10591,7 @@ impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<Pickup> for FulfillmentVariants {
@@ -10901,7 +11118,7 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::Object;
         let fit_1 = v.kind() == __private::Kind::Object;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -10911,7 +11128,11 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
                     found.get_or_insert(Self::Candle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CandleRequest>,
+                        ));
                 }
             }
         }
@@ -10922,7 +11143,11 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
                     found.get_or_insert(Self::Jar(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<JarRequest>,
+                        ));
                 }
             }
         }
@@ -10938,12 +11163,7 @@ impl<'de> serde::Deserialize<'de> for ShapeRequestVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<CandleRequest> for ShapeRequestVariants {
@@ -13524,6 +13744,14 @@ pub mod builders {
         fixed {}
     }
     ::honig::typestate_builder! {
+        plain Consignment => super::Consignment;
+        required {}
+        optional {
+            shipping: types::ConsignmentShipping = "shipping",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
         ProductAttrs => super::ProductAttrsProperties, try_from super::ProductAttrs;
         required {}
         optional {}
@@ -13954,6 +14182,22 @@ pub mod builders {
         optional {
             address: String = "address",
         }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        ConsignmentShippingCarrier => super::ConsignmentShippingCarrier;
+        required {
+            carrier: R0: types::ConsignmentShippingCarrierCarrier = "carrier",
+        }
+        optional {}
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain ConsignmentShippingStore => super::ConsignmentShippingStore;
+        required {
+            store: R0: String = "store",
+        }
+        optional {}
         fixed {}
     }
     ::honig::typestate_builder! {

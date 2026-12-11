@@ -329,7 +329,7 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             );
         let fit_1 = v.kind() == __private::Kind::Object
             && __private::fits_fields(&v, &[("iban", true, &[__private::Kind::String])]);
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -339,7 +339,11 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
                     found.get_or_insert(Self::Card(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Card>,
+                        ));
                 }
             }
         }
@@ -350,7 +354,11 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
                     found.get_or_insert(Self::Sepa(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Sepa>,
+                        ));
                 }
             }
         }
@@ -366,12 +374,7 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<Card> for OrderPayment {

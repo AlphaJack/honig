@@ -273,12 +273,16 @@ impl<'de> serde::Deserialize<'de> for Slug {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::String;
         let fit_1 = v.kind() == __private::Kind::String;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         if fit_0 {
             match v.decode_ref::<SlugEmptySlug>() {
                 Ok(x) => return Ok(Self::EmptySlug(x)),
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<SlugEmptySlug>,
+                        ));
                 }
             }
         }
@@ -286,16 +290,15 @@ impl<'de> serde::Deserialize<'de> for Slug {
             match v.decode_ref::<SlugWordSlug>() {
                 Ok(x) => return Ok(Self::WordSlug(x)),
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<SlugWordSlug>,
+                        ));
                 }
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<SlugEmptySlug> for Slug {
@@ -380,7 +383,7 @@ impl<'de> serde::Deserialize<'de> for Code {
         let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == __private::Kind::String;
         let fit_1 = v.kind() == __private::Kind::String;
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -390,7 +393,11 @@ impl<'de> serde::Deserialize<'de> for Code {
                     found.get_or_insert(Self::ShortCode(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CodeShortCode>,
+                        ));
                 }
             }
         }
@@ -401,7 +408,11 @@ impl<'de> serde::Deserialize<'de> for Code {
                     found.get_or_insert(Self::WordCode(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<CodeWordCode>,
+                        ));
                 }
             }
         }
@@ -417,12 +428,7 @@ impl<'de> serde::Deserialize<'de> for Code {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<CodeShortCode> for Code {
@@ -628,7 +634,7 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     ("n", true, &[__private::Kind::Integer, __private::Kind::Number]),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["kind"], false), 0),
             (__private::kept_members(&v, &["kind", "n"], false), 1),
@@ -640,7 +646,11 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindA>() {
                         Ok(x) => return Ok(Self::A(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LooseKindKindA>,
+                                ));
                         }
                     }
                 }
@@ -648,19 +658,18 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindB>() {
                         Ok(x) => return Ok(Self::B(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<LooseKindKindB>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<LooseKindKindA> for LooseKind {
@@ -748,7 +757,7 @@ impl Tree {
                     ("x", true, &[__private::Kind::Integer, __private::Kind::Number]),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
@@ -758,7 +767,11 @@ impl Tree {
                     found.get_or_insert(Self::NumberTree(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<TreeNumberTree>,
+                        ));
                 }
             }
         }
@@ -769,7 +782,11 @@ impl Tree {
                     found.get_or_insert(Self::TextTree(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<TreeTextTree>,
+                        ));
                 }
             }
         }
@@ -785,12 +802,7 @@ impl Tree {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, v, first))
     }
     const fn branch(&self) -> usize {
         match self {
@@ -874,7 +886,7 @@ impl Bundle {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
@@ -884,7 +896,11 @@ impl Bundle {
                     found.get_or_insert(Self::CountBundle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Box<BundleCountBundle>>,
+                        ));
                 }
             }
         }
@@ -895,7 +911,11 @@ impl Bundle {
                     found.get_or_insert(Self::SkuBundle(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Box<BundleSkuBundle>>,
+                        ));
                 }
             }
         }
@@ -911,12 +931,7 @@ impl Bundle {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, v, first))
     }
     const fn branch(&self) -> usize {
         match self {
@@ -3951,7 +3966,7 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                     ),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut ranked = [
             (__private::kept_members(&v, &["colour", "size"], true), 0),
             (__private::kept_members(&v, &["label", "size"], true), 1),
@@ -3963,7 +3978,11 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                     match v.decode_ref::<TaggedColour>() {
                         Ok(x) => return Ok(Self::Colour(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<TaggedColour>,
+                                ));
                         }
                     }
                 }
@@ -3971,19 +3990,18 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
                     match v.decode_ref::<TaggedLabel>() {
                         Ok(x) => return Ok(Self::Label(x)),
                         Err(e) => {
-                            first.get_or_insert_with(|| e.to_string());
+                            first
+                                .get_or_insert_with(|| (
+                                    e.to_string(),
+                                    __private::point_into::<TaggedLabel>,
+                                ));
                         }
                     }
                 }
                 _ => {}
             }
         }
-        Err(
-            __private::fail(
-                __private::Keyword::AnyOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
     }
 }
 impl From<TaggedLabel> for TaggedVariants {
@@ -4038,7 +4056,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                     ("phone", true, &[__private::Kind::String]),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
@@ -4048,7 +4066,11 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                     found.get_or_insert(Self::Email(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<ReachByEmail>,
+                        ));
                 }
             }
         }
@@ -4059,7 +4081,11 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
                     found.get_or_insert(Self::Phone(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<ReachByPhone>,
+                        ));
                 }
             }
         }
@@ -4075,12 +4101,7 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<ReachByEmail> for ReachVariants {

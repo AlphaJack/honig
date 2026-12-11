@@ -988,6 +988,14 @@ components:
       oneOf: [{$ref: '#/components/schemas/Pickup'}, {$ref: '#/components/schemas/Delivery'}]
     Pickup: {properties: {store: {type: string}}}
     Delivery: {properties: {address: {type: string}}}
+    # A value that no branch takes fails where inside it the first branch that fits fails.
+    Consignment:
+      type: object
+      properties:
+        shipping:
+          oneOf:
+            - {type: object, required: [carrier], properties: {carrier: {type: string, maxLength: 5}}}
+            - {type: object, required: [store], properties: {store: {type: string}}}
   responses:
     Error:
       description: Error

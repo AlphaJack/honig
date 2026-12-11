@@ -193,7 +193,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                     ("orderId", true, &[__private::Kind::String]),
                 ],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
@@ -203,7 +203,11 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                     found.get_or_insert(Self::Address(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<DeliveryAddress>,
+                        ));
                 }
             }
         }
@@ -214,7 +218,11 @@ impl<'de> serde::Deserialize<'de> for Delivery {
                     found.get_or_insert(Self::Pickup(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<DeliveryPickup>,
+                        ));
                 }
             }
         }
@@ -230,12 +238,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<DeliveryPickup> for Delivery {
@@ -273,7 +276,7 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
                 &v,
                 &[("street", true, &[__private::Kind::String])],
             );
-        let mut first: Option<String> = None;
+        let mut first: __private::FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
@@ -283,7 +286,11 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
                     found.get_or_insert(Self::Address(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<Address>,
+                        ));
                 }
             }
         }
@@ -294,7 +301,11 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
                     found.get_or_insert(Self::Pickup(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| e.to_string());
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<DeliveryMethodPickup>,
+                        ));
                 }
             }
         }
@@ -310,12 +321,7 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
             }
             (_, None) => {}
         }
-        Err(
-            __private::fail(
-                __private::Keyword::OneOf,
-                first.unwrap_or_else(|| "matches no variant".to_owned()),
-            ),
-        )
+        Err(__private::no_branch(__private::Keyword::OneOf, &v, first))
     }
 }
 impl From<DeliveryMethodPickup> for DeliveryMethod {
