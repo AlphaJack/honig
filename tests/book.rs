@@ -373,10 +373,9 @@ fn honig(dir: &Path, args: &[&str]) -> String {
     format!("$ cargo honig {}\n{}\n", args.join(" "), printed.trim_end()).replace(env!("CARGO_PKG_VERSION"), "x.y.z")
 }
 
-/// The `honig` dependency of this checkout with `features`, pinned to the version of the generator.
+/// The `honig` dependency with `features`, pinned to the version of the generator, as a reader writes it.
 fn runtime(features: &str) -> String {
-    let path = root().join("honig");
-    format!("honig = {{ version = \"={}\", path = {:?}, features = [{features}] }}\n", env!("CARGO_PKG_VERSION"), path)
+    format!("honig = {{ version = \"={}\", features = [{features}] }}\n", env!("CARGO_PKG_VERSION"))
 }
 
 #[test]

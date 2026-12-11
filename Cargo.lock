@@ -401,6 +401,8 @@ dependencies = [
 name = "cargo-honig"
 version = "0.0.4"
 dependencies = [
+ "annotate-snippets",
+ "anstream",
  "anyhow",
  "assert_matches",
  "bench-support",
