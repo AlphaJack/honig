@@ -175,6 +175,14 @@ pub fn decode_query(
         return Err(repeated(at));
     }
     Ok(match (style, shape) {
+        (Style::DeepObject, Shape::Array) => {
+            let items: Vec<Value> = pairs
+                .iter()
+                .filter(|(k, _, _)| k.strip_prefix(name) == Some("[]"))
+                .map(|(_, v, _)| Value::String(v.clone().into_owned()))
+                .collect();
+            (!items.is_empty()).then_some(Value::Array(items))
+        }
         (Style::DeepObject, _) => {
             let mut root = Map::new();
             let mut any = false;

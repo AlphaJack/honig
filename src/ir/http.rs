@@ -778,6 +778,9 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
             Some("pipes") => Style::PipeDelimited,
             _ => style_of(p.get("style").and_then(Value::as_str), location),
         };
+        if style == Style::DeepObject {
+            deep_array(b, &p, &pptr);
+        }
         let explode = p.get("explode").and_then(Value::as_bool).unwrap_or(matches!(style, Style::Form | Style::Cookie));
         let required = location == Location::Path || json::flag(&p, "required");
         let default =
@@ -809,6 +812,20 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
         x.name = n;
     }
     out
+}
+
+/// Warns, once for a parameter that many operations share, that a `deepObject` array is sent as `name[]=item`: OAS 3.2
+/// section 4.12.5 defines the style for objects only.
+fn deep_array(b: &mut Builder<'_>, p: &Value, pptr: &str) {
+    let at = join(pptr, "style");
+    let array = p
+        .get("schema")
+        .and_then(|s| resolve_value(b, s, &join(pptr, "schema")))
+        .is_some_and(|(s, _)| s.get("type").and_then(Value::as_str) == Some("array"));
+    if array && !b.diags.0.iter().any(|d| d.pointer == at) {
+        let name = p.get("name").and_then(Value::as_str).unwrap_or("param");
+        b.diags.warning(at, format!("`deepObject` is defined for objects: this array is sent as `{name}[]=item`"));
+    }
 }
 
 /// Returns `encoding.<property>.headers` of a `multipart/form-data` request body.

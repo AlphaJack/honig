@@ -125,6 +125,8 @@ paths:
            examples: {two: {dataValue: [a, b], serializedValue: 'tags=a|b'}}}
         - {name: filter, in: query, style: deepObject, explode: true, schema: {type: object, additionalProperties: {type: string}},
            examples: {color: {dataValue: {color: red}, serializedValue: 'filter[color]=red'}}}
+        # An array as `deepObject`, which OAS defines for objects: it warns and is sent as `expand[]=item`.
+        - {name: expand, in: query, style: deepObject, explode: true, schema: {type: array, items: {type: string}}}
         - {name: session, in: cookie, style: cookie, schema: {type: string}}
         - {name: X-Rate, in: header, deprecated: true, schema: {type: integer}, examples: {small: {value: 1}, wire: {dataValue: 3, serializedValue: '3'}}}
         - {name: empty, in: query, allowEmptyValue: true, allowReserved: true, schema: {type: string}}

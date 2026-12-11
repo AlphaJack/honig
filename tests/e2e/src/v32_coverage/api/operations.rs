@@ -1142,6 +1142,7 @@ pub mod list_products {
         pub limit: Option<types::ListProductsLimit>,
         pub tags: Option<Vec<String>>,
         pub filter: Option<std::collections::BTreeMap<String, String>>,
+        pub expand: Option<Vec<String>>,
         pub session: Option<String>,
         #[deprecated]
         pub x_rate: Option<i64>,
@@ -1178,6 +1179,7 @@ pub mod list_products {
                 limit: None,
                 tags: None,
                 filter: None,
+                expand: None,
                 session: None,
                 x_rate: None,
                 empty: None,
@@ -1201,6 +1203,11 @@ pub mod list_products {
             value: std::collections::BTreeMap<String, String>,
         ) -> Self {
             self.filter = Some(value);
+            self
+        }
+        #[must_use]
+        pub fn expand(mut self, value: Vec<String>) -> Self {
+            self.expand = Some(value);
             self
         }
         #[must_use]
@@ -1245,6 +1252,7 @@ pub mod list_products {
                 limit: types::ListProductsLimit = "limit",
                 tags: Vec<String> = "tags",
                 filter: std::collections::BTreeMap<String, String> = "filter",
+                expand: Vec<String> = "expand",
                 session: String = "session",
                 x_rate: i64 = "X-Rate",
                 empty: String = "empty",
@@ -1369,6 +1377,7 @@ pub mod list_products {
                 limit: request.limit,
                 tags: None,
                 filter: None,
+                expand: None,
                 session: None,
                 x_rate: None,
                 empty: (Some(serde_json::Value::String("all".to_owned())))
@@ -1407,6 +1416,16 @@ pub mod list_products {
             &mut query,
             "filter",
             &p.filter,
+            __private::Serialization {
+                style: __private::Style::DeepObject,
+                explode: true,
+                allow_reserved: false,
+            },
+        )?;
+        __private::encode_query(
+            &mut query,
+            "expand",
+            &p.expand,
             __private::Serialization {
                 style: __private::Style::DeepObject,
                 explode: true,
@@ -1602,6 +1621,17 @@ pub mod list_products {
                         true,
                     )?,
                     "/query/filter",
+                )?,
+                expand: __private::from_param(
+                    __private::decode_query(
+                        query,
+                        "expand",
+                        "/query/expand",
+                        __private::Style::DeepObject,
+                        __private::Shape::Array,
+                        true,
+                    )?,
+                    "/query/expand",
                 )?,
                 session: __private::from_text(
                     __private::cookie_text(
