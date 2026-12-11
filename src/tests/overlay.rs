@@ -226,5 +226,5 @@ fn every_own_overlay_is_version_1_2() {
 
 /// The description in `path`.
 fn load(path: &Path) -> Result<(Value, Format), crate::diag::Diagnostic> {
-    parse_str(&crate::disk::read(path).unwrap())
+    parse_str(&crate::disk::read(path).unwrap()).map_err(|e| e.in_file(path))
 }

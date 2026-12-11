@@ -13,6 +13,36 @@ pub enum Level {
     Error,
 }
 
+/// Where a diagnostic is: a file and a line in it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Place {
+    /// The file, as the settings or the command line name it.
+    pub file: String,
+    /// The line, from 1.
+    pub line: u64,
+    /// The column, from 1, where the parser reports one.
+    pub column: Option<u64>,
+}
+
+impl Place {
+    /// Returns the place of byte `offset` of `text`, the text of `file`.
+    pub(crate) fn at(file: &std::path::Path, text: &str, offset: usize) -> Self {
+        let before = text.get(..offset).unwrap_or(text);
+        let start = before.rfind('\n').map_or(0, |i| i + 1);
+        let line = before.matches('\n').count() as u64 + 1;
+        let column = before.get(start..).unwrap_or_default().chars().count() as u64 + 1;
+        Self { file: file.display().to_string(), line, column: Some(column) }
+    }
+}
+
+impl fmt::Display for Place {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}:{}", self.file, self.line)?;
+        self.column.map_or(Ok(()), |c| write!(f, ":{c}"))
+    }
+}
+
 /// One problem found in a document with where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -23,6 +53,8 @@ pub struct Diagnostic {
     pub pointer: String,
     /// What is wrong for humans.
     pub message: String,
+    /// The file and the line of the pointer, or of the text that does not parse.
+    pub place: Option<Place>,
     /// Whether `generate` stops for this warning. It stops for every error.
     pub(crate) refuses: bool,
 }
@@ -30,12 +62,12 @@ pub struct Diagnostic {
 impl Diagnostic {
     /// Returns an error at `pointer`.
     pub fn error(pointer: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { level: Level::Error, pointer: pointer.into(), message: message.into(), refuses: false }
+        Self { level: Level::Error, pointer: pointer.into(), message: message.into(), place: None, refuses: false }
     }
 
     /// Returns a warning at `pointer`.
     pub fn warning(pointer: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { level: Level::Warning, pointer: pointer.into(), message: message.into(), refuses: false }
+        Self { level: Level::Warning, pointer: pointer.into(), message: message.into(), place: None, refuses: false }
     }
 }
 
@@ -45,8 +77,16 @@ impl fmt::Display for Diagnostic {
             Level::Warning => "warning",
             Level::Error => "error",
         };
-        let pointer = if self.pointer.is_empty() { "#" } else { &self.pointer };
-        write!(f, "{level}: {pointer}: {}", self.message)
+        write!(f, "{level}: ")?;
+        if let Some(place) = &self.place {
+            write!(f, "{place}: ")?;
+        }
+        match (self.pointer.as_str(), &self.place) {
+            ("", Some(_)) => {}
+            ("", None) => f.write_str("#: ")?,
+            (pointer, _) => write!(f, "{pointer}: ")?,
+        }
+        f.write_str(&self.message)
     }
 }
 
@@ -112,11 +152,13 @@ impl Diagnostics {
     /// several pointers is printed once and lists every pointer under it. `quiet` keeps only errors.
     #[must_use]
     pub fn lines(&self, quiet: bool) -> Vec<String> {
-        let mut groups: Vec<(&Diagnostic, Vec<&str>)> = vec![];
+        let mut groups: Vec<(&Diagnostic, Vec<String>)> = vec![];
         for d in self.0.iter().filter(|d| !quiet || d.level == Level::Error) {
+            let pointer = if d.pointer.is_empty() { "#" } else { &d.pointer };
+            let at = d.place.as_ref().map_or_else(|| pointer.to_owned(), |p| format!("{p}: {pointer}"));
             match groups.iter_mut().find(|(g, _)| g.level == d.level && g.message == d.message) {
-                Some((_, pointers)) => pointers.push(&d.pointer),
-                None => groups.push((d, vec![&d.pointer])),
+                Some((_, places)) => places.push(at),
+                None => groups.push((d, vec![at])),
             }
         }
         groups
@@ -126,8 +168,7 @@ impl Diagnostics {
                     return d.to_string();
                 }
                 let level = if d.level == Level::Error { "error" } else { "warning" };
-                let at: String =
-                    pointers.iter().map(|p| format!("\n  at {}", if p.is_empty() { "#" } else { p })).collect();
+                let at: String = pointers.iter().map(|p| format!("\n  at {p}")).collect();
                 format!("{level}: {} ({} places){at}", d.message, pointers.len())
             })
             .collect()

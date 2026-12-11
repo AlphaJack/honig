@@ -464,7 +464,9 @@ fn deny_warnings_fails_on_a_warning() {
     assert_eq!(run(&["validate", spec]).status.code(), Some(0));
     let denied = run(&["validate", spec, "--deny-warnings"]);
     assert_eq!(denied.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&denied.stderr).starts_with("error: /components/schemas/OneOfOverlap/oneOf"));
+    let stderr = String::from_utf8_lossy(&denied.stderr);
+    let at = format!("error: {spec}:");
+    assert!(stderr.starts_with(&at) && stderr.contains(": /components/schemas/OneOfOverlap/oneOf"), "{stderr}");
     let dir = scratch_crate("cli_deny_warnings");
     std::fs::copy(fixture("coverage.yaml"), dir.join("openapi.yaml")).unwrap();
     in_crate(&dir, &["init", "openapi.yaml"]);

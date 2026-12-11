@@ -12,7 +12,7 @@ use crate::parse::yaml_options;
 /// a missing required key, gets the line of its deepest part that `text` has. `None` for every pointer of a text that
 /// does not parse. JSON is YAML too, so one parser serves both.
 #[must_use]
-pub fn lines(text: &str, pointers: &[&str]) -> Vec<Option<u64>> {
+pub(crate) fn lines(text: &str, pointers: &[&str]) -> Vec<Option<u64>> {
     let tree = serde_saphyr::from_str_with_options::<Node>(text.trim_start_matches('\u{feff}'), yaml_options()).ok();
     pointers.iter().map(|p| tree.as_ref().map(|t| t.line(p))).collect()
 }

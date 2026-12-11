@@ -65,7 +65,7 @@ impl<'a> Base<'a> {
     /// Parses the YAML or JSON file at `path`, read with [`Base::read`].
     pub(crate) fn load(self, path: &Path) -> Result<(Value, crate::parse::Format), crate::diag::Diagnostic> {
         let text = (self.read)(path).map_err(|e| crate::diag::Diagnostic::error("", format!("cannot open {e}")))?;
-        crate::parse::parse_str(&text)
+        crate::parse::parse_str(&text).map_err(|e| e.in_file(path))
     }
 
     /// Refs relative to `dir`. `http(s)` refs are reported and never fetched whatever the build.

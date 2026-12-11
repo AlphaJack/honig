@@ -2,7 +2,24 @@
 
 use serde_json::Value;
 
-use crate::diag::Diagnostic;
+use crate::diag::{Diagnostic, Place};
+
+/// Text that does not parse: why, and where when the parser says.
+#[derive(Debug)]
+pub(crate) struct ParseError {
+    pub message: String,
+    /// The line and the column, from 1.
+    pub at: Option<(u64, u64)>,
+}
+
+impl ParseError {
+    /// Returns the error as a diagnostic at its place in `file`.
+    pub(crate) fn in_file(self, file: &std::path::Path) -> Diagnostic {
+        let place =
+            self.at.map(|(line, column)| Place { file: file.display().to_string(), line, column: Some(column) });
+        Diagnostic { place, ..Diagnostic::error("", self.message) }
+    }
+}
 
 /// Source format of a loaded document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,7 +42,7 @@ pub(crate) fn detect(text: &str) -> Format {
 }
 
 /// Parses JSON or YAML text.
-pub(crate) fn parse_str(text: &str) -> Result<(Value, Format), Diagnostic> {
+pub(crate) fn parse_str(text: &str) -> Result<(Value, Format), ParseError> {
     let text = text.trim_start_matches('\u{feff}');
     match detect(text) {
         Format::Json => match serde_json::from_str::<Unique>(text) {
@@ -34,10 +51,14 @@ pub(crate) fn parse_str(text: &str) -> Result<(Value, Format), Diagnostic> {
             // comments). Fall back to the YAML parser before giving up.
             Err(json_err) => match parse_yaml(text) {
                 Ok(v) => Ok((v, Format::Yaml)),
-                Err(_) => Err(Diagnostic::error(
-                    "",
-                    format!("invalid JSON at line {} column {}: {json_err}", json_err.line(), json_err.column()),
-                )),
+                Err(_) => {
+                    let (line, column) = (json_err.line(), json_err.column());
+                    // The error ends with its own place, which the diagnostic carries.
+                    let text = json_err.to_string();
+                    let reason = text.strip_suffix(&format!(" at line {line} column {column}")).unwrap_or(&text);
+                    let at = Some((line as u64, column as u64));
+                    Err(ParseError { message: format!("invalid JSON: {reason}"), at })
+                }
             },
         },
         Format::Yaml => parse_yaml(text).map(|v| (v, Format::Yaml)),
@@ -138,10 +159,15 @@ pub(crate) fn yaml_options() -> serde_saphyr::Options {
     }
 }
 
-fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
+fn parse_yaml(text: &str) -> Result<Value, ParseError> {
     serde_saphyr::from_str_with_options::<Unique>(text, yaml_options()).map(|Unique(v)| v).map_err(|e| {
         let what = if over_budget(&e) { "YAML that expands past what Honig loads" } else { "invalid YAML" };
-        Diagnostic::error("", format!("{what}: {e}"))
+        let at = e.location().map(|l| (l.line(), l.column()));
+        // The place goes with the diagnostic: the message leaves out the line, the column and the excerpt.
+        let reason =
+            serde_saphyr::MessageFormatter::format_message(&serde_saphyr::DefaultMessageFormatter, e.without_snippet());
+        let reason: String = reason.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+        ParseError { message: format!("{what}: {reason}"), at }
     })
 }
 
@@ -199,9 +225,15 @@ mod tests {
     #[test]
     fn a_repeated_json_key_is_an_error() {
         let top = parse_str(r#"{"openapi":"3.2.0","info":{"title":"a"},"info":{"title":"b"}}"#).unwrap_err();
-        assert!(top.message.contains("duplicate key `info` at line 1"), "{}", top.message);
+        assert_eq!(
+            (top.message.as_str(), top.at.map(|(line, _)| line)),
+            ("invalid JSON: duplicate key `info`", Some(1))
+        );
         let deep = parse_str("{\"paths\": {\"/a\": {}, \n \"/a\": {}}}").unwrap_err();
-        assert!(deep.message.contains("duplicate key `/a` at line 2"), "{}", deep.message);
+        assert_eq!(
+            (deep.message.as_str(), deep.at.map(|(line, _)| line)),
+            ("invalid JSON: duplicate key `/a`", Some(2))
+        );
         let (v, _) = parse_str(r#"{"a":[{"k":1},{"k":2}],"n":1.5,"z":null,"t":true}"#).unwrap();
         assert_eq!(
             v,

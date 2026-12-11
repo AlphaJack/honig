@@ -1,6 +1,6 @@
 //! The generator as one JavaScript function: the text of a description in, the items of its module out.
 
-use cargo_honig::__private::{self, RUNTIME_VERSION, generate_files, lines};
+use cargo_honig::__private::{self, RUNTIME_VERSION, generate_files};
 use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -16,13 +16,13 @@ use wasm_bindgen::prelude::wasm_bindgen;
 ///
 /// ```json
 /// { "files": [{ "name", "code", "items": [{ "kind", "name", "line", "code" }] }], "output": "src/api",
-///   "diagnostics": [{ "level", "pointer", "message" }], "operations": 0, "types": 0, "runtime": null,
-///   "settings": null }
+///   "diagnostics": [{ "level", "pointer", "message", "place": { "file", "line", "column" } }], "operations": 0,
+///   "types": 0, "settings": null }
 /// ```
 ///
 /// `files` is empty when a file or a setting has an error. A crate fresh from an example gets `settings`: its
 /// `Cargo.toml` with the version and the features of the `honig` dependency that the module needs. In any other crate
-/// `runtime` is why that dependency does not fit the module.
+/// the last diagnostic says why that dependency does not fit the module.
 #[wasm_bindgen]
 #[must_use]
 pub fn generate(files: &str) -> String {
@@ -33,58 +33,35 @@ pub fn generate(files: &str) -> String {
     let blocking =
         honig_features(&sources).is_some_and(|f| f.iter().any(|f| f == "ureq") && !f.iter().any(|f| f == "reqwest"));
     let settings = sources.iter().find(|(name, _)| name == "Cargo.toml").map(|(_, s)| s.clone());
-    let (files, items, diagnostics, operations, types, yours, output, settings, runtime) =
-        match generate_files(&sources) {
-            Ok((g, output, runtime)) => {
-                let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
-                let yours = your_code(&g.files, &handlers, blocking);
-                let (output, runtime) = (output.display().to_string(), runtime.map(|e| e.to_string()));
-                let mut features = vec!["axum", "reqwest"];
-                features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
-                let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
-                let runtime = if settings.is_some() { None } else { runtime };
-                (g.files, g.items, g.diagnostics, g.operations, g.types, yours, output, settings, runtime)
+    let (files, items, diagnostics, operations, types, yours, output, settings) = match generate_files(&sources) {
+        Ok((mut g, output, runtime)) => {
+            let handlers: Vec<(&str, String)> = g.handlers().map(|(t, c)| (t, c.to_owned())).collect();
+            let yours = your_code(&g.files, &handlers, blocking);
+            let mut features = vec!["axum", "reqwest"];
+            features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+            let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
+            if settings.is_none() {
+                g.diagnostics.0.extend(runtime);
             }
-            Err(d) => (vec![], vec![], d, 0, 0, json!({}), String::new(), None, None),
-        };
+            let output = output.display().to_string();
+            (g.files, g.items, g.diagnostics, g.operations, g.types, yours, output, settings)
+        }
+        Err(d) => (vec![], vec![], d, 0, 0, json!({}), String::new(), None),
+    };
     let files: Vec<Value> = files
         .iter()
         .map(|(name, code)| file_json(name, code, &items.iter().filter(|i| &i.file == name).collect::<Vec<_>>()))
         .collect();
-    let pointers: Vec<&str> = diagnostics.0.iter().map(|d| d.pointer.as_str()).collect();
-    let lines = diagnostic_lines(&pointers, &sources);
     let diagnostics: Vec<Value> = diagnostics
         .0
         .iter()
-        .zip(lines)
-        .map(|(d, line)| {
-            json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message, "line": line })
+        .map(|d| {
+            let place = d.place.as_ref().map(|p| json!({ "file": p.file, "line": p.line, "column": p.column }));
+            json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message, "place": place })
         })
         .collect();
-    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "runtime": runtime, "settings": settings })
+    json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "settings": settings })
         .to_string()
-}
-
-/// The line of each of `pointers` in its description: a pointer names the description, unless there is only one.
-fn diagnostic_lines(pointers: &[&str], sources: &[(String, String)]) -> Vec<Option<u64>> {
-    let descriptions: Vec<&(String, String)> = sources.iter().filter(|(name, _)| name != "Cargo.toml").collect();
-    let mut found = vec![None; pointers.len()];
-    for (name, text) in &descriptions {
-        let own: Vec<usize> = (0..pointers.len())
-            .filter(|&i| match pointers[i].split_once('#') {
-                Some((file, _)) => file == name,
-                None => descriptions.len() == 1,
-            })
-            .collect();
-        if own.is_empty() {
-            continue;
-        }
-        let mine: Vec<&str> = own.iter().map(|&i| pointers[i]).collect();
-        for (i, line) in own.into_iter().zip(lines(text, &mine)) {
-            found[i] = line;
-        }
-    }
-    found
 }
 
 /// Returns `settings` with `name` in the `descriptions` of its first module: after the others with `merge`, else
@@ -845,7 +822,7 @@ mod tests {
         let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
         let diagnostic = &out["diagnostics"][0];
         assert_eq!(diagnostic["pointer"], "billing.yaml#/components/schemas/Price", "{out}");
-        assert_eq!(diagnostic["line"], 8);
+        assert_eq!(diagnostic["place"], serde_json::json!({ "file": "billing.yaml", "line": 8, "column": null }));
     }
 
     /// A path that the page searches for, such as `ops::get_product::HandlerRequest`, ends in one of these.

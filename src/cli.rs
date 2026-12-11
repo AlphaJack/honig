@@ -411,7 +411,7 @@ fn options(
 /// A setting is wrong or a file is missing, reported against `Cargo.toml`. Otherwise as [`generate_all`].
 pub fn generate_files(
     files: &[(String, String)],
-) -> Result<(generate::Generated, PathBuf, Option<crate::error::Error>), Diagnostics> {
+) -> Result<(generate::Generated, PathBuf, Option<crate::diag::Diagnostic>), Diagnostics> {
     let path = Path::new("Cargo.toml");
     let read = |p: &Path| {
         files.iter().find(|(name, _)| Path::new(name) == p).map(|(_, text)| text.clone()).ok_or_else(|| {
@@ -419,12 +419,9 @@ pub fn generate_files(
             crate::error::Error::Io { path: p.to_path_buf(), source }
         })
     };
-    let refused = |e: crate::error::Error| {
-        let mut d = Diagnostics::default();
-        d.error("", format!("Cargo.toml: {e}"));
-        d
-    };
-    let manifest = settings::Manifest::parse(&read(path).map_err(refused)?).map_err(refused)?;
+    let text = read(path).map_err(|e| Diagnostics(vec![crate::diag::Diagnostic::error("", e.to_string())]))?;
+    let refused = |e: crate::error::Error| Diagnostics(vec![settings::diagnostic(&e, &text, path)]);
+    let manifest = settings::Manifest::parse(&text).map_err(refused)?;
     let module = *settings::modules(&manifest, path)
         .map_err(refused)?
         .first()
@@ -434,9 +431,13 @@ pub fn generate_files(
     let mut generated = generate::generate_from(&cfg.spec, &opts, &read)?;
     // As `generate` would refuse it: serde is missing.
     for line in serde_lines(&manifest) {
-        generated.diagnostics.error("", format!("Cargo.toml: generated code needs this dependency. Run:\n\n{line}"));
+        let message = format!("generated code needs this dependency. Run:\n\n{line}");
+        let place = Some(settings::table_place(&text, path, "dependencies"));
+        generated.diagnostics.push(crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error("", message) });
     }
-    let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features).err();
+    let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features)
+        .err()
+        .map(|e| settings::diagnostic(&e, &text, path));
     Ok((generated, cfg.output, runtime))
 }
 
@@ -533,10 +534,21 @@ pub fn run(args: impl IntoIterator<Item = String>) -> ExitCode {
     match dispatch(cli.command, &args) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("error: {e}");
+            eprintln!("{}", located(&e, &args.manifest));
             ExitCode::from(2)
         }
     }
+}
+
+/// Returns the line that prints `e`: with its place in `manifest` when it is a setting found there.
+fn located(e: &Failure, manifest: &Path) -> String {
+    let placed = match (e, crate::disk::read(manifest)) {
+        (Failure::Generator(e), Ok(text)) => {
+            Some(settings::diagnostic(e, &text, manifest)).filter(|d| d.place.is_some())
+        }
+        _ => None,
+    };
+    placed.map_or_else(|| format!("error: {e}"), |d| d.to_string())
 }
 
 /// Returns the command's `--help`. Unwrapped: a dependency that turns on the `wrap_help` of clap would wrap it to the
@@ -579,8 +591,66 @@ mod tests {
         let (generated, _, runtime) = generate_files(&files).unwrap();
         assert!(generated.files.iter().any(|(name, _)| name == "mod.rs"));
         assert!(generated.diagnostics.0.is_empty(), "{:?}", generated.diagnostics);
-        let runtime = runtime.map(|e| e.to_string()).unwrap_or_default();
-        assert!(runtime.contains("lacks the features that generated code needs"), "{runtime}");
+        let runtime = runtime.map(|d| d.to_string()).unwrap_or_default();
+        assert!(runtime.starts_with("error: Cargo.toml:2:1: the honig dependency lacks the features"), "{runtime}");
+    }
+
+    /// The first diagnostic of a crate in memory, as the CLI prints it.
+    fn first_problem(settings: &str, descriptions: &[(&str, &str)]) -> String {
+        let manifest =
+            format!("[dependencies]\nserde = \"1\"\nserde_json = \"1\"\n\n[package.metadata.honig.api]\n{settings}");
+        let mut files = vec![("Cargo.toml".to_owned(), manifest)];
+        files.extend(descriptions.iter().map(|(name, text)| ((*name).to_owned(), (*text).to_owned())));
+        let diagnostics = match generate_files(&files) {
+            Ok((generated, _, _)) => generated.diagnostics,
+            Err(diagnostics) => diagnostics,
+        };
+        diagnostics.0.first().map(ToString::to_string).unwrap_or_default()
+    }
+
+    #[test]
+    fn a_problem_prints_the_file_line_and_column_of_its_place() {
+        let shop = [
+            "openapi: 3.2.0",
+            "info: { title: Shop, version: '1' }",
+            "paths:",
+            "  /products:",
+            "    get:",
+            "      responses:",
+            "        '200':",
+            "          description: ok",
+            "          content:",
+            "            application/json:",
+            "              schema: { type: strin }\n",
+        ]
+        .join("\n");
+        let shop = shop.as_str();
+        let one = "descriptions = [\"shop.yaml\"]\n";
+        assert_eq!(
+            first_problem(&format!("{one}clinet = true\n"), &[("shop.yaml", shop)]),
+            "error: Cargo.toml:7:1: [package.metadata.honig.api] has no setting `clinet`. The settings are descriptions, \
+            output, mod_rs, client, server, operations, tests, keep_unknown_properties, overlays, formats, derives"
+        );
+        assert_eq!(
+            first_problem(&format!("{one}client = 3\n"), &[("shop.yaml", shop)]),
+            "error: Cargo.toml:7:1: [package.metadata.honig.api] `client` must be true, false or a table with \
+            allow_unknown_values, found 3"
+        );
+        assert_eq!(first_problem("descriptions = [", &[]), "error: Cargo.toml:6:17: unclosed array, expected `]`");
+        assert_eq!(
+            first_problem(one, &[("shop.yaml", shop)]),
+            "error: shop.yaml:11: /paths/~1products/get/responses/200/content/application~1json/schema/type: unknown \
+            type \"strin\": use one of null, boolean, object, array, number, integer, string"
+        );
+        assert_eq!(
+            first_problem(one, &[("shop.yaml", "openapi: 3.2.0\ninfo:\n  title: Shop\n   version: '1'\n")]),
+            "error: shop.yaml:4:11: invalid YAML: mapping values are not allowed in this context"
+        );
+        let json = "descriptions = [\"shop.json\"]\n";
+        assert_eq!(
+            first_problem(json, &[("shop.json", "{\n  \"openapi\": \"3.2.0\",\n  \"paths\": {,}\n}\n")]),
+            "error: shop.json:3:13: invalid JSON: key must be a string"
+        );
     }
 
     #[test]
