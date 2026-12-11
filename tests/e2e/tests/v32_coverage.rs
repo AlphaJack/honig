@@ -380,6 +380,10 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn export_orders(&self, _: ops::export_orders::HandlerRequest<Self>) -> Answer<ops::export_orders::Response> {
+        Err(not_implemented())
+    }
+
     async fn create_tasting(
         &self,
         _: ops::create_tasting::HandlerRequest<Self>,

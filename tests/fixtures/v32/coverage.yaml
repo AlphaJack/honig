@@ -230,6 +230,12 @@ paths:
         - {name: sealed, in: query, required: true, schema: {type: boolean}}
       responses:
         "200": {description: The stock., content: {application/json: {schema: {type: object, additionalProperties: {type: object, additionalProperties: {type: array, items: {type: integer}}}}}}}
+  # A sequence under a range status: it streams as under a code.
+  /orders/export:
+    get:
+      operationId: exportOrders
+      responses:
+        2XX: {description: The orders., content: {application/jsonl: {itemSchema: {$ref: '#/components/schemas/Product'}}}}
   # Two media types that decode the same way: one branch for both.
   /receipts:
     post:
