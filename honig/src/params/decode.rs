@@ -319,6 +319,7 @@ pub fn decode_querystring(raw_query: &str, at: &str, media: QueryMedia) -> Resul
             serde_json::from_slice(text.as_bytes()).map(Some).map_err(|e| refused(at, e))
         }
         QueryMedia::Text => Ok(Some(Value::String(raw_query.to_owned()))),
+        QueryMedia::AsIs => pct_decode(raw_query).map(|s| Some(Value::String(s))).ok_or_else(|| malformed(at)),
     }
 }
 

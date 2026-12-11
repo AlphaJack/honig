@@ -320,6 +320,14 @@ impl api::Api for Products {
         Ok(ops::lookup_orders::Response::NoContent)
     }
 
+    async fn select_orders(
+        &self,
+        req: ops::select_orders::HandlerRequest<Self>,
+    ) -> Answer<ops::select_orders::Response> {
+        self.keep(&req.params);
+        Ok(ops::select_orders::Response::NoContent)
+    }
+
     async fn get_product(&self, req: ops::get_product::HandlerRequest<Self>) -> Answer<ops::get_product::Response> {
         self.keep(&req.params);
         let product = lamp_numbered(req.params.product_id).map_err(|e| {
@@ -543,6 +551,16 @@ async fn a_text_query_string_is_sent_as_the_query() {
     assert_eq!(got.ok(), Some(ops::lookup_orders::Response::NoContent));
     let arrived = ops::lookup_orders::Params::new().q("expand%5B0%5D=customer&expand%5B1%5D=invoice");
     assert_eq!(products.last(), Some(arrived));
+}
+
+/// A query string of another media type arrives as the string that the client sent.
+#[tokio::test]
+async fn a_query_string_of_another_media_type_arrives_as_sent() {
+    let products = Arc::new(Products::default());
+    let sent = ops::select_orders::Params::new().path("$.lines[?@.price > 10 && @.sku == 'A&B']");
+    let got = served(&products).select_orders(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::select_orders::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
 }
 
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.

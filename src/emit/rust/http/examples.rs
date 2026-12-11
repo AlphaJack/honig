@@ -5,7 +5,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use super::codec::xml_root;
-use super::shared::param_enc;
+use super::shared::{param_enc, query_media};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
 use crate::emit::rust::syntax::{lit, ty};
@@ -49,7 +49,8 @@ pub(crate) fn wire_check(
     v: &serde_json::Value,
     want: &str,
 ) -> Option<TokenStream> {
-    if p.content.is_some() {
+    // A parameter of a media type is sent as its media type, which only the whole query string checks.
+    if p.content.is_some() && p.location != Location::QueryString {
         return None;
     }
     let (wire, e) = (lit(&p.wire), param_enc(p));
@@ -60,7 +61,15 @@ pub(crate) fn wire_check(
             ::honig::__private::encode_query(&mut q, #wire, &v, #e).unwrap_or_else(|e| panic!("{e}"));
             q.join("&")
         }),
-        Location::QueryString => return None,
+        Location::QueryString => {
+            let media = query_media(p);
+            quote!({
+                let v = ::honig::__private::to_value(&v).unwrap_or_else(|e| panic!("{e}"));
+                let mut q = Vec::new();
+                ::honig::__private::encode_querystring(&mut q, &v, #media);
+                q.join("&")
+            })
+        }
         Location::Header | Location::Part => {
             quote!(::honig::__private::encode_header(&v, #e).unwrap_or_else(|e| panic!("{e}")).unwrap_or_default())
         }

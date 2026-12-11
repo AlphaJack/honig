@@ -96,6 +96,9 @@ pub enum QueryMedia {
     /// Text (`text/plain`): the string is the query string, in a format that the description defines outside of
     /// OpenAPI (OAS 3.2 section 4.12.5.4), such as `ids[0]=a&ids[1]=b`.
     Text,
+    /// Another media type, such as `application/jsonpath`: a string "is serialized as-is" and percent-encoded whole
+    /// (OAS 3.2 section 4.12.5.4), `$.a.b[1:1]` as `%24.a.b%5B1%3A1%5D`.
+    AsIs,
 }
 
 /// Wire shape of a parameter value, needed to parse it back.

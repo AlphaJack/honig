@@ -1565,7 +1565,7 @@ pub mod querystring_jsonpath {
         __private::encode_querystring(
             &mut query,
             &__private::to_value(&p.selector)?,
-            __private::QueryMedia::Json,
+            __private::QueryMedia::AsIs,
         );
         let mut req = __private::new_request("GET", path, query)?;
         __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
@@ -1591,7 +1591,7 @@ pub mod querystring_jsonpath {
                     __private::decode_querystring(
                         raw_query,
                         "/query/selector",
-                        __private::QueryMedia::Json,
+                        __private::QueryMedia::AsIs,
                     )?,
                     "/query/selector",
                 )?,

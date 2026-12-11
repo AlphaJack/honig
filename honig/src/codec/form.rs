@@ -350,7 +350,14 @@ pub fn encode_querystring(out: &mut Vec<String>, v: &Value, media: QueryMedia) {
                 out.push(crate::params::query_string(s));
             }
         }
-        (QueryMedia::Json | QueryMedia::Text, _) => out.push(crate::params::percent_encode(&v.to_string(), false)),
+        (QueryMedia::AsIs, Value::String(s)) => {
+            if !s.is_empty() {
+                out.push(crate::params::percent_encode(s, false));
+            }
+        }
+        (QueryMedia::Json | QueryMedia::Text | QueryMedia::AsIs, _) => {
+            out.push(crate::params::percent_encode(&v.to_string(), false));
+        }
     }
 }
 
