@@ -399,7 +399,7 @@ macro_rules! responses {
     (@v ok [[$($r:tt)*]
         $(#[$em:meta])* $ev:vis enum ErrorResponse { $($err:tt)* }
         impl Response {
-            $(#[$im:meta])* $fv:vis fn into_result(self $(,)?) -> Result<$ok:ty, ErrorResponse> {
+            $(#[$im:meta])* $fv:vis fn into_result(self $(,)?) -> Result<$ok:ty, ErrorResponse $(,)?> {
                 match self { $($arm:tt)* }
             }
             $($more:item)*

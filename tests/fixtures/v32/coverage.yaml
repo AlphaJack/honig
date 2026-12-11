@@ -238,6 +238,15 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
+  # A success type whose name wraps the signature of `into_result` over lines, with a comma after `ErrorResponse`.
+  /reservations/{id}/cancellation:
+    get:
+      operationId: getReservationCancellation
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The confirmation., content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseInventoryReservationCancellationConfirmationSummary'}}}}
+        "404": {description: No such reservation.}
   # Properties that are all read-only: a request sends `{}` for each judge of the map, and the two empty request
   # types keep their own names.
   /tastings:
@@ -365,6 +374,10 @@ webhooks:
       responses: {'200': {description: ok}}
 components:
   schemas:
+    WarehouseInventoryReservationCancellationConfirmationSummary:
+      type: object
+      properties:
+        reservation: {type: string}
     Price:
       anyOf:
         - type: integer
