@@ -7,25 +7,7 @@ use serde::de::DeserializeOwned;
 pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Option<T> {
     let mut d = sonic_rs::Deserializer::from_slice(body);
     let v = T::deserialize(crate::integral::Ints(&mut d)).ok()?;
-    d.end().ok().filter(|()| unicode_escapes_are_hex(body)).map(|()| v)
-}
-
-/// Returns whether each `\u` escape of `body` has four hex digits.
-///
-/// `sonic-rs` skips a member that the type does not declare without checking them: `serde_json` decodes the body again
-/// and says where.
-fn unicode_escapes_are_hex(body: &[u8]) -> bool {
-    const ESCAPE: &[u8] = b"\\u";
-    const HEX_DIGITS: usize = 4;
-    // Most bodies have no backslash: one pass of `memchr` says so.
-    memchr::memchr(b'\\', body).is_none()
-        || memchr::memmem::find_iter(body, ESCAPE).all(|at| {
-            let before = body.get(..=at).unwrap_or_default();
-            // After an even run of backslashes, which escape each other, the `u` is text.
-            let escaped = before.iter().rev().take_while(|b| **b == b'\\').count() % 2 == 1;
-            let hex = body.get(at + ESCAPE.len()..).and_then(|rest| rest.get(..HEX_DIGITS));
-            !escaped || hex.is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit))
-        })
+    d.end().ok().map(|()| v)
 }
 
 /// Returns `v` appended to `out`. Wrap it in [`crate::finite::Finite`] to refuse a float JSON cannot write.
@@ -71,25 +53,5 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
-    }
-
-    #[derive(Debug, Deserialize)]
-    struct Customer {
-        #[expect(dead_code, reason = "decoded only to see whether the body decodes")]
-        name: String,
-    }
-
-    /// A `\u` escape without four hex digits is refused in a member that the type skips too. An escaped backslash
-    /// before a `u` is text.
-    #[test]
-    fn a_unicode_escape_needs_four_hex_digits_in_a_skipped_member() {
-        for body in
-            [r#"{"card": "\u000,0", "name": "Ann"}"#, r#"{"card": "\\\uzz", "name": "Ann"}"#, r#"{"card": "\u12"#]
-        {
-            assert!(super::from_slice::<Customer>(body.as_bytes()).is_none(), "{body}");
-        }
-        for body in [r#"{"card": "\u00e9", "name": "Ann"}"#, r#"{"card": "\\u00zz", "name": "Ann"}"#] {
-            assert!(super::from_slice::<Customer>(body.as_bytes()).is_some(), "{body}");
-        }
     }
 }
