@@ -996,6 +996,12 @@ components:
           oneOf:
             - {type: object, required: [carrier], properties: {carrier: {type: string, maxLength: 5}}}
             - {type: object, required: [store], properties: {store: {type: string}}}
+    # An integer is a number too: the number branch gets an integer that the integer branch refuses.
+    Lifetime:
+      anyOf:
+        - {type: number, minimum: 30, maximum: 86400}
+        - {type: number, enum: [1]}
+    Lease: {type: object, properties: {ttl: {$ref: '#/components/schemas/Lifetime'}}}
   responses:
     Error:
       description: Error

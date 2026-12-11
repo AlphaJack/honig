@@ -709,8 +709,7 @@ impl Builder<'_> {
         }
         // 3. Distinct JSON kinds.
         let kinds: Vec<JsonKind> = out.iter().map(|v| self.space_kind(&v.ty)).collect();
-        let distinct: BTreeSet<&JsonKind> = kinds.iter().collect();
-        if !kinds.contains(&JsonKind::Any) && distinct.len() == kinds.len() {
+        if kinds_apart(&kinds) {
             return UnionMode::ByKind;
         }
         UnionMode::Untagged
@@ -766,6 +765,16 @@ fn stored_additional(schema: &serde_json::Map<String, Value>, ap: &Value) -> Val
     if schema.contains_key("patternProperties") && ap.is_object() { Value::Bool(true) } else { ap.clone() }
 }
 
+/// Can a union whose variants have `kinds` pick its variant by the JSON kind of a value? Not when a kind is `Any` or
+/// two are equal, nor with an integer and a number: an integer is a number too, and the number branch may accept one
+/// that the integer branch refuses.
+fn kinds_apart(kinds: &[JsonKind]) -> bool {
+    let distinct: BTreeSet<&JsonKind> = kinds.iter().collect();
+    !kinds.contains(&JsonKind::Any)
+        && distinct.len() == kinds.len()
+        && !(distinct.contains(&JsonKind::Integer) && distinct.contains(&JsonKind::Number))
+}
+
 /// Picks the mode of a union while it is built. A variant whose type is still being built then has no kind yet, so the
 /// union tries its variants in order. Once every type is built, such a union whose variants have distinct kinds picks
 /// by kind, as one built later would. Repeated until nothing changes: a union's kind can depend on another union.
@@ -778,9 +787,7 @@ pub(super) fn by_kind_when_known(defs: &mut [TypeDef]) {
                 if u.mode != UnionMode::Untagged {
                     return false;
                 }
-                let kinds: Vec<JsonKind> = u.variants.iter().map(|v| known.of(&v.ty)).collect();
-                let distinct: BTreeSet<&JsonKind> = kinds.iter().collect();
-                !kinds.contains(&JsonKind::Any) && distinct.len() == kinds.len()
+                kinds_apart(&u.variants.iter().map(|v| known.of(&v.ty)).collect::<Vec<_>>())
             })
             .collect();
         if settle.is_empty() {

@@ -1431,3 +1431,15 @@ fn a_union_error_points_inside_the_branch() {
     let err = json_decode::<types::Consignment>(None, br#"{"shipping": {"carrier": "Parcelforce"}}"#).unwrap_err();
     assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/shipping/carrier"), "{err:?}");
 }
+
+/// An integer is a number too: the number branch gets an integer that the integer branch refuses, and an error points
+/// at the property.
+#[test]
+fn an_integer_tries_the_number_branch() {
+    for (value, one) in [(3600, false), (1, true)] {
+        let lifetime: types::Lifetime = serde_json::from_value(json!(value)).unwrap();
+        assert_eq!(matches!(lifetime, types::Lifetime::Integer1(_)), one, "{value}");
+    }
+    let err = json_decode::<types::Lease>(None, br#"{"ttl": 5}"#).unwrap_err();
+    assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/ttl"), "{err:?}");
+}

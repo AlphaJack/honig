@@ -5699,6 +5699,71 @@ impl Consignment {
         Self { shipping: None }
     }
 }
+#[derive(Debug, Clone, PartialEq)]
+pub enum Lifetime {
+    Number1(LifetimeNumber1),
+    Integer1(LifetimeInteger1),
+}
+::honig::union_serialize!(Lifetime { Integer1, Number1 });
+impl<'de> serde::Deserialize<'de> for Lifetime {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
+        let mut first: __private::FirstFailure = None;
+        {
+            match v.decode_ref::<LifetimeInteger1>() {
+                Ok(x) => return Ok(Self::Integer1(x)),
+                Err(e) => {
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<LifetimeInteger1>,
+                        ));
+                }
+            }
+        }
+        {
+            match v.decode_ref::<LifetimeNumber1>() {
+                Ok(x) => return Ok(Self::Number1(x)),
+                Err(e) => {
+                    first
+                        .get_or_insert_with(|| (
+                            e.to_string(),
+                            __private::point_into::<LifetimeNumber1>,
+                        ));
+                }
+            }
+        }
+        Err(__private::no_branch(__private::Keyword::AnyOf, &v, first))
+    }
+}
+impl From<LifetimeNumber1> for Lifetime {
+    fn from(branch: LifetimeNumber1) -> Self {
+        Self::Number1(branch)
+    }
+}
+impl From<LifetimeInteger1> for Lifetime {
+    fn from(branch: LifetimeInteger1) -> Self {
+        Self::Integer1(branch)
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Lease {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub ttl: Option<Lifetime>,
+    }
+}
+impl Lease {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { ttl: None }
+    }
+}
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
@@ -7822,6 +7887,34 @@ impl ConsignmentShippingStore {
         Self { store: store.into() }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
+#[serde(transparent)]
+pub struct LifetimeNumber1(pub(super) f64);
+impl TryFrom<f64> for LifetimeNumber1 {
+    type Error = ::honig::BuildError;
+    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                __private::check_range(
+                    out,
+                    &__private::InstanceLocation::Root,
+                    value,
+                    __private::Bounds {
+                        min: Some(30.0),
+                        max: Some(86_400.0),
+                        ..__private::Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_num_impls!(LifetimeNumber1, f64);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct LifetimeInteger1;
+impl LifetimeInteger1 {
+    pub const VALUE: u64 = 1u64;
+}
+::honig::const_impls!(LifetimeInteger1, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -13737,6 +13830,14 @@ pub mod builders {
         required {}
         optional {
             shipping: types::ConsignmentShipping = "shipping",
+        }
+        fixed {}
+    }
+    ::honig::typestate_builder! {
+        plain Lease => super::Lease;
+        required {}
+        optional {
+            ttl: types::Lifetime = "ttl",
         }
         fixed {}
     }
