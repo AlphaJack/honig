@@ -7715,6 +7715,12 @@ impl SearchOkItem {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchOkItemData(pub Product);
 ::honig::json_text_impls!(SearchOkItemData);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ListBetaOrdersChannel;
+impl ListBetaOrdersChannel {
+    pub const VALUE: &'static str = "beta";
+}
+::honig::const_impls!(ListBetaOrdersChannel, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

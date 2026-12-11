@@ -917,6 +917,23 @@ impl Client {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
+    pub async fn list_beta_orders(
+        &self,
+        p: impl __private::IntoArg<'_, ops::list_beta_orders::Params>,
+    ) -> Result<ops::list_beta_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::list_beta_orders::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ListBetaOrders,
+                encode,
+                ops::list_beta_orders::decode_response,
+            )
+            .await
+    }
     /// Records a receipt of the shop.
     pub async fn create_receipt(
         &self,

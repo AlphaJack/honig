@@ -12,8 +12,8 @@ use super::shared::{
     part_types_field, part_types_init, resp_body_ty, status_enum, variant_codes,
 };
 use super::shared::{
-    body_ty, boxed, boxing, content_ty, eq_derive, param_init, server_url, spec_default, status_code, status_value,
-    variant_shape,
+    body_ty, boxed, boxing, content_ty, eq_derive, is_const, param_init, server_url, spec_default, status_code,
+    status_value, variant_shape,
 };
 use crate::emit::rust::names::{off_prelude, pascal_with, snake};
 use crate::emit::rust::space::Space;
@@ -796,7 +796,8 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
 
 /// Returns a method of `Params` per optional value: each sets it and returns the `Params`.
 fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
-    let setters = op.params.iter().filter(|p| !is_required_param(space, p)).map(|p| {
+    // A `const` has no setter: its one value is already set.
+    let setters = op.params.iter().filter(|p| !is_required_param(space, p) && !is_const(space, &p.ty)).map(|p| {
         let (n, set) = (snake_ident(&p.name), builder_setter(&p.name));
         let t = ty(space, p.ty.non_null(), true);
         let (arg, value) = if converts(space, p.ty.non_null()) { (quote!(impl Into<#t>), quote!(value.into())) } else { (t, quote!(value)) };
@@ -869,9 +870,9 @@ fn new_args<'a>(space: &Space<'_>, op: &'a Operation) -> Vec<&'a Param> {
     args
 }
 
-/// Is `p` an argument of `Params::new` and a required value of its builder?
+/// Is `p` an argument of `Params::new` and a required value of its builder? A `const` is not: it has one value.
 fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
-    p.location == Location::Path || (!p.ty.is_option() && spec_default(space, p).is_none())
+    p.location == Location::Path || (!p.ty.is_option() && spec_default(space, p).is_none() && !is_const(space, &p.ty))
 }
 
 /// Can `Params::new` accept the path parameters and the body by position? Only when no two of them have one type,
@@ -910,7 +911,14 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         required.push(body_member(t).required(required.len()));
     }
     let mut optional: Vec<TokenStream> = Vec::new();
+    // A `const` has one value: the builder sets it and has no member for it.
+    let mut fixed: Vec<TokenStream> = Vec::new();
     for p in op.params.iter().filter(|p| !is_required_param(space, p)) {
+        if is_const(space, &p.ty) {
+            let (n, start) = (snake_ident(&p.name), param_start(space, p));
+            fixed.push(quote!(#n: #start));
+            continue;
+        }
         optional.push(if p.ty.is_option() {
             Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).option()
         } else {
@@ -920,7 +928,6 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if let Some((false, t)) = &body {
         optional.push(body_member(t).option());
     }
-    let mut fixed: Vec<TokenStream> = Vec::new();
     if chooses_part_types(op) {
         fixed.push(quote!(part_types: ::honig::PartTypes::new()));
     }
