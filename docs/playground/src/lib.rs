@@ -134,7 +134,8 @@ fn your_code(files: &[(String, String)], handlers: &[(&str, String)], blocking: 
     let client = file("client.rs");
     let base = base_path(&ops);
     let server = server.as_ref().map_or_else(String::new, |s| server_code(s, handlers, &root_names(&root), &base));
-    let client = client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &base, blocking));
+    let client =
+        client.as_ref().map_or_else(String::new, |c| client_code(c, &ops, &root_names(&root), &base, blocking));
     json!({ "main.rs": main_code(!server.is_empty(), !client.is_empty()), "server.rs": server, "client.rs": client })
 }
 
@@ -382,11 +383,11 @@ fn main_code(served: bool, called: bool) -> String {
 }
 
 /// The operation that a client calls as an example: the first that needs no parameter, else the first. Its name, the
-/// arguments of its `Params::new`, whether its client method takes `Params` and whether its `Response` has
-/// `into_result`, which only an operation with a success response has.
+/// arguments of its `Params::new` with the `T` of each `impl Into<T>`, whether its client method takes `Params` and
+/// whether its `Response` has `into_result`, which only an operation with a success response has.
 struct Example {
     op: syn::Ident,
-    args: Vec<String>,
+    args: Vec<(String, Option<Type>)>,
     takes_params: bool,
     into_result: bool,
 }
@@ -424,7 +425,7 @@ impl Example {
                         .inputs
                         .iter()
                         .filter_map(|a| match a {
-                            syn::FnArg::Typed(t) => Some(t.pat.to_token_stream().to_string()),
+                            syn::FnArg::Typed(t) => Some((t.pat.to_token_stream().to_string(), into_target(&t.ty))),
                             syn::FnArg::Receiver(_) => None,
                         })
                         .collect()
@@ -440,6 +441,17 @@ impl Example {
         });
         Some(Self { op: m.ident.clone(), args, takes_params, into_result })
     }
+}
+
+/// The `T` of an argument type `impl Into<T>`.
+fn into_target(ty: &Type) -> Option<Type> {
+    let Type::ImplTrait(imp) = ty else { return None };
+    imp.bounds.iter().find_map(|b| {
+        let syn::TypeParamBound::Trait(t) = b else { return None };
+        let last = t.path.segments.last().filter(|l| l.ident == "Into")?;
+        let syn::PathArguments::AngleBracketed(a) = &last.arguments else { return None };
+        a.args.iter().find_map(|g| if let syn::GenericArgument::Type(t) = g { Some(t.clone()) } else { None })
+    })
 }
 
 /// The first `with_` method of `Client` in `client.rs` that takes one value: a credential that the client sends.
@@ -458,11 +470,27 @@ fn credential_method(client: &syn::File) -> Option<syn::Ident> {
     })
 }
 
-/// Returns `client.rs`: `run` connects and calls the example operation once.
-fn client_code(client: &syn::File, operations: &syn::File, base: &str, blocking: bool) -> String {
+/// Returns `client.rs`: `run` connects and calls the example operation once. An argument `impl Into<T>` gets
+/// `todo!() as T`: `!` itself is no `Into<T>`.
+fn client_code(
+    client: &syn::File,
+    operations: &syn::File,
+    roots: &BTreeSet<String>,
+    base: &str,
+    blocking: bool,
+) -> String {
+    use syn::visit_mut::VisitMut;
     let Some(example) = Example::of(operations) else { return String::new() };
     let op = &example.op;
-    let args = example.args.iter().map(|a| quote::quote!(todo!(#a)));
+    let mut paths = Paths::of(client, roots);
+    let args = example.args.iter().map(|(name, into)| match into {
+        Some(ty) => {
+            let mut ty = ty.clone();
+            paths.visit_type_mut(&mut ty);
+            quote::quote!(todo!(#name) as #ty)
+        }
+        None => quote::quote!(todo!(#name)),
+    });
     let params = example.takes_params.then(|| quote::quote!(ops::#op::Params::new(#(#args),*)));
     let (key_arg, key_param, with_key, key_doc) = match credential_method(client) {
         Some(c) => {
@@ -842,10 +870,30 @@ mod tests {
                 }
             }
         );
-        let code = client_code(&syn::parse_quote!(), &operations, "", false);
+        let code = client_code(&syn::parse_quote!(), &operations, &std::collections::BTreeSet::default(), "", false);
         assert!(code.contains("use crate::api;\n"), "{code}");
         assert!(code.contains("let success = client.get_order().await?.into_result()?;"), "{code}");
         assert!(!code.contains("Failure") && !code.contains("credential"), "{code}");
+    }
+
+    /// `!` is no `Into<i64>`: the placeholder of such an argument is cast to the type.
+    #[test]
+    fn a_placeholder_argument_has_the_type_of_its_into() {
+        let operations = syn::parse_quote!(
+            pub mod get_product {
+                pub struct Params {
+                    product_id: i64,
+                    sku: types::Sku,
+                }
+                impl Params {
+                    pub fn new(product_id: impl Into<i64>, sku: types::Sku) -> Self {
+                        todo!()
+                    }
+                }
+            }
+        );
+        let code = client_code(&syn::parse_quote!(), &operations, &std::collections::BTreeSet::default(), "", false);
+        assert!(code.contains(r#"Params::new(todo!("product_id") as i64, todo!("sku"))"#), "{code}");
     }
 
     #[test]
@@ -998,10 +1046,10 @@ impl Api for MyApi {
         assert_eq!(space_items(code), spaced);
     }
 
-    /// The shop's internal API, generated from a crate fresh from an example.
-    fn shop() -> serde_json::Value {
+    /// An API of the shop, `internal` or `public`, generated from a crate fresh from an example.
+    fn shop(api: &str) -> serde_json::Value {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let description = std::fs::read_to_string(root.join("../../examples/shop/internal.yaml")).unwrap();
+        let description = std::fs::read_to_string(root.join(format!("../../examples/shop/{api}.yaml"))).unwrap();
         let settings = "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = true\nserver = true\n\n\
                         [dependencies]\nhonig = { features = [] }\n";
         let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description }).to_string();
@@ -1013,19 +1061,26 @@ impl Api for MyApi {
     fn the_page_gets_the_version_of_the_workspace() {
         let workspace = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml")).unwrap();
         let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
-        let settings = shop()["settings"].as_str().unwrap().to_owned();
+        let settings = shop("internal")["settings"].as_str().unwrap().to_owned();
         assert!(
             settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"axum\", \"reqwest\", ")),
             "{settings}"
         );
     }
 
-    /// The crate that the page builds for the shop's internal API compiles: the module and the code around it.
+    /// The crate that the page builds for each API of the shop compiles: the module and the code around it. The
+    /// example operation of the public API takes a parameter, the one of the internal API none.
     #[test]
     fn the_scaffold_of_the_shop_compiles() {
+        for api in ["internal", "public"] {
+            scaffold_compiles(api);
+        }
+    }
+
+    fn scaffold_compiles(api: &str) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let out = shop();
-        let dir = root.join("target").join("scaffold");
+        let out = shop(api);
+        let dir = root.join("target").join(format!("scaffold-{api}"));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
         for file in out["files"].as_array().unwrap() {
