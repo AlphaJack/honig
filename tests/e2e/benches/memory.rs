@@ -126,7 +126,7 @@ fn main() -> ExitCode {
     let mut results = Results::open("memory");
     let mut over = vec![];
     for &size in &sizes {
-        let (generated, baseline) = cost::at(size);
+        let (generated, baseline) = cost::servers::at(size);
         runtime.block_on(async {
             for path in cost::paths(size) {
                 if let Err(e) = cost::same_answer(&generated, &baseline, &path).await {

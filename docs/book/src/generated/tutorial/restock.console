@@ -10,9 +10,9 @@ hint: add the handler of the new operation `restock_product` to your `impl api::
     }
 $ cargo check
 error[E0046]: not all trait items implemented, missing: `restock_product`
-  --> examples/shop/src/internal.rs:83:1
+  --> examples/shop/src/internal.rs:84:1
    |
-83 |   impl api::Api for Shop {
+84 |   impl api::Api for Shop {
    |   ^^^^^^^^^^^^^^^^^^^^^^ missing `restock_product` in implementation
 
 error[E0004]: non-exhaustive patterns: `api::internal::operations::Operation::RestockProduct` not covered
