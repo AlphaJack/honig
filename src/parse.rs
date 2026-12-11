@@ -125,21 +125,32 @@ pub(crate) fn yaml_options() -> serde_saphyr::Options {
     // The default size budgets of serde-saphyr fit configs and not large
     // descriptions. Raised: nodes, events and scalar bytes. They grow with the input.
     // Kept: alias, anchor and depth budgets. They stop a small
-    // input from expanding.
+    // input from expanding. Off: the ratio of aliases to anchors. A serializer writes one
+    // anchor for a value it shares and an alias for each other use, and that expands nothing.
     serde_saphyr::options! {
         strict_booleans: true,
         budget: serde_saphyr::budget! {
             max_nodes: MAX_NODES,
             max_events: MAX_EVENTS,
             max_total_scalar_bytes: MAX_SCALAR_BYTES,
+            enforce_alias_anchor_ratio: false,
         },
     }
 }
 
 fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
-    serde_saphyr::from_str_with_options::<Unique>(text, yaml_options())
-        .map(|Unique(v)| v)
-        .map_err(|e| Diagnostic::error("", format!("invalid YAML: {e}")))
+    serde_saphyr::from_str_with_options::<Unique>(text, yaml_options()).map(|Unique(v)| v).map_err(|e| {
+        let what = if over_budget(&e) { "YAML that expands past what Honig loads" } else { "invalid YAML" };
+        Diagnostic::error("", format!("{what}: {e}"))
+    })
+}
+
+/// Returns whether `e` is a breach of [`yaml_options`]' budget, also behind the alias or the snippet that reports it.
+fn over_budget(mut e: &serde_saphyr::Error) -> bool {
+    while let serde_saphyr::Error::AliasError { error, .. } | serde_saphyr::Error::WithSnippet { error, .. } = e {
+        e = error;
+    }
+    matches!(e, serde_saphyr::Error::Budget { .. })
 }
 
 #[cfg(test)]
@@ -156,6 +167,23 @@ mod tests {
             assert!(j["minimum"].is_f64(), "{j}");
             assert_eq!(j, y);
         }
+    }
+
+    /// A serializer writes one anchor for a shared value and an alias for each other use. That expands nothing.
+    #[test]
+    fn many_aliases_of_one_anchor_load() {
+        let errors: String = (0..110).map(|i| format!("  E{i}: *error\n")).collect();
+        let (v, _) =
+            parse_str(&format!("shared: &error {{$ref: '#/components/schemas/Error'}}\nuses:\n{errors}")).unwrap();
+        assert_eq!(v["uses"]["E109"], json!({"$ref": "#/components/schemas/Error"}));
+    }
+
+    /// A document that the budget stops is valid YAML: the error says what stopped it.
+    #[test]
+    fn a_breach_of_the_budget_is_not_invalid_yaml() {
+        let aliases: String = (0..50_001).map(|_| "- *a\n").collect();
+        let e = parse_str(&format!("- &a x\n{aliases}")).unwrap_err();
+        assert!(e.message.starts_with("YAML that expands past what Honig loads: "), "{}", e.message);
     }
 
     #[test]
