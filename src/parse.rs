@@ -72,6 +72,15 @@ impl<'de> serde::de::Visitor<'de> for UniqueVisitor {
     fn visit_u64<E: serde::de::Error>(self, n: u64) -> Result<Value, E> {
         Ok(n.into())
     }
+    /// An integer beyond 64 bits is the nearest `f64`, as a JSON parser decodes it.
+    #[expect(clippy::cast_precision_loss, reason = "a JSON number beyond 64 bits is the nearest f64")]
+    fn visit_i128<E: serde::de::Error>(self, n: i128) -> Result<Value, E> {
+        i64::try_from(n).map_or_else(|_| Self.visit_f64(n as f64), |n| Ok(n.into()))
+    }
+    #[expect(clippy::cast_precision_loss, reason = "a JSON number beyond 64 bits is the nearest f64")]
+    fn visit_u128<E: serde::de::Error>(self, n: u128) -> Result<Value, E> {
+        u64::try_from(n).map_or_else(|_| Self.visit_f64(n as f64), |n| Ok(n.into()))
+    }
     fn visit_f64<E: serde::de::Error>(self, n: f64) -> Result<Value, E> {
         Ok(serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number))
     }
@@ -128,7 +137,8 @@ pub(crate) fn yaml_options() -> serde_saphyr::Options {
 }
 
 fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
-    serde_saphyr::from_str_with_options::<Value>(text, yaml_options())
+    serde_saphyr::from_str_with_options::<Unique>(text, yaml_options())
+        .map(|Unique(v)| v)
         .map_err(|e| Diagnostic::error("", format!("invalid YAML: {e}")))
 }
 
@@ -136,6 +146,17 @@ fn parse_yaml(text: &str) -> Result<Value, Diagnostic> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// A JSON parser decodes an integer beyond 64 bits as the nearest `f64`. YAML decodes it the same.
+    #[test]
+    fn an_integer_beyond_64_bits_is_the_same_f64_in_json_and_yaml() {
+        for n in ["-9223372036854776000", "18446744073709551616"] {
+            let (j, _) = parse_str(&format!(r#"{{"minimum": {n}}}"#)).unwrap();
+            let (y, _) = parse_str(&format!("minimum: {n}\n")).unwrap();
+            assert!(j["minimum"].is_f64(), "{j}");
+            assert_eq!(j, y);
+        }
+    }
 
     #[test]
     fn json_and_yaml_give_same_value() {
