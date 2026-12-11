@@ -929,9 +929,11 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
             continue;
         }
         optional.push(if p.ty.is_option() {
-            Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).option()
+            Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).deprecated(p.deprecated).option()
         } else {
-            Member::new(&p.name, ty(space, &p.ty, true), &p.wire).optional(&quote!(value), &param_start(space, p))
+            Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
+                .deprecated(p.deprecated)
+                .optional(&quote!(value), &param_start(space, p))
         });
     }
     if let Some((false, t)) = &body {

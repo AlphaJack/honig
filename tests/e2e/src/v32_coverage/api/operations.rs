@@ -790,7 +790,7 @@ pub mod put_blob {
                 body: R1: ::honig::Blob = "body",
             }
             optional {
-                legacy: String = "legacy",
+                #[deprecated] legacy: String = "legacy",
             }
             fixed {}
         }
@@ -1256,7 +1256,7 @@ pub mod list_products {
                 filter: std::collections::BTreeMap<String, String> = "filter",
                 expand: Vec<String> = "expand",
                 session: String = "session",
-                x_rate: i64 = "X-Rate",
+                #[deprecated] x_rate: i64 = "X-Rate",
                 empty: String = "empty",
                 x_trace: ::honig::UuidStr = "X-Trace",
             }

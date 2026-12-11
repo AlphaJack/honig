@@ -935,7 +935,7 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
     let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate();
     let required = required.map(|(i, f)| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required(i));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
-        let member = |t| Member::new(&f.name, t, &f.wire);
+        let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated);
         if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
             member(ty(space, &f.ty, true)).optional(&quote!(value), &quote!(super::#shape::#fun()))

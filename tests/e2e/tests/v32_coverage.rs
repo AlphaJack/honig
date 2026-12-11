@@ -34,6 +34,7 @@ use hyper::body::Frame;
 use serde_json::json;
 
 #[tokio::test]
+#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
     let saw = Arc::clone(&seen);
@@ -468,6 +469,7 @@ fn served(products: &Arc<Products>) -> api::Client {
 }
 
 #[tokio::test]
+#[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn the_server_decodes_the_form_the_client_encodes() {
     let products = Arc::new(Products::default());
     let body = types::SubmitFormBody::builder()
