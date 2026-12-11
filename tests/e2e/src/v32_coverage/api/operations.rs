@@ -67,6 +67,7 @@ pub enum Operation {
     Search,
     SearchJars,
     CreateReceipt,
+    GetReservationCancellation,
     CreateTasting,
     Move,
     Match,
@@ -4071,6 +4072,197 @@ pub mod create_receipt {
                     "application/json",
                     __private::json_encode_unchecked(body)?,
                 ),
+            )
+        }
+    }
+}
+pub mod get_reservation_cancellation {
+    use ::honig::__private;
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_reservation_cancellation";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/reservations/{id}/cancellation";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<String>) -> Self {
+            Self { id: id.into() }
+        }
+    }
+    pub mod builders {
+        ::honig::typestate_builder! {
+            plain Params => super::Params;
+            required {
+                id: R0: String = "id",
+            }
+            optional {}
+            fixed {}
+        }
+    }
+    ::honig::built_arg!(String);
+    ::honig::responses! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Response {
+            /// The confirmation.
+            #[status(http::StatusCode::OK)]
+            #[show_body]
+            Ok(types::WarehouseInventoryReservationCancellationConfirmationSummary),
+        }
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum ErrorResponse {
+            /// No such reservation.
+            #[status(http::StatusCode::NOT_FOUND)]
+            NotFound,
+        }
+        impl Response {
+            pub fn into_result(
+                self,
+            ) -> Result<
+                types::WarehouseInventoryReservationCancellationConfirmationSummary,
+                ErrorResponse,
+            > {
+                match self {
+                    Self::Ok(body) => Ok(body),
+                }
+            }
+            #[must_use]
+            pub const fn ok(
+                body: types::WarehouseInventoryReservationCancellationConfirmationSummary,
+            ) -> Self {
+                Self::Ok(body)
+            }
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+        Params,
+        Security<A>,
+        super::Operation,
+    >;
+    ::honig::value_arg!(String;);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl __private::IntoArg<'p, Params>,
+        credentials: &impl __private::ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = __private::IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/reservations/");
+        path.push_str(
+            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
+        );
+        path.push_str("/cancellation");
+        let query = Vec::new();
+        let mut req = __private::new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        __private::apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = __private::response_parts(resp);
+        let status = head.status.as_u16();
+        match head.status {
+            http::StatusCode::OK => {
+                __private::check_media_of(&head, &body, &["application/json"])?;
+                __private::json_decode(Some(status), &body).map(Response::Ok)
+            }
+            http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
+            _ => __private::unexpected_status(head.status, body),
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl __private::DecodeRequest for Params {
+        fn decode_request(
+            incoming: __private::DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let __private::DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                id: __private::path_param(
+                    captures,
+                    0,
+                    __private::Style::Simple,
+                    "/path/id",
+                )?,
+            })
+        }
+    }
+    impl __private::EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            Ok(
+                match &self {
+                    Self::Ok(body) => {
+                        __private::body_response(
+                            http::StatusCode::OK,
+                            "application/json",
+                            __private::json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::NotFound => {
+                        __private::new_response(http::StatusCode::NOT_FOUND)
+                    }
+                },
             )
         }
     }

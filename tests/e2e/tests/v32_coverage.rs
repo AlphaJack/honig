@@ -373,6 +373,13 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn get_reservation_cancellation(
+        &self,
+        _: ops::get_reservation_cancellation::HandlerRequest<Self>,
+    ) -> Answer<ops::get_reservation_cancellation::Response> {
+        Err(not_implemented())
+    }
+
     async fn create_tasting(
         &self,
         _: ops::create_tasting::HandlerRequest<Self>,

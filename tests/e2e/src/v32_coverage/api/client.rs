@@ -880,6 +880,23 @@ impl Client {
             )
             .await
     }
+    pub async fn get_reservation_cancellation(
+        &self,
+        p: impl __private::IntoArg<'_, ops::get_reservation_cancellation::Params>,
+    ) -> Result<ops::get_reservation_cancellation::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_reservation_cancellation::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetReservationCancellation,
+                encode,
+                ops::get_reservation_cancellation::decode_response,
+            )
+            .await
+    }
     pub async fn create_tasting(
         &self,
         p: impl __private::IntoArg<'_, ops::create_tasting::Params>,
