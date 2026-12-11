@@ -11,6 +11,9 @@ use honig::ByteStream;
 use honig::Bytes;
 use honig::ReqwestTransport;
 use honig::http::Request;
+use honig::ipnet::Ipv4Net;
+
+use e2e::v32_formats::api::types;
 
 #[global_allocator]
 static GLOBAL: bench_support::counting::Counting = bench_support::counting::Counting;
@@ -150,4 +153,21 @@ fn the_futures_of_a_request_stay_small() {
         .min()
         .unwrap_or_default();
     assert!(peak <= MAX_PEAK, "one request peaks at {peak} bytes");
+}
+
+/// The length of a format that a library parses is checked on the text the value writes, which stays on the stack.
+#[test]
+fn a_format_length_is_checked_without_allocating() {
+    let ipv4: std::net::Ipv4Addr = "192.0.2.1".parse().unwrap();
+    let ipv6: std::net::Ipv6Addr = "2001:db8::1".parse().unwrap();
+    let cidr: Ipv4Net = "192.0.2.0/24".parse().unwrap();
+    let mark = bench_support::counting::start();
+    let checked = (
+        types::LimitedFormatsIpv4::try_from(ipv4).is_ok(),
+        types::LimitedFormatsIpv6::try_from(ipv6).is_ok(),
+        types::LimitedFormatsChar::try_from('x').is_ok(),
+        types::LimitedFormatsIpv4Cidr::try_from(cidr).is_ok(),
+    );
+    let allocs = mark.stop().0;
+    assert_eq!((checked, allocs), ((true, true, true, true), 0));
 }

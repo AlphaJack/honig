@@ -18,11 +18,64 @@ use crate::ClientError;
 
 pub(crate) use imp::{from_slice, to_writer};
 
-/// Returns the text that a value of a format writes: what its length and `pattern` are checked on.
-pub fn format_text<T: Serialize + ?Sized>(v: &T) -> String {
-    match serde_json::to_value(v) {
-        Ok(Value::String(s)) => s,
-        _ => String::new(),
+/// Returns the text that a value of a format writes: what its length and `pattern` are checked on. A value that
+/// does not write a string has an empty text.
+pub fn format_text<T: Serialize + ?Sized>(v: &T) -> FormatText {
+    let mut text = FormatText { inline: [0; INLINE], len: 0, spilled: Vec::new(), quoted: true };
+    let unescaped = match (serde_json::to_writer(&mut text, v), text.json()) {
+        (Ok(()), [b'"', inner @ .., b'"']) if !inner.contains(&b'\\') => return text,
+        (Ok(()), json @ [b'"', ..]) => {
+            serde_json::from_slice::<String>(json).map(String::into_bytes).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    };
+    FormatText { len: 0, spilled: unescaped, quoted: false, ..text }
+}
+
+/// The bytes of a [`FormatText`] kept on the stack.
+const INLINE: usize = 64;
+
+/// The text of a value of a format. It is on the stack unless it is longer than 62 bytes or has an escape.
+#[derive(Debug)]
+pub struct FormatText {
+    inline: [u8; INLINE],
+    len: usize,
+    spilled: Vec<u8>,
+    quoted: bool,
+}
+
+impl FormatText {
+    /// The text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        let json = self.json();
+        let text = if self.quoted { &json[1..json.len() - 1] } else { json };
+        crate::text::utf8(text).unwrap_or_default()
+    }
+
+    /// The bytes written: the JSON string with its quotes while `quoted`.
+    fn json(&self) -> &[u8] {
+        if self.spilled.is_empty() { &self.inline[..self.len] } else { &self.spilled }
+    }
+}
+
+impl std::io::Write for FormatText {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let end = self.len + bytes.len();
+        if self.spilled.is_empty() && end <= INLINE {
+            self.inline[self.len..end].copy_from_slice(bytes);
+            self.len = end;
+        } else {
+            if self.spilled.is_empty() {
+                self.spilled.extend_from_slice(&self.inline[..self.len]);
+            }
+            self.spilled.extend_from_slice(bytes);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
     }
 }
 
@@ -55,5 +108,19 @@ pub(crate) fn push_multi(o: &mut Map<String, Value>, k: String, v: Value) {
         None => {
             o.insert(k, v);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_text;
+
+    #[test]
+    fn a_format_text_is_the_string_that_the_value_writes() {
+        let long = "x".repeat(100);
+        assert_eq!(format_text("192.0.2.1").as_str(), "192.0.2.1");
+        assert_eq!(format_text(&long).as_str(), long);
+        assert_eq!(format_text("a \"quoted\" \\ text").as_str(), "a \"quoted\" \\ text");
+        assert_eq!(format_text(&7).as_str(), "");
     }
 }
