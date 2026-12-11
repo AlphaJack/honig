@@ -273,13 +273,16 @@ fn gen_composition(r: &mut Rng<'_>, depth: usize, named: usize) -> S {
         0 => S::AnyOf(apart((0..n).map(|_| gen_schema(r, depth + 1, named, profile)).collect())),
         1 => S::Union(apart((0..n).map(|_| gen_schema(r, depth + 1, named, profile)).collect())),
         2 => {
-            let first = gen_props(r, depth + 1, named, profile);
+            let mut first = gen_props(r, depth + 1, named, profile);
             let mut second = gen_props(r, depth + 1, named, profile);
             let mut shared = r.pick(&first).clone();
+            shared.required = r.chance(50);
+            // A property that both members require with types in no common is refused: another schema stays optional.
             if r.chance(30) {
                 shared.s = gen_schema(r, depth + 1, named, profile);
+                shared.required = false;
+                first.iter_mut().filter(|p| p.name == shared.name).for_each(|p| p.required = false);
             }
-            shared.required = r.chance(50);
             second.retain(|p| p.name != shared.name);
             second.push(shared);
             S::Shared(first, second)
@@ -317,12 +320,28 @@ fn gen_props(r: &mut Rng<'_>, depth: usize, named: usize, profile: Profile) -> V
         .collect()
 }
 
+/// Returns the names of the properties that named schema `i` declares, through the bases that it extends.
+fn declared(schemas: &[Named], i: usize) -> Vec<String> {
+    let names = |props: &[Prop]| props.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    if let S::Extends(base, props) = &schemas[i].s {
+        return [declared(schemas, *base), names(props)].concat();
+    }
+    if let S::Obj(props) = &schemas[i].s { names(props) } else { vec![] }
+}
+
 fn gen_api(choices: &[u64], profile: Profile) -> Api {
     let mut r = Rng { choices, at: 0 };
     let mut schemas: Vec<Named> = vec![];
     for i in 0..=r.below(5) {
         let s = match r.below(6) {
-            0 if i > 0 => S::Extends(r.below(i), gen_props(&mut r, 1, i, profile)),
+            0 if i > 0 => {
+                let base = r.below(i);
+                let mut props = gen_props(&mut r, 1, i, profile);
+                // A property of the base again, of another type, would leave no value.
+                let inherited = declared(&schemas, base);
+                props.retain(|p| !inherited.contains(&p.name));
+                S::Extends(base, props)
+            }
             _ => S::Obj(gen_props(&mut r, 1, i, profile)),
         };
         schemas.push(Named { name: format!("Model{i}"), s, tag: None });

@@ -15,7 +15,9 @@ pub(super) const HIGHS: [(&str, bool); 2] = [("maximum", false), ("exclusiveMaxi
 
 /// Returns (pointer, message) for each schema of `root` that no value of its type meets, where a value must meet it.
 pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
-    crate::walk::findings(root, rule).into_iter().filter(|(ptr, _)| must_meet(root, ptr)).collect()
+    let mut out = crate::walk::findings(root, rule);
+    out.extend(super::no_type::found(root));
+    out.into_iter().filter(|(ptr, _)| must_meet(root, ptr)).collect()
 }
 
 /// Does a value that the document lets through have to meet the schema at `ptr`? Not under `not`, `if`, `then` or
