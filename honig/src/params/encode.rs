@@ -241,16 +241,7 @@ pub(crate) fn encode_query_value(out: &mut Vec<String>, name: &str, v: &Value, e
     };
     match (style, v) {
         (_, Value::Null) => {}
-        (Style::DeepObject, Value::Object(_)) => deep(out, &key, v, &e, order),
-        // `deepObject` is defined for objects. An array sends `name[]=item`, the form that servers of that style read.
-        (Style::DeepObject, Value::Array(a)) => {
-            for x in a {
-                let mut pair = String::new();
-                push_all(&mut pair, &[&key, "%5B%5D="]);
-                e(&mut pair, &scalar_ref(x));
-                out.push(pair);
-            }
-        }
+        (Style::DeepObject, Value::Object(_) | Value::Array(_)) => deep(out, &key, v, &e, order),
         (_, Value::Array(a)) if explode && style.delimiter().is_none() => {
             for x in a {
                 let mut pair = start();
@@ -304,9 +295,18 @@ fn deep(out: &mut Vec<String>, prefix: &str, v: &Value, e: Write<'_>, order: &[S
                 deep(out, &nested, x, e, &[]);
             }
         }
+        // `deepObject` is defined for objects. An array of scalars sends `name[]=item` and an array that holds an
+        // object or an array sends `name[0][key]=item`: the forms that servers of that style read.
         Value::Array(a) => {
-            for x in a {
-                deep(out, prefix, x, e, &[]);
+            let indexed = a.iter().any(|x| x.is_object() || x.is_array());
+            for (i, x) in a.iter().enumerate() {
+                let mut nested = String::new();
+                if indexed {
+                    push_all(&mut nested, &[prefix, "%5B", &i.to_string(), "%5D"]);
+                } else {
+                    push_all(&mut nested, &[prefix, "%5B%5D"]);
+                }
+                deep(out, &nested, x, e, &[]);
             }
         }
         Value::Null => {}
