@@ -1424,3 +1424,13 @@ fn a_union_picks_its_branch_by_the_value() {
     let serial: types::Candles = serde_json::from_value(json!({"kind": "candle", "serial": "7"})).unwrap();
     assert!(matches!(serial, types::Candles::Object2(_)), "{serial:?}");
 }
+
+/// A discriminator without a mapping reads the `enum` of each inline branch, and a value that no branch takes fails.
+#[test]
+fn a_discriminator_without_mapping_picks_an_inline_branch() {
+    let count: types::Calculation = serde_json::from_value(json!({"operator": "count"})).unwrap();
+    assert!(matches!(count.into_inner(), types::CalculationVariants::CountOrCount(_)));
+    let max: types::Calculation = serde_json::from_value(json!({"operator": "max", "key": "price"})).unwrap();
+    assert!(matches!(max.into_inner(), types::CalculationVariants::MaxOrMin(_)));
+    assert!(serde_json::from_value::<types::Calculation>(json!({"operator": "max"})).is_err());
+}

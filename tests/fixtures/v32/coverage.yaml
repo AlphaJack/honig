@@ -975,6 +975,19 @@ components:
       oneOf:
         - {type: object, required: [kind, batch], properties: {kind: {const: candle}, batch: {type: string}}}
         - {type: object, required: [kind, serial], properties: {kind: {const: candle}, serial: {type: string}}}
+    # A discriminator without a mapping over inline branches: the `enum` of each branch tells them apart.
+    Calculation:
+      oneOf:
+        - {type: object, required: [operator], properties: {operator: {type: string, enum: [count, COUNT]}}}
+        - type: object
+          required: [operator, key]
+          properties: {operator: {type: string, enum: [max, min]}, key: {type: string}}
+      discriminator: {propertyName: operator}
+    # A `oneOf` of branches without a `type`: each accepts any value that is no object.
+    Fulfillment:
+      oneOf: [{$ref: '#/components/schemas/Pickup'}, {$ref: '#/components/schemas/Delivery'}]
+    Pickup: {properties: {store: {type: string}}}
+    Delivery: {properties: {address: {type: string}}}
   responses:
     Error:
       description: Error
