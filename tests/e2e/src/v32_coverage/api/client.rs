@@ -862,6 +862,61 @@ impl Client {
             )
             .await
     }
+    pub async fn export_orders(
+        &self,
+    ) -> Result<
+        ::honig::Streamed<
+            ::honig::ItemStream<types::Product>,
+            ops::export_orders::Response,
+        >,
+        ::honig::ClientError,
+    > {
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::ExportOrders)
+            .await?;
+        let mut req = ops::export_orders::encode_request(&self.base_url, &credentials)?
+            .map(::honig::Body::new);
+        __private::propagate_trace(&mut req);
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = __private::response_parts(resp);
+                __private::unexpected_status(head.status, body)
+            },
+        );
+        let resp = __private::send_streaming(&self.transport, req).await?;
+        let status = resp.status().as_u16();
+        if resp.status().is_success() {
+            __private::check_response_media(
+                resp.status(),
+                __private::Message::content_type(&resp),
+                None,
+                &["application/jsonl"],
+            )?;
+            let body = resp.into_body().into_stream();
+            return Ok(
+                ::honig::Streamed::Stream(
+                    (::honig::ItemStream::new(
+                        Some(status),
+                        body,
+                        ::honig::Framing::JsonLines,
+                    ))
+                        .max_pattern_time(self.max_pattern_time)
+                        .max_item_bytes(self.max_body_bytes),
+                ),
+            );
+        }
+        let (head, body) = resp.into_parts();
+        let body = body.collect_within(self.max_body_bytes).await?;
+        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body));
+        let other: Result<ops::export_orders::Response, ::honig::ClientError> = decode(
+                resp,
+            )
+            .await;
+        Ok(::honig::Streamed::Whole(other?))
+    }
     /// Records a receipt of the shop.
     pub async fn create_receipt(
         &self,

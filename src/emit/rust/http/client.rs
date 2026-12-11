@@ -498,7 +498,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     let arg = params_arg(op);
     let security = sec.of(api, op);
-    let respond = |skip: &[u16]| client_response(space, op, &m, &bx, skip, true);
+    let respond = |skip: &[Status]| client_response(space, op, &m, &bx, skip, true);
     let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
     let operation = quote!(ops::#enum_name::#variant);
     let codec = !hook && has_codec(op);
@@ -669,10 +669,9 @@ pub(crate) fn stream_method(
     op: &Operation,
     arg: Option<&TokenStream>,
     prelude: &TokenStream,
-    respond: &dyn Fn(&[u16]) -> TokenStream,
+    respond: &dyn Fn(&[Status]) -> TokenStream,
 ) -> Option<TokenStream> {
     let Some((ri, item, seq)) = stream_target(op) else { return blob_stream_method(op, arg, prelude, respond) };
-    let Status::Code(status) = op.responses[ri].status else { return None };
     // Each item has the text of its library formats checked before the library parses it, as on the server.
     let multipart = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::MultipartMixed);
     let validated = holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
@@ -716,10 +715,12 @@ pub(crate) fn stream_method(
     // An event stream reconnects with the request that it sent. It is kept before the send.
     let m = op_path(op);
     let again = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::Sse).then(|| resend(&m));
+    let status = op.responses[ri].status;
     let response = respond(&[status]);
     let server = server_arg(op, &m);
     let f = if only_sequence(op) { snake_ident(&op.name) } else { format_ident!("{}", snake_with(&op.name, "stream")) };
-    let code = status_value(status);
+    // A success response is never `default`, so it has a check.
+    let streams = status_check(status, &quote!(resp.status()))?;
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     // An event stream that reconnects keeps a clone of the transport.
@@ -740,7 +741,7 @@ pub(crate) fn stream_method(
             #again
             let resp = ::honig::__private::send_streaming(&self.transport, req).await?;
             let status = resp.status().as_u16();
-            if resp.status() == #code {
+            if #streams {
                 ::honig::__private::check_response_media(
                     resp.status(),
                     ::honig::__private::Message::content_type(&resp),
@@ -798,7 +799,7 @@ pub(crate) fn blob_stream_method(
     op: &Operation,
     arg: Option<&TokenStream>,
     prelude: &TokenStream,
-    respond: &dyn Fn(&[u16]) -> TokenStream,
+    respond: &dyn Fn(&[Status]) -> TokenStream,
 ) -> Option<TokenStream> {
     let streamed: Vec<u16> = op
         .responses
@@ -933,16 +934,12 @@ pub(crate) fn client_response(
     op: &Operation,
     op_mod: &TokenStream,
     bx: &Boxing,
-    skip: &[u16],
+    skip: &[Status],
     guarded: bool,
 ) -> TokenStream {
     let guard = guarded.then(|| not_modified_guard(op)).flatten();
-    let kept: Vec<(usize, &Resp)> = op
-        .responses
-        .iter()
-        .enumerate()
-        .filter(|(_, r)| !matches!(r.status, Status::Code(c) if skip.contains(&c)))
-        .collect();
+    let kept: Vec<(usize, &Resp)> =
+        op.responses.iter().enumerate().filter(|(_, r)| !skip.contains(&r.status)).collect();
     // The response in parts: its head and its bytes. A body that a transport received whole is not copied. A binary
     // body keeps what is still to come: `<op>_stream` leaves it unread.
     let streams = kept.iter().any(|(_, r)| r.contents.iter().any(blob));
