@@ -5,7 +5,7 @@
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
 
-use super::is_test;
+use super::support::is_test;
 
 /// Numbers outside the places they belong.
 #[derive(Default)]
@@ -125,7 +125,7 @@ impl<'ast> Visit<'ast> for Numbers {
 #[test]
 fn code_contains_no_magic_numbers() {
     let mut found = vec![];
-    for (file, source) in super::all_sources().into_iter().filter(|(f, _)| !super::is_test_file(f)) {
+    for (file, source) in super::support::all_sources().into_iter().filter(|(f, _)| !super::support::is_test_file(f)) {
         let mut numbers = Numbers::default();
         numbers.visit_file(&syn::parse_file(&source).unwrap());
         found.extend(numbers.0.into_iter().map(|n| format!("{file}: {n}")));

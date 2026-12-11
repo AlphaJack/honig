@@ -43,6 +43,7 @@ mod observability;
 mod schemas;
 mod secrets;
 mod setups;
+mod shared;
 mod split;
 mod stub;
 mod uploads;
@@ -51,18 +52,3 @@ mod webhooks;
 
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
-
-/// Answers a request that the server refuses itself in the catalog's own error body, `Error {message}`.
-///
-/// No standard defines its field, so this fills it: the detail goes in `message`. A body that a handler or layer set itself goes
-/// out as it is.
-// ANCHOR: error_response
-pub fn error_body(rejection: &api::RejectedRequest) -> api::Response {
-    rejection.json(&types::Error { message: rejection.message() })
-}
-// ANCHOR_END: error_response
-
-/// Acacia honey: the product every test creates.
-fn honey() -> types::ProductRequest {
-    types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"))
-}

@@ -5,7 +5,7 @@ use std::fs;
 
 use syn::visit::Visit;
 
-use super::{root, sources};
+use super::support::{root, sources};
 
 /// The argument types of input: text, bytes, query pairs, a streamed body.
 const INPUT: [&str; 4] = ["& str", "& [u8]", "Query", "ByteStream"];

@@ -34,7 +34,7 @@ impl api::Api for SingleJar {
     type Bearer = ();
 
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        super::error_body(&rejection)
+        super::shared::error_body(&rejection)
     }
 
     async fn verify_bearer(

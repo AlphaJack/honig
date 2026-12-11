@@ -46,9 +46,9 @@ fn string_errors(source: &str) -> Vec<usize> {
 
 #[test]
 fn failures_are_variants_not_strings() {
-    let found: Vec<String> = super::all_sources()
+    let found: Vec<String> = super::support::all_sources()
         .into_iter()
-        .filter(|(file, _)| file.starts_with(GENERATOR) && !super::is_test_file(file))
+        .filter(|(file, _)| file.starts_with(GENERATOR) && !super::support::is_test_file(file))
         .flat_map(|(file, source)| string_errors(&source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();
     assert!(

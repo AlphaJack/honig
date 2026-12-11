@@ -34,7 +34,7 @@ fn judged(source: &str) -> Vec<usize> {
 
 #[test]
 fn no_binding_is_named_with_a_judgment_word() {
-    let found: Vec<String> = super::all_sources()
+    let found: Vec<String> = super::support::all_sources()
         .iter()
         .flat_map(|(file, source)| judged(source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();

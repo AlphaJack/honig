@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use super::root;
+use super::support::root;
 
 /// The package name of the generator from its manifest.
 fn package_name() -> String {
@@ -23,7 +23,7 @@ fn written(source: &str, name: &str) -> Vec<usize> {
 #[test]
 fn the_package_name_is_written_once() {
     let name = package_name();
-    let sources = super::all_sources();
+    let sources = super::support::all_sources();
     let found: Vec<String> = sources
         .iter()
         .flat_map(|(file, source)| written(source, &name).into_iter().map(move |line| format!("{file}:{line}")))

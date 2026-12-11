@@ -7,7 +7,7 @@ use syn::{
     visit::{self, Visit},
 };
 
-use super::is_test;
+use super::support::is_test;
 
 /// The lines that decode JSON with the reader of `&str`.
 #[derive(Default)]
@@ -45,9 +45,9 @@ fn str_readers(source: &str) -> Vec<usize> {
 
 #[test]
 fn the_runtime_decodes_json_with_one_reader() {
-    let found: Vec<String> = super::all_sources()
+    let found: Vec<String> = super::support::all_sources()
         .into_iter()
-        .filter(|(file, _)| file.starts_with("honig/src/") && !super::is_test_file(file))
+        .filter(|(file, _)| file.starts_with("honig/src/") && !super::support::is_test_file(file))
         .flat_map(|(file, source)| str_readers(&source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();
     assert!(found.is_empty(), "JSON decoded with `from_str`, use `from_slice(text.as_bytes())`:\n{}", found.join("\n"));

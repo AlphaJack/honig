@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use assert_matches::assert_matches;
 
-use super::{Shop, api, honey, ops, types};
+use super::{Shop, api, ops, shared::honey, types};
 
 /// A client of the catalog whose requests `answer` handles in memory.
 fn catalog<F, Fut>(answer: F) -> api::Client

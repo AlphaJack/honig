@@ -16,7 +16,7 @@ use syn::{
     visit::{self, Visit},
 };
 
-use super::is_test;
+use super::support::is_test;
 
 /// The source folders of the packages checked.
 const PACKAGES: &[&str] = &["src", "honig/src"];
@@ -258,13 +258,13 @@ impl<'ast> Visit<'ast> for Visitor<'_> {
 /// What the `src` of each package contains. A package cannot call the private helpers of another. So each is checked
 /// alone.
 fn found() -> Vec<Found> {
-    let sources = super::all_sources();
+    let sources = super::support::all_sources();
     PACKAGES
         .iter()
         .map(|p| {
             let mut found = Found::default();
             for (file, source) in &sources {
-                if file.starts_with(&format!("{p}/")) && !super::is_test_file(file) {
+                if file.starts_with(&format!("{p}/")) && !super::support::is_test_file(file) {
                     Visitor { file, source, found: &mut found }.visit_file(&syn::parse_file(source).unwrap());
                 }
             }

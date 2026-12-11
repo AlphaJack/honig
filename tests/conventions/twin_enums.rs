@@ -27,7 +27,7 @@ fn twin_enums(file: &str, items: &[syn::Item], twins: &mut Vec<String>) {
 
 #[test]
 fn no_generated_module_declares_two_fieldless_enums_with_the_same_variants() {
-    let found = super::generated_sources();
+    let found = super::support::generated_sources();
     let mut twins = Vec::new();
     for (file, text) in &found {
         twin_enums(file, &syn::parse_file(text).unwrap().items, &mut twins);

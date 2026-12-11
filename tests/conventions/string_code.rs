@@ -54,7 +54,7 @@ fn parsed(source: &str) -> Vec<(usize, String)> {
 
 #[test]
 fn the_emitter_never_parses_text_into_code() {
-    let found: Vec<String> = super::all_sources()
+    let found: Vec<String> = super::support::all_sources()
         .into_iter()
         .filter(|(file, _)| file.starts_with(EMITTER))
         .flat_map(|(file, source)| {
