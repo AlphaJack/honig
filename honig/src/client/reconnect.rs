@@ -93,6 +93,10 @@ impl<T: DeserializeOwned> ItemStream<T> {
     ///
     /// Only an event stream reconnects. A stream of another framing ends where its body ends. So does a stream
     /// without a request to send again: a streamed request body cannot be sent twice.
+    ///
+    /// A request whose method is not idempotent, such as `POST`, is sent again only after the server sent an event
+    /// `id`: the server then resumes the stream and does not run the operation again (RFC 9110 9.2.2). Without an `id`
+    /// the stream ends where its body ends, and a break is an `Err`.
     #[must_use]
     pub fn reconnecting<Tr: Transport>(
         self,
@@ -103,8 +107,9 @@ impl<T: DeserializeOwned> ItemStream<T> {
         let Some(req) = req else { return self };
         let status = self.status().map(|s| s.as_u16());
         let id = req.header("Last-Event-ID").map(std::borrow::Cow::into_owned);
+        let idempotent = req.method().is_idempotent();
         let declared: Declared = Arc::new(declared);
-        self.set_reconnect(Box::new(Resend { transport, req, status, declared }), id.as_deref());
+        self.set_reconnect(Box::new(Resend { transport, req, status, declared }), id.as_deref(), idempotent);
         self
     }
 }

@@ -728,13 +728,13 @@ impl<T> ItemStream<T> {
 
     /// Sends the request again through `reconnect` when an event stream ends or breaks off.
     #[cfg(feature = "client")]
-    pub(crate) fn set_reconnect(&self, reconnect: Box<dyn Reconnect>, last_event_id: Option<&str>) {
+    pub(crate) fn set_reconnect(&self, reconnect: Box<dyn Reconnect>, last_event_id: Option<&str>, idempotent: bool) {
         self.decoder(|items| {
             if let Some(sse) = items.state.sse() {
                 if let Some(id) = last_event_id {
                     id.clone_into(&mut sse.last_event_id);
                 }
-                sse.link = Some(state::Link { again: reconnect, connecting: None, failures: 0 });
+                sse.link = Some(state::Link { again: reconnect, connecting: None, failures: 0, idempotent });
             }
         });
     }

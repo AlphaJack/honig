@@ -198,7 +198,7 @@ impl<T: DeserializeOwned> Decoder<T> {
                     }
                 }
                 // A stream that reconnects resumes after a break as after its end.
-                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.link.is_some()) => self.done = true,
+                Some(Err(_)) if matches!(&self.state, State::Sse(sse) if sse.resumes()) => self.done = true,
                 Some(Err(e)) => return Poll::Ready(Some(Err(e))),
                 None => self.done = true,
             }
@@ -208,10 +208,11 @@ impl<T: DeserializeOwned> Decoder<T> {
     /// Sends the request again after the wait. `None` when the stream may not. `Err` when this attempt failed.
     fn poll_reconnect(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<(), ClientError>>> {
         let State::Sse(sse) = &mut self.state else { return Poll::Ready(None) };
+        let resumes = sse.resumes();
         let Some(link) = sse.link.as_mut() else { return Poll::Ready(None) };
         let connecting = match &mut link.connecting {
             Some(connecting) => connecting,
-            None if sse.max_retries.is_some_and(|max| link.failures >= max) => {
+            None if !resumes || sse.max_retries.is_some_and(|max| link.failures >= max) => {
                 sse.link = None;
                 return Poll::Ready(None);
             }

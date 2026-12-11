@@ -24,3 +24,7 @@ The stream ends in these cases:
 
 Only an event stream reconnects. A stream of another framing ends where its body ends. So does a stream
 without a request to send again: a streamed request body cannot be sent twice.
+
+A request whose method is not idempotent, such as `POST`, is sent again only after the server sent an event
+`id`: the server then resumes the stream and does not run the operation again (RFC 9110 9.2.2). Without an `id`
+the stream ends where its body ends, and a break is an `Err`.
