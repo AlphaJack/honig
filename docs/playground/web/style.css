@@ -142,7 +142,8 @@ main {
   background: var(--line);
 }
 #split:hover,
-#split.drag {
+#split.drag,
+#split:focus-visible {
   background: var(--accent);
 }
 body.dragging {
@@ -406,9 +407,16 @@ button:hover {
 .list li:hover {
   background: var(--panel);
 }
-.list li.on {
+.list li[aria-selected="true"] {
   background: var(--accent-soft);
   color: var(--accent);
+}
+#items:focus-visible {
+  outline: none;
+}
+#items:focus-visible li[aria-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .spinner {
   display: inline-block;
