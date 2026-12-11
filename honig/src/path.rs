@@ -15,7 +15,11 @@ where
     NESTED.with_borrow_mut(|n| *n = None);
     let failed = RefCell::new(None);
     let tracked = Tracked { de, at: &Chain::Root, failed: &failed };
-    T::deserialize(tracked).map_err(|e| (failed.into_inner().unwrap_or_default(), e))
+    // A value that fails after it was read whole, such as a union decoding its branch, fails at the root.
+    T::deserialize(tracked).map_err(|e| {
+        record(&failed, &Chain::Root);
+        (failed.into_inner().unwrap_or_default(), e)
+    })
 }
 
 /// The path to the value being decoded with the innermost last.

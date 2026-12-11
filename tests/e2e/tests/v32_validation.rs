@@ -554,9 +554,9 @@ async fn a_refusal_maps_to_the_declared_schema() {
         (400, "application/problem+json")
     );
     let body: serde_json::Value = serde_json::from_slice(r.body().bytes()).unwrap();
-    // The body decodes as its type: the wrong type is a violation of the whole body.
-    let detail = "/body: invalid type: expected a sequence";
-    let errors = json!([{"detail": "invalid type: expected a sequence", "pointer": "#"}]);
+    // The member of the wrong type is named, also inside the branch of a union.
+    let detail = "/body/parcels: invalid type: expected a sequence";
+    let errors = json!([{"detail": "invalid type: expected a sequence", "pointer": "#/parcels"}]);
     assert_eq!(body, json!({"detail": detail, "object": "error", "errors": errors}));
 }
 

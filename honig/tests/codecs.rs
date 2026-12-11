@@ -10,13 +10,14 @@ use honig::__private::check_format;
 use honig::__private::new_response;
 use honig::__private::{
     Framing, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
-    form_decode_with, form_encode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with, parse_cookies,
-    parse_query, pct_decode, percent_encode, set_items, sse_decode, xml_decode, xml_encode,
+    form_decode_with, form_encode, json_decode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with,
+    parse_cookies, parse_query, pct_decode, percent_encode, set_items, sse_decode, xml_decode, xml_encode,
 };
 use honig::ByteStream;
 use honig::Bytes;
 use honig::ClientError;
 use honig::Items;
+use honig::by_kind_deserialize;
 use honig::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -499,6 +500,37 @@ fn a_multipart_item_arrives_before_the_body_ends() {
         ItemStream::multipart(Some(200), arriving(vec![first.to_owned()], true), "multipart/mixed; boundary=b");
     assert_eq!(items.next().now_or_never().map(|i| i.map(Result::unwrap)), Some(Some(json!({"a": 1}))));
     assert!(items.next().now_or_never().is_none(), "the second part has not arrived");
+}
+
+/// A union decodes its branch from a buffered value. A field that the branch refuses is named by its pointer inside
+/// that value.
+#[test]
+fn a_field_inside_a_union_branch_is_named() {
+    #[derive(Debug, Deserialize)]
+    struct Upload {
+        #[expect(dead_code, reason = "decoded only to fail on `expires_at`")]
+        expires_at: i64,
+    }
+    #[derive(Debug)]
+    #[expect(dead_code, reason = "decoded only to fail inside `Object`")]
+    enum Variants {
+        Object(Upload),
+        Other(Value),
+    }
+    by_kind_deserialize!(Variants AnyOf { Object => Object }; Null | Bool | Integer | Number | String | Array => Other);
+    #[derive(Debug, Deserialize)]
+    struct Page {
+        #[expect(dead_code, reason = "decoded only to fail inside `data`")]
+        data: Vec<Variants>,
+    }
+    let pointer = |e: ClientError| {
+        let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
+        pointer
+    };
+    let err = json_decode::<Page>(None, br#"{"data": [{"expires_at": null}]}"#).unwrap_err();
+    assert_eq!(pointer(err), "/data/0/expires_at");
+    let err = json_decode::<Variants>(None, br#"{"expires_at": null}"#).unwrap_err();
+    assert_eq!(pointer(err), "/expires_at");
 }
 
 /// A form field that its type refuses is named by its pointer, as in a JSON body. Only the failing body is decoded
