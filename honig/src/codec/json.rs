@@ -200,13 +200,16 @@ mod tests {
         if n == 0 { Err(serde::de::Error::custom("must be at least 1")) } else { Ok(n) }
     }
 
-
     fn few<'de, D: serde::Deserializer<'de>, T: Deserialize<'de> + IntoIterator>(d: D) -> Result<T, D::Error>
     where
         for<'a> &'a T: IntoIterator,
     {
         let items = T::deserialize(d)?;
-        if (&items).into_iter().count() > 2 { Err(serde::de::Error::custom("must not have more than 2")) } else { Ok(items) }
+        if (&items).into_iter().count() > 2 {
+            Err(serde::de::Error::custom("must not have more than 2"))
+        } else {
+            Ok(items)
+        }
     }
 
     const ORDER: &str = r#"{"buyer":{"name":"Anne","postcode":"10115"},"lines":[{"sku":"A-1","quantity":2,"price":{"cents":1950,"currency":"EUR"},"tags":["g",{}]},{"sku":"B-2","quantity":1,"price":{"cents":5,"currency":"EUR"},"tags":[]}],"notes":{"a/b~c\"d":1,"e":2},"priority":3}"#;

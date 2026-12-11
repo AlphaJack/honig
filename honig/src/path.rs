@@ -83,7 +83,8 @@ pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u
     let mut read = body.get(..stop.read).unwrap_or(body);
     if stop.in_value
         && let Some(end) = read.iter().rposition(|b| !b.is_ascii_whitespace())
-        && let Some((before, b"}" | b"]" | b",")) = read.split_at_checked(end).map(|(before, rest)| (before, rest.trim_ascii()))
+        && let Some((before, b"}" | b"]" | b",")) =
+            read.split_at_checked(end).map(|(before, rest)| (before, rest.trim_ascii()))
         && fails_before_its_end(before)
     {
         read = before;
@@ -93,9 +94,10 @@ pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u
     let (mut frames, place, unfinished) = scan(refused.map_or(read, |(_, before)| before));
     // After a number or a literal that is whole, the error is about what follows it. A digit there makes the number one
     // that JSON does not allow.
-    let in_scalar = unfinished || refused.is_some_and(|(byte, before)| {
-        byte.is_ascii_digit() && before.last().is_some_and(u8::is_ascii_digit) && matches!(place, Place::Scalar)
-    });
+    let in_scalar = unfinished
+        || refused.is_some_and(|(byte, before)| {
+            byte.is_ascii_digit() && before.last().is_some_and(u8::is_ascii_digit) && matches!(place, Place::Scalar)
+        });
     let members = match place {
         // An error of a key that is not about the syntax is the object's: a member that it does not have.
         Place::Key => frames.len().saturating_sub(1),
