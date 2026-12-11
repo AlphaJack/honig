@@ -109,9 +109,8 @@ impl<A: Api> __private::Operations for Routes<A> {
     fn route(
         &self,
         method: &str,
-        target: &str,
+        path: &str,
     ) -> Result<(Operation, __private::Spans), ::honig::Rejection> {
-        let (path, _) = __private::split_target(target);
         let path = __private::normalize_path(path);
         let path: &str = &path;
         let found = __private::route(ROUTES, path);

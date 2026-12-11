@@ -53,11 +53,11 @@ pub trait Operations: Send + Sync + 'static {
     /// The generated `Operation`: one variant per operation.
     type Operation: crate::Operation;
 
-    /// Returns the operation that a request reaches from its method and target (path and query). Otherwise 404 or 405.
+    /// Returns the operation that a request reaches from its method and path, without the query. Otherwise 404 or 405.
     ///
     /// # Errors
     /// No operation matches the request.
-    fn route(&self, method: &str, target: &str) -> Result<(Self::Operation, Spans), Rejection>;
+    fn route(&self, method: &str, path: &str) -> Result<(Self::Operation, Spans), Rejection>;
 
     /// Returns how the API answers a request that the server rejects: the `error_response` of the generated `Api`.
     fn error_renderer(&self) -> fn(RejectedRequest<Self::Operation>) -> Response;
