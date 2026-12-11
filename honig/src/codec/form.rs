@@ -10,7 +10,7 @@ use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::json_type;
-use crate::params::{Pair, encode_query_value};
+use crate::params::{Pair, QueryMedia, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{decode_err, decode_err_at, utf8_text};
 use crate::{
@@ -331,19 +331,26 @@ impl<'de> MapAccess<'de> for Fields<'_> {
 }
 
 /// Encodes a whole query string from one value (3.2 `in: querystring`).
-pub fn encode_querystring(out: &mut Vec<String>, v: &Value, form: bool) {
-    if form {
+pub fn encode_querystring(out: &mut Vec<String>, v: &Value, media: QueryMedia) {
+    match (media, v) {
+        (_, Value::Null) => {}
         // The same bytes as an `application/x-www-form-urlencoded` body. An object
         // property is JSON (the default `contentType` of the Encoding Object). It is
         // never exploded into bare `key=value` pairs that lose the name of the property.
-        if v.is_object()
-            && let Ok(body) = form_encode(v)
-            && !body.is_empty()
-        {
-            out.push(String::from_utf8_lossy(&body).into_owned());
+        (QueryMedia::Form, _) => {
+            if v.is_object()
+                && let Ok(body) = form_encode(v)
+                && !body.is_empty()
+            {
+                out.push(String::from_utf8_lossy(&body).into_owned());
+            }
         }
-    } else if !v.is_null() {
-        out.push(crate::params::percent_encode(&v.to_string(), false));
+        (QueryMedia::Text, Value::String(s)) => {
+            if !s.is_empty() {
+                out.push(crate::params::query_string(s));
+            }
+        }
+        (QueryMedia::Json | QueryMedia::Text, _) => out.push(crate::params::percent_encode(&v.to_string(), false)),
     }
 }
 
@@ -437,6 +444,23 @@ mod tests {
 
     /// The learn.openapis.org `querystring` example: a form query string with a
     /// free-form object property keeps the property's name.
+    /// A text query string is the query: `&`, `=` and an escape stay, what a query cannot hold is escaped, and the
+    /// server gets it as it arrived.
+    #[test]
+    fn a_text_querystring_is_the_query() {
+        let sent = |s: &str| {
+            let mut out = vec![];
+            encode_querystring(&mut out, &Value::from(s), QueryMedia::Text);
+            out.join("&")
+        };
+        let wire = sent("expand[0]=customer&expand[1]=invoice");
+        assert_eq!(wire, "expand%5B0%5D=customer&expand%5B1%5D=invoice");
+        assert_eq!(sent("q=a b#c&rate=50%25&off=100%"), "q=a%20b%23c&rate=50%25&off=100%25");
+        assert_eq!(sent("city=Zürich"), "city=Z%C3%BCrich");
+        let got = crate::params::decode_querystring(&wire, "/querystring/q", QueryMedia::Text);
+        assert_eq!(got, Ok(Some(Value::from(wire))));
+    }
+
     #[test]
     fn a_form_querystring_keeps_object_properties_by_name() {
         #[derive(Debug, PartialEq, serde::Deserialize)]
@@ -446,11 +470,11 @@ mod tests {
         }
         let v = serde_json::json!({"filters": {"k": "v"}, "sorting": ["a", "b"]});
         let mut out = vec![];
-        encode_querystring(&mut out, &v, true);
+        encode_querystring(&mut out, &v, QueryMedia::Form);
         let raw = out.join("&");
         assert_eq!(raw, "filters=%7B%22k%22%3A%22v%22%7D&sorting=a&sorting=b");
         let back: Advanced = serde::Deserialize::deserialize(Coerce(
-            crate::params::decode_querystring(&raw, "/querystring/q", true).unwrap().unwrap(),
+            crate::params::decode_querystring(&raw, "/querystring/q", QueryMedia::Form).unwrap().unwrap(),
         ))
         .unwrap();
         assert_eq!(

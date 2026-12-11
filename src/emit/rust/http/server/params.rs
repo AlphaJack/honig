@@ -7,7 +7,7 @@ use crate::emit::rust::http::codec::decode_contents;
 use crate::emit::rust::http::codec::{Decode, Held};
 use crate::emit::rust::http::paths::template;
 use crate::emit::rust::http::shared::Boxing;
-use crate::emit::rust::http::shared::{num, shape, style};
+use crate::emit::rust::http::shared::{num, query_media, shape, style};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
 use crate::emit::rust::syntax::{json_tokens, lit};
@@ -112,8 +112,8 @@ pub(crate) fn param_source(
         }
         Location::Query => quote!(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?),
         Location::QueryString => {
-            let form = p.content == Some(MediaKind::Form);
-            quote!(::honig::__private::decode_querystring(raw_query, #at, #form)?)
+            let media = query_media(p);
+            quote!(::honig::__private::decode_querystring(raw_query, #at, #media)?)
         }
         Location::Header => {
             quote!(::honig::__private::decode_header(::honig::__private::joined_header(req.headers(), #wire).as_deref(), #at, #s, #shape, #explode)?)

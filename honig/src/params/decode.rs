@@ -7,7 +7,7 @@ use serde::de::{DeserializeOwned, Deserializer, Visitor};
 use serde_json::{Map, Value};
 
 use super::cookie_pairs;
-use super::{Query, Shape, Style, form_text, parse_query, pct_decode};
+use super::{Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
 use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, json::to_value};
 
@@ -294,23 +294,27 @@ pub fn empty_value(v: Option<Value>, flag: bool, text: bool) -> Option<Value> {
     }
 }
 
-/// Parses the whole query string (3.2 `in: querystring`).
+/// Parses the whole query string (3.2 `in: querystring`). A text one is the query string as it arrived.
 ///
 /// # Errors
 /// A JSON query string does not parse.
-pub fn decode_querystring(raw_query: &str, at: &str, form: bool) -> Result<Option<Value>, Rejection> {
+pub fn decode_querystring(raw_query: &str, at: &str, media: QueryMedia) -> Result<Option<Value>, Rejection> {
     if raw_query.is_empty() {
         return Ok(None);
     }
-    if form {
-        let mut o = Map::new();
-        for (k, v, _) in parse_query(raw_query) {
-            push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
+    match media {
+        QueryMedia::Form => {
+            let mut o = Map::new();
+            for (k, v, _) in parse_query(raw_query) {
+                push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
+            }
+            Ok(Some(Value::Object(o)))
         }
-        Ok(Some(Value::Object(o)))
-    } else {
-        let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
-        serde_json::from_slice(text.as_bytes()).map(Some).map_err(|e| refused(at, e))
+        QueryMedia::Json => {
+            let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
+            serde_json::from_slice(text.as_bytes()).map(Some).map_err(|e| refused(at, e))
+        }
+        QueryMedia::Text => Ok(Some(Value::String(raw_query.to_owned()))),
     }
 }
 
@@ -707,7 +711,7 @@ pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::{Shape, Style, decode_path};
+    use super::{QueryMedia, Shape, Style, decode_path};
     use serde_json::json;
 
     /// A `deepObject` name nested past 128 levels is refused before it is decoded: on a 2 MB stack, as a server thread
@@ -758,8 +762,8 @@ mod tests {
     /// A JSON query string that does not parse is an error at its pointer, not an absent parameter.
     #[test]
     fn a_json_query_string_that_does_not_parse_is_refused() {
-        assert!(super::decode_querystring("%7B", "/querystring/q", false).is_err());
-        assert_eq!(super::decode_querystring("%7B%7D", "/querystring/q", false), Ok(Some(json!({}))));
+        assert!(super::decode_querystring("%7B", "/querystring/q", QueryMedia::Json).is_err());
+        assert_eq!(super::decode_querystring("%7B%7D", "/querystring/q", QueryMedia::Json), Ok(Some(json!({}))));
     }
 
     #[test]

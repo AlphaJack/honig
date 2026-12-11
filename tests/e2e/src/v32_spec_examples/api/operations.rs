@@ -426,7 +426,7 @@ pub mod querystring_form {
         __private::encode_querystring(
             &mut query,
             &__private::to_value(&p.metadata)?,
-            true,
+            __private::QueryMedia::Form,
         );
         let mut req = __private::new_request("GET", path, query)?;
         __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
@@ -449,7 +449,11 @@ pub mod querystring_form {
             let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 metadata: __private::from_param(
-                    __private::decode_querystring(raw_query, "/query/metadata", true)?,
+                    __private::decode_querystring(
+                        raw_query,
+                        "/query/metadata",
+                        __private::QueryMedia::Form,
+                    )?,
                     "/query/metadata",
                 )?,
             })
@@ -527,7 +531,11 @@ pub mod querystring_json {
         let mut path = String::from(base_url);
         path.push_str("/querystring/json");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_querystring(&mut query, &__private::to_value(&p.json)?, false);
+        __private::encode_querystring(
+            &mut query,
+            &__private::to_value(&p.json)?,
+            __private::QueryMedia::Json,
+        );
         let mut req = __private::new_request("GET", path, query)?;
         __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
@@ -549,7 +557,11 @@ pub mod querystring_json {
             let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 json: __private::from_param(
-                    __private::decode_querystring(raw_query, "/query/json", false)?,
+                    __private::decode_querystring(
+                        raw_query,
+                        "/query/json",
+                        __private::QueryMedia::Json,
+                    )?,
                     "/query/json",
                 )?,
             })
@@ -1553,7 +1565,7 @@ pub mod querystring_jsonpath {
         __private::encode_querystring(
             &mut query,
             &__private::to_value(&p.selector)?,
-            false,
+            __private::QueryMedia::Json,
         );
         let mut req = __private::new_request("GET", path, query)?;
         __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
@@ -1576,7 +1588,11 @@ pub mod querystring_jsonpath {
             let __private::DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
                 selector: __private::from_param(
-                    __private::decode_querystring(raw_query, "/query/selector", false)?,
+                    __private::decode_querystring(
+                        raw_query,
+                        "/query/selector",
+                        __private::QueryMedia::Json,
+                    )?,
                     "/query/selector",
                 )?,
             })

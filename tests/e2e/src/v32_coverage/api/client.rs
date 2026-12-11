@@ -780,6 +780,23 @@ impl Client {
             )
             .await
     }
+    pub async fn lookup_orders(
+        &self,
+        p: impl __private::IntoArg<'_, ops::lookup_orders::Params>,
+    ) -> Result<ops::lookup_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::lookup_orders::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::LookupOrders,
+                encode,
+                ops::lookup_orders::decode_response,
+            )
+            .await
+    }
     pub async fn search(
         &self,
         p: impl __private::IntoArg<'_, ops::search::Params>,

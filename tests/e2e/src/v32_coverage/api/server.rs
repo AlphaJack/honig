@@ -97,6 +97,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::trace_product::HandlerRequest<Self>,
     ) -> impl Future<Output = Result<ops::trace_product::Response, ApiError>> + Send;
+    fn lookup_orders(
+        &self,
+        req: ops::lookup_orders::HandlerRequest<Self>,
+    ) -> impl Future<Output = Result<ops::lookup_orders::Response, ApiError>> + Send;
     fn search(
         &self,
         req: ops::search::HandlerRequest<Self>,
@@ -195,6 +199,7 @@ impl ::honig::Operation for Operation {
             Self::HeadProduct => &HEAD_PRODUCT_OP,
             Self::PatchProduct => &PATCH_PRODUCT_OP,
             Self::TraceProduct => &TRACE_PRODUCT_OP,
+            Self::LookupOrders => &LOOKUP_ORDERS_OP,
             Self::Search => &SEARCH_OP,
             Self::SearchJars => &SEARCH_JARS_OP,
             Self::ExportOrders => &EXPORT_ORDERS_OP,
@@ -554,6 +559,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::Archive), ("DELETE", Operation::Unarchive)],
     &[("POST", Operation::AddNote)],
     &[("GET", Operation::FindBox)],
+    &[("GET", Operation::LookupOrders)],
     &[("GET", Operation::SearchJars)],
     &[("GET", Operation::ExportOrders)],
     &[("GET", Operation::ListBetaOrders)],
@@ -580,70 +586,71 @@ static METHODS: &[&[(&str, Operation)]] = &[
 static ROUTES: &[__private::Node] = &[
     __private::node(
         &[
-            ("jars", 12),
+            ("jars", 14),
             ("ping", 8),
-            ("blobs", 18),
+            ("blobs", 19),
             ("boxes", 11),
             ("forms", 1),
             ("notes", 10),
             ("stock", 6),
-            ("orders", 14),
+            ("orders", 12),
             ("search", 3),
             ("archive", 9),
             ("catalog", 7),
-            ("reports", 21),
+            ("reports", 22),
             ("products", 2),
             ("receipts", 4),
             ("tastings", 5),
-            ("reservations", 23),
+            ("reservations", 24),
         ],
         &[],
         __private::Node::NONE,
         __private::Node::NONE,
     ),
     __private::node(&[], &[], __private::Node::NONE, 0),
-    __private::node(&[], &[], 20, 1),
+    __private::node(&[], &[], 21, 1),
     __private::node(&[], &[], __private::Node::NONE, 2),
     __private::node(&[], &[], __private::Node::NONE, 3),
     __private::node(&[], &[], __private::Node::NONE, 4),
     __private::node(&[], &[], __private::Node::NONE, 5),
-    __private::node(&[("params", 17)], &[], __private::Node::NONE, 6),
+    __private::node(&[("params", 18)], &[], __private::Node::NONE, 6),
     __private::node(&[], &[], __private::Node::NONE, 7),
     __private::node(&[], &[], __private::Node::NONE, 8),
     __private::node(&[], &[], __private::Node::NONE, 9),
     __private::node(&[], &[], __private::Node::NONE, 10),
-    __private::node(&[("search", 13)], &[], 26, __private::Node::NONE),
-    __private::node(&[], &[], __private::Node::NONE, 11),
     __private::node(
-        &[("beta", 16), ("export", 15)],
+        &[("beta", 17), ("export", 16), ("lookup", 13)],
         &[],
         __private::Node::NONE,
         __private::Node::NONE,
     ),
+    __private::node(&[], &[], __private::Node::NONE, 11),
+    __private::node(&[("search", 15)], &[], 27, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 12),
     __private::node(&[], &[], __private::Node::NONE, 13),
     __private::node(&[], &[], __private::Node::NONE, 14),
-    __private::node(&[], &[], 19, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 15),
+    __private::node(&[], &[], 20, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 16),
-    __private::node(&[], &[], 22, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 17),
-    __private::node(&[], &[], 24, __private::Node::NONE),
-    __private::node(
-        &[("cancellation", 25)],
-        &[],
-        __private::Node::NONE,
-        __private::Node::NONE,
-    ),
+    __private::node(&[], &[], 23, __private::Node::NONE),
     __private::node(&[], &[], __private::Node::NONE, 18),
+    __private::node(&[], &[], 25, __private::Node::NONE),
     __private::node(
-        &[("move", 27), ("match", 28)],
+        &[("cancellation", 26)],
         &[],
         __private::Node::NONE,
         __private::Node::NONE,
     ),
     __private::node(&[], &[], __private::Node::NONE, 19),
+    __private::node(
+        &[("move", 28), ("match", 29)],
+        &[],
+        __private::Node::NONE,
+        __private::Node::NONE,
+    ),
     __private::node(&[], &[], __private::Node::NONE, 20),
+    __private::node(&[], &[], __private::Node::NONE, 21),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -790,24 +797,25 @@ async fn dispatch<A: Api>(
         Operation::HeadProduct => dispatch_0(api, 12, routed, call).await,
         Operation::PatchProduct => dispatch_0(api, 13, routed, call).await,
         Operation::TraceProduct => dispatch_0(api, 14, routed, call).await,
-        Operation::Search => dispatch_0(api, 15, routed, call).await,
-        Operation::SearchJars => dispatch_0(api, 16, routed, call).await,
-        Operation::ExportOrders => dispatch_0(api, 17, routed, call).await,
-        Operation::ListBetaOrders => dispatch_0(api, 18, routed, call).await,
-        Operation::CreateReceipt => dispatch_0(api, 19, routed, call).await,
-        Operation::GetReservationCancellation => dispatch_0(api, 20, routed, call).await,
-        Operation::CreateTasting => dispatch_0(api, 21, routed, call).await,
-        Operation::Move => dispatch_0(api, 22, routed, call).await,
-        Operation::Match => dispatch_0(api, 23, routed, call).await,
-        Operation::GetStock => dispatch_0(api, 24, routed, call).await,
-        Operation::GetReport => dispatch_1(api, 0, routed, call).await,
-        Operation::GetCatalog => dispatch_1(api, 1, routed, call).await,
-        Operation::GetCatalogParams => dispatch_1(api, 2, routed, call).await,
-        Operation::Ping => dispatch_1(api, 3, routed, call).await,
-        Operation::Archive => dispatch_1(api, 4, routed, call).await,
-        Operation::Unarchive => dispatch_1(api, 5, routed, call).await,
-        Operation::AddNote => dispatch_1(api, 6, routed, call).await,
-        Operation::FindBox => dispatch_1(api, 7, routed, call).await,
+        Operation::LookupOrders => dispatch_0(api, 15, routed, call).await,
+        Operation::Search => dispatch_0(api, 16, routed, call).await,
+        Operation::SearchJars => dispatch_0(api, 17, routed, call).await,
+        Operation::ExportOrders => dispatch_0(api, 18, routed, call).await,
+        Operation::ListBetaOrders => dispatch_0(api, 19, routed, call).await,
+        Operation::CreateReceipt => dispatch_0(api, 20, routed, call).await,
+        Operation::GetReservationCancellation => dispatch_0(api, 21, routed, call).await,
+        Operation::CreateTasting => dispatch_0(api, 22, routed, call).await,
+        Operation::Move => dispatch_0(api, 23, routed, call).await,
+        Operation::Match => dispatch_0(api, 24, routed, call).await,
+        Operation::GetStock => dispatch_1(api, 0, routed, call).await,
+        Operation::GetReport => dispatch_1(api, 1, routed, call).await,
+        Operation::GetCatalog => dispatch_1(api, 2, routed, call).await,
+        Operation::GetCatalogParams => dispatch_1(api, 3, routed, call).await,
+        Operation::Ping => dispatch_1(api, 4, routed, call).await,
+        Operation::Archive => dispatch_1(api, 5, routed, call).await,
+        Operation::Unarchive => dispatch_1(api, 6, routed, call).await,
+        Operation::AddNote => dispatch_1(api, 7, routed, call).await,
+        Operation::FindBox => dispatch_1(api, 8, routed, call).await,
     }
 }
 async fn dispatch_0<A: Api>(
@@ -832,16 +840,16 @@ async fn dispatch_0<A: Api>(
         12 => Box::pin(head_product(api, routed, call)).await,
         13 => Box::pin(patch_product(api, routed, call)).await,
         14 => Box::pin(trace_product(api, routed, call)).await,
-        15 => Box::pin(search(api, routed, call)).await,
-        16 => Box::pin(search_jars(api, routed, call)).await,
-        17 => Box::pin(export_orders(api, routed, call)).await,
-        18 => Box::pin(list_beta_orders(api, routed, call)).await,
-        19 => Box::pin(create_receipt(api, routed, call)).await,
-        20 => Box::pin(get_reservation_cancellation(api, routed, call)).await,
-        21 => Box::pin(create_tasting(api, routed, call)).await,
-        22 => Box::pin(move_(api, routed, call)).await,
-        23 => Box::pin(match_(api, routed, call)).await,
-        _ => Box::pin(get_stock(api, routed, call)).await,
+        15 => Box::pin(lookup_orders(api, routed, call)).await,
+        16 => Box::pin(search(api, routed, call)).await,
+        17 => Box::pin(search_jars(api, routed, call)).await,
+        18 => Box::pin(export_orders(api, routed, call)).await,
+        19 => Box::pin(list_beta_orders(api, routed, call)).await,
+        20 => Box::pin(create_receipt(api, routed, call)).await,
+        21 => Box::pin(get_reservation_cancellation(api, routed, call)).await,
+        22 => Box::pin(create_tasting(api, routed, call)).await,
+        23 => Box::pin(move_(api, routed, call)).await,
+        _ => Box::pin(match_(api, routed, call)).await,
     }
 }
 async fn dispatch_1<A: Api>(
@@ -851,13 +859,14 @@ async fn dispatch_1<A: Api>(
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
     match at {
-        0 => Box::pin(get_report(api, routed, call)).await,
-        1 => Box::pin(get_catalog(api, routed, call)).await,
-        2 => Box::pin(get_catalog_params(api, routed, call)).await,
-        3 => Box::pin(ping(api, routed, call)).await,
-        4 => Box::pin(archive(api, routed, call)).await,
-        5 => Box::pin(unarchive(api, routed, call)).await,
-        6 => Box::pin(add_note(api, routed, call)).await,
+        0 => Box::pin(get_stock(api, routed, call)).await,
+        1 => Box::pin(get_report(api, routed, call)).await,
+        2 => Box::pin(get_catalog(api, routed, call)).await,
+        3 => Box::pin(get_catalog_params(api, routed, call)).await,
+        4 => Box::pin(ping(api, routed, call)).await,
+        5 => Box::pin(archive(api, routed, call)).await,
+        6 => Box::pin(unarchive(api, routed, call)).await,
+        7 => Box::pin(add_note(api, routed, call)).await,
         _ => Box::pin(find_box(api, routed, call)).await,
     }
 }
@@ -1112,6 +1121,22 @@ async fn trace_product<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::trace_product).await?;
+    done.encode()
+}
+static LOOKUP_ORDERS_OP: __private::OperationSpec = __private::OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::lookup_orders)
+};
+async fn lookup_orders<A: Api>(
+    api: &A,
+    routed: __private::Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = __private::Arrived::new(routed, call)
+        .signed_in(ops::lookup_orders::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::lookup_orders).await?;
     done.encode()
 }
 static SEARCH_OP: __private::OperationSpec = __private::OperationSpec {

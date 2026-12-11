@@ -934,7 +934,24 @@ pub(crate) const PATHS: &[Path] = &[
     },
     Path {
         name: "decode_querystring",
-        prepare: |size| (size, on(long_query(size), |q| runtime::decode_querystring(q, "/query", true).is_ok())),
+        prepare: |size| {
+            (
+                size,
+                on(long_query(size), |q| runtime::decode_querystring(q, "/query", runtime::QueryMedia::Form).is_ok()),
+            )
+        },
+    },
+    Path {
+        name: "encode_querystring",
+        prepare: |size| {
+            let text = Value::from(long_query(size).replace('=', "[0]="));
+            let encode = |v: &Value| {
+                let mut out = vec![];
+                runtime::encode_querystring(&mut out, v, runtime::QueryMedia::Text);
+                out.len()
+            };
+            (size, on(text, encode))
+        },
     },
     Path {
         name: "decode_path",

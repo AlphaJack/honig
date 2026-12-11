@@ -86,6 +86,18 @@ impl Serialization {
     pub const SIMPLE: Self = Self { style: Style::Simple, explode: false, allow_reserved: false };
 }
 
+/// What an `in: querystring` parameter's media type makes of the whole query string.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueryMedia {
+    /// `application/x-www-form-urlencoded`: pairs, as a form body.
+    Form,
+    /// JSON, percent-encoded.
+    Json,
+    /// Text (`text/plain`): the string is the query string, in a format that the description defines outside of
+    /// OpenAPI (OAS 3.2 section 4.12.5.4), such as `ids[0]=a&ids[1]=b`.
+    Text,
+}
+
 /// Wire shape of a parameter value, needed to parse it back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
