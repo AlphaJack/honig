@@ -139,7 +139,7 @@ pub mod private {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -215,7 +215,7 @@ pub mod token {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -311,7 +311,7 @@ pub mod keyed {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]

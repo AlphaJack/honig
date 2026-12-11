@@ -36,6 +36,8 @@ pub enum ClientError {
     UnexpectedStatus {
         /// HTTP status code.
         status: http::StatusCode,
+        /// Response headers, such as `Retry-After`, `Allow` or `WWW-Authenticate`.
+        headers: http::HeaderMap,
         /// Raw response body. Its `Debug` shows it as text.
         body: bytes::Bytes,
     },
@@ -88,7 +90,7 @@ impl fmt::Display for ClientError {
                 let sent = if media.is_empty() { "no Content-Type" } else { media.as_str() };
                 write!(f, "unexpected media type in {} response: {sent}, declared {declared}", status.as_u16())
             }
-            Self::UnexpectedStatus { status, body } => {
+            Self::UnexpectedStatus { status, body, .. } => {
                 let text = String::from_utf8_lossy(body.get(..body.len().min(200)).unwrap_or_default());
                 write!(f, "unexpected status {}: {text}", status.as_u16())
             }
@@ -195,8 +197,8 @@ pub fn not_implemented() -> ApiError {
 /// # Errors
 ///
 /// Always.
-pub fn unexpected_status<T>(status: http::StatusCode, body: bytes::Bytes) -> Result<T, ClientError> {
-    Err(ClientError::UnexpectedStatus { status, body })
+pub fn unexpected_status<T>(head: http::response::Parts, body: bytes::Bytes) -> Result<T, ClientError> {
+    Err(ClientError::UnexpectedStatus { status: head.status, headers: head.headers, body })
 }
 
 impl fmt::Display for ApiError {
@@ -283,9 +285,10 @@ mod tests {
     fn an_unexpected_status_shows_its_body_as_text_in_debug() {
         let e = ClientError::UnexpectedStatus {
             status: http::StatusCode::NOT_FOUND,
+            headers: http::HeaderMap::new(),
             body: bytes::Bytes::from_static(b"{\"a\":1}"),
         };
-        assert_eq!(format!("{e:?}"), r#"UnexpectedStatus { status: 404, body: b"{\"a\":1}" }"#);
+        assert_eq!(format!("{e:?}"), r#"UnexpectedStatus { status: 404, headers: {}, body: b"{\"a\":1}" }"#);
     }
 
     #[test]

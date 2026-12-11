@@ -287,7 +287,7 @@ impl Client {
                 {
                     let Ok(typed) = ops::order_events::DefaultStatus::try_from(status)
                     else {
-                        return __private::unexpected_status(head.status, body);
+                        return __private::unexpected_status(head, body);
                     };
                     __private::check_media_of(
                         &head,

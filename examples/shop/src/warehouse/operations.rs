@@ -93,7 +93,7 @@ pub mod get_stock {
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
 }

@@ -141,7 +141,7 @@ pub mod list_orders {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -217,7 +217,7 @@ pub mod create_order {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -293,7 +293,7 @@ pub mod list_refunds {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -369,7 +369,7 @@ pub mod create_refund {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -435,7 +435,7 @@ pub mod open {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {

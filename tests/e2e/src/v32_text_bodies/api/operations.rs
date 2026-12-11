@@ -104,7 +104,7 @@ pub mod add_note {
                     .map_err(|e| __private::header_error(head.status, &body, e))?,
             })
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -217,7 +217,7 @@ pub mod set_grade {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {

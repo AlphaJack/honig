@@ -77,3 +77,21 @@ fn a_string_enum_converts_into_its_text() {
     assert_eq!(lend(&types::Status::from("archived")), "archived");
     assert_eq!(take(::honig::DateTimeStr::try_from("2024-06-19T08:30:06Z").unwrap().into()), "2024-06-19T08:30:06Z");
 }
+
+/// A status that the operation does not declare keeps its headers: a `429` tells the client when to try again.
+#[tokio::test]
+async fn an_undeclared_status_keeps_its_headers() {
+    let client = api::Client::new(
+        "",
+        tower::service_fn(|_: api::Request| async {
+            let mut r = new_response(StatusCode::TOO_MANY_REQUESTS);
+            r.headers_mut().insert("retry-after", HeaderValue::from_static("60"));
+            Ok::<_, std::convert::Infallible>(r)
+        }),
+    )
+    .unwrap();
+    let got = client.get_order(ops::get_order::Params::new("o1")).await;
+    let Err(api::ClientError::UnexpectedStatus { status, headers, .. }) = got else { panic!("{got:?}") };
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(headers["retry-after"], "60");
+}

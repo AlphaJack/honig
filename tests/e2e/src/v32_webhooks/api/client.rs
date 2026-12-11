@@ -194,7 +194,7 @@ impl WebhookClient {
                         ::honig::http::StatusCode::GONE => {
                             Ok(ops::new_product::Response::Gone)
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )
@@ -231,7 +231,7 @@ impl WebhookClient {
                     if head.status == ::honig::http::StatusCode::NO_CONTENT {
                         Ok(ops::on_event::Response::NoContent)
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

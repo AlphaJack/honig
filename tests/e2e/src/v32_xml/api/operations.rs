@@ -148,7 +148,7 @@ pub mod create_shipment {
                 ),
             )
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -273,7 +273,7 @@ pub mod list_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -434,7 +434,7 @@ pub mod label_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -689,7 +689,7 @@ pub mod get_shipment {
                     ),
                 )
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {

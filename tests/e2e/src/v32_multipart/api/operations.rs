@@ -100,7 +100,7 @@ pub mod upload {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -248,7 +248,7 @@ pub mod put_icon {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -355,7 +355,7 @@ pub mod upload_scan {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -465,7 +465,7 @@ pub mod deploy {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {

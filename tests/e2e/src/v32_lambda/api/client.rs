@@ -113,7 +113,7 @@ impl Client {
                             ),
                         )
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )
@@ -168,7 +168,7 @@ impl Client {
                             ),
                         )
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

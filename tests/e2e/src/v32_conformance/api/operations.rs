@@ -107,7 +107,7 @@ pub mod open {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -172,7 +172,7 @@ pub mod inherits {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -242,13 +242,13 @@ pub mod ping {
         let status = head.status.as_u16();
         if head.status.is_success() {
             let Ok(typed) = SuccessfulStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             Ok(Response::Successful {
                 status: typed,
             })
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -391,7 +391,7 @@ pub mod get_item {
         let status = head.status.as_u16();
         if head.status.is_success() {
             let Ok(typed) = SuccessfulStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/json"])?;
             Ok(Response::Successful {
@@ -400,7 +400,7 @@ pub mod get_item {
             })
         } else {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             __private::check_media_of(&head, &body, &["application/json"])?;
             Ok(Response::Default {
@@ -548,7 +548,7 @@ pub mod post_closed {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -677,7 +677,7 @@ pub mod optional_body {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -804,7 +804,7 @@ pub mod post_product {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -925,7 +925,7 @@ pub mod upload {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -1025,7 +1025,7 @@ pub mod cookies {
                 set_cookie: __private::set_cookie(&head.headers, &head.extensions),
             })
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -1157,7 +1157,7 @@ pub mod filter {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]

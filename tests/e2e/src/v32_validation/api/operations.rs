@@ -66,7 +66,7 @@ pub mod get_mode {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::EncodeResponse for Response {
@@ -224,7 +224,7 @@ pub mod create_customer {
             }
             s if s.is_client_error() => {
                 let Ok(typed) = ClientErrorStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::ClientError {
@@ -232,7 +232,7 @@ pub mod create_customer {
                     body: __private::json_decode(Some(status), &body)?,
                 })
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {
@@ -374,7 +374,7 @@ pub mod create_shipment {
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 __private::json_decode(Some(status), &body).map(Response::BadRequest)
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {
@@ -496,7 +496,7 @@ pub mod login {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -617,7 +617,7 @@ pub mod add_customer {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -752,7 +752,7 @@ pub mod add_closed {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -895,7 +895,7 @@ pub mod add_badge {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -1017,7 +1017,7 @@ pub mod place_order {
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {

@@ -119,7 +119,7 @@ impl Client {
                         ::honig::http::StatusCode::NOT_FOUND => {
                             Ok(ops::get_export::Response::NotFound)
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )
@@ -181,7 +181,7 @@ impl Client {
                             ),
                         )
                     } else {
-                        __private::unexpected_status(head.status, body)
+                        __private::unexpected_status(head, body)
                     }
                 },
             )

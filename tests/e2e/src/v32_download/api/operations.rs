@@ -93,7 +93,7 @@ pub mod get_export {
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {
@@ -213,7 +213,7 @@ pub mod get_thumbnail {
                 ),
             )
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -320,7 +320,7 @@ pub mod count_sections {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -489,7 +489,7 @@ pub mod get_manifest {
                 })
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {
@@ -641,7 +641,7 @@ pub mod replace_manifest {
         match head.status {
             http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
             http::StatusCode::PRECONDITION_FAILED => Ok(Response::PreconditionFailed),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     impl __private::DecodeRequest for Params {

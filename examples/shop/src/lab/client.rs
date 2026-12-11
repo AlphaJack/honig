@@ -159,7 +159,7 @@ impl Client {
                         ::honig::http::StatusCode::NOT_FOUND => {
                             Ok(ops::get_certificate::Response::NotFound)
                         }
-                        _ => __private::unexpected_status(head.status, body),
+                        _ => __private::unexpected_status(head, body),
                     }
                 },
             )

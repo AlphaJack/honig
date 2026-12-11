@@ -312,7 +312,7 @@ pub mod list_orders {
             }
             s if s.is_client_error() => {
                 let Ok(typed) = ClientErrorStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::ClientError {
@@ -320,7 +320,7 @@ pub mod list_orders {
                     body: __private::json_decode(Some(status), &body)?,
                 })
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -583,7 +583,7 @@ pub mod create_order {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -849,7 +849,7 @@ pub mod get_order {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -1048,7 +1048,7 @@ pub mod upload_document {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -1175,7 +1175,7 @@ pub mod cookie_form_fa {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {
@@ -1281,7 +1281,7 @@ pub mod cookie_form_fo {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     impl __private::DecodeRequest for Params {

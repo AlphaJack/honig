@@ -338,7 +338,7 @@ pub mod submit_form {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -630,7 +630,7 @@ pub mod get_blob {
                         .map_err(|e| __private::header_error(head.status, &body, e))?,
                 })
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -1554,7 +1554,7 @@ pub mod list_products {
             }
             s if s.is_success() => {
                 let Ok(typed) = SuccessfulStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 Ok(Response::Successful {
                     status: typed,
@@ -1562,7 +1562,7 @@ pub mod list_products {
             }
             _ => {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
-                    return __private::unexpected_status(head.status, body);
+                    return __private::unexpected_status(head, body);
                 };
                 __private::check_media_of(&head, &body, &["application/problem+json"])?;
                 Ok(Response::Default {
@@ -1910,7 +1910,7 @@ pub mod create_product {
         match head.status {
             http::StatusCode::CREATED => Ok(Response::Created),
             s if s == __private::status_of(299) => Ok(Response::Status299),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -2152,7 +2152,7 @@ pub mod search_products {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -2334,7 +2334,7 @@ pub mod copy_products {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -2504,7 +2504,7 @@ pub mod get_product {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -2700,7 +2700,7 @@ pub mod put_product {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -2864,7 +2864,7 @@ pub mod delete_product {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -3022,7 +3022,7 @@ pub mod options_product {
         if head.status == http::StatusCode::OK {
             Ok(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -3180,7 +3180,7 @@ pub mod head_product {
         if head.status == http::StatusCode::OK {
             Ok(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -3338,7 +3338,7 @@ pub mod patch_product {
         if head.status == http::StatusCode::OK {
             Ok(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -3496,7 +3496,7 @@ pub mod trace_product {
         if head.status == http::StatusCode::OK {
             Ok(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -3858,7 +3858,7 @@ pub mod search_jars {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -4161,7 +4161,7 @@ pub mod list_beta_orders {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -4335,7 +4335,7 @@ pub mod create_receipt {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -4525,7 +4525,7 @@ pub mod get_reservation_cancellation {
                 __private::json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -4712,7 +4712,7 @@ pub mod create_tasting {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Created)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -4886,7 +4886,7 @@ pub mod move_ {
             __private::check_media_of(&head, &body, &["application/zip"])?;
             Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -5056,7 +5056,7 @@ pub mod match_ {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -5250,7 +5250,7 @@ pub mod get_stock {
             __private::check_media_of(&head, &body, &["application/json", "text/json"])?;
             Ok(Response::Ok({ __private::json_decode(Some(status), &body)? }))
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -5505,7 +5505,7 @@ pub mod get_report {
                 )
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -5702,7 +5702,7 @@ pub mod get_catalog {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -5863,7 +5863,7 @@ pub mod get_catalog_params {
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -5987,7 +5987,7 @@ pub mod ping {
         let status = head.status.as_u16();
         {
             let Ok(typed) = DefaultStatus::try_from(status) else {
-                return __private::unexpected_status(head.status, body);
+                return __private::unexpected_status(head, body);
             };
             Ok(Response::Default { status: typed })
         }
@@ -6118,7 +6118,7 @@ pub mod archive {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Conflict)
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -6259,7 +6259,7 @@ pub mod unarchive {
                 __private::check_media_of(&head, &body, &["application/json"])?;
                 __private::json_decode(Some(status), &body).map(Response::Conflict)
             }
-            _ => __private::unexpected_status(head.status, body),
+            _ => __private::unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -6489,7 +6489,7 @@ pub mod add_note {
                     .map_err(|e| __private::header_error(head.status, &body, e))?,
             })
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
@@ -6729,7 +6729,7 @@ pub mod find_box {
             __private::check_media_of(&head, &body, &["application/json"])?;
             __private::json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head.status, body)
+            __private::unexpected_status(head, body)
         }
     }
     #[must_use]
