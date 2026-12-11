@@ -318,16 +318,46 @@ fn pretty(json: &str) -> String {
 
 /// The body that Honig sends by default for the request of the tutorial. A copy of the shop whose internal
 /// `error_response` returns `rejection.problem()` answers it, in an example of the copy that sends the request in
-/// memory. The copy builds in the target directory of the other runs, so only the shop and Honig compile again.
+/// memory. The internal API declares one error body, so its generated `Api` returns that type: the copy returns the
+/// response instead. The copy builds in the target directory of the other runs, so only the shop and Honig compile
+/// again.
 #[test]
 #[ignore = "compiles a copy of the shop"]
 fn the_tutorial_writes_the_default_error_body() {
     let shop = shop_copy("book-default-error").join("examples").join("shop");
-    let internal = shop.join("src").join("internal.rs");
-    let source = std::fs::read_to_string(&internal).unwrap();
-    let own = "rejection.json(&types::Error::new(rejection.message()))";
-    assert!(source.contains(own), "internal.rs has no `{own}`");
-    std::fs::write(&internal, source.replacen(own, "rejection.problem().into_response()", 1)).unwrap();
+    let swaps = [
+        (
+            shop.join("src").join("internal.rs"),
+            [
+                (
+                    "fn error_response(rejection: &api::RejectedRequest) -> types::Error {",
+                    "fn error_response(rejection: api::RejectedRequest) -> api::Response {",
+                ),
+                ("types::Error::new(rejection.message())", "rejection.problem().into_response()"),
+            ],
+        ),
+        (
+            shop.join("src").join("api").join("internal").join("server.rs"),
+            [
+                (
+                    "fn error_response(rejection: &RejectedRequest) -> super::types::Error;",
+                    "fn error_response(rejection: RejectedRequest) -> ::honig::Response;",
+                ),
+                (
+                    "|rejection| rejection.json(&A::error_response(&rejection))",
+                    "|rejection| A::error_response(rejection)",
+                ),
+            ],
+        ),
+    ];
+    for (file, pairs) in swaps {
+        let mut source = std::fs::read_to_string(&file).unwrap();
+        for (own, default) in pairs {
+            assert!(source.contains(own), "{} has no `{own}`", file.display());
+            source = source.replacen(own, default, 1);
+        }
+        std::fs::write(&file, source).unwrap();
+    }
     let (_, body) = CURL[2];
     let example = format!(
         r#"//! Prints the default error body of the tutorial's request.

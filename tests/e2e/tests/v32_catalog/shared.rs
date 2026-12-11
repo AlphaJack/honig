@@ -7,8 +7,8 @@ use shop::api::internal::{self as api, types};
 /// No standard defines its field, so this fills it: the detail goes in `message`. A body that a handler or layer set itself goes
 /// out as it is.
 // ANCHOR: error_response
-pub(crate) fn error_body(rejection: &api::RejectedRequest) -> api::Response {
-    rejection.json(&types::Error::new(rejection.message()))
+pub(crate) fn error_body(rejection: &api::RejectedRequest) -> types::Error {
+    types::Error::new(rejection.message())
 }
 // ANCHOR_END: error_response
 

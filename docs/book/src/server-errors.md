@@ -40,7 +40,8 @@ Each of these answers goes out before or without your handler:
 | Error bodies in the description | `error_response()` | Rejection body |
 |---|---|---|
 | None, or RFC 9457 problem details | Optional | Honig's problem details |
-| Problem details with required members of their own, or any other body | Required | Your body |
+| One JSON schema for every error response | Required: returns that type | Your body, with the status of the rejection |
+| Several schemas, or another media type | Required: returns the `Response` | Your body |
 
 The tutorial [fills it](tutorial-server.md#fill-the-error-body). [`RejectedRequest`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html) gives the rejection and the default body to copy members from.
 

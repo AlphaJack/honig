@@ -10,9 +10,9 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::lit;
 use crate::emit::rust::syntax::names_ident;
 use crate::ir::Api;
-use crate::ir::http::{Content, Status};
+use crate::ir::http::{Content, Operation, Status};
 use crate::ir::media::MediaKind;
-use crate::ir::types::{JsonKind, Kind, Ty};
+use crate::ir::types::{JsonKind, Kind, Ty, TypeId};
 
 /// Does the problem that the server sends by default fit every error body that the description declares? Then `Api`
 /// has a default `error_response`, else your impl writes it, mapping each refusal to the description's body. The
@@ -21,6 +21,41 @@ pub(crate) fn default_fits(api: &Api, space: &Space<'_>) -> bool {
     (api.http.operations.iter())
         .flat_map(|op| op.responses.iter().filter(|r| has_error_body(r)))
         .all(|r| r.contents.iter().any(|c| accepts_problem(space, c, covers_bad_request(r.status))))
+}
+
+/// Returns the one type of every error body of `ops`: each error response with a body declares only JSON of that
+/// object or union. Then `error_response` returns it, so every response that the server sends on its own has the shape
+/// that the description declares. A twin is the type that it aliases.
+pub(crate) fn shared_error_body(
+    ops: &[&Operation],
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+) -> Option<TypeId> {
+    let mut found = None;
+    for c in error_contents(ops.iter().copied()) {
+        let id = error_body(c, space, twins)?;
+        if *found.get_or_insert(id) != id {
+            return None;
+        }
+    }
+    found
+}
+
+/// Returns the contents of every error response of `ops`.
+pub(crate) fn error_contents<'o>(ops: impl Iterator<Item = &'o Operation>) -> impl Iterator<Item = &'o Content> {
+    ops.flat_map(|op| op.responses.iter().filter(|r| r.is_error())).flat_map(|r| r.contents.iter())
+}
+
+/// Returns the object or union that `c` declares as JSON, or the type that it twins.
+pub(crate) fn error_body(
+    c: &Content,
+    space: &Space<'_>,
+    twins: &std::collections::BTreeMap<usize, usize>,
+) -> Option<TypeId> {
+    let Ty::Named(id) = space.types.unalias(&c.ty) else { return None };
+    let id = twins.get(&id.0).map_or(*id, |first| TypeId(*first));
+    let object = matches!(space.types.get(id).kind, Kind::Struct(_) | Kind::Union(_));
+    (c.kind == MediaKind::Json && object).then_some(id)
 }
 
 /// Does the status cover `400`, the one that adds `errors`?
@@ -96,7 +131,7 @@ fn has_error_body(r: &crate::ir::http::Resp) -> bool {
 
 /// Returns the `error_media` of the `::honig::__private::Op` of `op`: the JSON media types that its error responses
 /// declare, by status. `None` when they declare none: an error body of a handler then goes out as `application/json`.
-pub(crate) fn error_media(op: &crate::ir::http::Operation) -> Option<TokenStream> {
+pub(crate) fn error_media(op: &Operation) -> Option<TokenStream> {
     let by_status: Vec<(Status, TokenStream)> = op
         .responses
         .iter()

@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq as _;
 
 use axum::extract::ConnectInfo;
-use shop::api::internal::{self as api, operations as ops};
+use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Shop;
@@ -143,9 +143,9 @@ struct Named;
 impl api::Api for Named {
     type Bearer = ();
 
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
         NAMED.lock().unwrap().push(rejection.operation);
-        super::shared::error_body(&rejection)
+        super::shared::error_body(rejection)
     }
 
     async fn verify_bearer(

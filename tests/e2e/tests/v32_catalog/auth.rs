@@ -47,8 +47,8 @@ fn user_from_layer(_: &str, req: &api::Request) -> Option<String> {
 }
 
 impl api::Api for Server {
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        super::shared::error_body(&rejection)
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
+        super::shared::error_body(rejection)
     }
     type Bearer = String;
 
@@ -91,8 +91,8 @@ pub(crate) struct Claims {
 pub(super) struct Gated;
 
 impl api::Api for Gated {
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        super::shared::error_body(&rejection)
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
+        super::shared::error_body(rejection)
     }
 
     type Bearer = String;
@@ -176,8 +176,8 @@ fn digest(key: &str) -> [u8; 32] {
 }
 
 impl api::Api for Accounts {
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        super::shared::error_body(&rejection)
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
+        super::shared::error_body(rejection)
     }
 
     type Bearer = String;

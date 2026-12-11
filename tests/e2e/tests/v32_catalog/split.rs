@@ -34,8 +34,8 @@ impl api::Api for Split {
 
     type Bearer = ();
 
-    fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        super::shared::error_body(&rejection)
+    fn error_response(rejection: &api::RejectedRequest) -> types::Error {
+        super::shared::error_body(rejection)
     }
 
     async fn verify_bearer(

@@ -110,14 +110,22 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     );
 }
 
-/// A page holds 1 to 100 products. A client of another language can send `limit=0`, and the server refuses it.
+/// A page holds 1 to 100 products. A client of another language can send `limit=0`, and the server refuses it in the
+/// shop's `Error`.
 #[tokio::test]
 async fn the_server_refuses_an_empty_page() {
     let base_url = serve(Shop::default()).await.unwrap();
     let page = |limit: &str| {
         reqwest::Client::new().get(format!("{base_url}/products?limit={limit}")).bearer_auth(shop::TOKEN).send()
     };
-    assert_eq!(page("0").await.unwrap().status(), 400);
+    let refused = page("0").await.unwrap();
+    let mut answer = honig::http::Response::new(Default::default());
+    (*answer.status_mut(), *answer.headers_mut()) = (refused.status(), refused.headers().clone());
+    *answer.body_mut() = refused.bytes().await.unwrap();
+    let refused = ops::list_products::decode_response(answer).unwrap().into_result();
+    let Err(ops::list_products::ErrorResponse::Default { status, body }) = refused else { panic!("{refused:?}") };
+    assert_eq!(status.as_u16(), 400);
+    assert!(body.message.contains("/query/limit"), "{body:?}");
     assert_eq!(page("1").await.unwrap().status(), 200);
 }
 
