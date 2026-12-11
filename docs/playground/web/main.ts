@@ -3,6 +3,7 @@ import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { definitions, every, skipper } from "./search.ts";
+import { innermost, type Source } from "./source.ts";
 import init, { with_description } from "../pkg/honig_playground.js";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
@@ -17,6 +18,7 @@ interface Item {
   name: string;
   line: number;
   code: string;
+  source: Source | null;
 }
 interface File {
   name: string;
@@ -340,6 +342,7 @@ function matches(words: string[], lower: string, name: string) {
 function show(text: string | null | undefined, line?: number) {
   $("empty").hidden = text != null;
   $("copy-file").hidden = text == null || !tab.startsWith("yours:");
+  $("reveal").hidden = true;
   if (text == null) $("empty").textContent = "Nothing here for this description.";
   codeModel.setValue(text ?? "");
   if (line != null) {
@@ -435,7 +438,24 @@ function renderList(k: Kind) {
       selected = i.name;
       renderList(k);
     });
-  show(items.find((i) => i.name === selected)?.code ?? null);
+  const item = items.find((i) => i.name === selected);
+  show(item?.code ?? null);
+  revealed = item?.source && docs.has(item.source.file) ? item.source : null;
+  $("reveal").hidden = !revealed;
+}
+
+// The lines of the item on the right, which "Show in description" selects on the left.
+let revealed: Source | null = null;
+
+// Opens the item whose schema or operation is the innermost one around `line` of the description `file`.
+function openAt(file: string, line: number) {
+  const items = out?.files.flatMap((f) => f.items) ?? [];
+  const item = innermost(items, file, line);
+  if (!item || !KINDS.some((k) => k.id === item.kind)) return;
+  tab = item.kind;
+  selected = item.name;
+  $<HTMLInputElement>("search").value = "";
+  render();
 }
 
 // Every line of the generated files that matches the query, once per item: `logit_bias` finds the field, its
@@ -886,6 +906,20 @@ $("copy-all").addEventListener("click", () => {
       },
     )
     .finally(() => setTimeout(() => ($("copy-all").textContent = "Copy all"), 2000));
+});
+// Ctrl or Cmd and a click in a description opens what the schema or operation there generates.
+spec.onMouseDown((e) => {
+  const at = e.target.position;
+  if (at && (e.event.ctrlKey || e.event.metaKey)) openAt(active, at.lineNumber);
+});
+$("reveal").addEventListener("click", () => {
+  if (!revealed) return;
+  const { file, line, end } = revealed;
+  open(file);
+  const model = docs.get(file)!;
+  spec.setSelection(new monaco.Range(line, 1, end, model.getLineMaxColumn(end)));
+  spec.revealLineNearTop(line);
+  spec.focus();
 });
 $("copy-file").addEventListener("click", () => {
   const button = $("copy-file");
