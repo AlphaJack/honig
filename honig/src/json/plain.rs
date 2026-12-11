@@ -12,7 +12,7 @@ pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Result<T, (Stop, S
 
 /// Returns whether `body` fails to decode for another reason than its end.
 pub(crate) fn fails_before_its_end<T: DeserializeOwned>(body: &[u8]) -> bool {
-    super::located::located::<T>(body).is_err_and(|(stop, _)| !stop.ended)
+    super::located::fails_before_its_end::<T>(body)
 }
 
 /// Returns `v` appended to `out`. Wrap it in [`crate::finite::Finite`] to refuse a float JSON cannot write.

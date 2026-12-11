@@ -70,6 +70,8 @@ pub(crate) struct Stop {
     pub(crate) in_value: bool,
     /// It failed because the body ended.
     pub(crate) ended: bool,
+    /// `serde_json` stopped there, which checks every byte it reads. The probe of [`at`] decodes with it too.
+    pub(crate) checked: bool,
 }
 
 /// Returns the pointer of the value that a decode of `body` failed in, from where it stopped. One pass over the bytes
@@ -80,6 +82,8 @@ pub(crate) struct Stop {
 /// itself, or of the next item, has the same position. `fails_before_its_end` decodes `body` cut before that byte: when
 /// it still fails for another reason than its end, the value failed, not what is around it.
 pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u8]) -> bool) -> String {
+    // Where a value decoded from its own text failed in the decode that stopped, before the probe decodes again.
+    let nested = NESTED.with_borrow_mut(Option::take);
     let mut read = body.get(..stop.read).unwrap_or(body);
     if stop.in_value
         && let Some(end) = read.iter().rposition(|b| !b.is_ascii_whitespace())
@@ -92,11 +96,20 @@ pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u
     // The last byte that a syntax error read is the one that JSON does not allow there.
     let refused = if stop.in_value || stop.ended { None } else { read.split_last() };
     let (mut frames, place, unfinished) = scan(refused.map_or(read, |(_, before)| before));
-    // After a number or a literal that is whole, the error is about what follows it. A digit there makes the number one
-    // that JSON does not allow.
+    // After a number or a literal that is whole, the error is about what follows it. A byte that continues the number
+    // (`01`, `1.`, `1e`, `1e+`) makes it one that JSON does not allow.
+    let in_number = |b: &u8| b.is_ascii_digit() || b".eE+-".contains(b);
     let in_scalar = unfinished
         || refused.is_some_and(|(byte, before)| {
-            byte.is_ascii_digit() && before.last().is_some_and(u8::is_ascii_digit) && matches!(place, Place::Scalar)
+            let run = before.iter().rev().take_while(|b| in_number(b)).count();
+            let continues = match (byte, before.last()) {
+                (b'0'..=b'9' | b'.' | b'e' | b'E', Some(last)) => last.is_ascii_digit(),
+                (b'+' | b'-', Some(last)) => matches!(last, b'e' | b'E'),
+                _ => false,
+            };
+            continues
+                && before.get(before.len().saturating_sub(run)).is_some_and(|b| b.is_ascii_digit() || *b == b'-')
+                && matches!(place, Place::Scalar)
         });
     let members = match place {
         // An error of a key that is not about the syntax is the object's: a member that it does not have.
@@ -114,7 +127,8 @@ pub(crate) fn at(body: &[u8], stop: &Stop, fails_before_its_end: impl FnOnce(&[u
         Place::AfterKey | Place::Colon | Place::Value | Place::Done | Place::Scalar => frames.len(),
     };
     let mut pointer: String = frames.iter().take(members).map(Frame::token).collect();
-    pointer.push_str(&NESTED.with_borrow_mut(Option::take).unwrap_or_default());
+    forget_nested();
+    pointer.push_str(&nested.unwrap_or_default());
     pointer
 }
 

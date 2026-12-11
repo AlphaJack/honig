@@ -14,11 +14,19 @@ use plain as imp;
 use sonic as imp;
 
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use crate::ClientError;
+use crate::path::Stop;
 
-pub(crate) use imp::{fails_before_its_end, from_slice, to_writer};
+pub(crate) use imp::{from_slice, to_writer};
+
+/// Returns whether `body`, a failed body cut short, fails to decode for another reason than its end. It decodes as the
+/// decode that gave `stop` did: the engines disagree on a body cut short where a value is decoded from its own text.
+pub(crate) fn fails_before_its_end<T: DeserializeOwned>(stop: &Stop, body: &[u8]) -> bool {
+    if stop.checked { located::fails_before_its_end::<T>(body) } else { imp::fails_before_its_end::<T>(body) }
+}
 
 /// Returns the text that a value of a format writes: what its length and `pattern` are checked on.
 pub fn format_text<T: Serialize + ?Sized>(v: &T) -> String {

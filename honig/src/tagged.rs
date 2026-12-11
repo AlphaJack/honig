@@ -1022,6 +1022,32 @@ mod tests {
         assert!(Content::Str("x".into()).matches::<String>());
     }
 
+    /// A value decoded once and buffered, as an `if`/`then`/`else` body is.
+    #[derive(Debug)]
+    struct Weights(Vec<i64>);
+
+    impl<'de> Deserialize<'de> for Weights {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let (Buffered(weights), _) = read_once::<_, Buffered>(d)?;
+            Ok(Self(weights))
+        }
+    }
+
+    struct Buffered(Vec<i64>);
+
+    impl<'de> Deserialize<'de> for Buffered {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            Content::deserialize(d)?.decode_ref().map(Self).map_err(de::Error::custom)
+        }
+    }
+
+    /// An integral float is an integer in a value that is decoded once, with either JSON engine.
+    #[test]
+    fn an_integral_float_is_an_integer_in_a_value_decoded_once() {
+        let weights = crate::json::from_slice::<Weights>(b"[256.0, 2.56e2, 256]").map_err(|(_, message)| message);
+        assert_eq!(weights.unwrap().0, [256, 256, 256]);
+    }
+
     #[test]
     fn exact_keeps_a_decimal_from_json_text_and_buffers_any_other_input() {
         let v = Content::exact(&mut serde_json::Deserializer::from_str(BODY)).unwrap();

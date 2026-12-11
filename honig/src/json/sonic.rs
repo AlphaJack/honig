@@ -12,7 +12,9 @@ pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Result<T, (Stop, S
         Ok(value) => return Ok(value),
         Err(e) => e,
     };
-    if !e.is_unmatched_type() || !number_is_json(body, e.offset()) {
+    // `sonic-rs` skips what a type does not declare without checking it, and decodes `0` from `02`: a value it refuses
+    // is the error only in a body that is JSON.
+    if !e.is_unmatched_type() || sonic_rs::from_slice::<sonic_rs::Value>(body).is_err() {
         return super::located::located(body);
     }
     crate::path::forget_nested();
@@ -20,7 +22,7 @@ pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Result<T, (Stop, S
     let message = e.to_string();
     let position = format!(" at line {} column {}", e.line(), e.column());
     let message = message.split_once(&position).map_or(message.as_str(), |(before, _)| before);
-    Err((Stop { read: read(body, e.offset()), in_value: true, ended: false }, message.to_owned()))
+    Err((Stop { read: read(body, e.offset()), in_value: true, ended: false, checked: false }, message.to_owned()))
 }
 
 /// Returns whether `body` fails to decode for a value, not for its end.
@@ -44,20 +46,6 @@ fn read(body: &[u8], offset: usize) -> usize {
         Some(last) if matches!(read.get(last), Some(b':' | b',')) => last,
         _ => read.len(),
     }
-}
-
-/// Returns whether the number that the decode stopped in or after, at `offset`, is one that JSON allows. `sonic-rs`
-/// decodes `0` from `02` and lets a value fail for it before the JSON does.
-fn number_is_json(body: &[u8], offset: usize) -> bool {
-    let in_number = |b: &u8| b.is_ascii_digit() || matches!(b, b'-' | b'.');
-    let end = if body.get(offset).is_some_and(in_number) { offset + 1 } else { offset };
-    let (before, after) = body.split_at_checked(end).unwrap_or((body, &[]));
-    let start = before.iter().rposition(|b| !in_number(b)).map_or(0, |other| other + 1);
-    let end = end + after.iter().position(|b| !in_number(b)).unwrap_or(after.len());
-    let number = body.get(start..end).unwrap_or_default();
-    // Inside a string it is text.
-    let text = start.checked_sub(1).and_then(|at| body.get(at)).is_some_and(|b| !b" \t\n\r:,[".contains(b));
-    number.is_empty() || text || serde_json::from_slice::<serde::de::IgnoredAny>(number).is_ok()
 }
 
 /// Returns `v` appended to `out`. Wrap it in [`crate::finite::Finite`] to refuse a float JSON cannot write.
@@ -103,5 +91,22 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Badge {
+        #[expect(dead_code, reason = "decoded only to see the error")]
+        holders: Vec<String>,
+    }
+
+    /// A body that is not JSON gets its syntax error, even where `sonic-rs` skips the part that is wrong or refuses a
+    /// number that JSON does not allow as a value.
+    #[test]
+    fn a_body_that_is_not_json_fails_for_its_syntax() {
+        for (body, error) in [(r#"{"card": "\u000,0"}"#, "invalid escape"), (r#"{"holders": [02]}"#, "invalid number")]
+        {
+            let (_, message) = super::from_slice::<Badge>(body.as_bytes()).unwrap_err();
+            assert_eq!(message, error, "{body}");
+        }
     }
 }

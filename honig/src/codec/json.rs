@@ -71,7 +71,7 @@ pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
     let body = if body.iter().all(u8::is_ascii_whitespace) { b"null".as_slice() } else { body };
     // Tracking the pointer while decoding slows every body down. A failure finds it from how far the decode read.
     crate::json::from_slice(body).map_err(|(stop, message)| {
-        let pointer = crate::path::at(body, &stop, crate::json::fails_before_its_end::<T>);
+        let pointer = crate::path::at(body, &stop, |before| crate::json::fails_before_its_end::<T>(&stop, before));
         crate::text::decode_err_at(status, body, message, pointer)
     })
 }
@@ -310,6 +310,8 @@ mod tests {
                 }
             }
         }
+        // A number cut by the end of the body, in a member that no type declares.
+        bodies.extend([br#"{"size": 1."#.to_vec(), br#"{"size": 1e"#.to_vec(), br#"{"size": 1e+"#.to_vec()]);
         bodies.retain(|body| !body.iter().all(u8::is_ascii_whitespace));
         let mut mismatches = vec![];
         for body in &bodies {

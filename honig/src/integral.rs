@@ -217,12 +217,10 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
         d.deserialize_unit_struct(name, Visit(v))
     }
 
+    // A raw JSON value arrives as its text, which `Visit` passes through untouched: decimals keep every digit. An engine
+    // without raw values (`sonic-rs`) answers with the value itself, whose integral floats become integers.
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
         let Self(d) = self;
-        // A raw JSON value keeps the text as written (decimals keep every digit): it passes through untouched.
-        if name == crate::raw_value::RAW_VALUE {
-            return d.deserialize_newtype_struct(name, v);
-        }
         d.deserialize_newtype_struct(name, Visit(v))
     }
 
