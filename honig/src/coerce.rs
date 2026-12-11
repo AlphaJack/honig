@@ -8,6 +8,9 @@ use serde_json::Value;
 use crate::binary::{BINARY, raw_part};
 use crate::raw_value::RAW_VALUE;
 
+/// Serde name of a `const` type: [`Coerce`] answers it with the text as sent.
+pub(crate) const CONST: &str = concat!(env!("CARGO_PKG_NAME"), "::Const");
+
 /// Decodes a JSON value whose scalars may be strings (paths, queries, headers, forms).
 #[derive(Debug)]
 pub struct Coerce(pub Value);
@@ -202,8 +205,8 @@ impl<'de> Deserializer<'de> for Coerce {
         match self.0 {
             Value::String(s) if name == BINARY => v.visit_string(s),
             // A `format: decimal` number asks for its text. That is the digits as sent and not an `f64` parsed from
-            // them.
-            Value::String(s) if name == RAW_VALUE => v.visit_string(s),
+            // them. A `const` asks for it too: the text `true` is not the boolean.
+            Value::String(s) if name == RAW_VALUE || name == CONST => v.visit_string(s),
             other @ (Value::Null
             | Value::Bool(_)
             | Value::Number(_)
