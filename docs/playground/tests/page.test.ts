@@ -23,3 +23,10 @@ test("each section of the page has a heading", () => {
     [...doc.querySelectorAll("section")].filter((s) => !s.querySelector("h1, h2, h3, h4, h5, h6")),
   ).toEqual([]);
 });
+
+test("the files, the kinds and the items share one column beside the code", () => {
+  const doc = new DOMParser().parseFromString(page, "text/html");
+  const column = doc.querySelector("#items")!.parentElement!;
+  expect(["files", "yours", "kinds"].filter((id) => !column.querySelector(`#${id}`))).toEqual([]);
+  expect(column.contains(doc.querySelector("#code"))).toBe(false);
+});

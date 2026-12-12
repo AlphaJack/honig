@@ -328,64 +328,69 @@ button:hover {
   opacity: 0.85;
 }
 
+/* The files of the crate, one under the other: the generated ones, then what you write. */
 .tabs {
   display: flex;
-  gap: 2px;
-  padding: 0 8px;
-  overflow-x: auto;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  box-sizing: border-box;
+  flex-direction: column;
+  padding-bottom: 6px;
   flex: none;
 }
-#kinds {
-  height: var(--row-1);
-}
-.tabs.files {
-  height: var(--row-2);
-}
-.tabs.files {
-  background: var(--bg);
-}
-/* What you write, apart from what the generator writes: a heavier rule above it. */
-#yours {
-  border-top: 2px solid var(--line);
-}
 .tabs .row {
-  align-self: center;
   color: var(--muted);
   font: 11px var(--mono);
-  padding: 0 6px 0 2px;
+  padding: 8px 12px 2px;
   white-space: nowrap;
 }
-.tabs:empty {
+.tabs:empty,
+.chips:empty {
   display: none;
 }
 .tab {
+  display: flex;
+  justify-content: space-between;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-left: 2px solid transparent;
   border-radius: 0;
   background: none;
-  padding: 7px 10px;
+  padding: 3px 12px 3px 18px;
   color: var(--muted);
+  font: 13px var(--mono);
   white-space: nowrap;
-}
-.tabs.files .tab {
-  font-family: var(--mono);
-  font-size: 12px;
-  padding: 5px 10px;
 }
 .tab:hover {
   color: var(--fg);
 }
 .tab.on {
   color: var(--fg);
-  border-bottom-color: var(--accent);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
 }
-.tab small {
+.tab small,
+.chip small {
   color: var(--muted);
   margin-left: 4px;
   font-variant-numeric: tabular-nums;
+}
+/* The kinds of the items listed under them. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 12px 6px;
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.chip {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.chip.on,
+.chip.on small {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
 }
 /* What the open tab shows, in one line. */
 .hint {
@@ -425,6 +430,7 @@ button:hover {
   margin: 0;
   padding: 0 0 8px;
   overflow: auto;
+  flex: 1;
 }
 .list li {
   padding: 3px 12px;
@@ -572,8 +578,7 @@ body.busy #diags {
 .empty[hidden] {
   display: none;
 }
-#copy-file,
-#reveal {
+#copy-file {
   position: absolute;
   top: 8px;
   right: 20px;
@@ -582,8 +587,7 @@ body.busy #diags {
   padding: 2px 8px;
   opacity: 0.85;
 }
-#copy-file[hidden],
-#reveal[hidden] {
+#copy-file[hidden] {
   display: none;
 }
 @media (max-width: 800px) {
@@ -613,10 +617,14 @@ body.busy #diags {
   }
   .view {
     grid-template-columns: 1fr;
-    grid-template-rows: 140px 1fr;
+    grid-template-rows: 200px 1fr;
   }
   .list {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+    overflow: auto;
+  }
+  .list ul {
+    flex: none;
   }
 }

@@ -21,3 +21,12 @@ export function innermost<T extends { source?: Source | null }>(
   }
   return found;
 }
+
+/** Returns the item of a file whose code has `line`, from 1. The items are in the order of their lines. */
+export function around<T extends { line: number; code: string }>(
+  items: T[],
+  line: number,
+): T | null {
+  const item = items.findLast((i) => i.line <= line);
+  return item && line < item.line + item.code.split("\n").length ? item : null;
+}

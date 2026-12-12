@@ -4,9 +4,10 @@ import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
+import { ordered, tally } from "./outline.ts";
 import { listed } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
-import { innermost, type Source } from "./source.ts";
+import { around, innermost, type Source } from "./source.ts";
 import init, { with_file } from "../pkg/honig_playground.js";
 import { freeName, listOf } from "./files.ts";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
@@ -92,47 +93,40 @@ const KINDS = [
   {
     id: "operation",
     label: "Operations",
-    files: ["operations.rs"],
     hint: "One module per operation: its Params, its Response enum and their body types.",
   },
   {
     id: "struct",
     label: "Structs",
-    files: ["types.rs"],
     hint: "Each object schema as a struct, with one field per property.",
   },
   {
     id: "enum",
     label: "Enums",
-    files: ["types.rs", "operations.rs"],
     hint: "Each enum schema as a Rust enum, and the OAuth scopes of the operations.",
   },
   {
     id: "union",
     label: "Unions",
-    files: ["types.rs"],
     hint: "Each oneOf or anyOf as an enum with one variant per branch.",
   },
   {
     id: "newtype",
     label: "Newtypes",
-    files: ["types.rs"],
     hint: "A string or number with limits (pattern, length, range) as a type that checks them.",
   },
   {
     id: "alias",
     label: "Aliases",
-    files: ["types.rs"],
     hint: "A schema that is only another type under its own name.",
   },
   {
     id: "tags",
     label: "Tags",
-    files: ["operations.rs"],
     hint: "The operations grouped by the tags of the description, one module per tag.",
   },
+  { id: "other", label: "Other", hint: "The other top-level items of the file." },
 ];
-type Kind = (typeof KINDS)[number];
 // What each generated file contains: the generator's own description of its files.
 const FILE_HINTS: Record<string, string> = {
   "mod.rs":
@@ -206,7 +200,9 @@ tests = false
 `;
 
 let out: Output | null = null;
-let tab = "operation";
+let tab = "file:operations.rs";
+// The kind that narrows the list of the open tab.
+let kind: string | null = null;
 // The tab open before the query: clearing the query returns to it from All.
 let before: string | null = null;
 let selected: string | null = null;
@@ -321,14 +317,6 @@ function nameField() {
   return field;
 }
 
-// Sorted by name: the generator keeps the order of the description, which is hard to scan in a long list.
-function itemsOf(k: Kind) {
-  return out!.files
-    .filter((f) => k.files.includes(f.name))
-    .flatMap((f) => f.items.filter((i) => i.kind === k.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 // Where `needle` starts in `text`: 2 at a word start (`_`, `.`, `/`, `:`, a capital after a small letter), 1 inside a
 // word, 0 nowhere. So `logit` finds `logit_bias` before `xlogit`.
 function rank(text: string, needle: string) {
@@ -360,27 +348,33 @@ function matches(words: string[], lower: string, name: string) {
   return words.every((w) => lower.includes(w) || name.includes(w));
 }
 
-function show(text: string | null | undefined, line?: number) {
+// The text in the editor of the code and the decoration of its lines found.
+let shown: string | null | undefined;
+let found: string[] = [];
+
+// Shows `text` with the lines from `line` to `end`, from 0, found.
+function show(text: string | null | undefined, line?: number, end = line) {
   $("empty").hidden = text != null;
   $("copy-file").hidden = text == null || !tab.startsWith("yours:");
-  $("reveal").hidden = true;
   if (text == null) $("empty").textContent = "Nothing here for this description.";
-  codeModel.setValue(text ?? "");
-  if (line != null) {
-    // setValue cleared the decoration of the line found before.
-    codeModel.deltaDecorations(
-      [],
-      [
-        {
-          range: new monaco.Range(line + 1, 1, line + 1, 1),
-          options: { isWholeLine: true, className: "found" },
-        },
-      ],
-    );
-    code.revealLineNearTop(line + 1);
-  } else {
-    code.setScrollPosition({ scrollTop: 0, scrollLeft: 0 });
+  // Another line of a large file moves the editor: only another text fills it again.
+  if (text !== shown) {
+    codeModel.setValue(text ?? "");
+    [shown, found] = [text, []];
   }
+  found = codeModel.deltaDecorations(
+    found,
+    line == null
+      ? []
+      : [
+          {
+            range: new monaco.Range(line + 1, 1, end! + 1, 1),
+            options: { isWholeLine: true, className: "found" },
+          },
+        ],
+  );
+  if (line == null) code.setScrollPosition({ scrollTop: 0, scrollLeft: 0 });
+  else if (origin !== "code") code.revealLineNearTop(line + 1);
 }
 
 function tabButton(
@@ -397,6 +391,7 @@ function tabButton(
   b.prepend(label);
   b.onclick = () => {
     tab = id;
+    kind = null;
     selected = null;
     render();
   };
@@ -406,32 +401,48 @@ function tabButton(
 // With the hits of a query, each tab counts those that it shows.
 function renderTabs(hits: SearchHit[] | null) {
   const o = out!;
-  const count = (id: string, n: number | null) => (hits ? narrow(hits, id, KINDS).length : n);
-  $("kinds").innerHTML = "";
+  const count = (id: string) => (hits ? narrow(hits, id).length : null);
   $("files").innerHTML = "";
   $("yours").innerHTML = "";
   const label = (nav: HTMLElement, text: string) =>
     nav.append(
       Object.assign(document.createElement("span"), { className: "row", textContent: text }),
     );
+  if (hits) tabButton($("files"), "all", "All", hits.length);
   label($("files"), `${o.output}/ (generated)`);
+  for (const f of o.files)
+    tabButton($("files"), "file:" + f.name, f.name, count("file:" + f.name), FILE_HINTS[f.name]);
   if (YOURS.some((y) => o.yours?.[y.id])) label($("yours"), "src/ (your code)");
   for (const y of YOURS)
     if (o.yours?.[y.id])
-      tabButton($("yours"), "yours:" + y.id, y.label, count("yours:" + y.id, null), y.hint);
-  if (hits) tabButton($("kinds"), "all", "All", hits.length);
-  for (const k of KINDS) {
-    const n = itemsOf(k).length;
-    if (n) tabButton($("kinds"), k.id, k.label, count(k.id, n), k.hint);
+      tabButton($("yours"), "yours:" + y.id, y.label, count("yours:" + y.id), y.hint);
+}
+
+// One chip per kind among `items`, with how many it has: a click narrows the list to that kind, a second one widens
+// it again. One kind alone needs no chip.
+function renderKinds(items: { kind: string | null }[]) {
+  const kinds = tally(
+    items,
+    KINDS.map((k) => k.id),
+  );
+  if (!kinds.some(([id]) => id === kind)) kind = null;
+  $("kinds").innerHTML = "";
+  if (kinds.length < 2) return;
+  for (const [id, n] of kinds) {
+    const k = KINDS.find((k) => k.id === id)!;
+    const b = document.createElement("button");
+    b.className = "chip" + (kind === id ? " on" : "");
+    b.setAttribute("aria-pressed", String(kind === id));
+    b.title = k.hint;
+    b.innerHTML = `<small>${n}</small>`;
+    b.prepend(k.label);
+    b.onclick = () => {
+      kind = kind === id ? null : id;
+      selected = null;
+      render();
+    };
+    $("kinds").append(b);
   }
-  for (const f of o.files)
-    tabButton(
-      $("files"),
-      "file:" + f.name,
-      f.name,
-      count("file:" + f.name, null),
-      FILE_HINTS[f.name],
-    );
 }
 
 function listItem(
@@ -458,33 +469,81 @@ function listItem(
   addOption($("items"), li, chosen);
 }
 
-function renderList(k: Kind) {
-  const items = itemsOf(k);
-  if (!items.some((i) => i.name === selected)) selected = items[0]?.name ?? null;
+const keyOf = (i: Item) => `${i.kind} ${i.name}`;
+
+// The items of `file` of the kind chosen, sorted by name, the operations last: the generator keeps the order of the
+// description, which is hard to scan in a long list. The one selected is found in the file.
+function renderList(file: File) {
+  renderKinds(file.items);
+  const items = ordered(file.items.filter((i) => kind == null || i.kind === kind));
   $("items").innerHTML = "";
   for (const i of items)
-    listItem(i.name, null, i.name === selected, () => {
-      selected = i.name;
-      renderList(k);
-    });
-  const item = items.find((i) => i.name === selected);
-  show(item?.code ?? null);
-  revealed = item?.source && docs.has(item.source.file) ? item.source : null;
-  $("reveal").hidden = !revealed;
+    listItem(
+      i.name,
+      kind == null ? { kind: i.kind, line: "" } : null,
+      keyOf(i) === selected,
+      () => {
+        selected = keyOf(i);
+        renderList(file);
+        reveal(i.source);
+      },
+    );
+  const item = items.find((i) => keyOf(i) === selected);
+  if (item) show(file.code, item.line - 1, item.line + item.code.split("\n").length - 2);
+  else show(file.code);
+  trace(item?.source);
 }
 
-// The lines of the item on the right, which "Show in description" selects on the left.
-let revealed: Source | null = null;
+// The editor that the cursor selected an item from: it keeps its place, the other one moves to the item.
+let origin: "spec" | "code" | null = null;
+
+// The lines of a description that the item selected comes from, found there.
+let traced: { model: monaco.editor.ITextModel; marks: string[] } | null = null;
+function trace(source: Source | null | undefined) {
+  if (traced && !traced.model.isDisposed()) traced.model.deltaDecorations(traced.marks, []);
+  const model = source && docs.get(source.file);
+  traced = model
+    ? {
+        model,
+        marks: model.deltaDecorations(
+          [],
+          [
+            {
+              range: new monaco.Range(source.line, 1, source.end, 1),
+              options: { isWholeLine: true, className: "found" },
+            },
+          ],
+        ),
+      }
+    : null;
+}
+
+// Opens the description of `source` at its lines.
+function reveal(source: Source | null) {
+  if (!source || !docs.has(source.file)) return;
+  if (active !== source.file) open(source.file);
+  spec.revealLineInCenterIfOutsideViewport(source.line);
+}
 
 // Opens the item whose schema or operation is the innermost one around `line` of the description `file`.
 function openAt(file: string, line: number) {
-  const items = out?.files.flatMap((f) => f.items) ?? [];
-  const item = innermost(items, file, line);
-  if (!item || !KINDS.some((k) => k.id === item.kind)) return;
-  tab = item.kind;
-  selected = item.name;
-  $<HTMLInputElement>("search").value = "";
+  const item = innermost(out?.files.flatMap((f) => f.items) ?? [], file, line);
+  const owner = item && out!.files.find((f) => f.items.includes(item));
+  if (!owner || (tab === "file:" + owner.name && selected === keyOf(item))) return;
+  tab = "file:" + owner.name;
+  kind = null;
+  selected = keyOf(item);
   render();
+}
+
+// Selects the item of the open file whose code has `line`, and opens its schema or operation in the description.
+function pickAt(line: number) {
+  const item = around(searchable().find((f) => f.tab === tab)?.items ?? [], line);
+  if (!item || selected === keyOf(item)) return;
+  if (kind !== item.kind) kind = null;
+  selected = keyOf(item);
+  render();
+  reveal(item.source);
 }
 
 interface SearchHit extends Hit {
@@ -581,9 +640,10 @@ function search(q: string) {
   return hits.sort((a, b) => b.score - a.score);
 }
 
-// The hits of the open tab, at most 300 in the list.
+// The hits of the open tab and of the kind chosen, at most 300 in the list.
 function renderSearch(q: string, all: SearchHit[]) {
-  const hits = narrow(all, tab, KINDS);
+  renderKinds(narrow(all, tab));
+  const hits = narrow(all, tab, kind);
   if (!hits.some((h) => h.key === selected)) selected = hits[0]?.key ?? null;
   $("items").innerHTML = "";
   for (const h of hits.slice(0, 300)) {
@@ -598,11 +658,11 @@ function renderSearch(q: string, all: SearchHit[]) {
     );
   }
   const pick = hits.find((h) => h.key === selected);
-  $("view").className = "view";
+  trace(pick?.owner?.source);
   if (pick) show(searchable().find((f) => f.tab === pick.file)!.code, pick.at);
   else {
     show(null);
-    $("empty").textContent = `Nothing in this tab contains “${q}”.`;
+    $("empty").textContent = `Nothing here contains “${q}”.`;
   }
 }
 
@@ -610,43 +670,32 @@ function render() {
   if (!out) return;
   $("hint").hidden = true;
   if (!out.files.length) {
-    $("kinds").innerHTML = $("files").innerHTML = $("yours").innerHTML = "";
     $("view").className = "view file";
     show(null);
+    trace(null);
     $("empty").textContent = "No code: fix the errors under the files on the left.";
     return;
   }
+  $("view").className = "view";
   const q = $<HTMLInputElement>("search").value.trim();
   // A query opens All; clearing it returns from All to the tab open before.
   if (q && before == null) [before, tab] = [tab, "all"];
   if (!q && before != null) [tab, before] = [tab === "all" ? before : tab, null];
-  const visible = KINDS.filter((k) => itemsOf(k).length).map((k) => k.id);
-  if (!/^(file|yours):/.test(tab) && !(q && tab === "all") && !visible.includes(tab))
-    tab = visible[0] ?? "file:mod.rs";
-  if (tab.startsWith("file:") && !out.files.some((f) => "file:" + f.name === tab))
-    tab = "file:mod.rs";
-  if (tab.startsWith("yours:") && !out.yours?.[tab.slice(6)]) tab = visible[0] ?? "file:mod.rs";
+  if (!(q && tab === "all") && !searchable().some((f) => f.tab === tab)) tab = "file:mod.rs";
   const hits = q ? search(q) : null;
   renderTabs(hits);
   if (hits) {
     renderSearch(q, hits);
     return;
   }
+  renderList(searchable().find((f) => f.tab === tab)!);
   $("hint").textContent =
-    (tab.startsWith("file:")
-      ? FILE_HINTS[tab.slice(5)]
-      : [...KINDS, ...YOURS].find((t) => t.id === tab.replace(/^yours:/, ""))?.hint) ?? "";
+    (kind
+      ? KINDS.find((k) => k.id === kind)?.hint
+      : tab.startsWith("file:")
+        ? FILE_HINTS[tab.slice(5)]
+        : YOURS.find((y) => "yours:" + y.id === tab)?.hint) ?? "";
   $("hint").hidden = !$("hint").textContent;
-  if (tab.startsWith("file:")) {
-    $("view").className = "view file";
-    show(out.files.find((f) => "file:" + f.name === tab)!.code);
-  } else if (tab.startsWith("yours:")) {
-    $("view").className = "view file";
-    show(out.yours![tab.slice(6)]);
-  } else {
-    $("view").className = "view";
-    renderList(KINDS.find((k) => k.id === tab)!);
-  }
 }
 
 // Where a diagnostic is, with the line and the column from 0 as the editor counts them.
@@ -1024,20 +1073,23 @@ $("copy-all").addEventListener("click", () => {
     )
     .finally(() => setTimeout(() => ($("copy-all").textContent = "Copy all"), 2000));
 });
-// Ctrl or Cmd and a click in a description opens what the schema or operation there generates.
-spec.onMouseDown((e) => {
-  const at = e.target.position;
-  if (at && (e.event.ctrlKey || e.event.metaKey)) openAt(active, at.lineNumber);
-});
-$("reveal").addEventListener("click", () => {
-  if (!revealed) return;
-  const { file, line, end } = revealed;
-  open(file);
-  const model = docs.get(file)!;
-  spec.setSelection(new monaco.Range(line, 1, end, model.getLineMaxColumn(end)));
-  spec.revealLineNearTop(line);
-  spec.focus();
-});
+// The cursor in a description selects what the schema or operation there generates, and the cursor in the code selects
+// its item and opens the schema or operation of it. A query keeps its hits.
+function follow(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  from: "spec" | "code",
+  select: (line: number) => void,
+) {
+  editor.onDidChangeCursorPosition((e) => {
+    const moved = e.reason === monaco.editor.CursorChangeReason.Explicit && e.source !== "api";
+    if (!moved || $<HTMLInputElement>("search").value.trim()) return;
+    origin = from;
+    select(e.position.lineNumber);
+    origin = null;
+  });
+}
+follow(spec, "spec", (line) => openAt(active, line));
+follow(code, "code", pickAt);
 $("copy-file").addEventListener("click", () => {
   const button = $("copy-file");
   copy(codeModel.getValue())
