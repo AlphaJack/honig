@@ -16,3 +16,12 @@ export function ordered<T extends { kind: string; name: string }>(items: T[]): T
   const last = (i: T) => (i.kind === "operation" ? 1 : 0);
   return [...items].sort((a, b) => last(a) - last(b) || a.name.localeCompare(b.name));
 }
+
+/** Returns the tab of `tabs` that the page opens: your `server.rs`, else the first file of yours, else `mod.rs`. */
+export function opening(tabs: string[]): string {
+  return (
+    tabs.find((t) => t === "yours:server.rs") ??
+    tabs.find((t) => t.startsWith("yours:")) ??
+    "file:mod.rs"
+  );
+}

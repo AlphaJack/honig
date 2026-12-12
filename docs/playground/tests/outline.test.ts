@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { ordered, tally } from "../web/outline.ts";
+import { opening, ordered, tally } from "../web/outline.ts";
 
 test("each kind counts its items, in the order of the kinds", () => {
   const items = ["struct", "enum", "struct", null, "operation"].map((kind) => ({ kind }));
@@ -23,4 +23,11 @@ test("the operations come after the other items, each part sorted by name", () =
     "region_retrieve",
     "stat_list",
   ]);
+});
+
+test("the page opens your server, else your first file, else the root of the module", () => {
+  const generated = ["file:mod.rs", "file:types.rs", "file:server.rs"];
+  expect(opening([...generated, "yours:main.rs", "yours:server.rs"])).toBe("yours:server.rs");
+  expect(opening([...generated, "yours:main.rs", "yours:client.rs"])).toBe("yours:main.rs");
+  expect(opening(generated)).toBe("file:mod.rs");
 });

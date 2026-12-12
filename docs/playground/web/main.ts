@@ -4,7 +4,7 @@ import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
-import { ordered, tally } from "./outline.ts";
+import { opening, ordered, tally } from "./outline.ts";
 import { listed } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { around, innermost, type Source } from "./source.ts";
@@ -200,7 +200,7 @@ tests = false
 `;
 
 let out: Output | null = null;
-let tab = "file:operations.rs";
+let tab = "";
 // The kind that narrows the list of the open tab.
 let kind: string | null = null;
 // The tab open before the query: clearing the query returns to it from All.
@@ -684,7 +684,8 @@ function render() {
   // A query opens All; clearing it returns from All to the tab open before.
   if (q && before == null) [before, tab] = [tab, "all"];
   if (!q && before != null) [tab, before] = [tab === "all" ? before : tab, null];
-  if (!(q && tab === "all") && !searchable().some((f) => f.tab === tab)) tab = "file:mod.rs";
+  const tabs = searchable().map((f) => f.tab!);
+  if (!(q && tab === "all") && !tabs.includes(tab)) tab = opening(tabs);
   const hits = q ? search(q) : null;
   renderTabs(hits);
   if (hits) {
