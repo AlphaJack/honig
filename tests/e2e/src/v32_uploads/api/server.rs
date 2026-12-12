@@ -135,7 +135,7 @@ type OpCall<A> = __private::Call<
     Operation,
 >;
 static PUT_FILE_OP: __private::OperationSpec = __private::OperationSpec {
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     produces: &["application/json"],
     ..::honig::op!(ops::put_file)
 };

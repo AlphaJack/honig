@@ -45,11 +45,12 @@ pub struct OperationSpec {
     pub span: &'static str,
     /// Security requirements (OR of ANDs); empty when the operation needs none.
     pub security: &'static [&'static [Requirement]],
-    /// A binary or sequential body moves into the parameters and does not stay in
-    /// the request of the [`Context`](crate::Context). It reaches the handler as it arrives
+    /// The media types of a request body, most specific first, each with whether it moves into the parameters: the
+    /// first that matches the `Content-Type` of the request decides. A binary or sequential body moves and does not
+    /// stay in the request of the [`Context`](crate::Context). It reaches the handler as it arrives
     /// ([`Blob::is_streamed`](crate::Blob::is_streamed) and an arriving [`Items`](crate::Items)). The server
-    /// buffers every other body whole first.
-    pub takes_body: bool,
+    /// buffers every other body whole first. Empty when every body is buffered.
+    pub takes_body: &'static [(&'static str, bool)],
     /// The media types of its error bodies by status.
     pub error_media: ErrorMedia,
     /// The media types of its success responses in the order of the description. `Accept` chooses among them (406
@@ -111,7 +112,7 @@ pub const fn span_text(bytes: &'static [u8]) -> &'static str {
 
 impl OperationSpec {
     /// Returns the operation with no security, a body buffered whole, no success body and no ranges: the start of
-    /// `OperationSpec { takes_body: true, ..OperationSpec::new(..) }`.
+    /// `OperationSpec { takes_body: &[("*/*", true)], ..OperationSpec::new(..) }`.
     #[must_use]
     pub const fn new(name: &'static str, method: &'static str, route: &'static str, span: &'static str) -> Self {
         Self {
@@ -120,11 +121,23 @@ impl OperationSpec {
             route,
             span,
             security: &[],
-            takes_body: false,
+            takes_body: &[],
             error_media: no_error_media,
             produces: &[],
             ranges: false,
         }
+    }
+
+    /// Does a request body with these `headers` move into the parameters as it arrives?
+    pub(crate) fn takes_body(&self, headers: &http::HeaderMap) -> bool {
+        if self.takes_body.is_empty() {
+            return false;
+        }
+        let content_type = crate::message::content_type_of(headers);
+        self.takes_body
+            .iter()
+            .find(|(media, _)| crate::media::media_matches(content_type, media))
+            .is_some_and(|(_, t)| *t)
     }
 }
 

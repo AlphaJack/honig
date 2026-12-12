@@ -160,7 +160,7 @@ async fn get_item<A: Api>(
     done.encode()
 }
 static PUT_BLOB_OP: __private::OperationSpec = __private::OperationSpec {
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     produces: &["application/octet-stream"],
     ..::honig::op!(ops::put_blob)
 };

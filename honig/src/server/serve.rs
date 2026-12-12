@@ -321,14 +321,13 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             return Err(exit.fail(Rejection::PayloadTooLarge(limit)));
         }
         // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
-        if !op.takes_body
-            && let Err(e) = request.body_mut().buffer(limit).await
-        {
+        let takes = op.takes_body(request.headers());
+        if !takes && let Err(e) = request.body_mut().buffer(limit).await {
             return Err(exit.fail(Rejection::unread_body(e, limit)));
         }
         // Before the body may move into the parameters; a streamed one counts as 0.
         exit.event.received(request.body().len());
-        let taken = op.takes_body.then(|| std::mem::take(request.body_mut()));
+        let taken = takes.then(|| std::mem::take(request.body_mut()));
         let context = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
         Ok(Collected { captures, raw_query, query, taken, media, security, context, exit })
     }
@@ -520,7 +519,7 @@ impl Operation for TestOp {
             route: "/products/{id}",
             span: "PUT /products/{id}",
             security: &[],
-            takes_body: false,
+            takes_body: &[],
             error_media: |_| &[],
             produces: &[],
             ranges: false,

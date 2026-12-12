@@ -261,11 +261,15 @@ impl api::Api for Products {
 
     async fn append_blob(&self, req: ops::append_blob::HandlerRequest<Self>) -> Answer<ops::append_blob::Response> {
         let bytes = match req.params.body {
-            Some(body) => i64::try_from(body.collect().await?.len()).ok(),
+            Some(ops::append_blob::Body::OctetStream(blob)) => {
+                self.keep(&blob.is_streamed());
+                Some(blob.collect().await?.len())
+            }
+            Some(ops::append_blob::Body::Json(text)) => Some(text.len()),
             None => None,
         };
         let mut ok = types::AppendBlobOk::new();
-        ok.bytes = bytes;
+        ok.bytes = bytes.and_then(|n| i64::try_from(n).ok());
         Ok(ops::append_blob::Response::Ok(ok))
     }
 
@@ -874,6 +878,35 @@ async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
     let response = service.oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(read.load(Ordering::Relaxed), 3 << 20);
+}
+
+/// Returns the status and body of the answer to `appendBlob` sent `frames` of `content_type` one at a time.
+async fn append_in_frames(products: &Arc<Products>, content_type: &str, frames: [&'static [u8]; 2]) -> (u16, String) {
+    use tower::ServiceExt as _;
+    let service = api::Server::new(Arc::clone(products)).into_service();
+    let frames = frames.into_iter().map(|f| Ok::<_, Infallible>(Frame::data(bytes::Bytes::from_static(f))));
+    let request = Request::post("/blobs/1")
+        .header("host", "localhost")
+        .header(header::AUTHORIZATION, "Bearer t")
+        .header(header::CONTENT_TYPE, content_type)
+        .body(http_body_util::StreamBody::new(futures_util::stream::iter(frames)))
+        .unwrap();
+    let response = service.oneshot(request).await.unwrap();
+    let status = response.status().as_u16();
+    let body = http_body_util::BodyExt::collect(response.into_body()).await.unwrap().to_bytes();
+    (status, String::from_utf8_lossy(&body).into_owned())
+}
+
+/// `appendBlob` takes JSON or bytes. The JSON is read whole before it decodes; the bytes reach the handler as they
+/// arrive.
+#[tokio::test]
+async fn a_json_body_next_to_a_binary_one_is_read_whole() {
+    let products = Arc::new(Products::default());
+    let json = append_in_frames(&products, "application/json", [b"\"ab", b"c\""]).await;
+    assert_eq!(json, (200, r#"{"bytes":3}"#.to_owned()));
+    let binary = append_in_frames(&products, "application/octet-stream", [b"ab", b"cd"]).await;
+    assert_eq!(binary, (200, r#"{"bytes":4}"#.to_owned()));
+    assert_eq!(products.last(), Some(true), "the bytes were streamed");
 }
 
 /// A binary body accepts the bytes as they are: `new` converts a `Vec<u8>` into the `Blob`.

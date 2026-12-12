@@ -3,15 +3,15 @@
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use crate::emit::rust::http::codec::decode_contents;
 use crate::emit::rust::http::codec::{Decode, Held};
+use crate::emit::rust::http::codec::{decode_contents, media_rank};
 use crate::emit::rust::http::paths::template;
 use crate::emit::rust::http::shared::Boxing;
 use crate::emit::rust::http::shared::{num, query_media, shape, style};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
 use crate::emit::rust::syntax::{json_tokens, lit};
-use crate::ir::http::{Location, Operation, Param};
+use crate::ir::http::{Content, Location, Operation, Param};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Leaf, Ty};
 
@@ -28,7 +28,27 @@ pub(crate) struct ParamInputs {
 /// Does the operation accept a binary body (`application/octet-stream`, ...) or a sequential one (`application/jsonl`,
 /// ...)? It moves into the parameters and is not copied. It reaches the handler as it arrives.
 pub(crate) fn takes_body(op: &Operation) -> bool {
-    op.body.as_ref().is_some_and(|b| b.contents.iter().any(|c| c.kind == MediaKind::Bytes || c.streams()))
+    op.body.as_ref().is_some_and(|b| b.contents.iter().any(taken))
+}
+
+fn taken(c: &Content) -> bool {
+    c.kind == MediaKind::Bytes || c.streams()
+}
+
+/// Returns the media types of the body with whether each moves into the parameters, in the order the decoder tries
+/// them: most specific first, then the first declared for any other `Content-Type`. `None` when none moves.
+pub(crate) fn taken_media(op: &Operation) -> Option<Vec<(&str, bool)>> {
+    let contents = &op.body.as_ref()?.contents;
+    let first = contents.first()?;
+    if contents.iter().all(taken) {
+        return Some(vec![("*/*", true)]);
+    }
+    if !contents.iter().any(taken) {
+        return None;
+    }
+    let mut ranked: Vec<&Content> = contents.iter().collect();
+    ranked.sort_by_key(|c| media_rank(&c.media));
+    Some(ranked.into_iter().map(|c| (c.media.as_str(), taken(c))).chain([("*/*", taken(first))]).collect())
 }
 
 pub(crate) fn param_inputs(op: &Operation) -> ParamInputs {

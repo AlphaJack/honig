@@ -495,13 +495,18 @@ pub(crate) fn server_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Toke
 pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
     let m = op_path(op);
     let name = snake_ident(&op.name);
-    let inputs = param_inputs(op);
     let security = sec.of(api, op);
     let op_name = lit(&snake(&op.name));
     let tr = ident("Api");
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
     let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
-    let take = inputs.take;
+    let take = taken_media(op).map(|media| {
+        let media = media.into_iter().map(|(m, t)| {
+            let m = lit(m);
+            quote!((#m, #t))
+        });
+        quote!(takes_body: &[#(#media),*],)
+    });
     let info = op_static(op);
     let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
@@ -515,7 +520,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
     let set: Vec<TokenStream> = (!op.security.is_empty())
         .then(|| quote!(security: #security,))
         .into_iter()
-        .chain(take.then(|| quote!(takes_body: true,)))
+        .chain(take)
         .chain((!produces.is_empty()).then(|| quote!(produces: &[#(#produces),*],)))
         .chain(ranges.then(|| quote!(ranges: true,)))
         .chain(error_media(op))
