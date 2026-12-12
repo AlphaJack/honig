@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.6](https://github.com/AlphaJack/honig/compare/v0.0.5...v0.0.6) - 2026-12-12
+
+### Fixed
+
+#### Runtime
+
+- Read a JSON, form or multipart body whole when a binary one is declared next to it ([#1379](https://github.com/AlphaJack/honig/pull/1379))
+
 ## [0.0.5](https://github.com/AlphaJack/honig/compare/v0.0.4...v0.0.5) - 2026-12-12
 
 ### Added
