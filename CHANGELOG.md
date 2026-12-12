@@ -1,5 +1,96 @@
 # Changelog
 
+## [0.0.5](https://github.com/AlphaJack/honig/compare/v0.0.4...v0.0.5) - 2026-12-12
+
+### Added
+
+#### Runtime
+
+- **Breaking:** Keep the headers of an undeclared status ([#1335](https://github.com/AlphaJack/honig/pull/1335))
+- Retry a request whose operation declares Idempotency-Key in IdempotentOnly ([#1345](https://github.com/AlphaJack/honig/pull/1345))
+
+#### Generator
+
+- **Breaking:** Return the one error body type from error_response ([#1344](https://github.com/AlphaJack/honig/pull/1344))
+- **Breaking:** Select operations by id and by first tag in one table ([#1334](https://github.com/AlphaJack/honig/pull/1334))
+- Order mod.rs by layer: the re-exports of Honig, types, operations, server, client ([#1374](https://github.com/AlphaJack/honig/pull/1374))
+- Send a required parameter with one allowed value without an argument ([#1331](https://github.com/AlphaJack/honig/pull/1331))
+
+#### CLI
+
+- Show each diagnostic with its line of the source and color ([#1364](https://github.com/AlphaJack/honig/pull/1364))
+- Print each problem at its file, line and column ([#1361](https://github.com/AlphaJack/honig/pull/1361))
+
+#### Playground
+
+- Build the code around the module from the generator's IR ([#1365](https://github.com/AlphaJack/honig/pull/1365))
+- Open the Rust item of a schema on Ctrl or Cmd click, and show an item's schema ([#1362](https://github.com/AlphaJack/honig/pull/1362))
+
+### Fixed
+
+- Answer a target that is not a path with 400 and a method that no operation declares with 501 ([#1311](https://github.com/AlphaJack/honig/pull/1311))
+
+#### Runtime
+
+- **Breaking:** Refuse an HTTP/1.1 request without one valid Host and a target outside ASCII ([#1378](https://github.com/AlphaJack/honig/pull/1378))
+- Climb out of the base URL for an operation server with .. ([#1360](https://github.com/AlphaJack/honig/pull/1360))
+- Send a query string of another media type as is ([#1341](https://github.com/AlphaJack/honig/pull/1341))
+- Send a text query string as the query ([#1338](https://github.com/AlphaJack/honig/pull/1338))
+- Send a deepObject array as name[]=item and read it back ([#1333](https://github.com/AlphaJack/honig/pull/1333))
+- Send a relative operation server under the base URL ([#1351](https://github.com/AlphaJack/honig/pull/1351))
+- Accept a wrapped tuple variant in responses! ([#1340](https://github.com/AlphaJack/honig/pull/1340))
+- Send the nested arrays of a deepObject value in brackets and read them back ([#1339](https://github.com/AlphaJack/honig/pull/1339))
+- Refuse a body in a content coding that the server does not inflate ([#1337](https://github.com/AlphaJack/honig/pull/1337))
+- Decode a string const that spells a bool or a number from text ([#1332](https://github.com/AlphaJack/honig/pull/1332))
+- Keep the pointer of a field that a union branch refuses ([#1327](https://github.com/AlphaJack/honig/pull/1327))
+- Accept a wrapped into_result signature in responses! ([#1326](https://github.com/AlphaJack/honig/pull/1326))
+- Resend a POST event stream only to resume after an event id ([#1321](https://github.com/AlphaJack/honig/pull/1321))
+- Refuse a \u escape without four hex digits in a member that a type skips ([#1317](https://github.com/AlphaJack/honig/pull/1317))
+
+#### Generator
+
+- **Breaking:** Refuse a schema whose types leave no value ([#1363](https://github.com/AlphaJack/honig/pull/1363))
+- **Breaking:** Select an operation by its operationId only, as the description writes it ([#1346](https://github.com/AlphaJack/honig/pull/1346))
+- **Breaking:** Read a body with an itemSchema, or a JSON lines name with an x- prefix, as JSON lines ([#1343](https://github.com/AlphaJack/honig/pull/1343))
+- **Breaking:** Keep operations free of the client and the server ([#1313](https://github.com/AlphaJack/honig/pull/1313))
+- Try an integer on the number branch of a union ([#1348](https://github.com/AlphaJack/honig/pull/1348))
+- Tell oneOf branches apart through refs, allOf enums, not and property types ([#1359](https://github.com/AlphaJack/honig/pull/1359))
+- Mark the builder setter of a deprecated property or parameter deprecated ([#1358](https://github.com/AlphaJack/honig/pull/1358))
+- Point a union error at the place inside the value where its branch fails ([#1354](https://github.com/AlphaJack/honig/pull/1354))
+- Read an enum of null alone as the null type ([#1349](https://github.com/AlphaJack/honig/pull/1349))
+- Decode a oneOf whose discriminator maps no inline branch ([#1347](https://github.com/AlphaJack/honig/pull/1347))
+- Warn about each array inside a deepObject value ([#1342](https://github.com/AlphaJack/honig/pull/1342))
+- Derive both serde traits for the type of a JSON part ([#1336](https://github.com/AlphaJack/honig/pull/1336))
+- Load a YAML description with many aliases of one anchor ([#1330](https://github.com/AlphaJack/honig/pull/1330))
+- Stream a sequence response under a range status ([#1329](https://github.com/AlphaJack/honig/pull/1329))
+- Emit built_arg only beside a generated client ([#1328](https://github.com/AlphaJack/honig/pull/1328))
+- Decode a oneOf without its discriminator when two branches share a tag value ([#1325](https://github.com/AlphaJack/honig/pull/1325))
+- Point an example of a 3.0 schema at its example keyword ([#1324](https://github.com/AlphaJack/honig/pull/1324))
+- Load a YAML integer beyond 64 bits as the nearest f64 ([#1322](https://github.com/AlphaJack/honig/pull/1322))
+- Warn on an x-rust-type that Honig cannot use ([#1308](https://github.com/AlphaJack/honig/pull/1308))
+- Keep an optional streamed body that comes without Content-Type ([#1302](https://github.com/AlphaJack/honig/pull/1302))
+
+#### CLI
+
+- Show the pointer instead of a source line too long to read ([#1371](https://github.com/AlphaJack/honig/pull/1371))
+
+#### Playground
+
+- List each type and operation from the generator's own index ([#1357](https://github.com/AlphaJack/honig/pull/1357))
+
+### Optimized
+
+#### Runtime
+
+- Decode a string enum without allocating a String for its value ([#1305](https://github.com/AlphaJack/honig/pull/1305))
+- Read no thread local in the checks of a type without a pattern ([#1304](https://github.com/AlphaJack/honig/pull/1304))
+- Parse each range of Accept once for each offered media type ([#1323](https://github.com/AlphaJack/honig/pull/1323))
+- Store the future of a request once in its pattern time limit ([#1318](https://github.com/AlphaJack/honig/pull/1318))
+
+#### Generator
+
+- Route the path that the server already split from its target ([#1320](https://github.com/AlphaJack/honig/pull/1320))
+
 ## [0.0.4](https://github.com/AlphaJack/honig/compare/v0.0.3...v0.0.4) - 2026-12-10
 
 ### Added

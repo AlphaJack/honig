@@ -9,7 +9,7 @@ publish = false
 workspace = true
 
 [dependencies]
-honig = { path = "../../honig", version = "=0.0.4", features = ["client", "server", "reqwest", "axum", "pattern", "xml", "simd", "base64", "idn", "pkce", "jiff", "tracing-opentelemetry"] }
+honig = { path = "../../honig", version = "=0.0.5", features = ["client", "server", "reqwest", "axum", "pattern", "xml", "simd", "base64", "idn", "pkce", "jiff", "tracing-opentelemetry"] }
 opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
 tracing-opentelemetry = { version = "0.34", default-features = false }
 clap = { version = "4", features = ["derive", "env"] }
