@@ -43,19 +43,11 @@ export interface Hit {
 }
 
 /**
- * The hits that the tab `tab` shows: `all` every hit, a file tab those in its file, and a kind tab those of an item of
- * its kind in one of its files.
+ * The hits that the tab `tab` shows: `all` every hit, a file tab those in its file. With `kind`, only those of an
+ * item of that kind.
  */
-export function narrow<H extends Hit>(
-  hits: H[],
-  tab: string,
-  kinds: { id: string; files: string[] }[],
-): H[] {
-  if (tab === "all") return hits;
-  const kind = kinds.find((k) => k.id === tab);
-  return hits.filter((h) =>
-    kind ? h.kind === tab && kind.files.some((f) => h.file === "file:" + f) : h.file === tab,
-  );
+export function narrow<H extends Hit>(hits: H[], tab: string, kind: string | null = null): H[] {
+  return hits.filter((h) => (tab === "all" || h.file === tab) && (kind == null || h.kind === kind));
 }
 
 /** A generated file as the search scans it: its text in lower case, where each line starts, and its items. */

@@ -66,10 +66,6 @@ test("the search goes to the lines that every word lets through", () => {
   expect([next(0), next(4), next(8)]).toEqual([3, 7, 10]);
 });
 
-const kinds = [
-  { id: "struct", files: ["types.rs"] },
-  { id: "enum", files: ["types.rs", "operations.rs"] },
-];
 const hits = [
   { file: "file:types.rs", kind: "struct" },
   { file: "file:types.rs", kind: "enum" },
@@ -80,17 +76,17 @@ const hits = [
 ];
 
 test("a file tab keeps the hits in its file", () => {
-  expect(narrow(hits, "file:operations.rs", kinds)).toEqual([hits[2], hits[3]]);
-  expect(narrow(hits, "yours:main.rs", kinds)).toEqual([hits[5]]);
+  expect(narrow(hits, "file:operations.rs")).toEqual([hits[2], hits[3]]);
+  expect(narrow(hits, "yours:main.rs")).toEqual([hits[5]]);
 });
 
-test("a kind tab keeps the hits of its items in its files", () => {
-  expect(narrow(hits, "enum", kinds)).toEqual([hits[1], hits[2]]);
-  expect(narrow(hits, "struct", kinds)).toEqual([hits[0]]);
+test("a kind keeps the hits of its items in the tab", () => {
+  expect(narrow(hits, "all", "enum")).toEqual([hits[1], hits[2]]);
+  expect(narrow(hits, "file:types.rs", "enum")).toEqual([hits[1]]);
 });
 
 test("the file tabs share every hit of all", () => {
   const files = ["file:types.rs", "file:operations.rs", "file:client.rs", "yours:main.rs"];
-  const counts = files.map((f) => narrow(hits, f, kinds).length);
-  expect(counts.reduce((a, b) => a + b)).toBe(narrow(hits, "all", kinds).length);
+  const counts = files.map((f) => narrow(hits, f).length);
+  expect(counts.reduce((a, b) => a + b)).toBe(narrow(hits, "all").length);
 });

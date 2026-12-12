@@ -69,23 +69,16 @@
         aria-label="Resize panes"
       ></div>
       <div class="pane">
-        <nav class="tabs" id="kinds" aria-label="Generated items"></nav>
-        <nav class="tabs files" id="files" aria-label="Generated files"></nav>
-        <nav class="tabs files" id="yours" aria-label="Your code"></nav>
         <p class="hint" id="hint" hidden></p>
         <div class="view" id="view">
           <div class="list">
+            <nav class="tabs" id="files" aria-label="Generated files"></nav>
+            <nav class="tabs" id="yours" aria-label="Your code"></nav>
+            <nav class="chips" id="kinds" aria-label="Kinds of items"></nav>
             <ul id="items" role="listbox" tabindex="0" aria-label="Items"></ul>
           </div>
           <div class="editor" id="code">
             <button id="copy-file" hidden title="Copy this file into your crate">Copy</button>
-            <button
-              id="reveal"
-              hidden
-              title="Select the schema or operation of this item in the description"
-            >
-              Show in description
-            </button>
             <div class="empty" id="empty">
               Paste an OpenAPI description on the left, Honig will generate rust code from it.
             </div>
