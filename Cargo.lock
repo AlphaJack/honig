@@ -399,7 +399,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-honig"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "annotate-snippets",
  "anstream",
@@ -1229,7 +1229,7 @@ checksum = "31a17b77a21a02f480e364d98169d1ffff4d510db7fbd968bcc1f7a501decef9"
 
 [[package]]
 name = "honig"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "assert_matches",
  "axum",
