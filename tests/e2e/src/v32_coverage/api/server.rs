@@ -922,7 +922,7 @@ async fn get_blob<A: Api>(
 }
 static PUT_BLOB_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     produces: &["application/octet-stream"],
     ..::honig::op!(ops::put_blob)
 };
@@ -939,7 +939,11 @@ async fn put_blob<A: Api>(
 }
 static APPEND_BLOB_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    takes_body: true,
+    takes_body: &[
+        ("application/octet-stream", true),
+        ("application/json", false),
+        ("*/*", true),
+    ],
     produces: &["application/json"],
     ..::honig::op!(ops::append_blob)
 };

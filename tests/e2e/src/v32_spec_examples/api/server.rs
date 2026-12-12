@@ -665,7 +665,7 @@ async fn log_excerpt<A: Api>(
     done.encode()
 }
 static SERVER_SENT_EVENT_STREAMS_OP: __private::OperationSpec = __private::OperationSpec {
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     ..::honig::op!(ops::server_sent_event_streams)
 };
 async fn server_sent_event_streams<A: Api>(

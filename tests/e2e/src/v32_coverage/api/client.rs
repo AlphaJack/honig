@@ -465,7 +465,18 @@ impl Client {
                 ::honig::http::HeaderValue::from_static("application/json"),
             );
         if let Some(body) = p.body {
-            __private::set_blob(&mut req, "application/octet-stream", body);
+            match body {
+                ops::append_blob::Body::OctetStream(b) => {
+                    __private::set_blob(&mut req, "application/octet-stream", b);
+                }
+                ops::append_blob::Body::Json(b) => {
+                    __private::Message::set_body(
+                        &mut req,
+                        "application/json",
+                        __private::json_encode_unchecked(&b)?,
+                    );
+                }
+            }
         }
         let credentials = self
             .credentials

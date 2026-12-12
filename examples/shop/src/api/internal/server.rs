@@ -646,7 +646,7 @@ async fn get_product_photo<A: Api>(
 }
 static PUT_PRODUCT_PHOTO_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_0,
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     ..::honig::op!(ops::put_product_photo)
 };
 async fn put_product_photo<A: Api>(
@@ -663,7 +663,7 @@ async fn put_product_photo<A: Api>(
 }
 static IMPORT_PRODUCTS_OP: __private::OperationSpec = __private::OperationSpec {
     security: ops::SECURITY_2,
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     produces: &["application/json"],
     ..::honig::op!(ops::import_products)
 };

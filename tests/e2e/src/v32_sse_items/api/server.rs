@@ -248,7 +248,7 @@ async fn support_stream<A: Api>(
     done.encode()
 }
 static HIVE_BATCH_OP: __private::OperationSpec = __private::OperationSpec {
-    takes_body: true,
+    takes_body: &[("*/*", true)],
     ..::honig::op!(ops::hive_batch)
 };
 async fn hive_batch<A: Api>(

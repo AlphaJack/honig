@@ -986,7 +986,7 @@ pub mod append_blob {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub id: String,
-        pub body: Option<::honig::Blob>,
+        pub body: Option<Body>,
     }
     impl Params {
         #[must_use]
@@ -994,7 +994,7 @@ pub mod append_blob {
             Self { id: id.into(), body: None }
         }
         #[must_use]
-        pub fn body(mut self, value: impl Into<::honig::Blob>) -> Self {
+        pub fn body(mut self, value: impl Into<Body>) -> Self {
             self.body = Some(value.into());
             self
         }
@@ -1006,10 +1006,15 @@ pub mod append_blob {
                 id: R0: String = "id",
             }
             optional {
-                body: ::honig::Blob = "body",
+                body: super::Body = "body",
             }
             fixed {}
         }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Body {
+        OctetStream(::honig::Blob),
+        Json(String),
     }
     ::honig::responses! {
         #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1093,7 +1098,7 @@ pub mod append_blob {
             let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
             __private::check_media(
                 __private::Message::content_type(req),
-                &["application/octet-stream"],
+                &["application/octet-stream", "application/json"],
             )?;
             Ok(Self {
                 id: __private::path_param(
@@ -1107,7 +1112,21 @@ pub mod append_blob {
                 {
                     None
                 } else {
-                    Some(::honig::Blob::from_request(body, &stream))
+                    Some(
+                        if __private::media_matches(
+                            __private::Message::content_type(req),
+                            "application/octet-stream",
+                        ) {
+                            Body::OctetStream(::honig::Blob::from_request(body, &stream))
+                        } else if __private::media_matches(
+                            __private::Message::content_type(req),
+                            "application/json",
+                        ) {
+                            Body::Json(__private::json_decode(None, &body)?)
+                        } else {
+                            Body::OctetStream(::honig::Blob::from_request(body, &stream))
+                        },
+                    )
                 },
             })
         }
