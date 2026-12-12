@@ -395,7 +395,8 @@ fn status(method: &str, uri: &str, header: Option<(&str, &str)>, body: &str) -> 
     use honig::Service;
     let mut service = api::Server::new(Items).into_service();
     let ct = if uri == "/days" { "application/jsonl" } else { "application/json" };
-    let mut req = honig::http::Request::builder().method(method).uri(uri).header("content-type", ct);
+    let mut req =
+        honig::http::Request::builder().method(method).uri(uri).header("host", "localhost").header("content-type", ct);
     if let Some((name, value)) = header {
         req = req.header(name, value);
     }

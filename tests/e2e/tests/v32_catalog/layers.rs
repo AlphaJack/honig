@@ -34,6 +34,7 @@ async fn send(router: axum::Router, mut req: axum::extract::Request, from: [u8; 
 
 async fn get(router: axum::Router, path: &str) -> http::Response<axum::body::Body> {
     let req = http::Request::get(path)
+        .header("host", "localhost")
         .header("Authorization", "Bearer secret")
         .header("Origin", "https://shop.example.com")
         .body(axum::body::Body::empty())
@@ -69,11 +70,13 @@ async fn a_sender_over_the_limit_waits_and_another_goes_on() {
     let router = shop(Settings { per_minute: WRITE + 1, ..Settings::default() });
     let list = |key: &str| {
         http::Request::get("/api/internal/v1/products")
+            .header("host", "localhost")
             .header("Authorization", format!("Bearer {key}"))
             .body(axum::body::Body::empty())
             .unwrap()
     };
     let create = http::Request::post("/api/internal/v1/products")
+        .header("host", "localhost")
         .header("Authorization", "Bearer secret")
         .header("Content-Type", "application/json")
         .body(axum::body::Body::from(serde_json::to_vec(&super::shared::honey()).unwrap()))
@@ -93,6 +96,7 @@ async fn clients_behind_a_proxy_have_their_own_counts() {
     let router = shop(Settings { per_minute: WRITE, proxies: vec![proxy.into()], ..Settings::default() });
     let stock = |client: &str| {
         http::Request::post("/api/internal/v1/stock")
+            .header("host", "localhost")
             .header("x-proxy-secret", "proxy-secret")
             .header("x-client-verify", "SUCCESS")
             .header("x-client-subject", "warehouse")
@@ -113,6 +117,7 @@ async fn the_client_is_the_last_hop_that_is_no_proxy() {
     let proxy: IpAddr = [10, 0, 0, 1].into();
     let request = async |from: [u8; 4], forwarded: &str| {
         let mut req = http::Request::get("/api/internal/v1/products")
+            .header("host", "localhost")
             .header("x-forwarded-for", forwarded)
             .body(axum::body::Body::empty())
             .unwrap();

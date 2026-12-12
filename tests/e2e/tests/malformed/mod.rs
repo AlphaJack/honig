@@ -253,7 +253,8 @@ where
     B: http_body::Body,
     B::Error: std::fmt::Display,
 {
-    let mut builder = http::Request::builder().method(case.method.as_str()).uri(case.target.as_str());
+    let mut builder =
+        http::Request::builder().method(case.method.as_str()).uri(case.target.as_str()).header("host", "localhost");
     for (name, value) in &case.headers {
         if http::HeaderValue::from_str(value).is_err() {
             return Ok(());

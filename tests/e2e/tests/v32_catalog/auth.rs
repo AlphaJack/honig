@@ -139,6 +139,7 @@ fn serve() -> axum::Router {
 
 async fn list(router: axum::Router) -> http::Response<axum::body::Body> {
     let req = http::Request::get("/api/internal/v1/products")
+        .header("host", "localhost")
         .header("Authorization", "Bearer k")
         .body(axum::body::Body::empty())
         .unwrap();
@@ -231,6 +232,7 @@ fn accounts() -> axum::Router {
 /// The status and the products that `GET /api/internal/v1/products` answers to this token.
 async fn list_with_token(token: &str) -> (u16, Vec<types::Product>) {
     let req = http::Request::get("/api/internal/v1/products")
+        .header("host", "localhost")
         .header("Authorization", format!("Bearer {token}"))
         .body(axum::body::Body::empty())
         .unwrap();

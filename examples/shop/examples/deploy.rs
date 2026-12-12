@@ -13,6 +13,7 @@ const APP: &str = "https://app.example.com";
 /// A preflight of `POST /products` from `origin`, as a browser sends it before the request itself.
 fn preflight(origin: &str) -> Result<Request<Body>, honig::http::Error> {
     Request::options("/products")
+        .header(header::HOST, "localhost")
         .header(header::ORIGIN, origin)
         .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
         .body(Body::default())
@@ -26,6 +27,7 @@ fn add_jar(len: usize) -> Result<Request<Body>, Box<dyn std::error::Error>> {
     let body = gzip.finish()?;
     println!("upload:    {} bytes of gzip, {} bytes inflated", body.len(), json.len());
     Ok(Request::post("/products")
+        .header(header::HOST, "localhost")
         .header(header::AUTHORIZATION, format!("Bearer {}", shop::TOKEN))
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::CONTENT_ENCODING, "gzip")

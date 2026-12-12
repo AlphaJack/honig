@@ -37,6 +37,7 @@ fn behind_claims() -> axum::Router {
 async fn get(router: axum::Router, path: &str, bearer: Option<&str>) -> http::Response<axum::body::Body> {
     let token = bearer.unwrap_or("secret");
     let req = http::Request::get(path)
+        .header("host", "localhost")
         .header("Authorization", format!("Bearer {token}"))
         .header("Origin", "https://shop.example.com");
     router.oneshot(req.body(axum::body::Body::empty()).unwrap()).await.unwrap()
@@ -51,7 +52,10 @@ async fn claims_become_who_is_calling() {
     let ann = get(behind_claims(), "/api/internal/v1/products", Some("ann")).await;
     assert_eq!(ann.status(), 200);
     assert_eq!(ann.headers()["x-next"], "ann");
-    let anonymous = http::Request::get("/api/internal/v1/products").body(axum::body::Body::empty()).unwrap();
+    let anonymous = http::Request::get("/api/internal/v1/products")
+        .header("host", "localhost")
+        .body(axum::body::Body::empty())
+        .unwrap();
     assert_eq!(behind_claims().oneshot(anonymous).await.unwrap().status(), 401, "no claims, nobody");
     let forged = get(behind_claims(), "/api/internal/v1/products", Some("forged")).await;
     assert_eq!(forged.status(), 401, "a token that verify_token refuses");
@@ -62,6 +66,7 @@ async fn the_roles_of_the_claims_are_the_scopes() {
     let honey = types::Product::Jar(types::Jar::new(1, "Acacia honey".to_owned()));
     let create = |token: &str| {
         let req = http::Request::post("/api/internal/v1/products")
+            .header("host", "localhost")
             .header("Authorization", format!("Bearer {token}"))
             .header("Content-Type", "application/json")
             .body(axum::body::Body::from(serde_json::to_vec(&honey).unwrap()))

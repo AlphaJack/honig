@@ -304,13 +304,18 @@ async fn call(router: &Router, request: Request<Body>, want: u16) -> Result<Byte
 }
 
 fn get(uri: &str, accept: &str) -> Request<Body> {
-    Request::get(uri).header(header::ACCEPT, accept).body(Body::empty()).unwrap_or_default()
+    Request::get(uri)
+        .header(header::HOST, "localhost")
+        .header(header::ACCEPT, accept)
+        .body(Body::empty())
+        .unwrap_or_default()
 }
 
 fn post(method: &str, uri: &str, content_type: &str, body: impl Into<Body>) -> Request<Body> {
     Request::builder()
         .method(method)
         .uri(uri)
+        .header(header::HOST, "localhost")
         .header(header::CONTENT_TYPE, content_type)
         .body(body.into())
         .unwrap_or_default()

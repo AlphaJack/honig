@@ -41,6 +41,7 @@ fn add(body: &[u8]) -> Request<Body> {
 /// A request of the staff that adds a product: `body` in the `Content-Encoding` `encoding`.
 fn send(encoding: &str, body: Vec<u8>) -> Request<Body> {
     Request::post("/api/internal/v1/products")
+        .header("host", "localhost")
         .header("authorization", "Bearer secret")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::CONTENT_ENCODING, encoding)
