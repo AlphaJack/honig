@@ -671,7 +671,7 @@ function renderSearch(q: string, all: SearchHit[]) {
 
 function render() {
   if (!out) return;
-  $("hint").hidden = true;
+  $("hint").textContent = "";
   if (!out.files.length) {
     $("view").className = "view file";
     show(null);
@@ -698,7 +698,6 @@ function render() {
       : tab.startsWith("file:")
         ? FILE_HINTS[tab.slice(5)]
         : YOURS.find((y) => "yours:" + y.id === tab)?.hint) ?? "";
-  $("hint").hidden = !$("hint").textContent;
 }
 
 // Where a diagnostic is, with the line and the column from 0 as the editor counts them.
