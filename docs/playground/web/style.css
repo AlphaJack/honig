@@ -253,9 +253,24 @@ button:hover {
   resize: vertical;
 }
 #problems button {
-  margin-left: auto;
   font-size: 12px;
   padding: 2px 8px;
+}
+#problems .level {
+  border-radius: 999px;
+}
+#problems .error {
+  color: var(--err);
+}
+#problems .warning {
+  color: var(--warn);
+}
+#problems .level[aria-pressed="false"] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+#copy-all {
+  margin-left: auto;
 }
 #diags {
   max-height: 35%;

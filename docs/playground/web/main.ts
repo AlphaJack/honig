@@ -4,6 +4,7 @@ import { createEditor, languageOf, monaco } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
+import { listed } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { innermost, type Source } from "./source.ts";
 import init, { with_file } from "../pkg/honig_playground.js";
@@ -686,11 +687,24 @@ function renderMarks() {
   }
 }
 
-// Every diagnostic as one line of text, errors first: its level, file and line, pointer and message.
-const order = (d: Diagnostic) => (d.level === "error" ? 0 : 1);
+// The file that failed to add last, until the next run: it lists as an error beside the run's diagnostics.
+let addFailure: Diagnostic | null = null;
+const problems = () => [...(addFailure ? [addFailure] : []), ...(out?.diagnostics ?? [])];
+function addFailed(name: string, e: unknown) {
+  addFailure = {
+    level: "error",
+    pointer: "",
+    message: `Cannot add ${name}: ${reason(e)}`,
+    place: null,
+  };
+  renderDiags();
+}
+// The levels whose toggle in the problems bar is off.
+const hidden = new Set<string>();
+
+// Every problem as one line of text, errors first: its level, file and line, pointer and message.
 function diagnosticsText() {
-  return [...out!.diagnostics]
-    .sort((a, b) => order(a) - order(b))
+  return listed(problems(), new Set())
     .map((d) => {
       const p = placeOf(d);
       const where = [p ? `${p.file}:${p.line + 1}` : "", d.pointer].filter(Boolean).join(" ");
@@ -700,15 +714,17 @@ function diagnosticsText() {
 }
 
 function renderDiags() {
-  const o = out!;
+  const all = problems();
   const box = $("diags");
   box.innerHTML = "";
-  const errors = o.diagnostics.filter((d) => d.level === "error").length;
-  const warnings = o.diagnostics.length - errors;
-  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  $("problems").hidden = !o.diagnostics.length;
-  $("tally").textContent = `${count(errors, "error")}, ${count(warnings, "warning")}`;
-  for (const d of [...o.diagnostics].sort((a, b) => order(a) - order(b))) {
+  $("problems").hidden = !all.length;
+  for (const toggle of document.querySelectorAll<HTMLElement>("#problems .level")) {
+    const level = toggle.dataset.level!;
+    const n = all.filter((d) => d.level === level).length;
+    toggle.textContent = `${n} ${level}${n === 1 ? "" : "s"}`;
+    toggle.setAttribute("aria-pressed", String(!hidden.has(level)));
+  }
+  for (const d of listed(all, hidden)) {
     const p = placeOf(d);
     const [first, ...rest] = d.message.split("\n");
     const div = document.createElement("div");
@@ -772,6 +788,7 @@ function run() {
     return;
   }
   busy = true;
+  addFailure = null;
   const files = Object.fromEntries([...docs].map(([name, model]) => [name, model.getValue()]));
   const size = Object.values(files).reduce((n, t) => n + t.length, 0);
   busyFor(`Generating from ${(size / 1e6).toFixed(1)} MB…`);
@@ -925,14 +942,14 @@ async function added(name: string, adding: Promise<unknown>) {
     await adding;
     run();
   } catch (e) {
-    renderSources();
-    $("stats").textContent = `Cannot add ${name}: ${reason(e)}`;
+    addFailed(name, e);
   }
 }
 
 // Adds the file at `url` as `addFile` does.
 async function addUrl(url: string, keep: boolean) {
   if (!url) return;
+  const stats = $("stats").textContent;
   try {
     busyFor("Fetching…");
     const body = await text(url);
@@ -942,7 +959,8 @@ async function addUrl(url: string, keep: boolean) {
     run();
   } catch (e) {
     idle();
-    $("stats").textContent = `Cannot add ${url}: ${reason(e)}`;
+    $("stats").textContent = stats;
+    addFailed(url, e);
   }
 }
 
@@ -984,6 +1002,12 @@ function showCopy(value: string) {
   $("diags").before(area);
   area.select();
 }
+for (const toggle of document.querySelectorAll<HTMLElement>("#problems .level"))
+  toggle.addEventListener("click", () => {
+    const level = toggle.dataset.level!;
+    if (!hidden.delete(level)) hidden.add(level);
+    renderDiags();
+  });
 $("copy-all").addEventListener("click", () => {
   const all = diagnosticsText();
   const lines = all.split("\n").length;
