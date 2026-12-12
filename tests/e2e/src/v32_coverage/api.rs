@@ -36,14 +36,6 @@
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
-pub mod operations;
-pub mod types;
-pub mod client;
-pub use client::{Client, Credentials, WebhookClient, oauth};
-pub mod server;
-pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, webhooks};
-#[cfg(test)]
-mod tests;
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BuildError, Bytes, ClientError,
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
@@ -51,3 +43,11 @@ pub use ::honig::{
     Pending, Pkce, Presents, Refreshing, Rejection, Request, Response, SatisfiedSecurity,
     ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http, send,
 };
+pub mod types;
+pub mod operations;
+pub mod server;
+pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, webhooks};
+pub mod client;
+pub use client::{Client, Credentials, WebhookClient, oauth};
+#[cfg(test)]
+mod tests;

@@ -26,8 +26,8 @@
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
-pub mod operations;
+pub use ::honig::{Body, Bytes, ClientError, Nullable, ServerUrl, Transport, http, send};
 pub mod types;
+pub mod operations;
 pub mod client;
 pub use client::{Client, Credentials};
-pub use ::honig::{Body, Bytes, ClientError, Nullable, ServerUrl, Transport, http, send};

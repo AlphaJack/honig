@@ -33,24 +33,24 @@ flowchart LR
     subgraph generated["src/api/"]
         types@{ shape: doc, label: "types.rs" }
         operations@{ shape: doc, label: "operations.rs" }
-        client@{ shape: doc, label: "client.rs" }
         api@{ shape: doc, label: "server.rs<br/>(Api trait)" }
+        client@{ shape: doc, label: "client.rs" }
         tests@{ shape: doc, label: "tests.rs<br/>(documented examples)" }
     end
     subgraph hand_written["src/"]
-        calls@{ shape: rounded, label: "Your calls" }
         handlers@{ shape: rounded, label: "Your implementation" }
+        calls@{ shape: rounded, label: "Your calls" }
     end
-    client --> calls
     api --> handlers
+    client --> calls
 ```
 
 | Generated file | Contents |
 |---|---|
 | `types.rs` | One Rust type per OpenAPI schema; a constraint such as a `pattern` is part of the type, so an invalid value can't exist |
 | `operations.rs` | One module per operation, with its `Response` enum; the client and the server share it |
-| `client.rs` | The `Client` struct, with one method per operation; each method returns an enum with one variant per declared response |
 | `server.rs` | The `Api` trait, with one method per operation; you implement this trait for a struct that holds your server state |
+| `client.rs` | The `Client` struct, with one method per operation; each method returns an enum with one variant per declared response |
 | `tests.rs` | A test that every example in the description decodes into its type (optional) |
 
 ## The compiler has your back

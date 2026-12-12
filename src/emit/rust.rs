@@ -161,15 +161,15 @@ pub(crate) fn warnings(api: &Api, opts: &super::Options) -> Vec<crate::diag::Dia
 pub(crate) const FILES: [(&str, &str); 6] = [
     (
         "mod.rs",
-        "The root of the module, or `<output>.rs` with `mod_rs = false`. It declares the other files and re-exports the client, the server and the items of Honig that the generated signatures refer to.",
+        "The root of the module, or `<output>.rs` with `mod_rs = false`. It declares the other files and re-exports the items of Honig that the generated signatures refer to, the server and the client.",
     ),
     ("types.rs", "The schemas of the description as Rust types: structs, enums and newtypes."),
     ("operations.rs", "One module per operation with its `Params`, its `Response` enum and their body types."),
+    ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
     (
         "client.rs",
         "The `Client` with one method per operation, and the `WebhookClient` when the description has webhooks.",
     ),
-    ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
     ("tests.rs", "With `tests = true`: a test that decodes each example of the description into its type."),
 ];
 
@@ -355,7 +355,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     space.set_sides(sides::sides(api, opts), &aliases);
     let space = &space;
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
-    let root = root(api, opts, examples.is_some());
+    let (attrs, modules) = root(api, opts, examples.is_some());
     let (binary, aliases) = (opts.rust.binary, &aliases);
     // Each file emits and prints on a thread of its own. Tokens cannot move from one thread to another: a thread
     // returns its text and the names of Honig that it refers to.
@@ -363,11 +363,11 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("types.rs", Box::new(|| types::emit(api, space, aliases, opts))),
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
-    if opts.client.is_some() {
-        files.push(("client.rs", Box::new(|| vec![(None, http::client(api, space, opts))])));
-    }
     if opts.server.is_some() {
         files.push(("server.rs", Box::new(|| vec![(None, http::server(api, space, aliases, opts))])));
+    }
+    if opts.client.is_some() {
+        files.push(("client.rs", Box::new(|| vec![(None, http::client(api, space, opts))])));
     }
     let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
     printed.extend(examples.map(|tokens| print_file("tests.rs", vec![(None, tokens)], binary)));
@@ -375,10 +375,10 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     for (_, _, names) in &printed {
         used.extend(names.iter().cloned());
     }
-    honig_names(root.clone(), &mut BTreeSet::new(), Some(&mut declared));
+    honig_names(modules.clone(), &mut BTreeSet::new(), Some(&mut declared));
     let library: Vec<proc_macro2::Ident> = used.difference(&declared).map(|n| syntax::ident(n)).collect();
     let reexport = (!library.is_empty()).then(|| quote!(pub use ::honig::{#(#library),*};));
-    let root = print::print("mod.rs", quote!(#root #reexport), binary).map(|code| (code, vec![]));
+    let root = print::print("mod.rs", quote!(#attrs #reexport #modules), binary).map(|code| (code, vec![]));
     let mut files = vec![("mod.rs", root)];
     files.extend(printed.into_iter().map(|(name, code, _)| (name, code)));
     let header = format!(
@@ -477,8 +477,9 @@ pub(crate) fn print(trees: Trees) -> Result<Files, Error> {
     Ok((files, items))
 }
 
-/// Returns the generated `mod.rs`: the docs of the module, its files and the re-exports that your code refers to.
-fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
+/// Returns the generated `mod.rs` as its docs and attributes, then its files and their re-exports, each layer after the
+/// one it uses. The re-exports of Honig go between the two.
+fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStream) {
     let description = api
         .info
         .description
@@ -536,17 +537,20 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> TokenStream {
     let allow = syntax::file_allow(syntax::has_deprecated(api), own_types, fieldless_closed);
     // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
     // `cargo fmt --check` of the crate leave the root and its children alone.
-    quote! {
+    let attrs = quote! {
         #description
         #![cfg_attr(rustfmt, rustfmt::skip)]
         #allow
         #unused
-        pub mod operations;
+    };
+    let modules = quote! {
         pub mod types;
-        #client
+        pub mod operations;
         #server
+        #client
         #test_mod
-    }
+    };
+    (attrs, modules)
 }
 
 fn one_line(s: &str) -> String {
