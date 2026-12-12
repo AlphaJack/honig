@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { definitions, every, skipper } from "../web/search.ts";
+import { definitions, every, narrow, skipper } from "../web/search.ts";
 
 const operations = {
   name: "operations.rs",
@@ -64,4 +64,33 @@ test("the search goes to the lines that every word lets through", () => {
   const after = (allowed: number[]) => (n: number) => allowed.find((l) => l >= n) ?? 10;
   const next = every([after(lines), after([3, 5, 7, 9])]);
   expect([next(0), next(4), next(8)]).toEqual([3, 7, 10]);
+});
+
+const kinds = [
+  { id: "struct", files: ["types.rs"] },
+  { id: "enum", files: ["types.rs", "operations.rs"] },
+];
+const hits = [
+  { file: "file:types.rs", kind: "struct" },
+  { file: "file:types.rs", kind: "enum" },
+  { file: "file:operations.rs", kind: "enum" },
+  { file: "file:operations.rs", kind: "operation" },
+  { file: "file:client.rs", kind: null },
+  { file: "yours:main.rs", kind: null },
+];
+
+test("a file tab keeps the hits in its file", () => {
+  expect(narrow(hits, "file:operations.rs", kinds)).toEqual([hits[2], hits[3]]);
+  expect(narrow(hits, "yours:main.rs", kinds)).toEqual([hits[5]]);
+});
+
+test("a kind tab keeps the hits of its items in its files", () => {
+  expect(narrow(hits, "enum", kinds)).toEqual([hits[1], hits[2]]);
+  expect(narrow(hits, "struct", kinds)).toEqual([hits[0]]);
+});
+
+test("the file tabs share every hit of all", () => {
+  const files = ["file:types.rs", "file:operations.rs", "file:client.rs", "yours:main.rs"];
+  const counts = files.map((f) => narrow(hits, f, kinds).length);
+  expect(counts.reduce((a, b) => a + b)).toBe(narrow(hits, "all", kinds).length);
 });
