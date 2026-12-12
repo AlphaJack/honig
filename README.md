@@ -2,7 +2,7 @@
 
 [![Playground](https://img.shields.io/badge/Playground-654ff0?style=for-the-badge&logo=webassembly&logoColor=white)](https://alphajack.github.io/honig/playground/)
 [![Book](https://img.shields.io/badge/Book-ffb000?style=for-the-badge&logo=mdbook&logoColor=black)](https://alphajack.github.io/honig/)
-[![HTTP Arena](https://img.shields.io/endpoint?url=https://http-arena.com/badge/honig/h1.json&style=for-the-badge)](https://http-arena.com/#type=emerging,flagship&tuned=0)
+[![HTTP Arena](https://img.shields.io/endpoint?url=https://http-arena.com/badge/honig/h1.json&style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNNC42IDE5LjVhOS41IDkuNSAwIDEgMSAxNC44IDAiLz48cGF0aCBkPSJNMTIgMTVsNC41LTUuNSIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTUiIHI9IjEuNiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=)](https://http-arena.com/#type=emerging,flagship&tuned=0)
 
 <img src="https://raw.githubusercontent.com/AlphaJack/honig/main/docs/book/src/assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
 
