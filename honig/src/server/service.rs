@@ -390,6 +390,9 @@ where
         let (shared, stack) = (Arc::clone(&self.shared), self.stack.clone());
         Box::pin(async move {
             let (head, body) = req.into_parts();
+            if head.version == http::Version::HTTP_11 && !has_one_host(&head) {
+                return Ok(shared.config.unrouted(&head, Rejection::InvalidHost));
+            }
             // Over HTTP/1 a body past the limit is read on for a while, so the client reads the 413 and not a broken
             // pipe.
             let http1 = head.version < http::Version::HTTP_2;
@@ -427,8 +430,10 @@ where
     async move {
         let config = &shared.config;
         let (path, raw_query) = split_uri(&head.uri);
-        // `*` or the authority of a `CONNECT` (RFC 9112 section 3.2): no path to route.
-        if !path.starts_with('/') || (head.uri.scheme().is_none() && head.uri.authority().is_some()) {
+        // `*` or the authority of a `CONNECT` (RFC 9112 section 3.2): no path to route. A URI is ASCII (RFC 3986
+        // section 2).
+        let connect = head.uri.scheme().is_none() && head.uri.authority().is_some();
+        if !path.starts_with('/') || connect || !path.is_ascii() || !raw_query.is_ascii() {
             return config.unrouted(&head, Rejection::InvalidTarget);
         }
         let (operation, spans) = match shared.ops.route(head.method.as_str(), path) {
@@ -474,6 +479,65 @@ where
         challenge(&mut resp, op.security);
         event.finish(for_method(&method, resp))
     }
+}
+
+/// Returns whether an HTTP/1.1 request has one `Host` whose value is `uri-host [ ":" port ]` (RFC 9112 section 3.2).
+/// An empty one stands only beside a target that carries the authority (RFC 9112 section 3.2.2).
+fn has_one_host(head: &http::request::Parts) -> bool {
+    let mut hosts = head.headers.get_all(http::header::HOST).iter();
+    let (Some(host), None) = (hosts.next(), hosts.next()) else { return false };
+    let host = host.as_bytes();
+    if host.is_empty() {
+        return head.uri.authority().is_some();
+    }
+    let (name, port) = match host.strip_prefix(b"[") {
+        Some(literal) => match literal.iter().position(|&b| b == b']') {
+            Some(end) => (&literal[..end], &literal[end + 1..]),
+            None => return false,
+        },
+        None => match host.iter().position(|&b| b == b':') {
+            Some(colon) => (&host[..colon], &host[colon..]),
+            None => (host, &[][..]),
+        },
+    };
+    let port_is_digits = port.is_empty() || port.strip_prefix(b":").is_some_and(|p| p.iter().all(u8::is_ascii_digit));
+    let name_is_host = if host.starts_with(b"[") { is_ip_literal(name) } else { is_reg_name(name) };
+    port_is_digits && name_is_host
+}
+
+/// Returns whether `name` is a registered name or an IPv4 address: unreserved characters, sub-delimiters and
+/// percent-encoded octets (RFC 3986 section 3.2.2).
+fn is_reg_name(name: &[u8]) -> bool {
+    let mut bytes = name.iter();
+    while let Some(&b) = bytes.next() {
+        let valid = match b {
+            b'%' => bytes.next().is_some_and(u8::is_ascii_hexdigit) && bytes.next().is_some_and(u8::is_ascii_hexdigit),
+            _ => is_host_char(b),
+        };
+        if !valid {
+            return false;
+        }
+    }
+    true
+}
+
+/// Returns whether `b` is an unreserved character or a sub-delimiter (RFC 3986 section 2).
+fn is_host_char(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=".contains(&b)
+}
+
+/// Returns whether `literal`, the text between the brackets, is an IPv6 address or an `IPvFuture` (RFC 3986 section
+/// 3.2.2).
+fn is_ip_literal(literal: &[u8]) -> bool {
+    let future = literal.strip_prefix(b"v").or_else(|| literal.strip_prefix(b"V")).and_then(|rest| {
+        let dot = rest.iter().position(|&b| b == b'.')?;
+        let (version, address) = (&rest[..dot], &rest[dot + 1..]);
+        let address_is_valid = address.iter().all(|&b| b == b':' || is_host_char(b));
+        Some(
+            !version.is_empty() && version.iter().all(u8::is_ascii_hexdigit) && !address.is_empty() && address_is_valid,
+        )
+    });
+    future.unwrap_or_else(|| std::str::from_utf8(literal).is_ok_and(|text| text.parse::<std::net::Ipv6Addr>().is_ok()))
 }
 
 /// Returns the answer to a request that its credentials did not let through, and records why on its span.

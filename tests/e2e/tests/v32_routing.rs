@@ -273,3 +273,58 @@ fn the_client_address_of_a_layer_wins_over_the_connection() {
     req.extensions_mut().insert(honig::ClientAddr(client));
     assert_eq!(honig::client_addr(&req), Some(client));
 }
+
+/// Returns the status code of the answer to `request`, sent as bytes to the server under hyper.
+async fn status_on_the_wire(request: &[u8]) -> String {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let service =
+        hyper_util::service::TowerToHyperService::new(api::Server::new(Server { heavy: false }).into_service());
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let io = hyper_util::rt::TokioIo::new(stream);
+        hyper::server::conn::http1::Builder::new().serve_connection(io, service).await
+    });
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    stream.write_all(request).await.unwrap();
+    let mut answer = vec![0; 64];
+    let n = stream.read(&mut answer).await.unwrap();
+    String::from_utf8_lossy(&answer[..n]).split(' ').nth(1).unwrap_or_default().to_owned()
+}
+
+/// RFC 9112 section 3.2: an HTTP/1.1 request with no `Host`, more than one, or one that is not a host and an optional
+/// port is `400`. An empty one passes beside a target that carries the authority, and HTTP/1.0 needs none.
+#[tokio::test]
+async fn an_http_1_1_request_needs_one_host() {
+    let get = |target: &str, hosts: &str| format!("GET {target} HTTP/1.1\r\n{hosts}\r\n").into_bytes();
+    let refused = [
+        "",
+        "Host: shop.example\r\nHost: shop.example\r\n",
+        "Host: shop.example\r\nHost: admin.example\r\n",
+        "Host: shop.example, admin.example\r\n",
+        "Host: \r\n",
+        "Host: buyer@shop.example:8080\r\n",
+        "Host: shop.example:8080/orders\r\n",
+        "Host: shop.example:http\r\n",
+        "Host: [::1\r\n",
+    ];
+    for hosts in refused {
+        assert_eq!(status_on_the_wire(&get("/orders/search", hosts)).await, "400", "{hosts:?}");
+    }
+    let host = |name: &str| format!("Host: {name}\r\n");
+    for name in ["shop.example:8080", "shop.example:", "127.0.0.1", "[::1]:8080", "[v1.shop]", "shop%2Dexample"] {
+        assert_eq!(status_on_the_wire(&get("/orders/search", &host(name))).await, "204", "{name}");
+    }
+    assert_eq!(status_on_the_wire(&get("http://shop.example/orders/search", "Host: \r\n")).await, "204");
+    assert_eq!(status_on_the_wire(b"GET /orders/search HTTP/1.0\r\n\r\n").await, "204");
+}
+
+/// RFC 3986 section 2: a target with a byte outside ASCII is `400`. Its percent-encoded form routes.
+#[tokio::test]
+async fn a_target_with_a_byte_outside_ascii_is_refused() {
+    let host = "HTTP/1.1\r\nHost: shop.example\r\n\r\n";
+    assert_eq!(status_on_the_wire(format!("GET /status/caf\u{e9} {host}").as_bytes()).await, "400");
+    assert_eq!(status_on_the_wire(format!("GET /status/k1?note=caf\u{e9} {host}").as_bytes()).await, "400");
+    assert_eq!(status_on_the_wire(format!("GET /status/caf%C3%A9 {host}").as_bytes()).await, "200");
+}

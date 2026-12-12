@@ -299,7 +299,11 @@ fn request(path: &Path) -> Request<Body> {
     let frames: Vec<_> = (0..body.len().div_ceil(FRAME))
         .map(|i| Ok::<_, std::io::Error>(body.slice(i * FRAME..((i + 1) * FRAME).min(body.len()))))
         .collect();
-    let mut request = Request::builder().method(path.method).uri(path.uri).header(header::ACCEPT, path.accept);
+    let mut request = Request::builder()
+        .method(path.method)
+        .uri(path.uri)
+        .header(header::HOST, "localhost")
+        .header(header::ACCEPT, path.accept);
     if !path.content_type.is_empty() {
         request = request.header(header::CONTENT_TYPE, path.content_type);
     }

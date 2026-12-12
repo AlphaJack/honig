@@ -50,7 +50,7 @@ fn v2(method: &str, path: &str, query: &str, body: Option<&str>) -> Value {
         "rawPath": path,
         "rawQueryString": query,
         "cookies": ["session=s1"],
-        "headers": {"x-trace": "t1", "content-type": "application/octet-stream"},
+        "headers": {"host": "api.example.com", "x-trace": "t1", "content-type": "application/octet-stream"},
         "requestContext": {
             "accountId": "123456789012",
             "apiId": "api",
@@ -73,8 +73,14 @@ fn v1(method: &str, path: &str, tags: &[&str], body: Option<&str>) -> Value {
         "resource": "/{proxy+}",
         "path": path,
         "httpMethod": method,
-        "headers": {"X-Trace": "t1", "Cookie": "session=s1", "Content-Type": "application/octet-stream"},
+        "headers": {
+            "Host": "api.example.com",
+            "X-Trace": "t1",
+            "Cookie": "session=s1",
+            "Content-Type": "application/octet-stream"
+        },
         "multiValueHeaders": {
+            "Host": ["api.example.com"],
             "X-Trace": ["t1"],
             "Cookie": ["session=s1"],
             "Content-Type": ["application/octet-stream"]

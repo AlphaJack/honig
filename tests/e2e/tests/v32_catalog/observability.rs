@@ -153,7 +153,7 @@ fn api_as_fallback() -> axum::Router {
 #[tokio::test]
 async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
     use tower::ServiceExt as _;
-    let req = http::Request::get("/nowhere").body(axum::body::Body::empty()).unwrap();
+    let req = http::Request::get("/nowhere").header("host", "localhost").body(axum::body::Body::empty()).unwrap();
     let (resp, records) = recorded(async move { api_as_fallback().oneshot(req).await.unwrap() }).await;
     assert_eq!(resp.status(), 404);
     assert_eq!(
@@ -161,7 +161,8 @@ async fn an_undeclared_path_under_axum_has_a_wide_event_through_the_fallback() {
         (&"not_found".into(), &404.into())
     );
     assert!(records[0].get("operation").is_none(), "{records:?}");
-    let declared = http::Request::get("/products/7").body(axum::body::Body::empty()).unwrap();
+    let declared =
+        http::Request::get("/products/7").header("host", "localhost").body(axum::body::Body::empty()).unwrap();
     let resp = api_as_fallback().oneshot(declared).await.unwrap();
     assert_ne!(resp.status(), 404, "a declared path reaches its operation");
 }

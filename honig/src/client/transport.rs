@@ -105,10 +105,26 @@ pub(crate) fn failed(e: impl Into<BoxError>) -> ClientError {
 
 /// Sends `req` through a clone of `transport` and returns once the head of the response is in. Its body may still be
 /// to come.
+///
+/// A request without `Host` gets the host and port of its target (RFC 9110 section 7.2), or `localhost` when the target
+/// has none, as for a service in the same process.
 pub fn send_streaming<T: Transport>(
     transport: &T,
-    req: Request,
+    mut req: Request,
 ) -> impl Future<Output = Result<Response, ClientError>> + MaybeSend + use<T> {
+    if !req.headers().contains_key(http::header::HOST) {
+        let host = match req.uri().authority() {
+            Some(authority) => match authority.port() {
+                Some(port) => http::HeaderValue::try_from(format!("{}:{port}", authority.host())),
+                None => http::HeaderValue::from_str(authority.host()),
+            },
+            None => Ok(http::HeaderValue::from_static("localhost")),
+        };
+        // A host of the `http` crate's `Uri` is always a valid header value.
+        if let Ok(host) = host {
+            req.headers_mut().insert(http::header::HOST, host);
+        }
+    }
     let mut service = transport.clone();
     async move {
         std::future::poll_fn(|cx| service.poll_ready(cx)).await.map_err(failed)?;
@@ -186,4 +202,38 @@ macro_rules! value_arg {
             }
         })*
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Body, Request};
+
+    /// Returns the `Host` that a request to `target` carries when the transport gets it.
+    fn host_sent(target: &str, preset: Option<&'static str>) -> Option<String> {
+        let transport = tower::service_fn(|req: Request| {
+            let host = req.headers().get(http::header::HOST).map(|v| v.to_str().unwrap().to_owned());
+            let resp = crate::message::body_response(http::StatusCode::OK, "text/plain", host.unwrap_or_default());
+            std::future::ready(Ok::<_, std::convert::Infallible>(resp))
+        });
+        let mut req = Request::new(Body::default());
+        *req.uri_mut() = target.parse().unwrap();
+        if let Some(host) = preset {
+            req.headers_mut().insert(http::header::HOST, http::HeaderValue::from_static(host));
+        }
+        let resp = crate::block_on(super::send(&transport, req, 1024)).unwrap();
+        Some(String::from_utf8(resp.body().bytes().to_vec()).unwrap()).filter(|host| !host.is_empty())
+    }
+
+    /// RFC 9110 section 7.2: a client sends `Host`. A target in the same process has no host, so it is `localhost`.
+    #[test]
+    fn a_request_carries_the_host_of_its_target() {
+        assert_eq!(host_sent("/products", None).as_deref(), Some("localhost"));
+        assert_eq!(host_sent("https://shop.example/products", None).as_deref(), Some("shop.example"));
+        assert_eq!(host_sent("http://buyer@shop.example:8080/products", None).as_deref(), Some("shop.example:8080"));
+        assert_eq!(
+            host_sent("/products", Some("admin.example")).as_deref(),
+            Some("admin.example"),
+            "a `Host` set stays"
+        );
+    }
 }

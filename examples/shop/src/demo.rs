@@ -13,7 +13,7 @@ pub fn request(
     headers: &[(&str, &str)],
     body: &'static str,
 ) -> Result<Request<Body>, Error> {
-    let mut request = Request::builder().method(method).uri(path);
+    let mut request = Request::builder().method(method).uri(path).header("host", "localhost");
     for (name, value) in headers {
         request = request.header(*name, *value);
     }

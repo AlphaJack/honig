@@ -678,7 +678,7 @@ async fn a_blob_with_its_etag_is_not_modified() {
 async fn an_optional_streamed_body_without_a_media_type_is_present() {
     use tower::ServiceExt;
     let send = |body: &'static str| async move {
-        let mut req = Request::post("/blobs/1");
+        let mut req = Request::post("/blobs/1").header("host", "localhost");
         if !body.is_empty() {
             req = req.header("content-length", body.len());
         }
@@ -865,6 +865,7 @@ async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
     let service = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service();
     let read = Arc::new(AtomicUsize::new(0));
     let request = Request::post("/v1/products")
+        .header("host", "localhost")
         .header(header::AUTHORIZATION, "Bearer t")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::CONTENT_LENGTH, 3 << 20)

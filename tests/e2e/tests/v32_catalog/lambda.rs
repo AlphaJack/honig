@@ -14,7 +14,7 @@ fn event(path: &str) -> Value {
         "routeKey": "ANY /{proxy+}",
         "rawPath": path,
         "rawQueryString": "",
-        "headers": {"authorization": "Bearer secret"},
+        "headers": {"host": "shop.example.com", "authorization": "Bearer secret"},
         "requestContext": {
             "accountId": "123456789012",
             "apiId": "api",
