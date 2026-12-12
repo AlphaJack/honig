@@ -8,7 +8,7 @@ import { ordered, tally } from "./outline.ts";
 import { listed } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { around, innermost, type Source } from "./source.ts";
-import init, { with_file } from "../pkg/honig_playground.js";
+import init, { with_file, without_file } from "../pkg/honig_playground.js";
 import { freeName, listOf } from "./files.ts";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
@@ -275,9 +275,12 @@ function renderSources() {
       x.className = "x";
       x.textContent = "×";
       x.title = `Remove ${name}`;
-      x.onclick = (e) => {
+      x.onclick = async (e) => {
         e.stopPropagation();
         dropDoc(name);
+        const settings = docs.get(SETTINGS)!;
+        await (toml ??= init({ module_or_path: wasm }));
+        settings.setValue(without_file(settings.getValue(), name));
         unpick();
         if (active === name) open(SETTINGS);
         else renderSources();
