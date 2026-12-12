@@ -90,12 +90,8 @@ fn described(items: &[__private::Item], files: &[(String, String)]) -> Vec<Optio
 #[wasm_bindgen]
 pub fn with_file(settings: &str, list: &str, name: &str, keep: bool) -> Result<String, String> {
     let mut doc: toml_edit::DocumentMut = settings.parse().map_err(|e| format!("Cargo.toml: {e}"))?;
-    let modules = doc["package"]["metadata"]["honig"].as_table_like_mut();
-    let module = modules
-        .and_then(|m| {
-            m.iter_mut().find_map(|(_, module)| module.as_table_like_mut().filter(|t| t.contains_key("descriptions")))
-        })
-        .ok_or("Cargo.toml: no module under [package.metadata.honig] lists its descriptions")?;
+    let module =
+        first_module(&mut doc).ok_or("Cargo.toml: no module under [package.metadata.honig] lists its descriptions")?;
     if !keep {
         for key in ["descriptions", "overlays"] {
             if let Some(files) = module.get_mut(key).and_then(toml_edit::Item::as_array_mut) {
@@ -106,6 +102,38 @@ pub fn with_file(settings: &str, list: &str, name: &str, keep: bool) -> Result<S
     let files = module.entry(list).or_insert(toml_edit::value(toml_edit::Array::new()));
     files.as_array_mut().ok_or_else(|| format!("Cargo.toml: {list} is not a list"))?.push(name);
     Ok(doc.to_string())
+}
+
+/// Returns `settings` without `name` in the `descriptions` and `overlays` of its first module. A `settings` that does
+/// not parse or has no such module comes back as it is: the run reports it.
+#[wasm_bindgen]
+#[must_use]
+pub fn without_file(settings: &str, name: &str) -> String {
+    let Ok(mut doc) = settings.parse::<toml_edit::DocumentMut>() else {
+        return settings.to_owned();
+    };
+    let Some(module) = first_module(&mut doc) else {
+        return settings.to_owned();
+    };
+    for key in ["descriptions", "overlays"] {
+        if let Some(files) = module.get_mut(key).and_then(toml_edit::Item::as_array_mut) {
+            let before = files.len();
+            files.retain(|file| file.as_str() != Some(name));
+            // Each entry carries its own line break: the rest goes on one line.
+            if files.len() < before {
+                files.fmt();
+            }
+        }
+    }
+    doc.to_string()
+}
+
+/// The first module under `[package.metadata.honig]` with a list of descriptions.
+fn first_module(doc: &mut toml_edit::DocumentMut) -> Option<&mut dyn toml_edit::TableLike> {
+    doc["package"]["metadata"]["honig"]
+        .as_table_like_mut()?
+        .iter_mut()
+        .find_map(|(_, module)| module.as_table_like_mut().filter(|t| t.contains_key("descriptions")))
 }
 
 /// Returns `settings` with the `honig` dependency at `version` with `features`, when it has neither yet: a crate
@@ -271,7 +299,7 @@ fn after_keyword(tokens: TokenStream) -> Option<proc_macro2::Ident> {
 #[cfg(test)]
 #[expect(clippy::disallowed_methods, reason = "the tests read the shop's description and build the page's crate")]
 mod tests {
-    use super::{honig_features, with_file, with_runtime};
+    use super::{honig_features, with_file, with_runtime, without_file};
 
     #[test]
     fn the_features_may_span_lines() {
@@ -340,6 +368,18 @@ client = true
         assert!(patched.contains("\"public.yaml\","), "{patched}");
         let alone = with_file(&patched, "descriptions", "billing.yaml", false).unwrap();
         assert!(alone.contains("descriptions = [\"billing.yaml\"]") && alone.contains("overlays = []"), "{alone}");
+    }
+
+    /// A removed file leaves both lists, and the comment above them stays.
+    #[test]
+    fn a_removed_file_leaves_the_lists_of_the_module() {
+        let patched = with_file(SETTINGS, "overlays", "fix.overlay.yaml", true).unwrap();
+        let without = without_file(&without_file(&patched, "public.yaml"), "fix.overlay.yaml");
+        assert!(without.contains("# Several descriptions merge into one API.\n"), "{without}");
+        assert!(!without.contains("public.yaml") && !without.contains("fix.overlay.yaml"), "{without}");
+        let merged = with_file(SETTINGS, "descriptions", "billing.yaml", true).unwrap();
+        assert!(without_file(&merged, "public.yaml").contains("descriptions = [\"billing.yaml\"]"));
+        assert_eq!(without_file("not toml [", "public.yaml"), "not toml [");
     }
 
     #[test]
