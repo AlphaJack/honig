@@ -1,3 +1,5 @@
+anchor: same $anchor with different base uri: $ref does not resolve to /$defs/A/allOf/0	does not generate: its `type`, `$ref`, `allOf` members and union branches allow no type in common: no value meets it
+anchor: same $anchor with different base uri: $ref resolves to /$defs/A/allOf/1	does not generate: its `type`, `$ref`, `allOf` members and union branches allow no type in common: no value meets it
 format-email: email format annotation: invalid email string is only an annotation by default	refuses a valid instance: is not a valid email
 format-hostname: hostname format annotation: invalid hostname string is only an annotation by default	refuses a valid instance: is not a valid hostname
 format-idn-email: idn-email format: invalid idn-email string is only an annotation by default	refuses a valid instance: is not a valid idn-email
