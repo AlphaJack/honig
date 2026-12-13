@@ -604,7 +604,7 @@ fn short_paths(
 
 /// Whether a path starts after `before`: not after a name or `::`, as in `a::__private`. A lone `:`, as in
 /// `field: __private::x`, ends what comes before.
-fn starts_path(before: &[TokenTree]) -> bool {
+pub(super) fn starts_path(before: &[TokenTree]) -> bool {
     match before {
         [.., TokenTree::Ident(_)] => false,
         [.., TokenTree::Punct(a), TokenTree::Punct(b)] => {

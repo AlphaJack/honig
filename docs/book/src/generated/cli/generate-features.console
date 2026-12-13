@@ -1,5 +1,5 @@
 $ cargo honig generate
-error: the honig dependency lacks the features that generated code needs. Run:
+error: generated code needs these dependencies. Run:
  --> Cargo.toml:6:1
   |
 6 | honig = { version = "=x.y.z", features = ["client", "server", "base64", "idn", "pkce"] }

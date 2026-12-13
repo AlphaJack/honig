@@ -5,18 +5,45 @@
 //! the dependency gets its modules and that line as a hint. `generate --check` stops for it too.
 
 use crate::emit::rust::RUNTIME_VERSION;
+use crate::emit::rust::needs::CRATES;
 use crate::error::Error;
 use crate::settings::{FEATURES, Manifest, RUNTIME};
 
-/// Checks that the crate depends on Honig at the version of the generator with every feature in `needed`.
+/// Checks that the crate has every dependency that generated code needs ([`missing_dependencies`]).
 ///
 /// # Errors
-/// The crate has no `honig` dependency, it requires another version or it lacks a feature in `needed`.
-pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), Error> {
+/// The crate requires another version of Honig, or it lacks a dependency or a feature: the error says the `cargo add`
+/// lines that fix it.
+pub(crate) fn check_dependencies(manifest: &Manifest, needed: &[&str], crates: &[&str]) -> Result<(), Error> {
+    let lines = missing_dependencies(manifest, needed, crates)?;
+    if lines.is_empty() { Ok(()) } else { Err(Error::Dependencies(lines.join("\n"))) }
+}
+
+/// Returns the `cargo add` line of each dependency that generated code needs and the crate lacks: Honig at the version
+/// of the generator with every feature in `needed`, then each of [`CRATES`] that `crates` lists.
+///
+/// # Errors
+/// The crate requires another version of Honig.
+pub(crate) fn missing_dependencies(
+    manifest: &Manifest,
+    needed: &[&str],
+    crates: &[&str],
+) -> Result<Vec<String>, Error> {
+    let mut lines: Vec<String> = runtime_line(manifest, needed)?.into_iter().collect();
+    let missing = CRATES.into_iter().filter(|(dep, _)| crates.contains(dep) && !manifest.has_dependency(dep));
+    lines.extend(missing.map(|(dep, features)| cargo_add(dep, None, features)));
+    Ok(lines)
+}
+
+/// Returns the `cargo add` line of Honig when the crate lacks it or a feature in `needed`.
+///
+/// # Errors
+/// The crate requires another version of Honig.
+fn runtime_line(manifest: &Manifest, needed: &[&str]) -> Result<Option<String>, Error> {
     let needed = in_order(needed);
     let version = format!("={RUNTIME_VERSION}");
     let Some(dep) = manifest.runtime() else {
-        return Err(Error::Runtime(format!("is missing. Run:\n\n{}", add_line(&needed))));
+        return Ok(Some(add_line(&needed)));
     };
     // A path dependency without a version is the Honig at that path: its own version counts.
     let local = dep.req == "*" && dep.local.is_some();
@@ -34,11 +61,7 @@ pub(crate) fn check_runtime(manifest: &Manifest, needed: &[&str]) -> Result<(), 
         return Err(Error::Runtime(format!("requires `{}`, generated code needs `{version}`. {fix}", dep.req)));
     }
     let missing: Vec<&str> = needed.iter().copied().filter(|f| !dep.features.iter().any(|d| d == f)).collect();
-    if !missing.is_empty() {
-        let line = cargo_add(RUNTIME, None, &missing);
-        return Err(Error::Runtime(format!("lacks the features that generated code needs. Run:\n\n{line}")));
-    }
-    Ok(())
+    Ok((!missing.is_empty()).then(|| cargo_add(RUNTIME, None, &missing)))
 }
 
 /// Does the requirement `req` admit the version of the generator and no other? `=x.y.z` does. So does a caret on a
@@ -71,10 +94,11 @@ pub(crate) fn cargo_add(krate: &str, version: Option<&str>, features: &[&str]) -
 mod tests {
     use super::*;
 
-    /// The error of [`check_runtime`] as text. `None` when the dependency fits.
+    /// The error of [`check_dependencies`] as text, with serde declared. `None` when the dependencies fit.
     fn check(deps: &str, needed: &[&str]) -> Option<String> {
-        let manifest = Manifest::parse(&format!("[package]\nname = \"x\"\n\n[dependencies]\n{deps}")).unwrap();
-        check_runtime(&manifest, needed).err().map(|e| e.to_string())
+        let serde = "serde = \"1\"\nserde_json = \"1\"\n";
+        let manifest = Manifest::parse(&format!("[package]\nname = \"x\"\n\n[dependencies]\n{serde}{deps}")).unwrap();
+        check_dependencies(&manifest, needed, &["serde", "serde_json"]).err().map(|e| e.to_string())
     }
 
     #[test]
@@ -84,8 +108,7 @@ mod tests {
         assert_eq!(check(&pinned("\"client\", \"simd\""), &["client"]), None, "more features are yours");
         assert_eq!(
             check(&pinned("\"client\""), &["xml", "server", "client"]).unwrap(),
-            "Cargo.toml: the honig dependency lacks the features that generated code needs. Run:\n\ncargo add honig \
-             --features server,xml"
+            "Cargo.toml: generated code needs these dependencies. Run:\n\ncargo add honig --features server,xml"
         );
         assert_eq!(
             check("honig = \"0.0.1\"", &[]).unwrap(),
@@ -97,7 +120,7 @@ mod tests {
         assert_eq!(
             check("", &["client", "server"]).unwrap(),
             format!(
-                "Cargo.toml: the honig dependency is missing. Run:\n\ncargo add honig@={RUNTIME_VERSION} \
+                "Cargo.toml: generated code needs these dependencies. Run:\n\ncargo add honig@={RUNTIME_VERSION} \
                  --features client,server"
             )
         );
@@ -109,6 +132,20 @@ mod tests {
         let renamed =
             format!("rt = {{ package = \"honig\", version = \"={RUNTIME_VERSION}\", features = [\"client\"] }}");
         assert_eq!(check(&renamed, &["client"]), None, "a renamed dependency counts");
+    }
+
+    #[test]
+    fn every_missing_dependency_gets_its_cargo_add_line() {
+        let lines = |deps: &str, crates: &[&str]| {
+            let manifest = Manifest::parse(&format!("[dependencies]\n{deps}")).unwrap();
+            missing_dependencies(&manifest, &["client"], crates).unwrap()
+        };
+        let runtime = format!("cargo add honig@={RUNTIME_VERSION} --features client");
+        let both = ["serde", "serde_json"];
+        assert_eq!(lines("", &both), [runtime.as_str(), "cargo add serde --features derive", "cargo add serde_json"]);
+        assert_eq!(lines("", &["serde"]), [runtime.as_str(), "cargo add serde --features derive"], "code without JSON");
+        let all = format!("honig = \"={RUNTIME_VERSION}\"\nserde = \"1\"\nserde_json = \"1\"\n");
+        assert_eq!(lines(&all, &both), ["cargo add honig --features client"]);
     }
 
     #[test]

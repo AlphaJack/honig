@@ -324,7 +324,10 @@ pub(crate) fn diagnostic(e: &Error, text: &str, file: &Path) -> crate::diag::Dia
     let message = match (e, &place) {
         (Error::Toml(t), Some(_)) => t.message().trim().to_owned(),
         (Error::Runtime(message), Some(_)) => format!("the honig dependency {message}"),
-        (Error::Toml(_) | Error::Shape { .. } | Error::Runtime(_), None) | (_, Some(_)) => e.to_string(),
+        (Error::Dependencies(lines), Some(_)) => crate::error::dependencies_message(lines),
+        (Error::Toml(_) | Error::Shape { .. } | Error::Runtime(_) | Error::Dependencies(_), None) | (_, Some(_)) => {
+            e.to_string()
+        }
         (_, None) => format!("{}: {e}", file.display()),
     };
     crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error("", message) }
@@ -339,7 +342,7 @@ pub(crate) fn place(e: &Error, text: &str, file: &Path) -> Option<crate::diag::P
             span_of(text, table, Some(key))?
         }
         Error::Module { table, .. } => span_of(text, table, None)?,
-        Error::Runtime(_) => return Some(table_place(text, file, "dependencies.honig")),
+        Error::Runtime(_) | Error::Dependencies(_) => return Some(table_place(text, file, "dependencies.honig")),
         Error::Io { .. }
         | Error::Metadata { .. }
         | Error::Shape { .. }

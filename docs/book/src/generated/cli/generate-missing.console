@@ -1,5 +1,5 @@
 $ cargo honig generate --check
-error: the honig dependency is missing. Run:
+error: generated code needs these dependencies. Run:
  --> Cargo.toml:5:1
   |
 5 | [dependencies]

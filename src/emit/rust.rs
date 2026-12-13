@@ -178,6 +178,8 @@ pub(crate) const FILES: [(&str, &str); 6] = [
 #[derive(Debug)]
 pub(crate) struct Trees {
     files: Vec<(&'static str, Result<Text, Error>)>,
+    /// The crates of [`CRATES`](needs::CRATES) that the files refer to.
+    pub(crate) crates: Vec<&'static str>,
     /// What the code around the module needs.
     #[cfg(feature = "scaffold")]
     pub scaffold: Scaffold,
@@ -372,16 +374,18 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     }
     let mut printed = jobs::each(&files, |(name, emit)| print_file(name, emit(), binary));
     printed.extend(examples.map(|tokens| print_file("tests.rs", vec![(None, tokens)], binary)));
-    let (mut used, mut declared) = (BTreeSet::new(), BTreeSet::new());
+    let (mut used, mut declared, mut crates) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
     for (_, _, names) in &printed {
-        used.extend(names.iter().cloned());
+        used.extend(names.honig.iter().cloned());
+        crates.extend(names.crates.iter().copied());
     }
-    honig_names(modules.clone(), &mut BTreeSet::new(), Some(&mut declared));
+    honig_names(modules.clone(), &mut Names::default(), Some(&mut declared));
     let library: Vec<proc_macro2::Ident> = used.difference(&declared).map(|n| syntax::ident(n)).collect();
     let reexport = (!library.is_empty()).then(|| quote!(pub use ::honig::{#(#library),*};));
     let root = print::print("mod.rs", quote!(#attrs #reexport #modules), binary).map(|code| (code, vec![]));
     let mut files = vec![("mod.rs", root)];
     files.extend(printed.into_iter().map(|(name, code, _)| (name, code)));
+    let crates = crates.into_iter().collect();
     let header = format!(
         "{MARKER} from {} {}. Do not edit, rerun `cargo honig generate`.\n",
         one_line(&api.info.title),
@@ -389,6 +393,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     );
     Trees {
         files,
+        crates,
         header,
         #[cfg(feature = "scaffold")]
         scaffold: http::scaffold::scaffold(
@@ -411,22 +416,31 @@ type Text = (String, Vec<(std::ops::Range<usize>, Entry)>);
 /// The files of a module as (name, source), and the items of the description in them.
 pub(crate) type Files = (Vec<(String, String)>, Vec<Item>);
 
-/// One file of the module: its name, its text and the names of Honig that it refers to.
-type Printed = (&'static str, Result<Text, Error>, BTreeSet<String>);
+/// One file of the module: its name, its text and what it refers to.
+type Printed = (&'static str, Result<Text, Error>, Names);
+
+/// What a file refers to outside it.
+#[derive(Default)]
+struct Names {
+    /// The names after `::honig::`.
+    honig: BTreeSet<String>,
+    /// The crates of [`CRATES`](needs::CRATES) that a path starts with.
+    crates: BTreeSet<&'static str>,
+}
 
 /// Returns the file `name` printed from `tokens`, and the names of Honig that it refers to by `::honig::<name>`: the
 /// library items that your code meets in the generated signatures, which `mod.rs` re-exports.
 fn print_file(name: &'static str, parts: Vec<Part>, binary: bool) -> Printed {
-    let mut used = BTreeSet::new();
+    let mut used = Names::default();
     for (_, tokens) in &parts {
         honig_names(tokens.clone(), &mut used, None);
     }
     (name, print::print_parts(name, parts, binary), used)
 }
 
-/// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`. Adds every identifier of
-/// `ts` to `own` when there is one.
-fn honig_names(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mut BTreeSet<String>>) {
+/// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`, and each crate of
+/// [`CRATES`](needs::CRATES) that a path starts with. Adds every identifier of `ts` to `own` when there is one.
+fn honig_names(ts: TokenStream, used: &mut Names, mut own: Option<&mut BTreeSet<String>>) {
     use proc_macro2::TokenTree;
     let tokens: Vec<TokenTree> = ts.into_iter().collect();
     for (i, t) in tokens.iter().enumerate() {
@@ -445,7 +459,16 @@ fn honig_names(ts: TokenStream, used: &mut BTreeSet<String>, mut own: Option<&mu
             && id != "__private"
             && !matches!(rest.first(), Some(TokenTree::Punct(p)) if p.as_char() == '!')
         {
-            used.insert(id.to_string());
+            used.honig.insert(id.to_string());
+        }
+        // A path starts at the crate: `value: serde_json::Value`, not `a::serde::Serialize`.
+        let starts = print::starts_path(tokens.get(..i).unwrap_or_default());
+        if let Some([TokenTree::Ident(c), TokenTree::Punct(a), TokenTree::Punct(_), ..]) = tokens.get(i..)
+            && a.as_char() == ':'
+            && starts
+            && let Some((name, _)) = needs::CRATES.iter().find(|(name, _)| c == name)
+        {
+            used.crates.insert(name);
         }
     }
 }

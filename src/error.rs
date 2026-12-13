@@ -48,9 +48,10 @@ pub enum Error {
         /// What is wrong and how to fix it.
         message: String,
     },
-    /// the `honig` dependency is missing, requires another version or lacks a feature that generated code needs. It
-    /// says the `cargo add` line that fixes it.
+    /// the `honig` dependency requires another version than the generator's. It says how to fix it.
     Runtime(String),
+    /// A dependency or a feature that generated code needs is missing. It says the `cargo add` lines that fix it.
+    Dependencies(String),
     /// A setting has the wrong kind of value.
     Setting {
         /// The table: `[package.metadata.<name>]` or its `derives`.
@@ -109,6 +110,7 @@ impl fmt::Display for Error {
             }
             Self::Module { table, message } => write!(f, "[{table}] {message}"),
             Self::Runtime(message) => write!(f, "Cargo.toml: the honig dependency {message}"),
+            Self::Dependencies(lines) => write!(f, "Cargo.toml: {}", dependencies_message(lines)),
             Self::Fetch { url, message } => write!(f, "{url}: {message}"),
             Self::Scheme(uri) => write!(f, "unsupported URI scheme in `{uri}`"),
             Self::Unparsable { file, source } => write!(f, "{file}: generated code does not parse: {source}"),
@@ -118,6 +120,11 @@ impl fmt::Display for Error {
             }
         }
     }
+}
+
+/// What [`Error::Dependencies`] says, with its `cargo add` `lines`.
+pub(crate) fn dependencies_message(lines: &str) -> String {
+    format!("generated code needs these dependencies. Run:\n\n{lines}")
 }
 
 impl std::error::Error for Error {
@@ -133,6 +140,7 @@ impl std::error::Error for Error {
             | Self::UnknownSetting { .. }
             | Self::Module { .. }
             | Self::Runtime(_)
+            | Self::Dependencies(_)
             | Self::Fetch { .. }
             | Self::Scheme(_)
             | Self::Fixture { .. } => None,
