@@ -32,7 +32,8 @@ pub(super) fn name_servers(b: &mut Builder<'_>, servers: &mut [Server], ptr: &st
             b.diags.warning(
                 format!("{ptr}/{i}"),
                 format!(
-                    "this server has the name of another one: it is `{}` and the other keeps `{}`",
+                    "this server has the name of another one: it is `{}` and the other keeps `{}`. Give one a \
+                     distinct `name`",
                     name.pascal(),
                     base.pascal()
                 ),

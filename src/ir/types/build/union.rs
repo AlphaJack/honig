@@ -1230,7 +1230,7 @@ impl Builder<'_> {
                     join(&join(ptr, "properties"), &f.wire),
                     format!(
                         "`{first}` and `{}` are unwrapped XML arrays whose items are both `<{item}>`, and neither \
-                         reads back its own: set `xml.wrapped` on one or rename its items",
+                         reads back its own. Set `xml.wrapped` on one or rename its items",
                         f.wire
                     ),
                 );

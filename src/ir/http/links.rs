@@ -31,7 +31,10 @@ pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
                         if body.is_some_and(|t| !b.pointer_reaches(t, &tokens)) {
                             b.diags.warning(
                                 &ptr,
-                                format!("`$response.body#{pointer}` reaches no property of the response body: the value is always absent"),
+                                format!(
+                                    "`$response.body#{pointer}` reaches no property of the response body: the value \
+                                     is always absent. Fix the pointer"
+                                ),
                             );
                         }
                     }
@@ -42,7 +45,8 @@ pub(super) fn links_name_parameters(b: &mut Builder<'_>, ops: &[Operation]) {
                         b.diags.warning(
                             join(&join(&at, "parameters"), key),
                             format!(
-                                "the link `{}` sets `{key}`, a parameter that its target operation does not have: it is left out",
+                                "the link `{}` sets `{key}`, a parameter that its target operation does not have: it \
+                                 is left out. Remove it or fix its name",
                                 link.name
                             ),
                         );

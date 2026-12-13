@@ -426,7 +426,10 @@ impl V<'_> {
             if !declared || !required {
                 self.diags.warning(
                     join(ptr, "discriminator"),
-                    format!("discriminator `{d}` must be a property of this schema and in `required`"),
+                    format!(
+                        "discriminator `{d}` must be a property of this schema and in `required`. Add `{d}` to \
+                         `properties` and `required`"
+                    ),
                 );
             }
         }

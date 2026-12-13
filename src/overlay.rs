@@ -111,7 +111,7 @@ pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Di
                 refuses: true,
                 ..crate::diag::Diagnostic::warning(
                     at(&format!("/actions/{i}/target")),
-                    "the target selects no nodes: the action does nothing",
+                    "the target selects no nodes: the action does nothing. Fix `target` or remove the action",
                 )
             }),
             Ok(_) => {}
@@ -137,7 +137,7 @@ fn identity(doc: &Value, overlay: &Value, at: &dyn Fn(&str) -> String, diags: &m
             refuses: true,
             ..crate::diag::Diagnostic::warning(
                 at("/extends"),
-                format!("`extends` is `{extends}` but the description's `$self` is `{own}`"),
+                format!("`extends` is `{extends}` but the description's `$self` is `{own}`. Set `extends` to `{own}`"),
             )
         });
     }

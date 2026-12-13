@@ -10,7 +10,7 @@ pub(super) fn promote(obj: &mut Obj, pairs: &[(&str, &str)], ptr: &str, diags: &
     for (ext, field) in pairs {
         let Some(v) = obj.remove(*ext) else { continue };
         if obj.contains_key(*field) {
-            diags.warning(join(ptr, ext), format!("`{ext}` is dropped: `{field}` is set too"));
+            diags.warning(join(ptr, ext), format!("`{ext}` is dropped: `{field}` is set too. Remove `{ext}`"));
         } else {
             obj.insert((*field).to_owned(), v);
         }

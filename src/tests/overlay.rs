@@ -70,7 +70,11 @@ fn a_target_that_selects_nothing_is_warned() {
     let mut missed = doc.clone();
     let d = apply(&mut missed, &overlay("$.paths.*.*[?(@['x-supports-filters'] == true)]"));
     let out: Vec<String> = d.iter().map(|x| format!("{:?} {}: {}", x.level, x.pointer, x.message)).collect();
-    assert_eq!(out, ["Warning overlay.yaml#/actions/0/target: the target selects no nodes: the action does nothing"]);
+    assert_eq!(
+        out,
+        ["Warning overlay.yaml#/actions/0/target: the target selects no nodes: the action does nothing. Fix `target` \
+          or remove the action"]
+    );
     assert_eq!(missed, doc);
     let mut hit = doc;
     assert!(apply(&mut hit, &overlay("$.paths.*[?(@['x-supports-filters'] == true)]")).is_empty());

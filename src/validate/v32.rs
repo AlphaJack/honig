@@ -32,7 +32,10 @@ pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags
         if matches!(version, Version::V20 | Version::V30) {
             diags.warning(
                 &ptr,
-                format!("{message}. It is read without, as ECMA-262 5.1, which OAS 2.0 and 3.0 ask for"),
+                format!(
+                    "{message}. It is read without, as ECMA-262 5.1, which OAS 2.0 and 3.0 ask for. Write the pattern \
+                     without it, or declare OpenAPI 3.1"
+                ),
             );
         } else {
             diags.error(&ptr, message);
@@ -133,7 +136,10 @@ impl V<'_> {
         for (id, ptr) in std::mem::take(&mut self.links) {
             if !self.op_ids.contains_key(&id) {
                 // Warning: the description may span documents this file does not include.
-                self.diags.warning(join(&ptr, "operationId"), format!("no operation has operationId `{id}`"));
+                self.diags.warning(
+                    join(&ptr, "operationId"),
+                    format!("no operation has operationId `{id}`. Fix the `operationId` of the link"),
+                );
             }
         }
         if self.version == Version::V32 {
@@ -229,7 +235,10 @@ impl V<'_> {
                 } else if name.contains('#') {
                     self.diags.warning(
                         format!("{ptr}/{i}"),
-                        format!("security scheme `{name}` does not resolve: a generated server would refuse to build"),
+                        format!(
+                            "security scheme `{name}` does not resolve: a generated server would refuse to build. \
+                             Define it in `components/securitySchemes`"
+                        ),
                     );
                 } else {
                     self.diags.error(format!("{ptr}/{i}"), format!("security scheme `{name}` is not defined"));
@@ -319,7 +328,10 @@ impl V<'_> {
                 // Reference Objects allow only $ref, summary and description.
                 // The spec says that other siblings "SHALL be ignored".
                 for k in reference.extra.keys().filter(|k| !k.starts_with("x-")) {
-                    self.diags.warning(join(ptr, k), format!("`{k}` next to `$ref` is ignored"));
+                    self.diags.warning(
+                        join(ptr, k),
+                        format!("`{k}` next to `$ref` is ignored. Move it into the referenced object"),
+                    );
                 }
             }
             RefOr::Item(t) => f(self, t, ptr),
@@ -514,7 +526,8 @@ impl V<'_> {
             ParameterLocation::Path => {
                 // A spec MUST. But the official schema (and many real specs) tolerate it.
                 if p.required != Some(true) {
-                    self.diags.warning(join(ptr, "required"), "path parameters must have `required: true`");
+                    self.diags
+                        .warning(join(ptr, "required"), "a path parameter is always required. Add `required: true`");
                 }
                 if p.name.contains(['{', '}']) {
                     self.diags.error(join(ptr, "name"), "path parameter names cannot contain `{` or `}`");
@@ -538,7 +551,8 @@ impl V<'_> {
                 // array or object would join its items with commas. 3.2.0 and
                 // earlier allowed it. So a document written for them only gets a warning.
                 if p.explode == Some(false) && p.schema.as_ref().is_some_and(|s| self.is_composite(s)) {
-                    let msg = "`explode: false` joins items with commas, which the Cookie header forbids";
+                    let msg = "`explode: false` joins items with commas, which the Cookie header forbids. Set \
+                               `explode: true`";
                     if self.version == Version::V32 {
                         self.diags.error(join(ptr, "explode"), msg);
                     } else {

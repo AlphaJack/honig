@@ -145,8 +145,10 @@ impl Visit for Migrate<'_> {
             let attribute = xml.remove("attribute") == Some(Value::Bool(true));
             let wrapped = xml.remove("wrapped") == Some(Value::Bool(true));
             if attribute && wrapped {
-                self.diags
-                    .warning(join(ptr, "xml"), "`wrapped` and `attribute` cannot both be true; using `attribute`");
+                self.diags.warning(
+                    join(ptr, "xml"),
+                    "`wrapped` and `attribute` cannot both be true: `attribute` is used. Remove `wrapped`",
+                );
             }
             if !xml.contains_key("nodeType") {
                 if attribute {
@@ -164,8 +166,8 @@ impl Visit for Migrate<'_> {
             self.diags.warning(
                 join(ptr, "discriminator"),
                 format!(
-                    "discriminator property `{prop}` is optional and has no `defaultMapping`; \
-                     values without it fall back to an untyped variant"
+                    "discriminator property `{prop}` is optional and has no `defaultMapping`: values without it fall \
+                     back to an untyped variant. Add it to `required` or set `defaultMapping`"
                 ),
             );
         }
@@ -223,7 +225,7 @@ fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
     if s.get("nullable") == Some(&Value::Bool(true)) {
         diags.warning(
             join(ptr, "nullable"),
-            "`nullable` is not an OpenAPI 3.1 keyword and has no effect: to allow null, add \"null\" to `type`",
+            "`nullable` is not an OpenAPI 3.1 keyword and has no effect. Add \"null\" to `type` to allow null",
         );
     }
     let types: Vec<&Value> = match s.get("type") {
@@ -267,7 +269,8 @@ fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
     if let Some(Value::Object(deps)) = s.remove("dependencies") {
         diags.warning(
             join(ptr, "dependencies"),
-            "`dependencies` is JSON Schema draft 7 or older; using `dependentRequired` and `dependentSchemas`",
+            "`dependencies` is JSON Schema draft 7 or older: it is read as `dependentRequired` and \
+             `dependentSchemas`. Write those instead",
         );
         for (name, dep) in deps {
             let key = if dep.is_array() { "dependentRequired" } else { "dependentSchemas" };
@@ -282,7 +285,10 @@ fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
         if s.get(key).is_some_and(Value::is_boolean) {
             diags.warning(
                 join(ptr, key),
-                format!("a boolean `{key}` is OpenAPI 3.0: it is read as the number of `{bound}` that it qualifies"),
+                format!(
+                    "a boolean `{key}` is OpenAPI 3.0: it is read as the number of `{bound}` that it qualifies. Write \
+                     that number in `{key}`"
+                ),
             );
         }
     }
@@ -291,7 +297,10 @@ fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
     // Keywords that must be arrays but are written as maps: use the values.
     for key in ["allOf", "anyOf", "oneOf", "examples"] {
         if let Some(Value::Object(m)) = s.get(key) {
-            diags.warning(join(ptr, key), format!("`{key}` must be an array, found an object; using its values"));
+            diags.warning(
+                join(ptr, key),
+                format!("`{key}` must be an array, found an object: its values are used. Write them as an array"),
+            );
             let values: Vec<Value> = m.values().cloned().collect();
             s.insert(key.into(), Value::Array(values));
         }
@@ -529,7 +538,7 @@ mod tests {
             up(json!({"openapi": "3.1.1", "servers": [{"url": "https://a", "name": "real", "x-oai-name": "ext"}]}));
         assert_eq!(doc["servers"][0], json!({"url": "https://a", "name": "real"}));
         let warned: Vec<String> = d.iter().map(|x| format!("{} {}", x.pointer, x.message)).collect();
-        assert_eq!(warned, ["/servers/0/x-oai-name `x-oai-name` is dropped: `name` is set too"]);
+        assert_eq!(warned, ["/servers/0/x-oai-name `x-oai-name` is dropped: `name` is set too. Remove `x-oai-name`"]);
     }
 
     #[test]

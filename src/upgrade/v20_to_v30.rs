@@ -383,7 +383,10 @@ impl Cx<'_> {
             other => {
                 self.diags.warning(
                     join(ptr, "collectionFormat"),
-                    format!("collectionFormat `{other}` has no OpenAPI 3 equivalent; using csv"),
+                    format!(
+                        "collectionFormat `{other}` has no OpenAPI 3 equivalent: `csv` is used. Use `csv`, `ssv`, \
+                         `tsv`, `pipes` or `multi`"
+                    ),
                 );
                 query_like.then_some(("form", false))
             }
@@ -493,7 +496,13 @@ impl Cx<'_> {
                     Some("application") => "clientCredentials",
                     Some("accessCode") => "authorizationCode",
                     other => {
-                        self.diags.warning(join(ptr, "flow"), format!("unknown OAuth2 flow {other:?}"));
+                        self.diags.warning(
+                            join(ptr, "flow"),
+                            format!(
+                                "unknown OAuth2 flow {other:?}: `implicit` is used. Use `implicit`, `password`, \
+                                 `application` or `accessCode`"
+                            ),
+                        );
                         "implicit"
                     }
                 };
@@ -507,7 +516,12 @@ impl Cx<'_> {
                 out.insert("flows".into(), json!({ flow_name: flow }));
             }
             other => {
-                self.diags.warning(join(ptr, "type"), format!("unknown security scheme type {other:?}"));
+                self.diags.warning(
+                    join(ptr, "type"),
+                    format!(
+                        "unknown security scheme type {other:?}: it is kept as it is. Use `basic`, `apiKey` or `oauth2`"
+                    ),
+                );
                 return Value::Object(d.clone());
             }
         }

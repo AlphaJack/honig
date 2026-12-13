@@ -137,7 +137,7 @@ fn cycles(graph: &BTreeMap<String, Vec<Edge>>) -> Vec<BTreeSet<String>> {
 
 /// The warning at a `$ref` that leads back to a schema of its group on the same value.
 const CUT: &str = "refers back to the schema that it is in, on the same value: checking it would never end (JSON \
-                   Schema 2020-12 section 9.4.1), so here it accepts no value";
+                   Schema 2020-12 section 9.4.1), so here it accepts no value. Remove this `$ref`";
 
 /// Keywords that only describe a schema: a member of a union group may carry them beside its `anyOf`.
 const ANNOTATIONS: [&str; 3] = ["title", "description", "$comment"];

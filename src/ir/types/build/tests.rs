@@ -22,7 +22,13 @@ fn unchecked(schema: &Value) -> String {
     let mut b = Builder::new(&doc, &mut d, Reserved::default());
     b.components();
     b.finish();
-    d.iter().filter_map(|x| x.message.strip_prefix("generated code does not check this schema: ")).collect()
+    d.iter()
+        .filter_map(|x| {
+            x.message
+                .strip_prefix("generated code does not check this schema: ")?
+                .strip_suffix(". Check them in your code")
+        })
+        .collect()
 }
 
 /// A keyword that a type or a generated check covers is checked; beside it, one that none covers is still

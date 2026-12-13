@@ -155,12 +155,16 @@ impl Found<'_> {
                     } else {
                         "and on a tie it loses what only one of them declares"
                     };
-                    let keep = if key == "oneOf" { "" } else { ", or set `keep_unknown_properties = true`" };
+                    let keep = if key == "oneOf" {
+                        ", or use `anyOf` to accept a value that matches both"
+                    } else {
+                        ", or set `keep_unknown_properties = true`"
+                    };
                     self.out.push((
                         join(ptr, key),
                         format!(
                             "a value can match both {a} and {b}, {outcome}. Add a required property or a `const` tag \
-                             to tell them apart{keep}."
+                             to tell them apart{keep}"
                         ),
                     ));
                 }
@@ -190,7 +194,10 @@ impl Found<'_> {
                     let (a, b) = (name(&branches[i], i), name(&branches[j], j));
                     self.out.push((
                         join(ptr, "oneOf"),
-                        format!("`{value}` matches both {a} and {b}, so `oneOf` refuses it: use `anyOf` to accept a listed value or any other"),
+                        format!(
+                            "`{value}` matches both {a} and {b}, so `oneOf` refuses it. Use `anyOf` to accept a \
+                             listed value or any other"
+                        ),
                     ));
                 }
             }
@@ -350,7 +357,7 @@ impl Visit for Found<'_> {
         for (a, b) in twins {
             self.out.push((
                 join(ptr, "oneOf"),
-                format!("{a} and {b} are the same schema, so `oneOf` refuses every value of it: remove one"),
+                format!("{a} and {b} are the same schema, so `oneOf` refuses every value of it. Remove one"),
             ));
         }
         self.alike(s, ptr);
@@ -402,7 +409,8 @@ impl Visit for Found<'_> {
                 join(ptr, "oneOf"),
                 format!(
                     "a value can match more than one branch: `{prop}` is not fixed with `const` in {}. `oneOf` needs \
-                     exactly one match and the discriminator does not change that (3.2), so such a value is refused",
+                     exactly one match and the discriminator does not change that (3.2), so such a value is refused. \
+                     Fix `{prop}` with `const` in each branch",
                     loose.join(", ")
                 ),
             ));
@@ -438,7 +446,7 @@ mod tests {
         assert_eq!(tie.len(), 1, "`{{\"a\": \"x\", \"b\": \"y\"}}` keeps one of them on a tie");
         assert!(
             tie[0].ends_with(
-                "Add a required property or a `const` tag to tell them apart, or set `keep_unknown_properties = true`."
+                "Add a required property or a `const` tag to tell them apart, or set `keep_unknown_properties = true`"
             ),
             "{tie:?}"
         );
@@ -448,6 +456,7 @@ mod tests {
         };
         let refused = warnings(one_of(wider));
         assert!(refused.len() == 1 && refused[0].contains("`oneOf` refuses it"), "{refused:?}");
+        assert!(refused[0].ends_with("or use `anyOf` to accept a value that matches both"), "{refused:?}");
         let needs_b = json!({"type": "object", "required": ["b"], "properties": {"b": {"type": "string"}}});
         assert_eq!(warnings(union(needs_b)), Vec::<String>::new());
     }

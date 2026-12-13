@@ -82,7 +82,7 @@ fn yaml11_booleans(o: &mut serde_json::Map<String, Value>, ptr: &str, diags: &mu
             "no" | "n" | "off" => false,
             _ => continue,
         };
-        diags.warning(join(ptr, key), format!("`{s}` is a YAML 1.1 boolean; decoding it as {b}"));
+        diags.warning(join(ptr, key), format!("`{s}` is a YAML 1.1 boolean: it is decoded as `{b}`. Write `{b}`"));
         o.insert((*key).into(), Value::Bool(b));
     }
 }
@@ -295,7 +295,11 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
             return;
         }
     }
-    diags.warning("", "`$recursiveRef` extensions nest more than 8 deep: deeper ones resolve to the extended schema");
+    diags.warning(
+        "",
+        "`$recursiveRef` extensions nest more than 8 deep: deeper ones resolve to the extended schema. Nest them at \
+         most 8 deep",
+    );
 }
 
 /// Returns a JSON pointer as a URI fragment: characters outside RFC 3986 `pchar`
