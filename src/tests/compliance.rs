@@ -1637,47 +1637,18 @@ fn an_item_schema_makes_a_sequence() {
     }
 }
 
-/// A `deepObject` array is outside OAS 3.2 section 4.12.5: one warning for the parameter, however many operations
-/// share it.
+/// A `deepObject` array, at the top or inside an object, generates without a diagnostic: Honig sends the form that
+/// servers of that style read.
 #[test]
-fn a_deep_object_array_is_a_warning() {
-    let get = |id: &str| {
-        json!({"get": {"operationId": id, "parameters": [{"$ref": "#/components/parameters/expand"}],
-        "responses": {"204": {"description": "ok"}}}})
-    };
-    let paths = json!({"/a": get("a"), "/b": get("b")});
-    let expand = json!({"name": "expand", "in": "query", "style": "deepObject", "explode": true,
-        "schema": {"type": "array", "items": {"type": "string"}}});
-    let made = common::generate(&doc(&paths, &json!({"parameters": {"expand": expand}})), &[], &Options::default())
-        .expect("generates");
-    let warned = made.diagnostics.iter().filter(|d| d.message.contains("`expand[]=item`")).collect::<Vec<_>>();
-    assert_eq!(warned.len(), 1, "{:#?}", made.diagnostics);
-    assert_eq!(warned[0].pointer, "/components/parameters/expand/style");
-}
-
-/// An array inside a `deepObject` object is undefined too: one warning at the property, however many operations share
-/// its schema, with what Honig sends for an array of scalars and for an array of objects.
-#[test]
-fn an_array_property_of_a_deep_object_is_a_warning() {
-    let get = |id: &str| {
-        json!({"get": {"operationId": id, "parameters": [{"name": "range", "in": "query", "style": "deepObject",
-            "explode": true, "schema": {"$ref": "#/components/schemas/Range"}}],
-        "responses": {"204": {"description": "ok"}}}})
-    };
-    let paths = json!({"/a": get("a"), "/b": get("b")});
-    let range = json!({"type": "object", "properties": {
-        "price": {"type": "array", "items": {"type": "integer"}},
-        "lines": {"type": "array", "items": {"type": "object", "properties": {"sku": {"type": "string"}}}},
-        "name": {"type": "string"}}});
-    let made = common::generate(&doc(&paths, &json!({"schemas": {"Range": range}})), &[], &Options::default())
-        .expect("generates");
-    let warned = |at: &str| made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| &d.message).collect::<Vec<_>>();
-    let price = warned("/components/schemas/Range/properties/price");
-    assert_eq!(price.len(), 1, "{:#?}", made.diagnostics);
-    assert!(price[0].contains("`range[price][]=item`") && price[0].contains("named `range[price]`"), "{price:?}");
-    let lines = warned("/components/schemas/Range/properties/lines");
-    assert!(lines.len() == 1 && lines[0].contains("`range[lines][0][key]=value`"), "{lines:?}");
-    assert!(warned("/components/schemas/Range/properties/name").is_empty());
+fn a_deep_object_array_is_no_warning() {
+    let paths = json!({"/products": {"get": {"operationId": "listProducts", "parameters": [
+        {"name": "expand", "in": "query", "style": "deepObject", "explode": true,
+            "schema": {"type": "array", "items": {"type": "string"}}},
+        {"name": "filter", "in": "query", "style": "deepObject", "explode": true, "schema": {"type": "object",
+            "properties": {"skus": {"type": "array", "items": {"type": "string"}}}}}],
+        "responses": {"204": {"description": "ok"}}}}});
+    let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).expect("generates");
+    assert!(made.diagnostics.is_empty(), "{:#?}", made.diagnostics);
 }
 
 /// `x-enum-varnames` as a list names the values by position, so a reordered `enum` renames them: it warns. An object

@@ -29,7 +29,8 @@ pub enum Style {
     TabDelimited,
     /// `pipeDelimited`: pipe separated.
     PipeDelimited,
-    /// `deepObject`: `name[key]=value`.
+    /// `deepObject`: `name[key]=value`. OAS defines it for objects only: an array of scalars is sent as
+    /// `name[]=item` and an array of objects or arrays as `name[0][key]=value`.
     DeepObject,
     /// `cookie` (3.2): the value is sent as is.
     Cookie,

@@ -778,9 +778,6 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
             Some("pipes") => Style::PipeDelimited,
             _ => style_of(p.get("style").and_then(Value::as_str), location),
         };
-        if style == Style::DeepObject {
-            deep_arrays(b, &p, &pptr);
-        }
         let explode = p.get("explode").and_then(Value::as_bool).unwrap_or(matches!(style, Style::Form | Style::Cookie));
         let required = location == Location::Path || json::flag(&p, "required");
         let default =
@@ -812,58 +809,6 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
         x.name = n;
     }
     out
-}
-
-/// Warns, once for a schema that many operations share, about each array in a `deepObject` value: OAS 3.2 section
-/// 4.12.5 defines the style for objects of scalars and leaves arrays undefined. The warning says what Honig sends and
-/// how a description states another format.
-fn deep_arrays(b: &mut Builder<'_>, p: &Value, pptr: &str) {
-    let name = p.get("name").and_then(Value::as_str).unwrap_or("param");
-    let Some((schema, at)) = p.get("schema").and_then(|s| resolve_value(b, s, &join(pptr, "schema"))) else { return };
-    // A top-level array warns at `style`, the choice that the description made.
-    let at = if is_type(&schema, "array") { join(pptr, "style") } else { at };
-    deep_value(b, &schema, &at, name, 0);
-}
-
-/// Warns about the arrays of `schema`, the value sent under `key`, and of its properties.
-fn deep_value(b: &mut Builder<'_>, schema: &Value, at: &str, key: &str, depth: usize) {
-    if depth > MAX_DEEP {
-        return;
-    }
-    if is_type(schema, "array") {
-        let items = schema.get("items").and_then(|i| resolve_value(b, i, &join(at, "items")));
-        let nested = items.is_some_and(|(i, _)| is_type(&i, "object") || is_type(&i, "array"));
-        let wire = if nested { format!("{key}[0][key]=value") } else { format!("{key}[]=item") };
-        if !b.diags.0.iter().any(|d| d.pointer == at) {
-            b.diags.warning(
-                at,
-                format!(
-                    "`deepObject` leaves an array undefined: Honig sends `{wire}`. A parameter named `{key}` with \
-                     `style: form` describes another format"
-                ),
-            );
-        }
-        return;
-    }
-    let Some(Value::Object(props)) = schema.get("properties") else { return };
-    for (prop, ps) in props.clone() {
-        let ptr = join(&join(at, "properties"), &escape_token(&prop));
-        if let Some((ps, ptr)) = resolve_value(b, &ps, &ptr) {
-            deep_value(b, &ps, &ptr, &format!("{key}[{prop}]"), depth + 1);
-        }
-    }
-}
-
-/// How deep [`deep_value`] looks into a `deepObject` value: past any description's nesting, short of a `$ref` cycle.
-const MAX_DEEP: usize = 16;
-
-/// Is `schema` of `type` (alone, or with `null`)?
-fn is_type(schema: &Value, ty: &str) -> bool {
-    match schema.get("type") {
-        Some(Value::String(t)) => t == ty,
-        Some(Value::Array(ts)) => ts.iter().any(|t| t == ty),
-        _ => false,
-    }
 }
 
 /// Returns `encoding.<property>.headers` of a `multipart/form-data` request body.
