@@ -100,6 +100,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -153,40 +158,36 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::GetMode => Box::pin(get_mode(api, routed, call)).await,
-        Operation::CreateCustomer => Box::pin(create_customer(api, routed, call)).await,
-        Operation::CreateShipment => Box::pin(create_shipment(api, routed, call)).await,
-        Operation::Login => Box::pin(login(api, routed, call)).await,
-        Operation::AddCustomer => Box::pin(add_customer(api, routed, call)).await,
-        Operation::AddClosed => Box::pin(add_closed(api, routed, call)).await,
-        Operation::AddBadge => Box::pin(add_badge(api, routed, call)).await,
-        Operation::PlaceOrder => Box::pin(place_order(api, routed, call)).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::GetMode => Box::pin(call.serve(routes, Routes::api, req, get_mode)),
+        Operation::CreateCustomer => {
+            Box::pin(call.serve(routes, Routes::api, req, create_customer))
+        }
+        Operation::CreateShipment => {
+            Box::pin(call.serve(routes, Routes::api, req, create_shipment))
+        }
+        Operation::Login => Box::pin(call.serve(routes, Routes::api, req, login)),
+        Operation::AddCustomer => {
+            Box::pin(call.serve(routes, Routes::api, req, add_customer))
+        }
+        Operation::AddClosed => {
+            Box::pin(call.serve(routes, Routes::api, req, add_closed))
+        }
+        Operation::AddBadge => Box::pin(call.serve(routes, Routes::api, req, add_badge)),
+        Operation::PlaceOrder => {
+            Box::pin(call.serve(routes, Routes::api, req, place_order))
+        }
     }
 }
 type OpCall<A> = __private::Call<

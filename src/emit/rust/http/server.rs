@@ -341,19 +341,14 @@ fn webhooks(
         let scopes = scope_imports(api, &hooks);
         let route = webhook_route(&found);
         let call = quote! {
-            Box::pin(async move {
-                let api = &*self.api;
-                let uri = req.uri().clone();
-                let raw_query = uri.query().unwrap_or_default();
-                let routed = ::honig::__private::Routed { request: &mut req, captures: &[], raw_query };
-                let error_renderer = call.error_renderer();
-                let served = match (self.webhook, routed.request.method().as_str()) {
+            let webhook = self.webhook;
+            Box::pin(call.serve(self, Self::api, req, async move |api, routed, call| {
+                match (webhook, routed.request.method().as_str()) {
                     #(#arms)*
                     // `route` found the operation first.
                     _ => Ok(::honig::__private::new_response(::honig::http::StatusCode::NOT_FOUND)),
-                };
-                served.unwrap_or_else(|rejection| error_renderer(*rejection))
-            })
+                }
+            }))
         };
         let operations_impl = operations_impl(&value, &route, &dispatch, &call, &renderer(typed.is_some()), live);
         // The webhook side under the names of the main side, in a module that says which side.
@@ -382,6 +377,12 @@ fn webhooks(
             impl<A> std::fmt::Debug for Routes<A> {
                 fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                     f.debug_struct("Routes").finish_non_exhaustive()
+                }
+            }
+
+            impl<A> Routes<A> {
+                fn api(&self) -> &A {
+                    &self.api
                 }
             }
 

@@ -70,6 +70,11 @@ pub mod webhooks {
             f.debug_struct("Routes").finish_non_exhaustive()
         }
     }
+    impl<A> Routes<A> {
+        fn api(&self) -> &A {
+            &self.api
+        }
+    }
     #[must_use]
     pub fn serve<A: Api>(
         api: std::sync::Arc<A>,
@@ -138,26 +143,31 @@ pub mod webhooks {
         }
         fn call(
             self: ::std::sync::Arc<Self>,
-            mut req: ::honig::Request,
+            req: ::honig::Request,
             call: OpCall<A>,
         ) -> __private::BoxFuture<'static, ::honig::Response> {
-            Box::pin(async move {
-                let api = &*self.api;
-                let uri = req.uri().clone();
-                let raw_query = uri.query().unwrap_or_default();
-                let routed = __private::Routed {
-                    request: &mut req,
-                    captures: &[],
-                    raw_query,
-                };
-                let error_renderer = call.error_renderer();
-                let served = match (self.webhook, routed.request.method().as_str()) {
-                    (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                    (Webhook::OnEvent, "POST") => on_event(api, routed, call).await,
-                    _ => Ok(__private::new_response(http::StatusCode::NOT_FOUND)),
-                };
-                served.unwrap_or_else(|rejection| error_renderer(*rejection))
-            })
+            let webhook = self.webhook;
+            Box::pin(
+                call
+                    .serve(
+                        self,
+                        Self::api,
+                        req,
+                        async move |api, routed, call| {
+                            match (webhook, routed.request.method().as_str()) {
+                                (Webhook::NewProduct, "POST") => {
+                                    new_product(api, routed, call).await
+                                }
+                                (Webhook::OnEvent, "POST") => {
+                                    on_event(api, routed, call).await
+                                }
+                                _ => {
+                                    Ok(__private::new_response(http::StatusCode::NOT_FOUND))
+                                }
+                            }
+                        },
+                    ),
+            )
         }
     }
     static METHODS: &[(Webhook, &str)] = &[
@@ -219,6 +229,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -272,33 +287,19 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::Subscribe => Box::pin(subscribe(api, routed, call)).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::Subscribe => Box::pin(call.serve(routes, Routes::api, req, subscribe)),
     }
 }
 type OpCall<A> = __private::Call<

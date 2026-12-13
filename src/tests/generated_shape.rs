@@ -304,7 +304,7 @@ fn a_dispatch_chunk_of_one_operation_has_no_match() {
     let doc = common::spec("3.2.0", &serde_json::Value::Object(paths), &json!({}));
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let server = common::squash(common::file(&files, "server.rs"));
-    assert!(server.contains("asyncfndispatch_1<A:Api>(api:&A,_:usize"), "{server}");
+    assert!(server.contains("fndispatch_1<A:Api>(_:usize,routes:"), "{server}");
     assert!(!server.contains("matchat{_=>"), "{server}");
 }
 

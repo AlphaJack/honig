@@ -209,6 +209,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -306,46 +311,50 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
-        Operation::GetProduct => Box::pin(get_product(api, routed, call)).await,
-        Operation::Authorize => Box::pin(authorize(api, routed, call)).await,
-        Operation::Token => Box::pin(token(api, routed, call)).await,
-        Operation::AuthorizeDevice => Box::pin(authorize_device(api, routed, call)).await,
-        Operation::CreateAccount => Box::pin(create_account(api, routed, call)).await,
-        Operation::SignIn => Box::pin(sign_in(api, routed, call)).await,
-        Operation::SignOut => Box::pin(sign_out(api, routed, call)).await,
-        Operation::ListDeals => Box::pin(list_deals(api, routed, call)).await,
-        Operation::Checkout => Box::pin(checkout(api, routed, call)).await,
-        Operation::ListOrders => Box::pin(list_orders(api, routed, call)).await,
-        Operation::OrderEvents => Box::pin(order_events(api, routed, call)).await,
-        Operation::CancelOrder => Box::pin(cancel_order(api, routed, call)).await,
-        Operation::SetGiftNote => Box::pin(set_gift_note(api, routed, call)).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::ListProducts => {
+            Box::pin(call.serve(routes, Routes::api, req, list_products))
+        }
+        Operation::GetProduct => {
+            Box::pin(call.serve(routes, Routes::api, req, get_product))
+        }
+        Operation::Authorize => Box::pin(call.serve(routes, Routes::api, req, authorize)),
+        Operation::Token => Box::pin(call.serve(routes, Routes::api, req, token)),
+        Operation::AuthorizeDevice => {
+            Box::pin(call.serve(routes, Routes::api, req, authorize_device))
+        }
+        Operation::CreateAccount => {
+            Box::pin(call.serve(routes, Routes::api, req, create_account))
+        }
+        Operation::SignIn => Box::pin(call.serve(routes, Routes::api, req, sign_in)),
+        Operation::SignOut => Box::pin(call.serve(routes, Routes::api, req, sign_out)),
+        Operation::ListDeals => {
+            Box::pin(call.serve(routes, Routes::api, req, list_deals))
+        }
+        Operation::Checkout => Box::pin(call.serve(routes, Routes::api, req, checkout)),
+        Operation::ListOrders => {
+            Box::pin(call.serve(routes, Routes::api, req, list_orders))
+        }
+        Operation::OrderEvents => {
+            Box::pin(call.serve(routes, Routes::api, req, order_events))
+        }
+        Operation::CancelOrder => {
+            Box::pin(call.serve(routes, Routes::api, req, cancel_order))
+        }
+        Operation::SetGiftNote => {
+            Box::pin(call.serve(routes, Routes::api, req, set_gift_note))
+        }
     }
 }
 type OpCall<A> = __private::Call<

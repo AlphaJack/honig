@@ -14,21 +14,24 @@ use crate::ir::Api;
 use crate::ir::http::Operation;
 
 /// Returns `dispatch`: the routed operation to its handler. Past `DISPATCH_CHUNK` operations each chunk of them gets a
-/// function of its own. One level of chunks and not a chain: nested futures would grow with the operation count and hit
-/// the layout depth limit of the compiler.
+/// function of its own.
 pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
-    let sig = quote!(routed: ::honig::__private::Routed<'_>, call: OpCall<A>);
-    // The future of each operation is boxed. So `dispatch` stays a small match. Otherwise it would be one state
-    // machine that contains every operation (and your handler) inline. That is large in code and on the stack.
-    let arm = |op: &&Operation| {
-        let (v, name) = (operation_variant(op), snake_ident(&op.name));
-        quote!(Operation::#v => Box::pin(#name(api, routed, call)).await,)
+    let sig = quote!(routes: std::sync::Arc<Routes<A>>, req: ::honig::Request, call: OpCall<A>);
+    let ret = quote!(::honig::__private::BoxFuture<'static, ::honig::Response>);
+    // The future of the operation is the one boxed future of the request. A future that contained every operation would
+    // be as large as the largest of them.
+    let serve = |op: &&Operation| {
+        let name = snake_ident(&op.name);
+        quote!(Box::pin(call.serve(routes, Routes::api, req, #name)))
     };
     if path_ops.len() <= DISPATCH_CHUNK {
-        let arms = path_ops.iter().map(arm);
+        let arms = path_ops.iter().map(|op| {
+            let (v, serve) = (operation_variant(op), serve(op));
+            quote!(Operation::#v => #serve,)
+        });
         return quote! {
-            async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
-                match op { #(#arms)* }
+            fn dispatch<A: Api>(#sig) -> #ret {
+                match call.operation() { #(#arms)* }
             }
         };
     }
@@ -38,33 +41,33 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     let groups = chunks.iter().zip(&fs).flat_map(|(ops, f)| {
         ops.iter().enumerate().map(move |(i, op)| {
             let (v, i) = (operation_variant(op), num(i));
-            quote!(Operation::#v => #f(api, #i, routed, call).await,)
+            quote!(Operation::#v => #f(#i, routes, req, call),)
         })
     });
     let parts = chunks.iter().zip(&fs).map(|(ops, f)| {
         // A chunk of one operation calls it: a `match` of one `_` arm is no choice.
         if let [op] = ops {
-            let name = snake_ident(&op.name);
+            let serve = serve(op);
             return quote! {
-                async fn #f<A: Api>(api: &A, _: usize, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
-                    Box::pin(#name(api, routed, call)).await
+                fn #f<A: Api>(_: usize, #sig) -> #ret {
+                    #serve
                 }
             };
         }
         let arms = ops.iter().enumerate().map(|(i, op)| {
-            let name = snake_ident(&op.name);
             let at = if i + 1 == ops.len() { quote!(_) } else { num(i).into_token_stream() };
-            quote!(#at => Box::pin(#name(api, routed, call)).await,)
+            let serve = serve(op);
+            quote!(#at => #serve,)
         });
         quote! {
-            async fn #f<A: Api>(api: &A, at: usize, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
+            fn #f<A: Api>(at: usize, #sig) -> #ret {
                 match at { #(#arms)* }
             }
         }
     });
     quote! {
-        async fn dispatch<A: Api>(api: &A, op: Operation, #sig) -> Result<::honig::Response, Box<RejectedRequest>> {
-            match op { #(#groups)* }
+        fn dispatch<A: Api>(#sig) -> #ret {
+            match call.operation() { #(#groups)* }
         }
         #(#parts)*
     }
@@ -248,23 +251,6 @@ fn route_body(strip_base: &TokenStream) -> TokenStream {
     }
 }
 
-/// Returns the body of `Operations::call`: the server routed the request, so its operation and the variables of the
-/// path that it routed come along.
-fn call_body() -> TokenStream {
-    quote! {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = ::honig::__private::split_uri(&uri);
-            let path = ::honig::__private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = ::honig::__private::Routed { request: &mut req, captures: &captures, raw_query };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
-    }
-}
-
 pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStream) -> TokenStream {
     let bases = served_bases(api);
     let strip_base = (!bases.is_empty()).then(|| {
@@ -295,7 +281,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
     let (nodes, groups) = route_trie(&routes);
     let nodes = trie_nodes(&nodes);
     let groups = groups.iter().map(|g| quote!(&[#(#g),*]));
-    let (route, call) = (route_body(&strip_base), call_body());
+    let route = route_body(&strip_base);
     let dispatch = dispatch_fns(&path_ops);
     let verify = super::verify_fn(api, &path_ops, &quote!(&*self.0), &quote!(SchemeValue));
     let value = super::value_type(api, &path_ops, "SchemeValue");
@@ -308,7 +294,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
             #route
         }
     };
-    let operations_impl = operations_impl(&value, &route, &verify, &call, renderer, live);
+    let operations_impl = operations_impl(&value, &route, &verify, &quote!(dispatch(self, req, call)), renderer, live);
     quote! {
         static METHODS: &[&[(&str, Operation)]] = &[#(#groups),*];
 
@@ -321,6 +307,12 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
         impl<A> std::fmt::Debug for Routes<A> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.debug_struct("Routes").finish_non_exhaustive()
+            }
+        }
+
+        impl<A> Routes<A> {
+            fn api(&self) -> &A {
+                &self.0
             }
         }
 
@@ -375,7 +367,7 @@ pub(crate) fn operations_impl(
 
             fn call(
                 self: ::std::sync::Arc<Self>,
-                mut req: ::honig::Request,
+                req: ::honig::Request,
                 call: OpCall<A>,
             ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
                 #call

@@ -205,6 +205,25 @@ impl<C, Id: Copy> Call<C, Id> {
     pub fn captures<'p>(&self, path: &'p str) -> crate::server::route::Captures<'p> {
         self.matched.spans.captures(path)
     }
+
+    /// Serves `request` with `operation`, the generated function of the operation that the server routed it to.
+    ///
+    /// `operation` gets the `Api` that `api` finds in `routes`. The error renderer answers a request that it rejects.
+    pub async fn serve<R, A: ?Sized>(
+        self,
+        routes: Arc<R>,
+        api: impl Fn(&R) -> &A,
+        mut request: Request,
+        operation: impl AsyncFnOnce(&A, Routed<'_>, Self) -> Result<Response, Box<RejectedRequest<Id>>>,
+    ) -> Response {
+        let uri = self.uri().clone();
+        let (path, raw_query) = crate::message::split_uri(&uri);
+        let path = crate::server::route::normalize_path(path);
+        let captures = self.captures(&path);
+        let error_renderer = self.error_renderer();
+        let routed = Routed { request: &mut request, captures: &captures, raw_query };
+        operation(api(&routes), routed, self).await.unwrap_or_else(|rejection| error_renderer(*rejection))
+    }
 }
 
 /// Refuses a body whose `Content-Encoding` is other than `identity`.
