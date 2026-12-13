@@ -20,17 +20,18 @@
 )]
 #![allow(
     clippy::struct_excessive_bools,
+    clippy::struct_field_names,
     clippy::type_complexity,
-    reason = "the description decides its flags and how deep its maps and lists nest"
+    reason = "the description decides its flags, its property names and how deep its maps and lists nest"
 )]
 #![allow(
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
 pub use ::honig::{
-    ApiError, Body, Bytes, ClientError, DateTimeStr, Exchange, HandlerRequest, Operation,
-    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Transport, http, send,
-    url,
+    ApiError, Body, BuildError, Bytes, Checked, ClientError, DateTimeStr, Exchange,
+    HandlerRequest, Keyword, Operation, Rejection, Request, Response, SatisfiedSecurity,
+    ServerUrl, Set, Transport, Unset, http, send, url,
 };
 pub mod types;
 pub mod operations;

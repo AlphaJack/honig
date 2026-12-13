@@ -4,7 +4,9 @@
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
 use futures_util::StreamExt;
+use honig::__private::Content;
 use honig::__private::InstanceLocation;
+use honig::__private::Kind;
 use honig::__private::Violation;
 use honig::__private::check_format;
 use honig::__private::new_response;
@@ -17,7 +19,6 @@ use honig::ByteStream;
 use honig::Bytes;
 use honig::ClientError;
 use honig::Items;
-use honig::by_kind_deserialize;
 use honig::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -517,7 +518,17 @@ fn a_field_inside_a_union_branch_is_named() {
         Object(Upload),
         Other(Value),
     }
-    by_kind_deserialize!(Variants AnyOf { Object => Object }; Null | Bool | Integer | Number | String | Array => Other);
+    impl<'de> Deserialize<'de> for Variants {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let v = <Content<'de> as Deserialize>::deserialize(d)?;
+            match v.kind() {
+                Kind::Object => v.decode_into(Self::Object),
+                Kind::Null | Kind::Bool | Kind::Integer | Kind::Number | Kind::String | Kind::Array => {
+                    Ok(Self::Other(v.into_value()))
+                }
+            }
+        }
+    }
     #[derive(Debug, Deserialize)]
     struct Page {
         #[expect(dead_code, reason = "decoded only to fail inside `data`")]

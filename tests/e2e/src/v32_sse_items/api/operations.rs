@@ -16,29 +16,63 @@ pub mod hive_stream {
     pub const NAME: &str = "hive_stream";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/stream";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// One event per hive update (no itemSchema).
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<types::HiveEvent>),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// The Last-Event-ID of a reconnection is unknown.
-            #[status(http::StatusCode::CONFLICT)]
-            Conflict,
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
-                }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// One event per hive update (no itemSchema).
+        Ok(::honig::Items<types::HiveEvent>),
+        /// The Last-Event-ID of a reconnection is unknown.
+        Conflict,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+                Self::Conflict => f.write_str("status 409 (Conflict)"),
             }
-            #[must_use]
-            pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The Last-Event-ID of a reconnection is unknown.
+        Conflict,
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Conflict => f.write_str("status 409 (Conflict)"),
             }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Conflict => http::StatusCode::CONFLICT,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::HiveEvent>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Conflict => Err(ErrorResponse::Conflict),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::HiveEvent>) -> Self {
+            Self::Ok(body)
         }
     }
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
@@ -88,14 +122,19 @@ pub mod hive_lines {
     pub const NAME: &str = "hive_lines";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/lines";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// One line per hive update.
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<types::HiveEvent>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// One line per hive update.
+        Ok(::honig::Items<types::HiveEvent>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -154,14 +193,19 @@ pub mod hive_updates {
     pub const NAME: &str = "hive_updates";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/updates";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<types::HiveUpdatesOkItem>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
+        Ok(::honig::Items<types::HiveUpdatesOkItem>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -219,14 +263,19 @@ pub mod support_stream {
     pub const NAME: &str = "support_stream";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/support/stream";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Untyped events (`schema: {}`).
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Untyped events (`schema: {}`).
+        Ok(::honig::Items<std::collections::BTreeMap<String, serde_json::Value>>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -301,24 +350,71 @@ pub mod hive_batch {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: ::honig::Items<types::HiveEvent> = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<::honig::Items<types::HiveEvent>>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<::honig::Items<types::HiveEvent>>,
+            ) -> Params<::honig::Set<::honig::Items<types::HiveEvent>>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<::honig::Items<types::HiveEvent>>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Taken.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Taken.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -374,14 +470,19 @@ pub mod hive_top {
     pub const NAME: &str = "hive_top";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/hives/top";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// At most two hives.
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<types::HiveEvent>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// At most two hives.
+        Ok(::honig::Items<types::HiveEvent>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

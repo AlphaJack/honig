@@ -6,7 +6,8 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use std::collections::BTreeMap;
 
-use super::syntax::{Member, doc_opt, has_float, holds, ident, lit, ty};
+use super::builder::{Builder, Member, Start};
+use super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 use super::{Entry, ItemKind, Part};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
@@ -872,6 +873,29 @@ fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStre
     })
 }
 
+/// Returns the checks of the checked type `n` of `base`, which an earlier type `first` with the same base and keywords
+/// runs. With `json` the checks also see the value as JSON.
+fn checked_twin(n: &proc_macro2::Ident, first: &proc_macro2::Ident, base: &TokenStream, json: bool) -> TokenStream {
+    if json {
+        return quote! {
+            impl #n {
+                fn checked(value: #base, json: &::honig::__private::Content<'_>) -> Result<Self, ::honig::BuildError> {
+                    #first::checked(value, json).map(|v| Self(v.0))
+                }
+            }
+            ::honig::checked_json!(#n, #base);
+        };
+    }
+    quote! {
+        impl TryFrom<#base> for #n {
+            type Error = ::honig::BuildError;
+            fn try_from(value: #base) -> Result<Self, ::honig::BuildError> {
+                #first::try_from(value).map(|v| Self(v.0))
+            }
+        }
+    }
+}
+
 /// Does `t` contain a value that only parsing makes: a checked type, the text of a format without its
 /// library, a mail address or host name, or one of them in a list, map, option or box? Each such field needs a `?`,
 /// which a builder gathers into one. Other fields build with `new` and struct update.
@@ -927,42 +951,44 @@ pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
     }
 }
 
-/// Returns the builder of `name` for the `builders` module: `::honig::typestate_builder!` over the fields of `shape`.
+/// Returns the builder of `name` for the `builders` module: a typestate builder over the fields of `shape`.
 /// It accepts each property by name; `build` exists once every required one is set. `shape` is the struct that contains
 /// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value. A builder
 /// whose setters cannot fail and whose value has no rule across its fields is `plain`: `build` returns the value.
 fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Ident, s: &Struct) -> TokenStream {
-    let required = s.fields.iter().filter(|f| is_arg(space, f)).enumerate();
-    let required = required.map(|(i, f)| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required(i));
+    let required = s
+        .fields
+        .iter()
+        .filter(|f| is_arg(space, f))
+        .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required_option(f.ty.is_option()));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
         let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated);
         if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
-            member(ty(space, &f.ty, true)).optional(&quote!(value), &quote!(super::#shape::#fun()))
+            match space.types.nullable(&f.ty) {
+                Some(inner) => member(ty(space, &f.ty, true))
+                    .optional_option(ty(space, inner, true), quote!(super::#shape::#fun())),
+                None => member(ty(space, &f.ty, true)).optional(Start::Call(quote!(super::#shape::#fun))),
+            }
         } else if f.required {
-            member(ty(space, &f.ty, true)).optional(&quote!(value), &quote!(Default::default()))
+            member(ty(space, &f.ty, true)).optional(Start::Default)
         } else if let Some(inner) = space.types.nullable(&f.ty) {
-            member(ty(space, inner, true)).optional(&quote!(nullable), &quote!(::honig::Nullable::Absent))
+            member(ty(space, inner, true)).nullable()
         } else {
             member(ty(space, f.ty.non_null(), true)).option()
         }
     });
     let units = s.fields.iter().filter(|f| !is_arg(space, f) && is_unit(space, f)).map(|f| {
         let (n, t) = (snake_ident(&f.name), field_ty_in(space, f, true));
-        quote!(#n: #t {})
+        quote!(#n: #t {},)
     });
     let extra = ident(&super::syntax::extra_field(s));
-    let extras = extra_inits(s, &extra).into_iter();
-    let outer = (name != shape).then(|| quote!(, try_from super::#name));
-    let plain = (outer.is_none() && !s.fields.iter().any(|f| parses(space, &f.ty))).then(|| quote!(plain));
-    quote! {
-        ::honig::typestate_builder! {
-            #plain #name => super::#shape #outer;
-            required { #(#required),* }
-            optional { #(#optional),* }
-            fixed { #(#units,)* #(#extras)* }
-        }
-    }
+    let extras = extra_inits(s, &extra);
+    let fixed = quote!(#(#units)* #extras);
+    let outer = (name != shape).then(|| quote!(super::#name));
+    let plain = outer.is_none() && !s.fields.iter().any(|f| parses(space, &f.ty));
+    let members = required.chain(optional).collect();
+    Builder { name: name.clone(), target: quote!(super::#shape), outer, plain, members, fixed }.tokens()
 }
 
 /// Emits a newtype carried as JSON text inside a string.
@@ -1216,10 +1242,7 @@ fn checked_type(
     // checked type of the same base and keywords checks for this one.
     let build = match (&text, first) {
         (Some(text), first) => checked_text(&n, &base, first, text),
-        (None, Some(first)) => {
-            let json = json.get().then(|| quote!(, json));
-            quote!(::honig::checked_twin!(#n, #first, #base #json);)
-        }
+        (None, Some(first)) => checked_twin(&n, &first, &base, json.get()),
         (None, None) => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some(), json.get()),
     };
     // `checked_text!` decodes it too.

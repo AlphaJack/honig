@@ -19,18 +19,19 @@
 )]
 #![allow(
     clippy::struct_excessive_bools,
+    clippy::struct_field_names,
     clippy::type_complexity,
-    reason = "the description decides its flags and how deep its maps and lists nest"
+    reason = "the description decides its flags, its property names and how deep its maps and lists nest"
 )]
 #![allow(
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
 pub use ::honig::{
-    ApiError, Binary, Body, BuildError, Bytes, ClientError, DateTimeStr, Framing,
-    HandlerRequest, ItemStream, Items, Nullable, Operation, PartTypes, Rejection,
-    Request, Response, SatisfiedSecurity, ServerUrl, Streamed, Transport,
-    UriReferenceStr, UuidStr, http, send, url,
+    ApiError, Binary, Body, BuildError, Bytes, Checked, ClientError, DateTimeStr,
+    Framing, HandlerRequest, ItemStream, Items, Keyword, Nullable, Operation, PartTypes,
+    Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Set, Streamed, Transport,
+    Unset, UriReferenceStr, UuidStr, http, send, url,
 };
 pub mod types;
 pub mod operations;

@@ -22,24 +22,72 @@ pub mod get_subscription {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                id: R0: String = "id",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id = ::honig::Unset> {
+            id: Option<String>,
+            __state: ::core::marker::PhantomData<(Id,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Id> Params<Id> {
+            fn with_state<IdNext>(self) -> Params<IdNext> {
+                Params {
+                    id: self.id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    id: __private::set_value(self.id),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The subscription.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Subscription),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The subscription.
+        Ok(types::Subscription),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

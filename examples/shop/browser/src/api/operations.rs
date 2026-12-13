@@ -61,14 +61,56 @@ pub mod sign_in {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Credentials = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Credentials>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Credentials>,
+            ) -> Params<::honig::Set<types::Credentials>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Credentials>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,41 +118,93 @@ pub mod sign_in {
         pub set_cookie: ::honig::SetCookie,
         pub x_csrf_token: String,
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Signed in. The cookie is the session
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent {
-                set_cookie: ::honig::SetCookie,
-                /// Send it back in the `X-CSRF-Token` header of each request that changes something
-                x_csrf_token: String,
-            },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Wrong email or password
-            #[status(http::StatusCode::UNAUTHORIZED)]
-            Unauthorized,
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Success, ErrorResponse> {
-                match self {
-                    Self::NoContent { set_cookie, x_csrf_token } => {
-                        Ok(Success {
-                            set_cookie,
-                            x_csrf_token,
-                        })
-                    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Signed in. The cookie is the session
+        NoContent {
+            set_cookie: ::honig::SetCookie,
+            /// Send it back in the `X-CSRF-Token` header of each request that changes something
+            x_csrf_token: String,
+        },
+        /// Wrong email or password
+        Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent { .. } => f.write_str("status 204 (NoContent)"),
+                Self::Unauthorized => f.write_str("status 401 (Unauthorized)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Wrong email or password
+        Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Unauthorized => f.write_str("status 401 (Unauthorized)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Unauthorized => http::StatusCode::UNAUTHORIZED,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Success, ErrorResponse> {
+            match self {
+                Self::NoContent { set_cookie, x_csrf_token } => {
+                    Ok(Success {
+                        set_cookie,
+                        x_csrf_token,
+                    })
+                }
+                Self::Unauthorized => Err(ErrorResponse::Unauthorized),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -198,33 +292,80 @@ pub mod sign_out {
     pub const NAME: &str = "sign_out";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/session";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Signed out. The cookie is cleared
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent { set_cookie: ::honig::SetCookie },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
-                match self {
-                    Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Signed out. The cookie is cleared
+        NoContent { set_cookie: ::honig::SetCookie },
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent { .. } => f.write_str("status 204 (NoContent)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
-                Self::NoContent { set_cookie }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
+            match self {
+                Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
+            Self::NoContent { set_cookie }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -298,52 +439,158 @@ pub mod checkout {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Cart = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Cart>,
+            __state: ::core::marker::PhantomData<(Body,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The order of the shopper
-            #[status(http::StatusCode::CREATED)]
-            #[show_body]
-            Created(types::Order),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// A jar of the cart is not sold, or the promo code is unknown or has expired
-            #[status(http::StatusCode::UNPROCESSABLE_ENTITY)]
-            #[show_body]
-            UnprocessableEntity(types::Problem),
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
-                match self {
-                    Self::Created(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn created(body: types::Order) -> Self {
-                Self::Created(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn unprocessable_entity(body: types::Problem) -> Self {
-                Self::UnprocessableEntity(body)
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
             }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Cart>,
+            ) -> Params<::honig::Set<types::Cart>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Cart>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The order of the shopper
+        Created(types::Order),
+        /// A jar of the cart is not sold, or the promo code is unknown or has expired
+        UnprocessableEntity(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Created(body) => {
+                    write!(f, "status 201 (Created): {}", __private::JsonText(body))
+                }
+                Self::UnprocessableEntity(body) => {
+                    write!(
+                        f, "status 422 (UnprocessableEntity): {}",
+                        __private::JsonText(body)
+                    )
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// A jar of the cart is not sold, or the promo code is unknown or has expired
+        UnprocessableEntity(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::UnprocessableEntity(body) => {
+                    write!(
+                        f, "status 422 (UnprocessableEntity): {}",
+                        __private::JsonText(body)
+                    )
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::UnprocessableEntity(..) => http::StatusCode::UNPROCESSABLE_ENTITY,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
+            match self {
+                Self::Created(body) => Ok(body),
+                Self::UnprocessableEntity(body) => {
+                    Err(ErrorResponse::UnprocessableEntity(body))
+                }
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn created(body: types::Order) -> Self {
+            Self::Created(body)
+        }
+        #[must_use]
+        pub const fn unprocessable_entity(body: types::Problem) -> Self {
+            Self::UnprocessableEntity(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -923,141 +923,943 @@ impl Subscription {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain Subscription => super::Subscription;
-        required {}
-        optional {
-            feature_001: String = "feature_001",
-            feature_002: String = "feature_002",
-            feature_003: String = "feature_003",
-            feature_004: String = "feature_004",
-            feature_005: String = "feature_005",
-            feature_006: String = "feature_006",
-            feature_007: String = "feature_007",
-            feature_008: String = "feature_008",
-            feature_009: String = "feature_009",
-            feature_010: String = "feature_010",
-            feature_011: String = "feature_011",
-            feature_012: String = "feature_012",
-            feature_013: String = "feature_013",
-            feature_014: String = "feature_014",
-            feature_015: String = "feature_015",
-            feature_016: String = "feature_016",
-            feature_017: String = "feature_017",
-            feature_018: String = "feature_018",
-            feature_019: String = "feature_019",
-            feature_020: String = "feature_020",
-            feature_021: String = "feature_021",
-            feature_022: String = "feature_022",
-            feature_023: String = "feature_023",
-            feature_024: String = "feature_024",
-            feature_025: String = "feature_025",
-            feature_026: String = "feature_026",
-            feature_027: String = "feature_027",
-            feature_028: String = "feature_028",
-            feature_029: String = "feature_029",
-            feature_030: String = "feature_030",
-            feature_031: String = "feature_031",
-            feature_032: String = "feature_032",
-            feature_033: String = "feature_033",
-            feature_034: String = "feature_034",
-            feature_035: String = "feature_035",
-            feature_036: String = "feature_036",
-            feature_037: String = "feature_037",
-            feature_038: String = "feature_038",
-            feature_039: String = "feature_039",
-            feature_040: String = "feature_040",
-            feature_041: String = "feature_041",
-            feature_042: String = "feature_042",
-            feature_043: String = "feature_043",
-            feature_044: String = "feature_044",
-            feature_045: String = "feature_045",
-            feature_046: String = "feature_046",
-            feature_047: String = "feature_047",
-            feature_048: String = "feature_048",
-            feature_049: String = "feature_049",
-            feature_050: String = "feature_050",
-            feature_051: String = "feature_051",
-            feature_052: String = "feature_052",
-            feature_053: String = "feature_053",
-            feature_054: String = "feature_054",
-            feature_055: String = "feature_055",
-            feature_056: String = "feature_056",
-            feature_057: String = "feature_057",
-            feature_058: String = "feature_058",
-            feature_059: String = "feature_059",
-            feature_060: String = "feature_060",
-            feature_061: String = "feature_061",
-            feature_062: String = "feature_062",
-            feature_063: String = "feature_063",
-            feature_064: String = "feature_064",
-            feature_065: String = "feature_065",
-            feature_066: String = "feature_066",
-            feature_067: String = "feature_067",
-            feature_068: String = "feature_068",
-            feature_069: String = "feature_069",
-            feature_070: String = "feature_070",
-            feature_071: String = "feature_071",
-            feature_072: String = "feature_072",
-            feature_073: String = "feature_073",
-            feature_074: String = "feature_074",
-            feature_075: String = "feature_075",
-            feature_076: String = "feature_076",
-            feature_077: String = "feature_077",
-            feature_078: String = "feature_078",
-            feature_079: String = "feature_079",
-            feature_080: String = "feature_080",
-            feature_081: String = "feature_081",
-            feature_082: String = "feature_082",
-            feature_083: String = "feature_083",
-            feature_084: String = "feature_084",
-            feature_085: String = "feature_085",
-            feature_086: String = "feature_086",
-            feature_087: String = "feature_087",
-            feature_088: String = "feature_088",
-            feature_089: String = "feature_089",
-            feature_090: String = "feature_090",
-            feature_091: String = "feature_091",
-            feature_092: String = "feature_092",
-            feature_093: String = "feature_093",
-            feature_094: String = "feature_094",
-            feature_095: String = "feature_095",
-            feature_096: String = "feature_096",
-            feature_097: String = "feature_097",
-            feature_098: String = "feature_098",
-            feature_099: String = "feature_099",
-            feature_100: String = "feature_100",
-            feature_101: String = "feature_101",
-            feature_102: String = "feature_102",
-            feature_103: String = "feature_103",
-            feature_104: String = "feature_104",
-            feature_105: String = "feature_105",
-            feature_106: String = "feature_106",
-            feature_107: String = "feature_107",
-            feature_108: String = "feature_108",
-            feature_109: String = "feature_109",
-            feature_110: String = "feature_110",
-            feature_111: String = "feature_111",
-            feature_112: String = "feature_112",
-            feature_113: String = "feature_113",
-            feature_114: String = "feature_114",
-            feature_115: String = "feature_115",
-            feature_116: String = "feature_116",
-            feature_117: String = "feature_117",
-            feature_118: String = "feature_118",
-            feature_119: String = "feature_119",
-            feature_120: String = "feature_120",
-            feature_121: String = "feature_121",
-            feature_122: String = "feature_122",
-            feature_123: String = "feature_123",
-            feature_124: String = "feature_124",
-            feature_125: String = "feature_125",
-            feature_126: String = "feature_126",
-            feature_127: String = "feature_127",
-            feature_128: String = "feature_128",
-            feature_129: String = "feature_129",
-            feature_130: String = "feature_130",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Subscription {
+        feature_001: Option<String>,
+        feature_002: Option<String>,
+        feature_003: Option<String>,
+        feature_004: Option<String>,
+        feature_005: Option<String>,
+        feature_006: Option<String>,
+        feature_007: Option<String>,
+        feature_008: Option<String>,
+        feature_009: Option<String>,
+        feature_010: Option<String>,
+        feature_011: Option<String>,
+        feature_012: Option<String>,
+        feature_013: Option<String>,
+        feature_014: Option<String>,
+        feature_015: Option<String>,
+        feature_016: Option<String>,
+        feature_017: Option<String>,
+        feature_018: Option<String>,
+        feature_019: Option<String>,
+        feature_020: Option<String>,
+        feature_021: Option<String>,
+        feature_022: Option<String>,
+        feature_023: Option<String>,
+        feature_024: Option<String>,
+        feature_025: Option<String>,
+        feature_026: Option<String>,
+        feature_027: Option<String>,
+        feature_028: Option<String>,
+        feature_029: Option<String>,
+        feature_030: Option<String>,
+        feature_031: Option<String>,
+        feature_032: Option<String>,
+        feature_033: Option<String>,
+        feature_034: Option<String>,
+        feature_035: Option<String>,
+        feature_036: Option<String>,
+        feature_037: Option<String>,
+        feature_038: Option<String>,
+        feature_039: Option<String>,
+        feature_040: Option<String>,
+        feature_041: Option<String>,
+        feature_042: Option<String>,
+        feature_043: Option<String>,
+        feature_044: Option<String>,
+        feature_045: Option<String>,
+        feature_046: Option<String>,
+        feature_047: Option<String>,
+        feature_048: Option<String>,
+        feature_049: Option<String>,
+        feature_050: Option<String>,
+        feature_051: Option<String>,
+        feature_052: Option<String>,
+        feature_053: Option<String>,
+        feature_054: Option<String>,
+        feature_055: Option<String>,
+        feature_056: Option<String>,
+        feature_057: Option<String>,
+        feature_058: Option<String>,
+        feature_059: Option<String>,
+        feature_060: Option<String>,
+        feature_061: Option<String>,
+        feature_062: Option<String>,
+        feature_063: Option<String>,
+        feature_064: Option<String>,
+        feature_065: Option<String>,
+        feature_066: Option<String>,
+        feature_067: Option<String>,
+        feature_068: Option<String>,
+        feature_069: Option<String>,
+        feature_070: Option<String>,
+        feature_071: Option<String>,
+        feature_072: Option<String>,
+        feature_073: Option<String>,
+        feature_074: Option<String>,
+        feature_075: Option<String>,
+        feature_076: Option<String>,
+        feature_077: Option<String>,
+        feature_078: Option<String>,
+        feature_079: Option<String>,
+        feature_080: Option<String>,
+        feature_081: Option<String>,
+        feature_082: Option<String>,
+        feature_083: Option<String>,
+        feature_084: Option<String>,
+        feature_085: Option<String>,
+        feature_086: Option<String>,
+        feature_087: Option<String>,
+        feature_088: Option<String>,
+        feature_089: Option<String>,
+        feature_090: Option<String>,
+        feature_091: Option<String>,
+        feature_092: Option<String>,
+        feature_093: Option<String>,
+        feature_094: Option<String>,
+        feature_095: Option<String>,
+        feature_096: Option<String>,
+        feature_097: Option<String>,
+        feature_098: Option<String>,
+        feature_099: Option<String>,
+        feature_100: Option<String>,
+        feature_101: Option<String>,
+        feature_102: Option<String>,
+        feature_103: Option<String>,
+        feature_104: Option<String>,
+        feature_105: Option<String>,
+        feature_106: Option<String>,
+        feature_107: Option<String>,
+        feature_108: Option<String>,
+        feature_109: Option<String>,
+        feature_110: Option<String>,
+        feature_111: Option<String>,
+        feature_112: Option<String>,
+        feature_113: Option<String>,
+        feature_114: Option<String>,
+        feature_115: Option<String>,
+        feature_116: Option<String>,
+        feature_117: Option<String>,
+        feature_118: Option<String>,
+        feature_119: Option<String>,
+        feature_120: Option<String>,
+        feature_121: Option<String>,
+        feature_122: Option<String>,
+        feature_123: Option<String>,
+        feature_124: Option<String>,
+        feature_125: Option<String>,
+        feature_126: Option<String>,
+        feature_127: Option<String>,
+        feature_128: Option<String>,
+        feature_129: Option<String>,
+        feature_130: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl Subscription {
+        pub const fn new() -> Self {
+            Self {
+                feature_001: None,
+                feature_002: None,
+                feature_003: None,
+                feature_004: None,
+                feature_005: None,
+                feature_006: None,
+                feature_007: None,
+                feature_008: None,
+                feature_009: None,
+                feature_010: None,
+                feature_011: None,
+                feature_012: None,
+                feature_013: None,
+                feature_014: None,
+                feature_015: None,
+                feature_016: None,
+                feature_017: None,
+                feature_018: None,
+                feature_019: None,
+                feature_020: None,
+                feature_021: None,
+                feature_022: None,
+                feature_023: None,
+                feature_024: None,
+                feature_025: None,
+                feature_026: None,
+                feature_027: None,
+                feature_028: None,
+                feature_029: None,
+                feature_030: None,
+                feature_031: None,
+                feature_032: None,
+                feature_033: None,
+                feature_034: None,
+                feature_035: None,
+                feature_036: None,
+                feature_037: None,
+                feature_038: None,
+                feature_039: None,
+                feature_040: None,
+                feature_041: None,
+                feature_042: None,
+                feature_043: None,
+                feature_044: None,
+                feature_045: None,
+                feature_046: None,
+                feature_047: None,
+                feature_048: None,
+                feature_049: None,
+                feature_050: None,
+                feature_051: None,
+                feature_052: None,
+                feature_053: None,
+                feature_054: None,
+                feature_055: None,
+                feature_056: None,
+                feature_057: None,
+                feature_058: None,
+                feature_059: None,
+                feature_060: None,
+                feature_061: None,
+                feature_062: None,
+                feature_063: None,
+                feature_064: None,
+                feature_065: None,
+                feature_066: None,
+                feature_067: None,
+                feature_068: None,
+                feature_069: None,
+                feature_070: None,
+                feature_071: None,
+                feature_072: None,
+                feature_073: None,
+                feature_074: None,
+                feature_075: None,
+                feature_076: None,
+                feature_077: None,
+                feature_078: None,
+                feature_079: None,
+                feature_080: None,
+                feature_081: None,
+                feature_082: None,
+                feature_083: None,
+                feature_084: None,
+                feature_085: None,
+                feature_086: None,
+                feature_087: None,
+                feature_088: None,
+                feature_089: None,
+                feature_090: None,
+                feature_091: None,
+                feature_092: None,
+                feature_093: None,
+                feature_094: None,
+                feature_095: None,
+                feature_096: None,
+                feature_097: None,
+                feature_098: None,
+                feature_099: None,
+                feature_100: None,
+                feature_101: None,
+                feature_102: None,
+                feature_103: None,
+                feature_104: None,
+                feature_105: None,
+                feature_106: None,
+                feature_107: None,
+                feature_108: None,
+                feature_109: None,
+                feature_110: None,
+                feature_111: None,
+                feature_112: None,
+                feature_113: None,
+                feature_114: None,
+                feature_115: None,
+                feature_116: None,
+                feature_117: None,
+                feature_118: None,
+                feature_119: None,
+                feature_120: None,
+                feature_121: None,
+                feature_122: None,
+                feature_123: None,
+                feature_124: None,
+                feature_125: None,
+                feature_126: None,
+                feature_127: None,
+                feature_128: None,
+                feature_129: None,
+                feature_130: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
+    }
+    impl Default for Subscription {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Subscription {
+        pub fn builder() -> Subscription {
+            Subscription::new()
+        }
+    }
+    impl Subscription {
+        pub fn feature_001(mut self, value: impl Into<String>) -> Self {
+            self.feature_001 = Some(value.into());
+            self
+        }
+        pub fn feature_002(mut self, value: impl Into<String>) -> Self {
+            self.feature_002 = Some(value.into());
+            self
+        }
+        pub fn feature_003(mut self, value: impl Into<String>) -> Self {
+            self.feature_003 = Some(value.into());
+            self
+        }
+        pub fn feature_004(mut self, value: impl Into<String>) -> Self {
+            self.feature_004 = Some(value.into());
+            self
+        }
+        pub fn feature_005(mut self, value: impl Into<String>) -> Self {
+            self.feature_005 = Some(value.into());
+            self
+        }
+        pub fn feature_006(mut self, value: impl Into<String>) -> Self {
+            self.feature_006 = Some(value.into());
+            self
+        }
+        pub fn feature_007(mut self, value: impl Into<String>) -> Self {
+            self.feature_007 = Some(value.into());
+            self
+        }
+        pub fn feature_008(mut self, value: impl Into<String>) -> Self {
+            self.feature_008 = Some(value.into());
+            self
+        }
+        pub fn feature_009(mut self, value: impl Into<String>) -> Self {
+            self.feature_009 = Some(value.into());
+            self
+        }
+        pub fn feature_010(mut self, value: impl Into<String>) -> Self {
+            self.feature_010 = Some(value.into());
+            self
+        }
+        pub fn feature_011(mut self, value: impl Into<String>) -> Self {
+            self.feature_011 = Some(value.into());
+            self
+        }
+        pub fn feature_012(mut self, value: impl Into<String>) -> Self {
+            self.feature_012 = Some(value.into());
+            self
+        }
+        pub fn feature_013(mut self, value: impl Into<String>) -> Self {
+            self.feature_013 = Some(value.into());
+            self
+        }
+        pub fn feature_014(mut self, value: impl Into<String>) -> Self {
+            self.feature_014 = Some(value.into());
+            self
+        }
+        pub fn feature_015(mut self, value: impl Into<String>) -> Self {
+            self.feature_015 = Some(value.into());
+            self
+        }
+        pub fn feature_016(mut self, value: impl Into<String>) -> Self {
+            self.feature_016 = Some(value.into());
+            self
+        }
+        pub fn feature_017(mut self, value: impl Into<String>) -> Self {
+            self.feature_017 = Some(value.into());
+            self
+        }
+        pub fn feature_018(mut self, value: impl Into<String>) -> Self {
+            self.feature_018 = Some(value.into());
+            self
+        }
+        pub fn feature_019(mut self, value: impl Into<String>) -> Self {
+            self.feature_019 = Some(value.into());
+            self
+        }
+        pub fn feature_020(mut self, value: impl Into<String>) -> Self {
+            self.feature_020 = Some(value.into());
+            self
+        }
+        pub fn feature_021(mut self, value: impl Into<String>) -> Self {
+            self.feature_021 = Some(value.into());
+            self
+        }
+        pub fn feature_022(mut self, value: impl Into<String>) -> Self {
+            self.feature_022 = Some(value.into());
+            self
+        }
+        pub fn feature_023(mut self, value: impl Into<String>) -> Self {
+            self.feature_023 = Some(value.into());
+            self
+        }
+        pub fn feature_024(mut self, value: impl Into<String>) -> Self {
+            self.feature_024 = Some(value.into());
+            self
+        }
+        pub fn feature_025(mut self, value: impl Into<String>) -> Self {
+            self.feature_025 = Some(value.into());
+            self
+        }
+        pub fn feature_026(mut self, value: impl Into<String>) -> Self {
+            self.feature_026 = Some(value.into());
+            self
+        }
+        pub fn feature_027(mut self, value: impl Into<String>) -> Self {
+            self.feature_027 = Some(value.into());
+            self
+        }
+        pub fn feature_028(mut self, value: impl Into<String>) -> Self {
+            self.feature_028 = Some(value.into());
+            self
+        }
+        pub fn feature_029(mut self, value: impl Into<String>) -> Self {
+            self.feature_029 = Some(value.into());
+            self
+        }
+        pub fn feature_030(mut self, value: impl Into<String>) -> Self {
+            self.feature_030 = Some(value.into());
+            self
+        }
+        pub fn feature_031(mut self, value: impl Into<String>) -> Self {
+            self.feature_031 = Some(value.into());
+            self
+        }
+        pub fn feature_032(mut self, value: impl Into<String>) -> Self {
+            self.feature_032 = Some(value.into());
+            self
+        }
+        pub fn feature_033(mut self, value: impl Into<String>) -> Self {
+            self.feature_033 = Some(value.into());
+            self
+        }
+        pub fn feature_034(mut self, value: impl Into<String>) -> Self {
+            self.feature_034 = Some(value.into());
+            self
+        }
+        pub fn feature_035(mut self, value: impl Into<String>) -> Self {
+            self.feature_035 = Some(value.into());
+            self
+        }
+        pub fn feature_036(mut self, value: impl Into<String>) -> Self {
+            self.feature_036 = Some(value.into());
+            self
+        }
+        pub fn feature_037(mut self, value: impl Into<String>) -> Self {
+            self.feature_037 = Some(value.into());
+            self
+        }
+        pub fn feature_038(mut self, value: impl Into<String>) -> Self {
+            self.feature_038 = Some(value.into());
+            self
+        }
+        pub fn feature_039(mut self, value: impl Into<String>) -> Self {
+            self.feature_039 = Some(value.into());
+            self
+        }
+        pub fn feature_040(mut self, value: impl Into<String>) -> Self {
+            self.feature_040 = Some(value.into());
+            self
+        }
+        pub fn feature_041(mut self, value: impl Into<String>) -> Self {
+            self.feature_041 = Some(value.into());
+            self
+        }
+        pub fn feature_042(mut self, value: impl Into<String>) -> Self {
+            self.feature_042 = Some(value.into());
+            self
+        }
+        pub fn feature_043(mut self, value: impl Into<String>) -> Self {
+            self.feature_043 = Some(value.into());
+            self
+        }
+        pub fn feature_044(mut self, value: impl Into<String>) -> Self {
+            self.feature_044 = Some(value.into());
+            self
+        }
+        pub fn feature_045(mut self, value: impl Into<String>) -> Self {
+            self.feature_045 = Some(value.into());
+            self
+        }
+        pub fn feature_046(mut self, value: impl Into<String>) -> Self {
+            self.feature_046 = Some(value.into());
+            self
+        }
+        pub fn feature_047(mut self, value: impl Into<String>) -> Self {
+            self.feature_047 = Some(value.into());
+            self
+        }
+        pub fn feature_048(mut self, value: impl Into<String>) -> Self {
+            self.feature_048 = Some(value.into());
+            self
+        }
+        pub fn feature_049(mut self, value: impl Into<String>) -> Self {
+            self.feature_049 = Some(value.into());
+            self
+        }
+        pub fn feature_050(mut self, value: impl Into<String>) -> Self {
+            self.feature_050 = Some(value.into());
+            self
+        }
+        pub fn feature_051(mut self, value: impl Into<String>) -> Self {
+            self.feature_051 = Some(value.into());
+            self
+        }
+        pub fn feature_052(mut self, value: impl Into<String>) -> Self {
+            self.feature_052 = Some(value.into());
+            self
+        }
+        pub fn feature_053(mut self, value: impl Into<String>) -> Self {
+            self.feature_053 = Some(value.into());
+            self
+        }
+        pub fn feature_054(mut self, value: impl Into<String>) -> Self {
+            self.feature_054 = Some(value.into());
+            self
+        }
+        pub fn feature_055(mut self, value: impl Into<String>) -> Self {
+            self.feature_055 = Some(value.into());
+            self
+        }
+        pub fn feature_056(mut self, value: impl Into<String>) -> Self {
+            self.feature_056 = Some(value.into());
+            self
+        }
+        pub fn feature_057(mut self, value: impl Into<String>) -> Self {
+            self.feature_057 = Some(value.into());
+            self
+        }
+        pub fn feature_058(mut self, value: impl Into<String>) -> Self {
+            self.feature_058 = Some(value.into());
+            self
+        }
+        pub fn feature_059(mut self, value: impl Into<String>) -> Self {
+            self.feature_059 = Some(value.into());
+            self
+        }
+        pub fn feature_060(mut self, value: impl Into<String>) -> Self {
+            self.feature_060 = Some(value.into());
+            self
+        }
+        pub fn feature_061(mut self, value: impl Into<String>) -> Self {
+            self.feature_061 = Some(value.into());
+            self
+        }
+        pub fn feature_062(mut self, value: impl Into<String>) -> Self {
+            self.feature_062 = Some(value.into());
+            self
+        }
+        pub fn feature_063(mut self, value: impl Into<String>) -> Self {
+            self.feature_063 = Some(value.into());
+            self
+        }
+        pub fn feature_064(mut self, value: impl Into<String>) -> Self {
+            self.feature_064 = Some(value.into());
+            self
+        }
+        pub fn feature_065(mut self, value: impl Into<String>) -> Self {
+            self.feature_065 = Some(value.into());
+            self
+        }
+        pub fn feature_066(mut self, value: impl Into<String>) -> Self {
+            self.feature_066 = Some(value.into());
+            self
+        }
+        pub fn feature_067(mut self, value: impl Into<String>) -> Self {
+            self.feature_067 = Some(value.into());
+            self
+        }
+        pub fn feature_068(mut self, value: impl Into<String>) -> Self {
+            self.feature_068 = Some(value.into());
+            self
+        }
+        pub fn feature_069(mut self, value: impl Into<String>) -> Self {
+            self.feature_069 = Some(value.into());
+            self
+        }
+        pub fn feature_070(mut self, value: impl Into<String>) -> Self {
+            self.feature_070 = Some(value.into());
+            self
+        }
+        pub fn feature_071(mut self, value: impl Into<String>) -> Self {
+            self.feature_071 = Some(value.into());
+            self
+        }
+        pub fn feature_072(mut self, value: impl Into<String>) -> Self {
+            self.feature_072 = Some(value.into());
+            self
+        }
+        pub fn feature_073(mut self, value: impl Into<String>) -> Self {
+            self.feature_073 = Some(value.into());
+            self
+        }
+        pub fn feature_074(mut self, value: impl Into<String>) -> Self {
+            self.feature_074 = Some(value.into());
+            self
+        }
+        pub fn feature_075(mut self, value: impl Into<String>) -> Self {
+            self.feature_075 = Some(value.into());
+            self
+        }
+        pub fn feature_076(mut self, value: impl Into<String>) -> Self {
+            self.feature_076 = Some(value.into());
+            self
+        }
+        pub fn feature_077(mut self, value: impl Into<String>) -> Self {
+            self.feature_077 = Some(value.into());
+            self
+        }
+        pub fn feature_078(mut self, value: impl Into<String>) -> Self {
+            self.feature_078 = Some(value.into());
+            self
+        }
+        pub fn feature_079(mut self, value: impl Into<String>) -> Self {
+            self.feature_079 = Some(value.into());
+            self
+        }
+        pub fn feature_080(mut self, value: impl Into<String>) -> Self {
+            self.feature_080 = Some(value.into());
+            self
+        }
+        pub fn feature_081(mut self, value: impl Into<String>) -> Self {
+            self.feature_081 = Some(value.into());
+            self
+        }
+        pub fn feature_082(mut self, value: impl Into<String>) -> Self {
+            self.feature_082 = Some(value.into());
+            self
+        }
+        pub fn feature_083(mut self, value: impl Into<String>) -> Self {
+            self.feature_083 = Some(value.into());
+            self
+        }
+        pub fn feature_084(mut self, value: impl Into<String>) -> Self {
+            self.feature_084 = Some(value.into());
+            self
+        }
+        pub fn feature_085(mut self, value: impl Into<String>) -> Self {
+            self.feature_085 = Some(value.into());
+            self
+        }
+        pub fn feature_086(mut self, value: impl Into<String>) -> Self {
+            self.feature_086 = Some(value.into());
+            self
+        }
+        pub fn feature_087(mut self, value: impl Into<String>) -> Self {
+            self.feature_087 = Some(value.into());
+            self
+        }
+        pub fn feature_088(mut self, value: impl Into<String>) -> Self {
+            self.feature_088 = Some(value.into());
+            self
+        }
+        pub fn feature_089(mut self, value: impl Into<String>) -> Self {
+            self.feature_089 = Some(value.into());
+            self
+        }
+        pub fn feature_090(mut self, value: impl Into<String>) -> Self {
+            self.feature_090 = Some(value.into());
+            self
+        }
+        pub fn feature_091(mut self, value: impl Into<String>) -> Self {
+            self.feature_091 = Some(value.into());
+            self
+        }
+        pub fn feature_092(mut self, value: impl Into<String>) -> Self {
+            self.feature_092 = Some(value.into());
+            self
+        }
+        pub fn feature_093(mut self, value: impl Into<String>) -> Self {
+            self.feature_093 = Some(value.into());
+            self
+        }
+        pub fn feature_094(mut self, value: impl Into<String>) -> Self {
+            self.feature_094 = Some(value.into());
+            self
+        }
+        pub fn feature_095(mut self, value: impl Into<String>) -> Self {
+            self.feature_095 = Some(value.into());
+            self
+        }
+        pub fn feature_096(mut self, value: impl Into<String>) -> Self {
+            self.feature_096 = Some(value.into());
+            self
+        }
+        pub fn feature_097(mut self, value: impl Into<String>) -> Self {
+            self.feature_097 = Some(value.into());
+            self
+        }
+        pub fn feature_098(mut self, value: impl Into<String>) -> Self {
+            self.feature_098 = Some(value.into());
+            self
+        }
+        pub fn feature_099(mut self, value: impl Into<String>) -> Self {
+            self.feature_099 = Some(value.into());
+            self
+        }
+        pub fn feature_100(mut self, value: impl Into<String>) -> Self {
+            self.feature_100 = Some(value.into());
+            self
+        }
+        pub fn feature_101(mut self, value: impl Into<String>) -> Self {
+            self.feature_101 = Some(value.into());
+            self
+        }
+        pub fn feature_102(mut self, value: impl Into<String>) -> Self {
+            self.feature_102 = Some(value.into());
+            self
+        }
+        pub fn feature_103(mut self, value: impl Into<String>) -> Self {
+            self.feature_103 = Some(value.into());
+            self
+        }
+        pub fn feature_104(mut self, value: impl Into<String>) -> Self {
+            self.feature_104 = Some(value.into());
+            self
+        }
+        pub fn feature_105(mut self, value: impl Into<String>) -> Self {
+            self.feature_105 = Some(value.into());
+            self
+        }
+        pub fn feature_106(mut self, value: impl Into<String>) -> Self {
+            self.feature_106 = Some(value.into());
+            self
+        }
+        pub fn feature_107(mut self, value: impl Into<String>) -> Self {
+            self.feature_107 = Some(value.into());
+            self
+        }
+        pub fn feature_108(mut self, value: impl Into<String>) -> Self {
+            self.feature_108 = Some(value.into());
+            self
+        }
+        pub fn feature_109(mut self, value: impl Into<String>) -> Self {
+            self.feature_109 = Some(value.into());
+            self
+        }
+        pub fn feature_110(mut self, value: impl Into<String>) -> Self {
+            self.feature_110 = Some(value.into());
+            self
+        }
+        pub fn feature_111(mut self, value: impl Into<String>) -> Self {
+            self.feature_111 = Some(value.into());
+            self
+        }
+        pub fn feature_112(mut self, value: impl Into<String>) -> Self {
+            self.feature_112 = Some(value.into());
+            self
+        }
+        pub fn feature_113(mut self, value: impl Into<String>) -> Self {
+            self.feature_113 = Some(value.into());
+            self
+        }
+        pub fn feature_114(mut self, value: impl Into<String>) -> Self {
+            self.feature_114 = Some(value.into());
+            self
+        }
+        pub fn feature_115(mut self, value: impl Into<String>) -> Self {
+            self.feature_115 = Some(value.into());
+            self
+        }
+        pub fn feature_116(mut self, value: impl Into<String>) -> Self {
+            self.feature_116 = Some(value.into());
+            self
+        }
+        pub fn feature_117(mut self, value: impl Into<String>) -> Self {
+            self.feature_117 = Some(value.into());
+            self
+        }
+        pub fn feature_118(mut self, value: impl Into<String>) -> Self {
+            self.feature_118 = Some(value.into());
+            self
+        }
+        pub fn feature_119(mut self, value: impl Into<String>) -> Self {
+            self.feature_119 = Some(value.into());
+            self
+        }
+        pub fn feature_120(mut self, value: impl Into<String>) -> Self {
+            self.feature_120 = Some(value.into());
+            self
+        }
+        pub fn feature_121(mut self, value: impl Into<String>) -> Self {
+            self.feature_121 = Some(value.into());
+            self
+        }
+        pub fn feature_122(mut self, value: impl Into<String>) -> Self {
+            self.feature_122 = Some(value.into());
+            self
+        }
+        pub fn feature_123(mut self, value: impl Into<String>) -> Self {
+            self.feature_123 = Some(value.into());
+            self
+        }
+        pub fn feature_124(mut self, value: impl Into<String>) -> Self {
+            self.feature_124 = Some(value.into());
+            self
+        }
+        pub fn feature_125(mut self, value: impl Into<String>) -> Self {
+            self.feature_125 = Some(value.into());
+            self
+        }
+        pub fn feature_126(mut self, value: impl Into<String>) -> Self {
+            self.feature_126 = Some(value.into());
+            self
+        }
+        pub fn feature_127(mut self, value: impl Into<String>) -> Self {
+            self.feature_127 = Some(value.into());
+            self
+        }
+        pub fn feature_128(mut self, value: impl Into<String>) -> Self {
+            self.feature_128 = Some(value.into());
+            self
+        }
+        pub fn feature_129(mut self, value: impl Into<String>) -> Self {
+            self.feature_129 = Some(value.into());
+            self
+        }
+        pub fn feature_130(mut self, value: impl Into<String>) -> Self {
+            self.feature_130 = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Subscription {
+            super::Subscription {
+                feature_001: self.feature_001,
+                feature_002: self.feature_002,
+                feature_003: self.feature_003,
+                feature_004: self.feature_004,
+                feature_005: self.feature_005,
+                feature_006: self.feature_006,
+                feature_007: self.feature_007,
+                feature_008: self.feature_008,
+                feature_009: self.feature_009,
+                feature_010: self.feature_010,
+                feature_011: self.feature_011,
+                feature_012: self.feature_012,
+                feature_013: self.feature_013,
+                feature_014: self.feature_014,
+                feature_015: self.feature_015,
+                feature_016: self.feature_016,
+                feature_017: self.feature_017,
+                feature_018: self.feature_018,
+                feature_019: self.feature_019,
+                feature_020: self.feature_020,
+                feature_021: self.feature_021,
+                feature_022: self.feature_022,
+                feature_023: self.feature_023,
+                feature_024: self.feature_024,
+                feature_025: self.feature_025,
+                feature_026: self.feature_026,
+                feature_027: self.feature_027,
+                feature_028: self.feature_028,
+                feature_029: self.feature_029,
+                feature_030: self.feature_030,
+                feature_031: self.feature_031,
+                feature_032: self.feature_032,
+                feature_033: self.feature_033,
+                feature_034: self.feature_034,
+                feature_035: self.feature_035,
+                feature_036: self.feature_036,
+                feature_037: self.feature_037,
+                feature_038: self.feature_038,
+                feature_039: self.feature_039,
+                feature_040: self.feature_040,
+                feature_041: self.feature_041,
+                feature_042: self.feature_042,
+                feature_043: self.feature_043,
+                feature_044: self.feature_044,
+                feature_045: self.feature_045,
+                feature_046: self.feature_046,
+                feature_047: self.feature_047,
+                feature_048: self.feature_048,
+                feature_049: self.feature_049,
+                feature_050: self.feature_050,
+                feature_051: self.feature_051,
+                feature_052: self.feature_052,
+                feature_053: self.feature_053,
+                feature_054: self.feature_054,
+                feature_055: self.feature_055,
+                feature_056: self.feature_056,
+                feature_057: self.feature_057,
+                feature_058: self.feature_058,
+                feature_059: self.feature_059,
+                feature_060: self.feature_060,
+                feature_061: self.feature_061,
+                feature_062: self.feature_062,
+                feature_063: self.feature_063,
+                feature_064: self.feature_064,
+                feature_065: self.feature_065,
+                feature_066: self.feature_066,
+                feature_067: self.feature_067,
+                feature_068: self.feature_068,
+                feature_069: self.feature_069,
+                feature_070: self.feature_070,
+                feature_071: self.feature_071,
+                feature_072: self.feature_072,
+                feature_073: self.feature_073,
+                feature_074: self.feature_074,
+                feature_075: self.feature_075,
+                feature_076: self.feature_076,
+                feature_077: self.feature_077,
+                feature_078: self.feature_078,
+                feature_079: self.feature_079,
+                feature_080: self.feature_080,
+                feature_081: self.feature_081,
+                feature_082: self.feature_082,
+                feature_083: self.feature_083,
+                feature_084: self.feature_084,
+                feature_085: self.feature_085,
+                feature_086: self.feature_086,
+                feature_087: self.feature_087,
+                feature_088: self.feature_088,
+                feature_089: self.feature_089,
+                feature_090: self.feature_090,
+                feature_091: self.feature_091,
+                feature_092: self.feature_092,
+                feature_093: self.feature_093,
+                feature_094: self.feature_094,
+                feature_095: self.feature_095,
+                feature_096: self.feature_096,
+                feature_097: self.feature_097,
+                feature_098: self.feature_098,
+                feature_099: self.feature_099,
+                feature_100: self.feature_100,
+                feature_101: self.feature_101,
+                feature_102: self.feature_102,
+                feature_103: self.feature_103,
+                feature_104: self.feature_104,
+                feature_105: self.feature_105,
+                feature_106: self.feature_106,
+                feature_107: self.feature_107,
+                feature_108: self.feature_108,
+                feature_109: self.feature_109,
+                feature_110: self.feature_110,
+                feature_111: self.feature_111,
+                feature_112: self.feature_112,
+                feature_113: self.feature_113,
+                feature_114: self.feature_114,
+                feature_115: self.feature_115,
+                feature_116: self.feature_116,
+                feature_117: self.feature_117,
+                feature_118: self.feature_118,
+                feature_119: self.feature_119,
+                feature_120: self.feature_120,
+                feature_121: self.feature_121,
+                feature_122: self.feature_122,
+                feature_123: self.feature_123,
+                feature_124: self.feature_124,
+                feature_125: self.feature_125,
+                feature_126: self.feature_126,
+                feature_127: self.feature_127,
+                feature_128: self.feature_128,
+                feature_129: self.feature_129,
+                feature_130: self.feature_130,
+            }
+        }
     }
 }

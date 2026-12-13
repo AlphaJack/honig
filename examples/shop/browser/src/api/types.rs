@@ -179,57 +179,556 @@ impl TryFrom<Vec<CartItem>> for CartItems {
 }
 ::honig::checked_impls!(CartItems, Vec < CartItem >);
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        plain Problem => super::Problem;
-        required {
-            type_: R0: String = "type",
-            title: R1: String = "title",
-            status: R2: i64 = "status",
-            detail: R3: String = "detail",
-        }
-        optional {
-            instance: String = "instance",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Problem<
+        Type = ::honig::Unset,
+        Title = ::honig::Unset,
+        Status = ::honig::Unset,
+        Detail = ::honig::Unset,
+    > {
+        type_: Option<String>,
+        title: Option<String>,
+        status: Option<i64>,
+        detail: Option<String>,
+        instance: Option<String>,
+        __state: ::core::marker::PhantomData<(Type, Title, Status, Detail)>,
     }
-    ::honig::typestate_builder! {
-        Credentials => super::Credentials;
-        required {
-            email: R0: ::honig::EmailStr = "email",
-            password: R1: types::CredentialsPassword = "password",
+    impl Problem {
+        pub const fn new() -> Self {
+            Self {
+                type_: None,
+                title: None,
+                status: None,
+                detail: None,
+                instance: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        Cart => super::Cart;
-        required {
-            items: R0: types::CartItems = "items",
+    impl Default for Problem {
+        fn default() -> Self {
+            Self::new()
         }
-        optional {
-            promo_code: String = "promoCode",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        CartItem => super::CartItem;
-        required {
-            sku: R0: types::CartItemSku = "sku",
-            quantity: R1: types::CartItemQuantity = "quantity",
+    impl super::Problem {
+        pub fn builder() -> Problem {
+            Problem::new()
         }
-        optional {}
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        Order => super::Order;
-        required {
-            id: R0: i64 = "id",
-            status: R1: types::OrderStatus = "status",
-            jars: R2: i32 = "jars",
-            total: R3: ::honig::DecimalStr = "total",
+    impl<Type, Title, Status, Detail> Problem<Type, Title, Status, Detail> {
+        fn with_state<TypeNext, TitleNext, StatusNext, DetailNext>(
+            self,
+        ) -> Problem<TypeNext, TitleNext, StatusNext, DetailNext> {
+            Problem {
+                type_: self.type_,
+                title: self.title,
+                status: self.status,
+                detail: self.detail,
+                instance: self.instance,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
+    }
+    impl<Title, Status, Detail> Problem<::honig::Unset, Title, Status, Detail> {
+        pub fn type_(
+            mut self,
+            value: impl Into<String>,
+        ) -> Problem<::honig::Set<String>, Title, Status, Detail> {
+            self.type_ = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Type, Status, Detail> Problem<Type, ::honig::Unset, Status, Detail> {
+        pub fn title(
+            mut self,
+            value: impl Into<String>,
+        ) -> Problem<Type, ::honig::Set<String>, Status, Detail> {
+            self.title = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Type, Title, Detail> Problem<Type, Title, ::honig::Unset, Detail> {
+        pub fn status(
+            mut self,
+            value: impl Into<i64>,
+        ) -> Problem<Type, Title, ::honig::Set<i64>, Detail> {
+            self.status = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Type, Title, Status> Problem<Type, Title, Status, ::honig::Unset> {
+        pub fn detail(
+            mut self,
+            value: impl Into<String>,
+        ) -> Problem<Type, Title, Status, ::honig::Set<String>> {
+            self.detail = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Type, Title, Status, Detail> Problem<Type, Title, Status, Detail> {
+        pub fn instance(mut self, value: impl Into<String>) -> Self {
+            self.instance = Some(value.into());
+            self
+        }
+    }
+    impl Problem<
+        ::honig::Set<String>,
+        ::honig::Set<String>,
+        ::honig::Set<i64>,
+        ::honig::Set<String>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::Problem {
+            super::Problem {
+                type_: __private::set_value(self.type_),
+                title: __private::set_value(self.title),
+                status: __private::set_value(self.status),
+                detail: __private::set_value(self.detail),
+                instance: self.instance,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Credentials<Email = ::honig::Unset, Password = ::honig::Unset> {
+        email: Option<::honig::EmailStr>,
+        password: Option<types::CredentialsPassword>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Email, Password)>,
+    }
+    impl Credentials {
+        pub const fn new() -> Self {
+            Self {
+                email: None,
+                password: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Credentials {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Credentials {
+        pub fn builder() -> Credentials {
+            Credentials::new()
+        }
+    }
+    impl<Email, Password> Credentials<Email, Password> {
+        fn with_state<EmailNext, PasswordNext>(
+            self,
+        ) -> Credentials<EmailNext, PasswordNext> {
+            Credentials {
+                email: self.email,
+                password: self.password,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Password> Credentials<::honig::Unset, Password> {
+        pub fn email(
+            mut self,
+            value: impl TryInto<::honig::EmailStr, Error: ::core::fmt::Display>,
+        ) -> Credentials<::honig::Checked<::honig::EmailStr>, Password> {
+            let (value, error) = __private::parse_unless_failed(
+                "email",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.email = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Email> Credentials<Email, ::honig::Unset> {
+        pub fn password(
+            mut self,
+            value: impl TryInto<types::CredentialsPassword, Error: ::core::fmt::Display>,
+        ) -> Credentials<Email, ::honig::Checked<types::CredentialsPassword>> {
+            let (value, error) = __private::parse_unless_failed(
+                "password",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.password = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl Credentials<
+        ::honig::Checked<::honig::EmailStr>,
+        ::honig::Checked<types::CredentialsPassword>,
+    > {
+        pub fn build(self) -> Result<super::Credentials, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(email) = self.email else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(password) = self.password else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Credentials {
+                email,
+                password,
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Cart<Items = ::honig::Unset> {
+        items: Option<types::CartItems>,
+        promo_code: Option<String>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Items,)>,
+    }
+    impl Cart {
+        pub const fn new() -> Self {
+            Self {
+                items: None,
+                promo_code: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Cart {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Cart {
+        pub fn builder() -> Cart {
+            Cart::new()
+        }
+    }
+    impl<Items> Cart<Items> {
+        fn with_state<ItemsNext>(self) -> Cart<ItemsNext> {
+            Cart {
+                items: self.items,
+                promo_code: self.promo_code,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Cart<::honig::Unset> {
+        pub fn items(
+            mut self,
+            value: impl TryInto<types::CartItems, Error: ::core::fmt::Display>,
+        ) -> Cart<::honig::Checked<types::CartItems>> {
+            let (value, error) = __private::parse_unless_failed(
+                "items",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.items = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Items> Cart<Items> {
+        pub fn promo_code(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "promoCode",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.promo_code = Some(value);
+            }
+            self
+        }
+    }
+    impl Cart<::honig::Checked<types::CartItems>> {
+        pub fn build(self) -> Result<super::Cart, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(items) = self.items else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Cart {
+                items,
+                promo_code: self.promo_code,
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CartItem<Sku = ::honig::Unset, Quantity = ::honig::Unset> {
+        sku: Option<types::CartItemSku>,
+        quantity: Option<types::CartItemQuantity>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
+    }
+    impl CartItem {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                quantity: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for CartItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::CartItem {
+        pub fn builder() -> CartItem {
+            CartItem::new()
+        }
+    }
+    impl<Sku, Quantity> CartItem<Sku, Quantity> {
+        fn with_state<SkuNext, QuantityNext>(self) -> CartItem<SkuNext, QuantityNext> {
+            CartItem {
+                sku: self.sku,
+                quantity: self.quantity,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Quantity> CartItem<::honig::Unset, Quantity> {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<types::CartItemSku, Error: ::core::fmt::Display>,
+        ) -> CartItem<::honig::Checked<types::CartItemSku>, Quantity> {
+            let (value, error) = __private::parse_unless_failed(
+                "sku",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Sku> CartItem<Sku, ::honig::Unset> {
+        pub fn quantity(
+            mut self,
+            value: impl TryInto<types::CartItemQuantity, Error: ::core::fmt::Display>,
+        ) -> CartItem<Sku, ::honig::Checked<types::CartItemQuantity>> {
+            let (value, error) = __private::parse_unless_failed(
+                "quantity",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.quantity = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl CartItem<
+        ::honig::Checked<types::CartItemSku>,
+        ::honig::Checked<types::CartItemQuantity>,
+    > {
+        pub fn build(self) -> Result<super::CartItem, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(sku) = self.sku else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(quantity) = self.quantity else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::CartItem { sku, quantity };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Order<
+        Id = ::honig::Unset,
+        Status = ::honig::Unset,
+        Jars = ::honig::Unset,
+        Total = ::honig::Unset,
+    > {
+        id: Option<i64>,
+        status: Option<types::OrderStatus>,
+        jars: Option<i32>,
+        total: Option<::honig::DecimalStr>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Id, Status, Jars, Total)>,
+    }
+    impl Order {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                status: None,
+                jars: None,
+                total: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Order {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Order {
+        pub fn builder() -> Order {
+            Order::new()
+        }
+    }
+    impl<Id, Status, Jars, Total> Order<Id, Status, Jars, Total> {
+        fn with_state<IdNext, StatusNext, JarsNext, TotalNext>(
+            self,
+        ) -> Order<IdNext, StatusNext, JarsNext, TotalNext> {
+            Order {
+                id: self.id,
+                status: self.status,
+                jars: self.jars,
+                total: self.total,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Status, Jars, Total> Order<::honig::Unset, Status, Jars, Total> {
+        pub fn id(
+            mut self,
+            value: impl TryInto<i64, Error: ::core::fmt::Display>,
+        ) -> Order<::honig::Checked<i64>, Status, Jars, Total> {
+            let (value, error) = __private::parse_unless_failed(
+                "id",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Id, Jars, Total> Order<Id, ::honig::Unset, Jars, Total> {
+        pub fn status(
+            mut self,
+            value: impl TryInto<types::OrderStatus, Error: ::core::fmt::Display>,
+        ) -> Order<Id, ::honig::Checked<types::OrderStatus>, Jars, Total> {
+            let (value, error) = __private::parse_unless_failed(
+                "status",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.status = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Id, Status, Total> Order<Id, Status, ::honig::Unset, Total> {
+        pub fn jars(
+            mut self,
+            value: impl TryInto<i32, Error: ::core::fmt::Display>,
+        ) -> Order<Id, Status, ::honig::Checked<i32>, Total> {
+            let (value, error) = __private::parse_unless_failed(
+                "jars",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.jars = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Id, Status, Jars> Order<Id, Status, Jars, ::honig::Unset> {
+        pub fn total(
+            mut self,
+            value: impl TryInto<::honig::DecimalStr, Error: ::core::fmt::Display>,
+        ) -> Order<Id, Status, Jars, ::honig::Checked<::honig::DecimalStr>> {
+            let (value, error) = __private::parse_unless_failed(
+                "total",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.total = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl Order<
+        ::honig::Checked<i64>,
+        ::honig::Checked<types::OrderStatus>,
+        ::honig::Checked<i32>,
+        ::honig::Checked<::honig::DecimalStr>,
+    > {
+        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(id) = self.id else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(status) = self.status else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(jars) = self.jars else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(total) = self.total else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Order {
+                id,
+                status,
+                jars,
+                total,
+            };
+            Ok(value)
+        }
     }
 }

@@ -15,9 +15,10 @@ use super::shared::{
     body_ty, boxed, boxing, content_ty, eq_derive, is_const, param_init, server_url, spec_default, status_code,
     status_value, variant_shape,
 };
+use crate::emit::rust::builder::{Builder, Member, Start};
 use crate::emit::rust::names::{off_prelude, pascal_with, snake};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{Member, builder_setter, converts};
+use crate::emit::rust::syntax::{builder_setter, converts};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::emit::rust::types::parses;
@@ -901,64 +902,59 @@ pub(crate) fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
     space.distinct(&types)
 }
 
-/// Returns `builders::Params`: each parameter by name through `::honig::typestate_builder!`, with `Params::builder()`.
+/// Returns `builders::Params`: each parameter by name through a typestate builder, with `Params::builder()`.
 /// A client call accepts a builder that cannot fail once every required value is set. An operation without parameters
 /// or body has none.
 pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire);
-    let mut required: Vec<TokenStream> =
-        new_args(space, op).into_iter().enumerate().map(|(i, p)| member(p).required(i)).collect();
+    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire).required_option(p.ty.is_option());
+    let mut members: Vec<Member> = new_args(space, op).into_iter().map(member).collect();
     let body_member = |t: &TokenStream| Member::new(&Name::new("body"), t.clone(), "body");
     let body = op.body.as_ref().map(|b| match &b.contents[..] {
         [c] => (b.required, content_ty(space, c)),
         _ => (b.required, quote!(super::Body)),
     });
     if let Some((true, t)) = &body {
-        required.push(body_member(t).required(required.len()));
+        members.push(body_member(t));
     }
-    let mut optional: Vec<TokenStream> = Vec::new();
     // A `const` has one value: the builder sets it and has no member for it.
-    let mut fixed: Vec<TokenStream> = Vec::new();
+    let mut fixed = TokenStream::new();
     for p in op.params.iter().filter(|p| !is_required_param(space, p)) {
         if is_const(space, &p.ty) {
             let (n, start) = (snake_ident(&p.name), param_start(space, p));
-            fixed.push(quote!(#n: #start));
+            fixed.extend(quote!(#n: #start,));
             continue;
         }
-        optional.push(if p.ty.is_option() {
+        members.push(if p.ty.is_option() {
             Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).deprecated(p.deprecated).option()
         } else {
             Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
                 .deprecated(p.deprecated)
-                .optional(&quote!(value), &param_start(space, p))
+                .optional(Start::Value(param_start(space, p)))
         });
     }
     if let Some((false, t)) = &body {
-        optional.push(body_member(t).option());
+        members.push(body_member(t).option());
     }
     if chooses_part_types(op) {
-        fixed.push(quote!(part_types: ::honig::PartTypes::new()));
+        fixed.extend(quote!(part_types: ::honig::PartTypes::new(),));
     }
     if chooses_media(op) {
-        fixed.push(quote!(media: super::Media::ALL[0]));
+        fixed.extend(quote!(media: super::Media::ALL[0],));
     }
     // A body of several media types is `super::Body`, which needs no import.
     let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });
     let uses_types = op.params.iter().map(|p| &p.ty).chain(single).any(|t| mentions(t).0);
     let types_import = super::shared::types_import(uses_types);
-    let plain = plain_builder(space, op).then(|| quote!(plain));
+    let plain = plain_builder(space, op);
+    let builder = Builder { name: ident("Params"), target: quote!(super::Params), outer: None, plain, members, fixed };
+    let builder = builder.tokens();
     Some(quote! {
         pub mod builders {
             #types_import
-            ::honig::typestate_builder! {
-                #plain Params => super::Params;
-                required { #(#required),* }
-                optional { #(#optional),* }
-                fixed { #(#fixed),* }
-            }
+            #builder
         }
     })
 }
@@ -1110,68 +1106,117 @@ pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Spa
     }
 }
 
-/// Emits `Response` through `responses!`: with `ErrorResponse` and `into_result` when `op` declares a success and a
+/// Emits `Response` with its `Display`: with `ErrorResponse` and `into_result` when `op` declares a success and a
 /// failure, with `into_result` and an uninhabited `ErrorResponse` when it declares no failure.
 fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx: &Boxing) {
     let eq = responses_eq(space, op.responses.iter());
     let variant = |numbered| response_variant(space, bx, numbered);
     let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
         op.responses.iter().enumerate().partition(|(_, r)| r.is_success());
-    let into_result = into_result(space, &successes, failures.is_empty(), bx);
+    let into_result = into_result(space, &successes, &failures, bx);
     let (success, item) = into_result.unzip();
     items.extend(item.flatten());
     let constructors = constructors(space, op, bx);
-    if successes.is_empty() || failures.is_empty() {
-        let variants = op.responses.iter().enumerate().map(variant);
-        items.push(quote! {
-            ::honig::responses! {
-                #[derive(Debug, Clone, PartialEq, #eq)]
-                pub enum Response {
-                    #(#variants)*
-                }
-            }
-        });
-        if success.is_some() {
-            items.push(quote!(
-                pub type ErrorResponse = std::convert::Infallible;
-            ));
-        }
-        if success.is_some() || !constructors.is_empty() {
-            items.push(quote!(impl Response { #success #(#constructors)* }));
-        }
-        return;
-    }
-    let (oks, errs) = (successes.into_iter().map(variant), failures.iter().copied().map(variant));
-    let failure_eq = responses_eq(space, failures.iter().map(|(_, r)| *r));
+    let variants = op.responses.iter().enumerate().map(variant);
     items.push(quote! {
-        ::honig::responses! {
-            #[derive(Debug, Clone, PartialEq, #eq)]
-            pub enum Response {
-                #(#oks)*
-            }
+        #[derive(Debug, Clone, PartialEq, #eq)]
+        pub enum Response {
+            #(#variants)*
+        }
+    });
+    items.push(display(&quote!(Response), op.responses.iter()));
+    if !successes.is_empty() && !failures.is_empty() {
+        let failure_eq = responses_eq(space, failures.iter().map(|(_, r)| *r));
+        let errs = failures.iter().copied().map(variant);
+        items.push(quote! {
             #[derive(Debug, Clone, PartialEq, #failure_eq)]
             pub enum ErrorResponse {
                 #(#errs)*
             }
-            impl Response {
-                #success
-                #(#constructors)*
-            }
-        }
-    });
+        });
+        items.push(display(&quote!(ErrorResponse), failures.iter().map(|(_, r)| *r)));
+        items.push(error_status(failures.iter().map(|(_, r)| *r)));
+    } else if success.is_some() {
+        items.push(quote!(
+            pub type ErrorResponse = std::convert::Infallible;
+        ));
+    }
+    if success.is_some() || !constructors.is_empty() {
+        items.push(quote!(impl Response { #success #(#constructors)* }));
+    }
 }
 
-/// Returns the variant of response `r` with its doc, its `#[status(StatusCode)]` unless a field carries the status, and
-/// `#[show_body]` when its text ends with its body.
+/// Returns `Display` and `Error` of the enum `name` of `responses`: `status 404 (NotFound)`, then the body when the
+/// text [`shows_body`].
+fn display<'r>(name: &TokenStream, responses: impl Iterator<Item = &'r Resp>) -> TokenStream {
+    let arms = responses.map(|r| {
+        let v = pascal_ident(&r.variant);
+        let shown = shows_body(r);
+        let (code, arg) = match status_code(r) {
+            Some(c) => (c.to_string(), None),
+            None => ("{}".to_owned(), Some(quote!(status.as_u16()))),
+        };
+        let body = shown.then(|| quote!(::honig::__private::JsonText(body)));
+        let text = lit(&format!("status {code} ({v}){}", if shown { ": {}" } else { "" }));
+        let pat = match (variant_shape(r), arg.is_some(), shown) {
+            (VariantShape::Unit, ..) => quote!(Self::#v),
+            (VariantShape::Tuple, _, true) => quote!(Self::#v(body)),
+            (VariantShape::Tuple, _, false) => quote!(Self::#v(..)),
+            (VariantShape::Struct, true, true) => quote!(Self::#v { status, body, .. }),
+            (VariantShape::Struct, true, false) => quote!(Self::#v { status, .. }),
+            (VariantShape::Struct, false, true) => quote!(Self::#v { body, .. }),
+            (VariantShape::Struct, false, false) => quote!(Self::#v { .. }),
+        };
+        if arg.is_none() && body.is_none() {
+            return quote!(#pat => f.write_str(#text),);
+        }
+        let args = arg.iter().chain(&body);
+        quote!(#pat => write!(f, #text, #(#args),*),)
+    });
+    quote! {
+        impl std::fmt::Display for #name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match self {
+                    #(#arms)*
+                }
+            }
+        }
+        impl std::error::Error for #name {}
+    }
+}
+
+/// Returns `ErrorResponse::status` and the `ClientError` that a failure becomes.
+fn error_status<'r>(failures: impl Iterator<Item = &'r Resp>) -> TokenStream {
+    let arms = failures.map(|r| {
+        let v = pascal_ident(&r.variant);
+        match status_code(r) {
+            Some(c) => {
+                let (code, pat) = (status_value(c), any_of(r));
+                quote!(#pat => #code,)
+            }
+            None => quote!(Self::#v { status, .. } => status.status_code(),),
+        }
+    });
+    quote! {
+        impl ErrorResponse {
+            #[must_use]
+            pub fn status(&self) -> ::honig::http::StatusCode {
+                match self {
+                    #(#arms)*
+                }
+            }
+        }
+        impl From<ErrorResponse> for ::honig::ClientError {
+            fn from(e: ErrorResponse) -> Self {
+                Self::ErrorResponse { status: e.status(), response: Box::new(e) }
+            }
+        }
+    }
+}
+
+/// Returns the variant of response `r` with its doc.
 fn response_variant(space: &Space<'_>, bx: &Boxing, (i, r): Numbered<'_>) -> TokenStream {
-    let mut doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
-    if let Some(code) = status_code(r) {
-        let code = status_value(code);
-        doc.extend(quote!(#[status(#code)]));
-    }
-    if shows_body(r) {
-        doc.extend(quote!(#[show_body]));
-    }
+    let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
     let v = pascal_ident(&r.variant);
     let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
     match variant_shape(r) {
@@ -1325,15 +1370,16 @@ fn shows_body(r: &Resp) -> bool {
 type Numbered<'a> = (usize, &'a Resp);
 
 /// Returns `into_result` with the arms of the `successes`, and the `Success` it returns: `None` without a success.
-/// `responses!` adds an arm per failure that returns it in `ErrorResponse`. One success gives what it carries: nothing,
+/// Each failure gets an arm that returns it in `ErrorResponse`. One success gives what it carries: nothing,
 /// its body, its one header, or `Success` with a field for each. Several successes, or the `2XX` range, give the
 /// response itself.
 fn into_result(
     space: &Space<'_>,
     successes: &[Numbered<'_>],
-    infallible: bool,
+    failures: &[Numbered<'_>],
     bx: &Boxing,
 ) -> Option<(TokenStream, Option<TokenStream>)> {
+    let infallible = failures.is_empty();
     let (success, arm, item) = match successes {
         [] => return None,
         [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[*index]),
@@ -1342,12 +1388,26 @@ fn into_result(
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
         }
     };
+    let failed = failures.iter().map(|(_, r)| {
+        let v = pascal_ident(&r.variant);
+        match variant_shape(r) {
+            VariantShape::Unit => quote!(Self::#v => Err(ErrorResponse::#v),),
+            VariantShape::Tuple => quote!(Self::#v(body) => Err(ErrorResponse::#v(body)),),
+            VariantShape::Struct => {
+                let status = status_code(r).is_none().then(|| format_ident!("status"));
+                let body = (!r.contents.is_empty()).then(|| format_ident!("body"));
+                let fields: Vec<proc_macro2::Ident> =
+                    status.into_iter().chain(body).chain(r.headers.iter().map(|h| snake_ident(&h.name))).collect();
+                quote!(Self::#v { #(#fields),* } => Err(ErrorResponse::#v { #(#fields),* }),)
+            }
+        }
+    });
     // A `Result` whose `Err` is uninhabited is no `#[must_use]` type for clippy.
     let must_use = infallible.then(|| quote!(#[must_use]));
     let method = quote! {
         #must_use
         pub fn into_result(self) -> Result<#success, ErrorResponse> {
-            match self { #arm }
+            match self { #arm #(#failed)* }
         }
     };
     Some((method, item))

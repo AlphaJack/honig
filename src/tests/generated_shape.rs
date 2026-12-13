@@ -13,6 +13,23 @@ fn op_module<'a>(ops: &'a str, op: &str) -> &'a str {
     rest.split_once("\npub mod ").map_or(rest, |(module, _)| module)
 }
 
+/// Returns `code` without its `builders` modules: a builder has a `new` and an `impl` of its own.
+fn without_builders(code: &str) -> String {
+    let mut out = Vec::new();
+    let mut end: Option<String> = None;
+    for line in code.lines() {
+        match &end {
+            Some(close) if line == close => end = None,
+            Some(_) => {}
+            None if line.trim_start() == "pub mod builders {" => {
+                end = Some(format!("{}}}", line.trim_end_matches("pub mod builders {")));
+            }
+            None => out.push(line),
+        }
+    }
+    out.join("\n")
+}
+
 fn operations() -> String {
     let doc = common::spec(
         "3.1.0",
@@ -219,9 +236,7 @@ fn the_shortest_name_of_twins_is_kept() {
             names.iter().map(|(n, code)| ((*n).to_owned(), object(code))).collect();
         let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
         let types = common::squash(&common::generated(&doc, "types.rs"));
-        for kept in
-            ["pubtypeProductKind=BadgeKind;", "checked_twin!(ProductSku,BadgeCode,", "pubstructBadgeTagsContains;"]
-        {
+        for kept in ["pubtypeProductKind=BadgeKind;", "pubstructBadgeTagsContains;"] {
             assert!(types.contains(kept), "{kept} in {types}");
         }
     }
@@ -392,19 +407,16 @@ fn a_default_object_or_list_is_a_rust_value() {
     assert_eq!(types.matches("json_decode(").count(), 1, "only the map: {types}");
 }
 
-/// Twin types, two enums of the same values or two unions of the same variants, each write their impls through runtime
-/// macros that take their variants: no file writes a macro of its own.
+/// Twin enums of the same values write their impls through a runtime macro that takes their values: no file writes a
+/// macro of its own.
 #[test]
 fn twin_types_share_runtime_macros() {
     let kind = json!({"type": "string", "enum": ["a", "b"]});
-    let union = json!({"oneOf": [{"type": "string"}, {"type": "integer"}]});
-    let doc =
-        common::spec("3.2.0", &json!({}), &json!({"schemas": {"Kind": kind, "Sort": kind, "A": union, "B": union}}));
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Kind": kind, "Sort": kind}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(!types.contains("macro_rules!"), "{types}");
     assert!(types.contains(r#"::honig::str_enum_impls!(Sort { A => "a", B => "b" });"#), "{types}");
-    assert!(types.contains("::honig::union_serialize!(B {"), "{types}");
 }
 
 /// A struct with a required field has no `Default`: `Error { code, ..Default::default() }` would still compile after the
@@ -545,7 +557,7 @@ fn an_oauth_helper_takes_the_scopes_of_its_scheme() {
 /// A `Params` has `new` accepting what is required, except a lone query value; `Default` only when that is nothing.
 #[test]
 fn params_have_new_and_default_only_without_arguments() {
-    let ops = operations();
+    let ops = without_builders(&operations());
     let module = |op: &str| op_module(&ops, op);
     let has_default = |op: &str| module(op).contains("::honig::default_from_new!(Params)");
     for op in ["a", "c", "d", "e", "f"] {
@@ -578,9 +590,10 @@ fn only_a_lone_path_value_is_a_bare_argument() {
         }),
         &json!({}),
     );
-    let ops =
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "operations.rs")
-            .to_owned();
+    let ops = without_builders(common::file(
+        &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+        "operations.rs",
+    ));
     assert!(op_module(&ops, "a").contains("::honig::value_arg!(i64;);"), "{ops}");
     for op in ["b", "c"] {
         assert!(!op_module(&ops, op).contains("value_arg!"), "{op}: {ops}");
@@ -1532,7 +1545,7 @@ fn every_struct_gets_a_builder() {
     );
     let types = common::generated(&doc, "types.rs");
     for name in ["Plain", "Coded", "Tagged"] {
-        assert!(types.contains(&format!("{name} => super::{name}")), "{name}: {types}");
+        assert!(types.contains(&format!("pub fn builder() -> {name} {{")), "{name}: {types}");
     }
 }
 
@@ -2461,41 +2474,27 @@ fn an_inferred_tag_is_a_required_property() {
         let types =
             common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
                 .to_owned();
-        types.contains("::honig::tagged_deserialize!(Pick")
+        types.contains("TaggedUnion<'de> for Pick")
     };
     assert!(tagged(true), "a required `kind` tags the union");
     assert!(!tagged(false), "a `kind` that may be absent does not");
 }
 
-/// A checked type with the base and keywords of an earlier one lets that one check: its `TryFrom` delegates. The impls
-/// of a checked type, a JSON text value and a tagged union come from runtime macros.
+/// A JSON text value gets its impls from a runtime macro: no file writes a macro of its own.
 #[test]
-fn twins_delegate_and_shared_impls_are_runtime_macros() {
-    let code = json!({"type": "string", "pattern": "^[A-Z]+$"});
-    let doc = common::spec(
-        "3.2.0",
-        &json!({}),
-        &json!({"schemas": {
-            "Code": code, "Other": code,
-            "Pick": {"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}],
-                "discriminator": {"propertyName": "k"}},
-            "A": {"type": "object", "required": ["a"], "properties": {"k": {"type": "string"}, "a": {"type": "string"}}},
-            "B": {"type": "object", "required": ["b"], "properties": {"k": {"type": "string"}, "b": {"type": "integer"}}},
-            "Text": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"type": "integer"}}
-        }}),
-    );
+fn json_text_impls_are_a_runtime_macro() {
+    let text = json!({"type": "string", "contentMediaType": "application/json", "contentSchema": {"type": "integer"}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Text": text}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
     assert!(!types.contains("macro_rules!"), "{types}");
-    assert!(types.contains("::honig::checked_twin!(Other, Code, String)"), "{types}");
-    assert!(types.contains("::honig::tagged_deserialize!(PickVariants)"), "{types}");
     assert!(types.contains("::honig::json_text_impls!(Text)"), "{types}");
 }
 
-/// Two constants and two operations with the same responses share their impls through runtime macros: no file
-/// writes a macro of its own for them.
+/// Two constants share their impls through a runtime macro: no file writes a macro of its own for them. A response
+/// is a plain enum.
 #[test]
-fn constants_and_responses_share_runtime_macros() {
+fn constants_share_runtime_macros_and_responses_are_enums() {
     let q = json!([{"name": "q", "in": "query", "schema": {"type": "string"}}]);
     let op =
         |id: &str| json!({"get": {"operationId": id, "parameters": q, "responses": {"204": {"description": "done"}}}});
@@ -2513,21 +2512,7 @@ fn constants_and_responses_share_runtime_macros() {
     for call in ["::honig::const_impls!(A, VALUE)", "::honig::const_impls!(C)"] {
         assert!(types.contains(call), "{call} in {types}");
     }
-    assert!(ops.contains("::honig::responses!") && ops.contains("::honig::default_from_new!(Params)"));
-}
-
-/// A failure is declared once: `responses!` writes it into `Response` and `ErrorResponse`.
-#[test]
-fn a_failure_is_declared_once() {
-    let body = json!({"application/json": {"schema": {"type": "string"}}});
-    let responses = json!({
-        "200": {"description": "The order", "content": body},
-        "404": {"description": "No order has this number", "content": body}
-    });
-    let paths = json!({"/orders/1": {"get": {"operationId": "getOrder", "responses": responses}}});
-    let doc = common::spec("3.2.0", &paths, &json!({}));
-    let ops = common::generated(&doc, "operations.rs");
-    assert_eq!(ops.matches("No order has this number").count(), 1, "{ops}");
+    assert!(ops.contains("pub enum Response {") && ops.contains("::honig::default_from_new!(Params)"), "{ops}");
 }
 
 /// An object type is one `::honig::object!` that prints as a struct: each field carries the serde attribute of its
@@ -2666,11 +2651,12 @@ fn new_exists_only_where_no_two_required_values_can_swap() {
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let types = common::file(&files, "types.rs");
     let ops = common::file(&files, "operations.rs");
-    assert!(!types.contains("impl Person {"), "no positional new for two strings: {types}");
-    assert!(types.contains("impl Point {"), "a number and a string cannot swap: {types}");
-    assert!(types.contains("Person => super::Person"), "Person has its builder: {types}");
-    assert!(!op_module(ops, "get_repo").contains("fn new("), "two string path parameters: {ops}");
-    assert!(op_module(ops, "get_order").contains("fn new("), "one path parameter: {ops}");
+    let (outside, ops) = (without_builders(types), without_builders(ops));
+    assert!(!outside.contains("impl Person {"), "no positional new for two strings: {types}");
+    assert!(outside.contains("impl Point {"), "a number and a string cannot swap: {types}");
+    assert!(types.contains("pub fn builder() -> Person {"), "Person has its builder: {types}");
+    assert!(!op_module(&ops, "get_repo").contains("fn new("), "two string path parameters: {ops}");
+    assert!(op_module(&ops, "get_order").contains("fn new("), "one path parameter: {ops}");
 }
 
 /// Untitled inline branches and colliding variant names follow the sorted schema text of their branch, so a reorder of
@@ -2744,33 +2730,14 @@ fn generating_removes_the_runtime_file_of_an_earlier_run() {
     assert!(!crate::disk::is_file(&old) && crate::disk::is_file(&dir.join("mod.rs")));
 }
 
-/// The body of a builder and of the responses of an operation reads as Rust: one entry per line, `Vec<String>` and not
-/// `Vec < String >`. `prettyplease` prints a macro body as raw tokens.
+/// The body of a list macro reads as Rust: one entry per line. `prettyplease` prints a macro body as raw tokens.
 #[test]
 fn macro_bodies_print_one_entry_per_line() {
-    let tags = json!({"type": "object", "properties": {"name": {"type": "string"},
-        "tags": {"type": "array", "items": {"type": "string"}}}});
-    let failed = |code: u16| {
-        (
-            code.to_string(),
-            json!({"description": "no", "content": {"application/json":
-        {"schema": {"$ref": "#/components/schemas/Tags"}}}}),
-        )
-    };
-    let mut responses = serde_json::Map::from_iter([failed(400), failed(403), failed(404)]);
-    responses.insert("201".into(), json!({"description": "made"}));
-    let paths = json!({"/tags": {"post": {"operationId": "makeTags", "responses": responses}}});
-    let files = common::generate(
-        &common::spec("3.2.0", &paths, &json!({"schemas": {"Tags": tags}})),
-        &[],
-        &crate::emit::Options::default(),
-    )
-    .unwrap()
-    .files;
-    let types = common::file(&files, "types.rs");
-    assert!(types.contains("        optional {\n            name: String = \"name\",\n            tags: Vec<String> = \"tags\",\n        }\n"), "{types}");
-    let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("            #[status(http::StatusCode::CREATED)]\n            Created,\n"), "{ops}");
+    let status = json!({"type": "string", "enum": ["delivered", "packed", "paid", "shipped"]});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"OrderStatus": status}}));
+    let types = common::generated(&doc, "types.rs");
+    let list = "::honig::str_enum_impls!(\n    OrderStatus {\n        Delivered => \"delivered\",\n        Packed => \"packed\",\n";
+    assert!(types.contains(list), "{types}");
 }
 
 /// A keyword beside a `$ref` to a checked type (`minLength` beside a `maxLength` type) is not the type's own: the field
@@ -2870,7 +2837,7 @@ fn a_tag_pinned_deep_in_all_of_is_seen_up_to_the_depth_limit() {
             .to_owned()
     };
     let tagged = item(8);
-    assert!(tagged.contains("pub enum Item {") && tagged.contains("::honig::tagged_deserialize!(Item);"), "{tagged}");
+    assert!(tagged.contains("pub enum Item {") && tagged.contains("TaggedUnion<'de> for Item {"), "{tagged}");
     let counted = item(9);
     assert!(counted.contains("pub struct Item(pub(super) ItemVariants);"), "{counted}");
 }
@@ -3182,8 +3149,10 @@ fn the_operation_enum_is_in_the_operations() {
 fn a_union_reads_only_what_every_branch_has() {
     let types = |schemas: serde_json::Value| {
         let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
-        common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
-            .to_owned()
+        without_builders(common::file(
+            &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
+            "types.rs",
+        ))
     };
     let object = |required: &[&str]| {
         json!({"type": "object", "required": required,

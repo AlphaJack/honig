@@ -70,43 +70,250 @@ impl TagBody {
     }
 }
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        Key => super::Key;
-        required {
-            id: R0: String = "id",
-        }
-        optional {
-            last_seen: ::honig::DateTimeStr = "lastSeen",
-            owner: types::Owner = "owner",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Key<Id = ::honig::Unset> {
+        id: Option<String>,
+        last_seen: Option<::honig::DateTimeStr>,
+        owner: Option<types::Owner>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Id,)>,
     }
-    ::honig::typestate_builder! {
-        plain Owner => super::Owner;
-        required {}
-        optional {
-            name: String = "name",
+    impl Key {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                last_seen: None,
+                owner: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain UploadBody => super::UploadBody;
-        required {
-            file: R0: ::honig::Binary = "file",
+    impl Default for Key {
+        fn default() -> Self {
+            Self::new()
         }
-        optional {
-            note: String = "note",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain TagBody => super::TagBody;
-        required {}
-        optional {
-            ids: Vec<i64> = "ids",
-            pipes: Vec<String> = "pipes",
+    impl super::Key {
+        pub fn builder() -> Key {
+            Key::new()
         }
-        fixed {}
+    }
+    impl<Id> Key<Id> {
+        fn with_state<IdNext>(self) -> Key<IdNext> {
+            Key {
+                id: self.id,
+                last_seen: self.last_seen,
+                owner: self.owner,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Key<::honig::Unset> {
+        pub fn id(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Key<::honig::Checked<String>> {
+            let (value, error) = __private::parse_unless_failed(
+                "id",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Id> Key<Id> {
+        pub fn last_seen(
+            mut self,
+            value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "lastSeen",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.last_seen = Some(value);
+            }
+            self
+        }
+        pub fn owner(
+            mut self,
+            value: impl TryInto<types::Owner, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "owner",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.owner = Some(value);
+            }
+            self
+        }
+    }
+    impl Key<::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::Key, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(id) = self.id else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Key {
+                id,
+                last_seen: self.last_seen,
+                owner: self.owner,
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Owner {
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl Owner {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Owner {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Owner {
+        pub fn builder() -> Owner {
+            Owner::new()
+        }
+    }
+    impl Owner {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.name = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Owner {
+            super::Owner { name: self.name }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBody<File = ::honig::Unset> {
+        file: Option<::honig::Binary>,
+        note: Option<String>,
+        __state: ::core::marker::PhantomData<(File,)>,
+    }
+    impl UploadBody {
+        pub const fn new() -> Self {
+            Self {
+                file: None,
+                note: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadBody {
+        pub fn builder() -> UploadBody {
+            UploadBody::new()
+        }
+    }
+    impl<File> UploadBody<File> {
+        fn with_state<FileNext>(self) -> UploadBody<FileNext> {
+            UploadBody {
+                file: self.file,
+                note: self.note,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl UploadBody<::honig::Unset> {
+        pub fn file(
+            mut self,
+            value: impl Into<::honig::Binary>,
+        ) -> UploadBody<::honig::Set<::honig::Binary>> {
+            self.file = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<File> UploadBody<File> {
+        pub fn note(mut self, value: impl Into<String>) -> Self {
+            self.note = Some(value.into());
+            self
+        }
+    }
+    impl UploadBody<::honig::Set<::honig::Binary>> {
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            super::UploadBody {
+                file: __private::set_value(self.file),
+                note: self.note,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct TagBody {
+        ids: Option<Vec<i64>>,
+        pipes: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl TagBody {
+        pub const fn new() -> Self {
+            Self {
+                ids: None,
+                pipes: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for TagBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::TagBody {
+        pub fn builder() -> TagBody {
+            TagBody::new()
+        }
+    }
+    impl TagBody {
+        pub fn ids(mut self, value: impl Into<Vec<i64>>) -> Self {
+            self.ids = Some(value.into());
+            self
+        }
+        pub fn pipes(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.pipes = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::TagBody {
+            super::TagBody {
+                ids: self.ids,
+                pipes: self.pipes,
+            }
+        }
     }
 }

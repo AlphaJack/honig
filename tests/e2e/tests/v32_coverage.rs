@@ -1522,6 +1522,49 @@ fn keywords_around_objects_and_enums_hold() {
     ]);
 }
 
+/// A branch whose struct leaves its tag out encodes with the tag put in, so the value decodes as the same branch.
+#[test]
+fn a_union_writes_the_tag_its_branch_leaves_out() {
+    let note: types::Note = serde_json::from_value(json!({"text": "hi"})).unwrap();
+    let written = serde_json::to_value(&note).unwrap();
+    assert_eq!(written["kind"], "text", "{written}");
+    let read = serde_json::from_value::<types::Note>(written).unwrap();
+    assert!(matches!(read, types::Note::TextNote(_)), "{read:?}");
+}
+
+/// A nullable property with a default (`public`, default `false`) is the default until it is set, and `None` once it
+/// is set to `None`.
+#[test]
+fn a_builder_tells_an_unset_default_from_a_null() {
+    let unset = types::ImageNote::builder().url("https://x").build().unwrap();
+    assert_eq!(unset.public, Some(false));
+    let null = types::ImageNote::builder().url("https://x").public(None).build().unwrap();
+    assert_eq!(null.public, None);
+    let set = types::ImageNote::builder().url("https://x").public(Some(true)).build().unwrap();
+    assert_eq!(set.public, Some(true));
+}
+
+/// A required property that may be `null` is set to `None` or to a value: `build` exists once it is set either way.
+#[test]
+fn a_required_nullable_value_is_set_to_none_or_a_value() {
+    let unknown = types::Restock::builder().sku("acacia").due(None).build();
+    assert_eq!(unknown.due, None);
+    let known = types::Restock::builder().due("2027-01-04".to_owned()).sku("acacia").build();
+    assert_eq!(known.due.as_deref(), Some("2027-01-04"));
+}
+
+/// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
+#[test]
+fn a_twin_checks_as_its_first_type() {
+    for value in [-1, 0, 100, 101, i64::MAX] {
+        let limit = types::PagedLimit::try_from(value).map_err(|e| e.to_string());
+        let quantity = types::Quantity::try_from(value).map_err(|e| e.to_string());
+        assert_eq!(limit.is_ok(), quantity.is_ok(), "{value}");
+        assert_eq!(limit.err(), quantity.err(), "{value}");
+    }
+    assert!(types::PagedLimit::try_from(101).is_err());
+}
+
 /// A read-only `default` and one that breaks its schema are not filled in.
 #[test]
 fn defaults_that_no_request_could_send_stay_unset() {

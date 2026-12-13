@@ -39,27 +39,90 @@ pub mod get_file {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                path: R0: String = "path",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Path = ::honig::Unset> {
+            path: Option<String>,
+            filter: Option<String>,
+            x_trace: Option<String>,
+            __state: ::core::marker::PhantomData<(Path,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    path: None,
+                    filter: None,
+                    x_trace: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {
-                filter: String = "filter",
-                x_trace: String = "X-Trace",
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            fixed {}
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Path> Params<Path> {
+            fn with_state<PathNext>(self) -> Params<PathNext> {
+                Params {
+                    path: self.path,
+                    filter: self.filter,
+                    x_trace: self.x_trace,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn path(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.path = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Path> Params<Path> {
+            pub fn filter(mut self, value: impl Into<String>) -> Self {
+                self.filter = Some(value.into());
+                self
+            }
+            pub fn x_trace(mut self, value: impl Into<String>) -> Self {
+                self.x_trace = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    path: __private::set_value(self.path),
+                    filter: self.filter,
+                    x_trace: self.x_trace,
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The file.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::GetFileOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The file.
+        Ok(types::GetFileOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -171,14 +234,19 @@ pub mod admin {
     pub const NAME: &str = "admin";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/admin";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

@@ -50,15 +50,95 @@ impl JarGrams {
 }
 ::honig::checked_num_impls!(JarGrams, i64);
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        Jar => super::Jar;
-        required {
-            name: R0: String = "name",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Jar<Name = ::honig::Unset> {
+        name: Option<String>,
+        grams: Option<types::JarGrams>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Name,)>,
+    }
+    impl Jar {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                grams: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            grams: types::JarGrams = "grams",
+    }
+    impl Default for Jar {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
+    }
+    impl super::Jar {
+        pub fn builder() -> Jar {
+            Jar::new()
+        }
+    }
+    impl<Name> Jar<Name> {
+        fn with_state<NameNext>(self) -> Jar<NameNext> {
+            Jar {
+                name: self.name,
+                grams: self.grams,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Jar<::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Jar<::honig::Checked<String>> {
+            let (value, error) = __private::parse_unless_failed(
+                "name",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.name = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Name> Jar<Name> {
+        pub fn grams(
+            mut self,
+            value: impl TryInto<types::JarGrams, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "grams",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.grams = Some(value);
+            }
+            self
+        }
+    }
+    impl Jar<::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::Jar, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(name) = self.name else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Jar {
+                name,
+                grams: self.grams,
+            };
+            Ok(value)
+        }
     }
 }

@@ -50,24 +50,71 @@ pub mod matrix_fs {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Str = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Str>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Str>,
+            ) -> Params<::honig::Set<types::Str>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Str>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -157,24 +204,71 @@ pub mod matrix_fa {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -271,24 +365,71 @@ pub mod matrix_fo {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -385,24 +526,71 @@ pub mod matrix_ta {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -499,24 +687,71 @@ pub mod matrix_to {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -613,24 +848,71 @@ pub mod label_fs {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Str = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Str>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Str>,
+            ) -> Params<::honig::Set<types::Str>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Str>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -720,24 +1002,71 @@ pub mod label_fa {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -834,24 +1163,71 @@ pub mod label_fo {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -948,24 +1324,71 @@ pub mod label_ta {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1062,24 +1485,71 @@ pub mod label_to {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1176,24 +1646,71 @@ pub mod simple_fa {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1282,24 +1799,71 @@ pub mod simple_fo {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1388,24 +1952,71 @@ pub mod simple_ta {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1502,24 +2113,71 @@ pub mod simple_to {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1610,24 +2268,71 @@ pub mod form_fa {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1713,24 +2418,71 @@ pub mod form_fo {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1817,24 +2569,71 @@ pub mod form_ta {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1916,24 +2715,71 @@ pub mod form_to {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2019,24 +2865,71 @@ pub mod space_fa {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2122,24 +3015,71 @@ pub mod space_fo {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2226,24 +3166,71 @@ pub mod pipe_fa {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2329,24 +3316,71 @@ pub mod pipe_fo {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2433,24 +3467,71 @@ pub mod deep_o {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2537,24 +3618,71 @@ pub mod header_fa {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2636,24 +3764,71 @@ pub mod header_fo {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2735,24 +3910,71 @@ pub mod header_ta {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2838,24 +4060,71 @@ pub mod header_to {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -2941,24 +4210,71 @@ pub mod cookie_ta {
         pub color: types::Arr,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Arr = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Arr>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Arr>,
+            ) -> Params<::honig::Set<types::Arr>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Arr>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -3047,24 +4363,71 @@ pub mod cookie_to {
         pub color: types::Obj,
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                color: R0: types::Obj = "color",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Color = ::honig::Unset> {
+            color: Option<types::Obj>,
+            __state: ::core::marker::PhantomData<(Color,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    color: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Color> Params<Color> {
+            fn with_state<ColorNext>(self) -> Params<ColorNext> {
+                Params {
+                    color: self.color,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn color(
+                mut self,
+                value: impl Into<types::Obj>,
+            ) -> Params<::honig::Set<types::Obj>> {
+                self.color = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Obj>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    color: __private::set_value(self.color),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

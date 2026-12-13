@@ -157,57 +157,314 @@ impl UploadScanBody {
     }
 }
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        plain UploadBody => super::UploadBody;
-        required {
-            image: R0: ::honig::Binary = "image",
-            meta: R1: types::UploadBodyMeta = "meta",
-        }
-        optional {
-            tags: Vec<String> = "tags",
-            bundle: types::UploadBodyBundle = "bundle",
-            pages: Vec<String> = "pages",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBody<Image = ::honig::Unset, Meta = ::honig::Unset> {
+        image: Option<::honig::Binary>,
+        meta: Option<types::UploadBodyMeta>,
+        tags: Option<Vec<String>>,
+        bundle: Option<types::UploadBodyBundle>,
+        pages: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<(Image, Meta)>,
     }
-    ::honig::typestate_builder! {
-        plain UploadBodyMeta => super::UploadBodyMeta;
-        required {
-            title: R0: String = "title",
+    impl UploadBody {
+        pub const fn new() -> Self {
+            Self {
+                image: None,
+                meta: None,
+                tags: None,
+                bundle: None,
+                pages: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            width: i64 = "width",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain UploadBodyBundle => super::UploadBodyBundle;
-        required {}
-        optional {
-            note: String = "note",
-            scan: ::honig::Binary = "scan",
+    impl Default for UploadBody {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain PutIconBody => super::PutIconBody;
-        required {
-            icon: R0: ::honig::Binary = "icon",
+    impl super::UploadBody {
+        pub fn builder() -> UploadBody {
+            UploadBody::new()
         }
-        optional {
-            name: String = "name",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain UploadScanBody => super::UploadScanBody;
-        required {
-            scan: R0: ::honig::Binary = "scan",
+    impl<Image, Meta> UploadBody<Image, Meta> {
+        fn with_state<ImageNext, MetaNext>(self) -> UploadBody<ImageNext, MetaNext> {
+            UploadBody {
+                image: self.image,
+                meta: self.meta,
+                tags: self.tags,
+                bundle: self.bundle,
+                pages: self.pages,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            label: String = "label",
+    }
+    impl<Meta> UploadBody<::honig::Unset, Meta> {
+        pub fn image(
+            mut self,
+            value: impl Into<::honig::Binary>,
+        ) -> UploadBody<::honig::Set<::honig::Binary>, Meta> {
+            self.image = Some(value.into());
+            self.with_state()
         }
-        fixed {}
+    }
+    impl<Image> UploadBody<Image, ::honig::Unset> {
+        pub fn meta(
+            mut self,
+            value: impl Into<types::UploadBodyMeta>,
+        ) -> UploadBody<Image, ::honig::Set<types::UploadBodyMeta>> {
+            self.meta = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Image, Meta> UploadBody<Image, Meta> {
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.tags = Some(value.into());
+            self
+        }
+        pub fn bundle(mut self, value: impl Into<types::UploadBodyBundle>) -> Self {
+            self.bundle = Some(value.into());
+            self
+        }
+        pub fn pages(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.pages = Some(value.into());
+            self
+        }
+    }
+    impl UploadBody<::honig::Set<::honig::Binary>, ::honig::Set<types::UploadBodyMeta>> {
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            super::UploadBody {
+                image: __private::set_value(self.image),
+                meta: __private::set_value(self.meta),
+                tags: self.tags,
+                bundle: self.bundle,
+                pages: self.pages,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyMeta<Title = ::honig::Unset> {
+        title: Option<String>,
+        width: Option<i64>,
+        __state: ::core::marker::PhantomData<(Title,)>,
+    }
+    impl UploadBodyMeta {
+        pub const fn new() -> Self {
+            Self {
+                title: None,
+                width: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadBodyMeta {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadBodyMeta {
+        pub fn builder() -> UploadBodyMeta {
+            UploadBodyMeta::new()
+        }
+    }
+    impl<Title> UploadBodyMeta<Title> {
+        fn with_state<TitleNext>(self) -> UploadBodyMeta<TitleNext> {
+            UploadBodyMeta {
+                title: self.title,
+                width: self.width,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl UploadBodyMeta<::honig::Unset> {
+        pub fn title(
+            mut self,
+            value: impl Into<String>,
+        ) -> UploadBodyMeta<::honig::Set<String>> {
+            self.title = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Title> UploadBodyMeta<Title> {
+        pub fn width(mut self, value: impl Into<i64>) -> Self {
+            self.width = Some(value.into());
+            self
+        }
+    }
+    impl UploadBodyMeta<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyMeta {
+            super::UploadBodyMeta {
+                title: __private::set_value(self.title),
+                width: self.width,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyBundle {
+        note: Option<String>,
+        scan: Option<::honig::Binary>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl UploadBodyBundle {
+        pub const fn new() -> Self {
+            Self {
+                note: None,
+                scan: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadBodyBundle {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadBodyBundle {
+        pub fn builder() -> UploadBodyBundle {
+            UploadBodyBundle::new()
+        }
+    }
+    impl UploadBodyBundle {
+        pub fn note(mut self, value: impl Into<String>) -> Self {
+            self.note = Some(value.into());
+            self
+        }
+        pub fn scan(mut self, value: impl Into<::honig::Binary>) -> Self {
+            self.scan = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyBundle {
+            super::UploadBodyBundle {
+                note: self.note,
+                scan: self.scan,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PutIconBody<Icon = ::honig::Unset> {
+        icon: Option<::honig::Binary>,
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<(Icon,)>,
+    }
+    impl PutIconBody {
+        pub const fn new() -> Self {
+            Self {
+                icon: None,
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PutIconBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PutIconBody {
+        pub fn builder() -> PutIconBody {
+            PutIconBody::new()
+        }
+    }
+    impl<Icon> PutIconBody<Icon> {
+        fn with_state<IconNext>(self) -> PutIconBody<IconNext> {
+            PutIconBody {
+                icon: self.icon,
+                name: self.name,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl PutIconBody<::honig::Unset> {
+        pub fn icon(
+            mut self,
+            value: impl Into<::honig::Binary>,
+        ) -> PutIconBody<::honig::Set<::honig::Binary>> {
+            self.icon = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Icon> PutIconBody<Icon> {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.name = Some(value.into());
+            self
+        }
+    }
+    impl PutIconBody<::honig::Set<::honig::Binary>> {
+        #[must_use]
+        pub fn build(self) -> super::PutIconBody {
+            super::PutIconBody {
+                icon: __private::set_value(self.icon),
+                name: self.name,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadScanBody<Scan = ::honig::Unset> {
+        scan: Option<::honig::Binary>,
+        label: Option<String>,
+        __state: ::core::marker::PhantomData<(Scan,)>,
+    }
+    impl UploadScanBody {
+        pub const fn new() -> Self {
+            Self {
+                scan: None,
+                label: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadScanBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadScanBody {
+        pub fn builder() -> UploadScanBody {
+            UploadScanBody::new()
+        }
+    }
+    impl<Scan> UploadScanBody<Scan> {
+        fn with_state<ScanNext>(self) -> UploadScanBody<ScanNext> {
+            UploadScanBody {
+                scan: self.scan,
+                label: self.label,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl UploadScanBody<::honig::Unset> {
+        pub fn scan(
+            mut self,
+            value: impl Into<::honig::Binary>,
+        ) -> UploadScanBody<::honig::Set<::honig::Binary>> {
+            self.scan = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Scan> UploadScanBody<Scan> {
+        pub fn label(mut self, value: impl Into<String>) -> Self {
+            self.label = Some(value.into());
+            self
+        }
+    }
+    impl UploadScanBody<::honig::Set<::honig::Binary>> {
+        #[must_use]
+        pub fn build(self) -> super::UploadScanBody {
+            super::UploadScanBody {
+                scan: __private::set_value(self.scan),
+                label: self.label,
+            }
+        }
     }
 }

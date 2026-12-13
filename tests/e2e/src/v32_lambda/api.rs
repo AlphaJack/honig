@@ -20,8 +20,9 @@
 )]
 #![allow(
     clippy::struct_excessive_bools,
+    clippy::struct_field_names,
     clippy::type_complexity,
-    reason = "the description decides its flags and how deep its maps and lists nest"
+    reason = "the description decides its flags, its property names and how deep its maps and lists nest"
 )]
 #![allow(
     clippy::zero_sized_map_values,
@@ -29,7 +30,7 @@
 )]
 pub use ::honig::{
     ApiError, Blob, Body, Bytes, ClientError, HandlerRequest, Operation, Rejection,
-    Request, Response, SatisfiedSecurity, ServerUrl, Transport, http, send,
+    Request, Response, SatisfiedSecurity, ServerUrl, Set, Transport, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

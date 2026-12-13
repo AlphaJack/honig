@@ -5,15 +5,7 @@
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 
 /// The Honig macros whose body is a list: each entry goes on a line of its own.
-const LISTS: [&str; 7] = [
-    "by_kind_deserialize",
-    "checked_deserialize",
-    "checked_impls",
-    "checked_text",
-    "str_enum_impls",
-    "typestate_builder",
-    "union_serialize",
-];
+const LISTS: [&str; 4] = ["checked_deserialize", "checked_impls", "checked_text", "str_enum_impls"];
 
 /// The Honig macros whose body is a list of types, printed on the line of the call.
 const TYPE_LISTS: [&str; 2] = ["built_arg", "value_arg"];
@@ -104,9 +96,7 @@ fn list_macro_text(m: &syn::ItemMacro) -> Option<String> {
     if !honig_macro(path) || !LISTS.contains(&name.as_str()) || inline(m.mac.tokens.clone()).len() <= INLINE {
         return None;
     }
-    // An optional field of a builder may end in `=> wrap, start`: its comma stays in the entry.
-    let pairs = name == "typestate_builder";
-    let body: String = lines(&m.mac.tokens, pairs).iter().map(|l| format!("    {l}\n")).collect();
+    let body: String = lines(&m.mac.tokens).iter().map(|l| format!("    {l}\n")).collect();
     Some(match m.mac.delimiter {
         syn::MacroDelimiter::Paren(_) => format!("::honig::{name}!(\n{body});\n"),
         syn::MacroDelimiter::Brace(_) | syn::MacroDelimiter::Bracket(_) => format!("::honig::{name}! {{\n{body}}}\n"),
@@ -122,8 +112,8 @@ fn types_macro_text(m: &syn::ItemMacro) -> Option<String> {
 }
 
 /// Returns the lines of a list macro's body: a header up to `;` on its own line, and each braced list as a block of one
-/// entry per line. `pairs`: in the list after `optional`, the comma after `=> wrap` stays in its entry.
-fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
+/// entry per line.
+fn lines(tokens: &TokenStream) -> Vec<String> {
     let (mut out, mut words) = (Vec::<String>::new(), Vec::<TokenTree>::new());
     for tt in tokens.clone() {
         match &tt {
@@ -137,7 +127,7 @@ fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
             }
             TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
                 let head = inline(std::mem::take(&mut words).into_iter().collect());
-                let entries = entries(&g.stream(), pairs && head == "optional");
+                let entries = entries(&g.stream());
                 let open = if head.is_empty() { "{".to_owned() } else { format!("{head} {{") };
                 if entries.is_empty() {
                     out.push(format!("{open}}}"));
@@ -156,18 +146,15 @@ fn lines(tokens: &TokenStream, pairs: bool) -> Vec<String> {
     out
 }
 
-/// Returns the entries of a list: its pieces between commas outside `<..>`. With `pairs` the first comma after a `=>`
-/// stays in its entry.
-fn entries(tokens: &TokenStream, pairs: bool) -> Vec<String> {
+/// Returns the entries of a list: its pieces between commas outside `<..>`.
+fn entries(tokens: &TokenStream) -> Vec<String> {
     let (mut pieces, mut piece, mut depth) = (vec![], Vec::<TokenTree>::new(), 0_usize);
-    let (mut arrow, mut tail) = (false, false);
+    let mut arrow = false;
     for tt in tokens.clone() {
         if let TokenTree::Punct(p) = &tt {
             match p.as_char() {
                 '<' => depth += 1,
                 '>' if !arrow => depth = depth.saturating_sub(1),
-                '>' if pairs && depth == 0 && ends_in_eq(&piece) => tail = true,
-                ',' if depth == 0 && tail => tail = false,
                 ',' if depth == 0 => {
                     pieces.push(inline(std::mem::take(&mut piece).into_iter().collect()));
                     continue;
@@ -184,11 +171,6 @@ fn entries(tokens: &TokenStream, pairs: bool) -> Vec<String> {
         pieces.push(inline(piece.into_iter().collect()));
     }
     pieces
-}
-
-/// Does `piece` end in `=`: is a `>` that follows it the end of `=>`?
-fn ends_in_eq(piece: &[TokenTree]) -> bool {
-    matches!(piece.last(), Some(TokenTree::Punct(p)) if p.as_char() == '=')
 }
 
 /// What came before a token: whether a space goes between it and a word.

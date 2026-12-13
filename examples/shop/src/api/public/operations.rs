@@ -142,34 +142,82 @@ pub mod list_products {
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Every product
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(Vec<types::Product>),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Every product
+        Ok(Vec<types::Product>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn ok(body: Vec<types::Product>) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Vec<types::Product>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: Vec<types::Product>) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::authorize::DefaultStatus;
@@ -257,51 +305,149 @@ pub mod get_product {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                product_id: R0: i64 = "productId",
-            }
-            optional {}
-            fixed {}
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<ProductId = ::honig::Unset> {
+            product_id: Option<i64>,
+            __state: ::core::marker::PhantomData<(ProductId,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A product
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Product),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Not found
-            #[status(http::StatusCode::NOT_FOUND)]
-            #[show_body]
-            NotFound(types::Problem),
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    product_id: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn ok(body: types::Product) -> Self {
-                Self::Ok(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn not_found(body: types::Problem) -> Self {
-                Self::NotFound(body)
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl<ProductId> Params<ProductId> {
+            fn with_state<ProductIdNext>(self) -> Params<ProductIdNext> {
+                Params {
+                    product_id: self.product_id,
+                    __state: ::core::marker::PhantomData,
+                }
             }
+        }
+        impl Params<::honig::Unset> {
+            pub fn product_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.product_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    product_id: __private::set_value(self.product_id),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A product
+        Ok(types::Product),
+        /// Not found
+        NotFound(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Not found
+        NotFound(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound(..) => http::StatusCode::NOT_FOUND,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Product, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::Product) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn not_found(body: types::Problem) -> Self {
+            Self::NotFound(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -432,50 +578,210 @@ pub mod authorize {
         pub code_challenge_method: Option<String>,
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                response_type: R0: String = "response_type",
-                client_id: R1: String = "client_id",
-                redirect_uri: R2: String = "redirect_uri",
-            }
-            optional {
-                scope: String = "scope",
-                state: String = "state",
-                code_challenge: String = "code_challenge",
-                code_challenge_method: String = "code_challenge_method",
-            }
-            fixed {}
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<
+            ResponseType = ::honig::Unset,
+            ClientId = ::honig::Unset,
+            RedirectUri = ::honig::Unset,
+        > {
+            response_type: Option<String>,
+            client_id: Option<String>,
+            redirect_uri: Option<String>,
+            scope: Option<String>,
+            state: Option<String>,
+            code_challenge: Option<String>,
+            code_challenge_method: Option<String>,
+            __state: ::core::marker::PhantomData<(ResponseType, ClientId, RedirectUri)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The page where the shopper signs in and grants the app its scopes
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(String),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<String, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    response_type: None,
+                    client_id: None,
+                    redirect_uri: None,
+                    scope: None,
+                    state: None,
+                    code_challenge: None,
+                    code_challenge_method: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn ok(body: String) -> Self {
-                Self::Ok(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
+        }
+        impl<
+            ResponseType,
+            ClientId,
+            RedirectUri,
+        > Params<ResponseType, ClientId, RedirectUri> {
+            fn with_state<ResponseTypeNext, ClientIdNext, RedirectUriNext>(
+                self,
+            ) -> Params<ResponseTypeNext, ClientIdNext, RedirectUriNext> {
+                Params {
+                    response_type: self.response_type,
+                    client_id: self.client_id,
+                    redirect_uri: self.redirect_uri,
+                    scope: self.scope,
+                    state: self.state,
+                    code_challenge: self.code_challenge,
+                    code_challenge_method: self.code_challenge_method,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl<ClientId, RedirectUri> Params<::honig::Unset, ClientId, RedirectUri> {
+            pub fn response_type(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>, ClientId, RedirectUri> {
+                self.response_type = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<
+            ResponseType,
+            RedirectUri,
+        > Params<ResponseType, ::honig::Unset, RedirectUri> {
+            pub fn client_id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<ResponseType, ::honig::Set<String>, RedirectUri> {
+                self.client_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<ResponseType, ClientId> Params<ResponseType, ClientId, ::honig::Unset> {
+            pub fn redirect_uri(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<ResponseType, ClientId, ::honig::Set<String>> {
+                self.redirect_uri = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<
+            ResponseType,
+            ClientId,
+            RedirectUri,
+        > Params<ResponseType, ClientId, RedirectUri> {
+            pub fn scope(mut self, value: impl Into<String>) -> Self {
+                self.scope = Some(value.into());
+                self
+            }
+            pub fn state(mut self, value: impl Into<String>) -> Self {
+                self.state = Some(value.into());
+                self
+            }
+            pub fn code_challenge(mut self, value: impl Into<String>) -> Self {
+                self.code_challenge = Some(value.into());
+                self
+            }
+            pub fn code_challenge_method(mut self, value: impl Into<String>) -> Self {
+                self.code_challenge_method = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<String>, ::honig::Set<String>, ::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    response_type: __private::set_value(self.response_type),
+                    client_id: __private::set_value(self.client_id),
+                    redirect_uri: __private::set_value(self.redirect_uri),
+                    scope: self.scope,
+                    state: self.state,
+                    code_challenge: self.code_challenge,
+                    code_challenge_method: self.code_challenge_method,
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The page where the shopper signs in and grants the app its scopes
+        Ok(String),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -658,52 +964,150 @@ pub mod token {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::TokenRequest = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::TokenRequest>,
+            __state: ::core::marker::PhantomData<(Body,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A token
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Token),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// The grant is wrong, expired or still pending
-            #[status(http::StatusCode::BAD_REQUEST)]
-            #[show_body]
-            BadRequest(types::TokenError),
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn ok(body: types::Token) -> Self {
-                Self::Ok(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn bad_request(body: types::TokenError) -> Self {
-                Self::BadRequest(body)
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
             }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::TokenRequest>,
+            ) -> Params<::honig::Set<types::TokenRequest>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::TokenRequest>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A token
+        Ok(types::Token),
+        /// The grant is wrong, expired or still pending
+        BadRequest(types::TokenError),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::BadRequest(body) => {
+                    write!(f, "status 400 (BadRequest): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The grant is wrong, expired or still pending
+        BadRequest(types::TokenError),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::BadRequest(body) => {
+                    write!(f, "status 400 (BadRequest): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::BadRequest(..) => http::StatusCode::BAD_REQUEST,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Token, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::BadRequest(body) => Err(ErrorResponse::BadRequest(body)),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::Token) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn bad_request(body: types::TokenError) -> Self {
+            Self::BadRequest(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -831,44 +1235,134 @@ pub mod authorize_device {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::AuthorizeDeviceBody = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::AuthorizeDeviceBody>,
+            __state: ::core::marker::PhantomData<(Body,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The code that the user types on another device
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::DeviceCode),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn ok(body: types::DeviceCode) -> Self {
-                Self::Ok(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::AuthorizeDeviceBody>,
+            ) -> Params<::honig::Set<types::AuthorizeDeviceBody>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::AuthorizeDeviceBody>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The code that the user types on another device
+        Ok(types::DeviceCode),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::DeviceCode, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::DeviceCode) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::authorize::DefaultStatus;
@@ -977,47 +1471,142 @@ pub mod create_account {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::AccountRequest = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::AccountRequest>,
+            __state: ::core::marker::PhantomData<(Body,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The new account
-            #[status(http::StatusCode::CREATED)]
-            #[show_body]
-            Created(types::Account),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// An account has this email already
-            #[status(http::StatusCode::CONFLICT)]
-            Conflict,
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
-                match self {
-                    Self::Created(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn created(body: types::Account) -> Self {
-                Self::Created(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::AccountRequest>,
+            ) -> Params<::honig::Set<types::AccountRequest>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::AccountRequest>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The new account
+        Created(types::Account),
+        /// An account has this email already
+        Conflict,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Created(body) => {
+                    write!(f, "status 201 (Created): {}", __private::JsonText(body))
+                }
+                Self::Conflict => f.write_str("status 409 (Conflict)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// An account has this email already
+        Conflict,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Conflict => f.write_str("status 409 (Conflict)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Conflict => http::StatusCode::CONFLICT,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Account, ErrorResponse> {
+            match self {
+                Self::Created(body) => Ok(body),
+                Self::Conflict => Err(ErrorResponse::Conflict),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn created(body: types::Account) -> Self {
+            Self::Created(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1136,14 +1725,56 @@ pub mod sign_in {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Credentials = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Credentials>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Credentials>,
+            ) -> Params<::honig::Set<types::Credentials>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Credentials>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1151,41 +1782,93 @@ pub mod sign_in {
         pub set_cookie: ::honig::SetCookie,
         pub x_csrf_token: String,
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Signed in. The cookie is the session
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent {
-                set_cookie: ::honig::SetCookie,
-                /// Send it back in the `X-CSRF-Token` header of each request that changes something
-                x_csrf_token: String,
-            },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Wrong email or password
-            #[status(http::StatusCode::UNAUTHORIZED)]
-            Unauthorized,
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Success, ErrorResponse> {
-                match self {
-                    Self::NoContent { set_cookie, x_csrf_token } => {
-                        Ok(Success {
-                            set_cookie,
-                            x_csrf_token,
-                        })
-                    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Signed in. The cookie is the session
+        NoContent {
+            set_cookie: ::honig::SetCookie,
+            /// Send it back in the `X-CSRF-Token` header of each request that changes something
+            x_csrf_token: String,
+        },
+        /// Wrong email or password
+        Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent { .. } => f.write_str("status 204 (NoContent)"),
+                Self::Unauthorized => f.write_str("status 401 (Unauthorized)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Wrong email or password
+        Unauthorized,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Unauthorized => f.write_str("status 401 (Unauthorized)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Unauthorized => http::StatusCode::UNAUTHORIZED,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Success, ErrorResponse> {
+            match self {
+                Self::NoContent { set_cookie, x_csrf_token } => {
+                    Ok(Success {
+                        set_cookie,
+                        x_csrf_token,
+                    })
+                }
+                Self::Unauthorized => Err(ErrorResponse::Unauthorized),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1324,33 +2007,80 @@ pub mod sign_out {
     pub const NAME: &str = "sign_out";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/session";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Signed out. The cookie is cleared
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent { set_cookie: ::honig::SetCookie },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
-                match self {
-                    Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Signed out. The cookie is cleared
+        NoContent { set_cookie: ::honig::SetCookie },
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent { .. } => f.write_str("status 204 (NoContent)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
-                Self::NoContent { set_cookie }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<::honig::SetCookie, ErrorResponse> {
+            match self {
+                Self::NoContent { set_cookie, .. } => Ok(set_cookie),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn no_content(set_cookie: ::honig::SetCookie) -> Self {
+            Self::NoContent { set_cookie }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1484,34 +2214,82 @@ pub mod list_deals {
     pub const NAME: &str = "list_deals";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/deals";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The deals of today
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(Vec<types::Deal>),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The deals of today
+        Ok(Vec<types::Deal>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn ok(body: Vec<types::Deal>) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Vec<types::Deal>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: Vec<types::Deal>) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::authorize::DefaultStatus;
@@ -1639,52 +2417,158 @@ pub mod checkout {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Cart = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Cart>,
+            __state: ::core::marker::PhantomData<(Body,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The order of the shopper
-            #[status(http::StatusCode::CREATED)]
-            #[show_body]
-            Created(types::Order),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// A jar of the cart is not sold, or the promo code is unknown or has expired
-            #[status(http::StatusCode::UNPROCESSABLE_ENTITY)]
-            #[show_body]
-            UnprocessableEntity(types::Problem),
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
-                match self {
-                    Self::Created(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn created(body: types::Order) -> Self {
-                Self::Created(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn unprocessable_entity(body: types::Problem) -> Self {
-                Self::UnprocessableEntity(body)
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
             }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Cart>,
+            ) -> Params<::honig::Set<types::Cart>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Cart>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The order of the shopper
+        Created(types::Order),
+        /// A jar of the cart is not sold, or the promo code is unknown or has expired
+        UnprocessableEntity(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Created(body) => {
+                    write!(f, "status 201 (Created): {}", __private::JsonText(body))
+                }
+                Self::UnprocessableEntity(body) => {
+                    write!(
+                        f, "status 422 (UnprocessableEntity): {}",
+                        __private::JsonText(body)
+                    )
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// A jar of the cart is not sold, or the promo code is unknown or has expired
+        UnprocessableEntity(types::Problem),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::UnprocessableEntity(body) => {
+                    write!(
+                        f, "status 422 (UnprocessableEntity): {}",
+                        __private::JsonText(body)
+                    )
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::UnprocessableEntity(..) => http::StatusCode::UNPROCESSABLE_ENTITY,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
+            match self {
+                Self::Created(body) => Ok(body),
+                Self::UnprocessableEntity(body) => {
+                    Err(ErrorResponse::UnprocessableEntity(body))
+                }
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn created(body: types::Order) -> Self {
+            Self::Created(body)
+        }
+        #[must_use]
+        pub const fn unprocessable_entity(body: types::Problem) -> Self {
+            Self::UnprocessableEntity(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1850,34 +2734,82 @@ pub mod list_orders {
     pub const NAME: &str = "list_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The orders of the account
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(Vec<types::Order>),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The orders of the account
+        Ok(Vec<types::Order>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn ok(body: Vec<types::Order>) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Vec<types::Order>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: Vec<types::Order>) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::authorize::DefaultStatus;
@@ -1995,35 +2927,82 @@ pub mod order_events {
     pub const NAME: &str = "order_events";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/events";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// One event each time an order of the account changes status
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Items<types::OrderEventsOkItem>),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(
-                self,
-            ) -> Result<::honig::Items<types::OrderEventsOkItem>, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// One event each time an order of the account changes status
+        Ok(::honig::Items<types::OrderEventsOkItem>),
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
                 }
             }
-            #[must_use]
-            pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
             }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::OrderEventsOkItem>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::OrderEventsOkItem>) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::authorize::DefaultStatus;
@@ -2136,41 +3115,135 @@ pub mod cancel_order {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                order_id: R0: i64 = "orderId",
-            }
-            optional {}
-            fixed {}
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset> {
+            order_id: Option<i64>,
+            __state: ::core::marker::PhantomData<(OrderId,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Cancelled
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// The account has no such order
-            #[status(http::StatusCode::NOT_FOUND)]
-            NotFound,
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<(), ErrorResponse> {
-                match self {
-                    Self::NoContent => Ok(()),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId> Params<OrderId> {
+            fn with_state<OrderIdNext>(self) -> Params<OrderIdNext> {
+                Params {
+                    order_id: self.order_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn order_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.order_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    order_id: __private::set_value(self.order_id),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Cancelled
+        NoContent,
+        /// The account has no such order
+        NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The account has no such order
+        NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound => http::StatusCode::NOT_FOUND,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+                Self::NotFound => Err(ErrorResponse::NotFound),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -2341,43 +3414,184 @@ pub mod set_gift_note {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            Params => super::Params;
-            required {
-                order_id: R0: i64 = "orderId",
-                body: R1: types::SetGiftNoteBody = "body",
-            }
-            optional {}
-            fixed {}
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset, Body = ::honig::Unset> {
+            order_id: Option<i64>,
+            body: Option<types::SetGiftNoteBody>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<(OrderId, Body)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Stored
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// The account has no such order
-            #[status(http::StatusCode::NOT_FOUND)]
-            NotFound,
-            /// Error
-            #[show_body]
-            Default { status: DefaultStatus, body: types::Problem },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<(), ErrorResponse> {
-                match self {
-                    Self::NoContent => Ok(()),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    body: None,
+                    __error: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
-                Self::Default { status, body }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId, Body> Params<OrderId, Body> {
+            fn with_state<OrderIdNext, BodyNext>(self) -> Params<OrderIdNext, BodyNext> {
+                Params {
+                    order_id: self.order_id,
+                    body: self.body,
+                    __error: self.__error,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl<Body> Params<::honig::Unset, Body> {
+            pub fn order_id(
+                mut self,
+                value: impl TryInto<i64, Error: ::core::fmt::Display>,
+            ) -> Params<::honig::Checked<i64>, Body> {
+                let (value, error) = __private::parse_unless_failed(
+                    "orderId",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.order_id = Some(value);
+                }
+                self.with_state()
+            }
+        }
+        impl<OrderId> Params<OrderId, ::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl TryInto<types::SetGiftNoteBody, Error: ::core::fmt::Display>,
+            ) -> Params<OrderId, ::honig::Checked<types::SetGiftNoteBody>> {
+                let (value, error) = __private::parse_unless_failed(
+                    "body",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Checked<i64>, ::honig::Checked<types::SetGiftNoteBody>> {
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let Some(order_id) = self.order_id else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let Some(body) = self.body else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let value = super::Params { order_id, body };
+                Ok(value)
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Stored
+        NoContent,
+        /// The account has no such order
+        NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The account has no such order
+        NotFound,
+        /// Error
+        Default { status: DefaultStatus, body: types::Problem },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound => http::StatusCode::NOT_FOUND,
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+                Self::NotFound => Err(ErrorResponse::NotFound),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn default(status: DefaultStatus, body: types::Problem) -> Self {
+            Self::Default { status, body }
         }
     }
     pub use super::cancel_order::DefaultStatus;
