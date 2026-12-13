@@ -883,8 +883,8 @@ pub mod authorize {
 }
 pub mod token {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, StatusSet, apply_auth, body_response, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, StatusSet, apply_auth, body_response, check_media,
         check_media_of, form_decode, form_encode, json_decode, json_encode_unchecked,
         new_request, response_parts, unexpected_status,
     };
@@ -1112,7 +1112,7 @@ pub mod token {
                 &["application/x-www-form-urlencoded"],
             )?;
             Ok(Self {
-                body: form_decode(None, &body)?,
+                body: form_decode(Incoming, &body)?,
             })
         }
     }
@@ -1151,10 +1151,10 @@ pub mod token {
 }
 pub mod authorize_device {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, apply_auth, body_response, check_media, check_media_of,
-        form_decode, form_encode, json_decode, json_encode_unchecked, new_request,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, form_decode, form_encode, json_decode, json_encode_unchecked,
+        new_request, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1352,7 +1352,7 @@ pub mod authorize_device {
                 &["application/x-www-form-urlencoded"],
             )?;
             Ok(Self {
-                body: form_decode(None, &body)?,
+                body: form_decode(Incoming, &body)?,
             })
         }
     }
@@ -1384,8 +1384,8 @@ pub mod authorize_device {
 }
 pub mod create_account {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, StatusSet, apply_auth, body_response, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, StatusSet, apply_auth, body_response, check_media,
         check_media_of, json_decode, json_encode_unchecked, new_request, new_response,
         response_parts, unexpected_status,
     };
@@ -1597,7 +1597,7 @@ pub mod create_account {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -1630,8 +1630,8 @@ pub mod create_account {
 }
 pub mod sign_in {
     use ::honig::__private::{
-        self, ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
+        self, ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
         body_response, check_media, check_media_of, decode_header, encode_header,
         encode_header_lines, from_param, header_error, joined_header, json_decode,
         json_encode_unchecked, new_request, new_response, response_parts,
@@ -1869,7 +1869,7 @@ pub mod sign_in {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -2300,8 +2300,8 @@ pub mod list_deals {
 }
 pub mod checkout {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, StatusSet, apply_auth, body_response, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, StatusSet, apply_auth, body_response, check_media,
         check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
         unexpected_status,
     };
@@ -2574,7 +2574,7 @@ pub mod checkout {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -3255,11 +3255,11 @@ pub mod cancel_order {
 }
 pub mod set_gift_note {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Serialization, Style, apply_auth, body_response, check_media,
-        check_media_of, encode_path, json_decode, json_encode_unchecked, new_request,
-        new_response, path_param, response_parts, text_decode_as, text_encode_as,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, Serialization, Style, apply_auth, body_response,
+        check_media, check_media_of, encode_path, json_decode, json_encode_unchecked,
+        new_request, new_response, path_param, response_parts, text_decode_as,
+        text_encode_as, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -3558,7 +3558,7 @@ pub mod set_gift_note {
             check_media(Message::content_type(req), &["text/plain"])?;
             Ok(Self {
                 order_id: path_param(captures, 0, Style::Simple, "/path/orderId")?,
-                body: text_decode_as(None, &body)?,
+                body: text_decode_as(Incoming, &body)?,
             })
         }
     }

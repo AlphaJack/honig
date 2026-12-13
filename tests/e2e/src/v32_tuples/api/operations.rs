@@ -6,9 +6,10 @@ pub enum Operation {
 }
 pub mod plan {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, apply_auth, body_response, check_media, check_media_of,
-        json_decode, json_encode, new_request, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -145,7 +146,7 @@ pub mod plan {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

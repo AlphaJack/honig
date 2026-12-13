@@ -95,8 +95,8 @@ pub mod get_mode {
 }
 pub mod create_customer {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Serialization, StatusSet, apply_auth, body_response,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, Serialization, StatusSet, apply_auth, body_response,
         check_media, check_media_of, encode_header, encode_query, from_text,
         joined_header, json_decode, json_encode, json_encode_unchecked, new_request,
         query_text, response_parts, trimmed_header, unexpected_status,
@@ -402,7 +402,7 @@ pub mod create_customer {
                     joined_header(req.headers(), "X-Team").map(trimmed_header),
                     "/header/X-Team",
                 )?,
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -434,10 +434,10 @@ pub mod create_customer {
 }
 pub mod create_shipment {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, apply_auth, body_response, check_media, check_media_of,
-        json_decode, json_encode, json_encode_unchecked, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode, json_encode_unchecked, new_request,
+        new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -630,7 +630,7 @@ pub mod create_shipment {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -656,9 +656,9 @@ pub mod create_shipment {
 }
 pub mod login {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, apply_auth, body_response, check_media, check_media_of,
-        json_decode, json_encode_unchecked, new_request, response_parts,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
         unexpected_status,
     };
     use ::honig::http;
@@ -798,7 +798,7 @@ pub mod login {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -820,9 +820,10 @@ pub mod login {
 }
 pub mod add_customer {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, form_decode, form_encode, json_decode, json_encode,
-        media_matches, new_request, new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, form_decode, form_encode, json_decode,
+        json_encode, media_matches, new_request, new_response, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -967,14 +968,14 @@ pub mod add_customer {
             )?;
             Ok(Self {
                 body: if media_matches(Message::content_type(req), "application/json") {
-                    Body::Json(json_decode(None, &body)?)
+                    Body::Json(json_decode(Incoming, &body)?)
                 } else if media_matches(
                     Message::content_type(req),
                     "application/x-www-form-urlencoded",
                 ) {
-                    Body::XWwwFormUrlencoded(form_decode(None, &body)?)
+                    Body::XWwwFormUrlencoded(form_decode(Incoming, &body)?)
                 } else {
-                    Body::Json(json_decode(None, &body)?)
+                    Body::Json(json_decode(Incoming, &body)?)
                 },
             })
         }
@@ -991,8 +992,8 @@ pub mod add_customer {
 }
 pub mod add_closed {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, form_decode, form_encode, json_decode,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, form_decode, form_encode, json_decode,
         json_encode_unchecked, media_matches, new_request, new_response, response_parts,
         unexpected_status, xml_decode, xml_encode,
     };
@@ -1151,16 +1152,16 @@ pub mod add_closed {
             )?;
             Ok(Self {
                 body: if media_matches(Message::content_type(req), "application/json") {
-                    Body::Json(json_decode(None, &body)?)
+                    Body::Json(json_decode(Incoming, &body)?)
                 } else if media_matches(
                     Message::content_type(req),
                     "application/x-www-form-urlencoded",
                 ) {
-                    Body::XWwwFormUrlencoded(form_decode(None, &body)?)
+                    Body::XWwwFormUrlencoded(form_decode(Incoming, &body)?)
                 } else if media_matches(Message::content_type(req), "application/xml") {
-                    Body::Xml(xml_decode(None, &body)?)
+                    Body::Xml(xml_decode(Incoming, &body)?)
                 } else {
-                    Body::Json(json_decode(None, &body)?)
+                    Body::Json(json_decode(Incoming, &body)?)
                 },
             })
         }
@@ -1177,8 +1178,8 @@ pub mod add_closed {
 }
 pub mod add_badge {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, form_decode, form_encode, json_decode,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, form_decode, form_encode, json_decode,
         json_encode_unchecked, media_matches, new_request, new_response, response_parts,
         unexpected_status,
     };
@@ -1329,14 +1330,14 @@ pub mod add_badge {
                             Message::content_type(req),
                             "application/json",
                         ) {
-                            Body::Json(json_decode(None, &body)?)
+                            Body::Json(json_decode(Incoming, &body)?)
                         } else if media_matches(
                             Message::content_type(req),
                             "application/x-www-form-urlencoded",
                         ) {
-                            Body::XWwwFormUrlencoded(form_decode(None, &body)?)
+                            Body::XWwwFormUrlencoded(form_decode(Incoming, &body)?)
                         } else {
-                            Body::Json(json_decode(None, &body)?)
+                            Body::Json(json_decode(Incoming, &body)?)
                         },
                     )
                 },
@@ -1355,9 +1356,9 @@ pub mod add_badge {
 }
 pub mod place_order {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1483,7 +1484,7 @@ pub mod place_order {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

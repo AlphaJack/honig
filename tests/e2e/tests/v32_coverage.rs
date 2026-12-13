@@ -746,7 +746,7 @@ proptest::proptest! {
 /// every nested checked type on the way.
 #[test]
 fn an_error_inside_a_checked_value_keeps_its_pointer() {
-    let pointer = |body: &[u8]| match json_decode::<types::ProductRequest>(Some(200), body) {
+    let pointer = |body: &[u8]| match json_decode::<types::ProductRequest, _>(Some(200), body) {
         Err(api::ClientError::Decode { pointer, .. }) => pointer,
         other => panic!("{other:?}"),
     };
@@ -1602,7 +1602,7 @@ fn a_discriminator_without_mapping_picks_an_inline_branch() {
 /// A value that no branch of a union takes points where inside it the first branch that fits fails.
 #[test]
 fn a_union_error_points_inside_the_branch() {
-    let err = json_decode::<types::Consignment>(None, br#"{"shipping": {"carrier": "Parcelforce"}}"#).unwrap_err();
+    let err = json_decode::<types::Consignment, _>(None, br#"{"shipping": {"carrier": "Parcelforce"}}"#).unwrap_err();
     assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/shipping/carrier"), "{err:?}");
 }
 
@@ -1614,6 +1614,6 @@ fn an_integer_tries_the_number_branch() {
         let lifetime: types::Lifetime = serde_json::from_value(json!(value)).unwrap();
         assert_eq!(matches!(lifetime, types::Lifetime::Integer1(_)), one, "{value}");
     }
-    let err = json_decode::<types::Lease>(None, br#"{"ttl": 5}"#).unwrap_err();
+    let err = json_decode::<types::Lease, _>(None, br#"{"ttl": 5}"#).unwrap_err();
     assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/ttl"), "{err:?}");
 }

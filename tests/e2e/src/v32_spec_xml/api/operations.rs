@@ -182,9 +182,9 @@ pub mod no_xml_object_array {
 }
 pub mod xml_attribute_prefix_and_namespace {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, new_request, new_response, response_parts,
-        unexpected_status, xml_decode, xml_encode,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, new_request, new_response,
+        response_parts, unexpected_status, xml_decode, xml_encode,
     };
     use ::honig::http;
     use super::super::types;
@@ -306,7 +306,7 @@ pub mod xml_attribute_prefix_and_namespace {
                 {
                     None
                 } else {
-                    Some(xml_decode(None, &body)?)
+                    Some(xml_decode(Incoming, &body)?)
                 },
             })
         }

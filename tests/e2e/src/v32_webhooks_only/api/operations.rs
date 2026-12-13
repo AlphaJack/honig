@@ -6,8 +6,8 @@ pub enum WebhookOperation {
 }
 pub mod order_shipped {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
-        new_response,
+        DecodeRequest, DecoderInput, EncodeResponse, Incoming, Message, check_media,
+        json_decode, new_response,
     };
     use ::honig::http;
     use super::super::types;
@@ -113,7 +113,7 @@ pub mod order_shipped {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

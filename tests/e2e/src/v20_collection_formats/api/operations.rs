@@ -409,9 +409,9 @@ pub mod list_items {
 }
 pub mod upload {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -538,7 +538,7 @@ pub mod upload {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
             })
         }
     }
@@ -554,9 +554,10 @@ pub mod upload {
 }
 pub mod tag {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, check_media, form_decode_styled,
-        form_encode_styled, new_request, new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        form_decode_styled, form_encode_styled, new_request, new_response,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -707,7 +708,7 @@ pub mod tag {
                 } else {
                     Some(
                         form_decode_styled(
-                            None,
+                            Incoming,
                             &body,
                             &[
                                 ("ids", Style::Form, Shape::Array, false),

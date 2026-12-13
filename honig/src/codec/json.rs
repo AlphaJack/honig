@@ -8,6 +8,7 @@ use serde::de::{DeserializeOwned, Deserializer};
 use serde_json::Value;
 
 use crate::ClientError;
+use crate::text::{DecodeError, DecodeSide};
 
 /// Encodes a JSON body. A float that JSON cannot write (`NaN`, an infinity) is an error.
 pub fn json_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
@@ -65,8 +66,11 @@ pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part
     Ok(())
 }
 
-/// Decodes a JSON body of a response with this status.
-pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
+/// Decodes a JSON body: a response with its status, or a request.
+///
+/// # Errors
+/// The body is no JSON text (broken syntax, an early end, invalid UTF-8), or its JSON does not fit `T`.
+pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<T, S::Error> {
     // An empty body decodes as `null` (valid for Option and unit types).
     let body = if body.iter().all(u8::is_ascii_whitespace) { b"null".as_slice() } else { body };
     // Tracking the pointer allocates per key. That doubles the cost of a large body. So only a body that fails
@@ -77,7 +81,11 @@ pub fn json_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Res
     let mut de = serde_json::Deserializer::from_slice(body);
     let value = crate::path::deserialize(crate::integral::Ints(&mut de))
         .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)));
-    value.map_err(|(pointer, e)| crate::text::decode_err_at(status, body, crate::text::without_position(&e), pointer))
+    value.map_err(|(pointer, e)| {
+        let message = crate::text::without_position(&e);
+        let error = if e.is_syntax() || e.is_eof() { DecodeError::malformed } else { DecodeError::invalid };
+        side.fail(error(body, message).at(pointer))
+    })
 }
 
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.

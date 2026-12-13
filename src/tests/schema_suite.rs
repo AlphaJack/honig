@@ -282,7 +282,7 @@ fn decoder(decoded: &[usize]) -> String {
     let arms: String = decoded
         .iter()
         .map(|i| {
-            format!("        {i} => honig::__private::json_decode::<api::types::Case{i}>(None, &body).map(drop),\n")
+            format!("        {i} => honig::__private::json_decode::<api::types::Case{i}, _>(None, &body).map(drop),\n")
         })
         .collect();
     DECODER.replace("ARMS", &arms)

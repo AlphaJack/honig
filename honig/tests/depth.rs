@@ -39,7 +39,7 @@ impl XmlShape for Order {
 #[test]
 fn a_json_body_nested_too_deep_is_an_error() {
     for body in [nested("[", "", "]"), nested("{\"a\":", "1", "}")] {
-        assert!(small_stack(move || runtime::json_decode::<Value>(None, body.as_bytes()).is_err()));
+        assert!(small_stack(move || runtime::json_decode::<Value, _>(None, body.as_bytes()).is_err()));
     }
     let text = nested("[", "", "]");
     assert!(small_stack(move || serde_json::from_str::<runtime::Content<'_>>(&text).is_err()));
@@ -48,7 +48,7 @@ fn a_json_body_nested_too_deep_is_an_error() {
 #[test]
 fn an_xml_body_nested_too_deep_is_an_error() {
     let body = ["<order>", &nested("<u>", "", "</u>"), "</order>"].concat();
-    assert!(small_stack(move || runtime::xml_decode::<Order>(None, body.as_bytes()).is_err()));
+    assert!(small_stack(move || runtime::xml_decode::<Order, _>(None, body.as_bytes()).is_err()));
 }
 
 #[test]
@@ -66,5 +66,5 @@ fn a_multipart_body_nested_too_deep_returns() {
     for _ in 0..DEEP / 100 {
         body = format!("--b\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n{body}\r\n--b--\r\n");
     }
-    small_stack(move || runtime::mixed_decode::<Value>(None, "multipart/mixed; boundary=b", body, None).ok());
+    small_stack(move || runtime::mixed_decode::<Value, _>(None, "multipart/mixed; boundary=b", body, None).ok());
 }

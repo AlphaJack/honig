@@ -766,10 +766,11 @@ pub mod get_manifest {
 }
 pub mod replace_manifest {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Style, apply_auth, check_media, encode_header, encode_path,
-        from_text, joined_header, json_decode, json_encode_unchecked, new_request,
-        new_response, path_param, response_parts, trimmed_header, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, Style, apply_auth, check_media, encode_header,
+        encode_path, from_text, joined_header, json_decode, json_encode_unchecked,
+        new_request, new_response, path_param, response_parts, trimmed_header,
+        unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "replace_manifest";
@@ -971,7 +972,7 @@ pub mod replace_manifest {
                     "/header/If-Match",
                 )?,
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

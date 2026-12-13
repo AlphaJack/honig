@@ -5,42 +5,42 @@ use std::borrow::Cow;
 use serde::de::value::{StrDeserializer, StringDeserializer};
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 
+use crate::coerce::Coerce;
 use crate::coerce::CoerceError;
-use crate::text::decode_err;
-use crate::{ClientError, coerce::Coerce};
+use crate::text::{DecodeError, DecodeSide};
 
 mod stream;
 
 use crate::xml_tree::{Role, Root, Xml, XmlNode, XmlShape, parse};
 
-/// Decodes an XML body of a response with this status.
+/// Decodes an XML body: a response with its status, or a request.
 /// Errors: the body is not well-formed XML or does not match the type.
-pub fn xml_decode<T: DeserializeOwned + XmlShape>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
-    decode_as(status, body, T::xml())
+pub fn xml_decode<T: DeserializeOwned + XmlShape, S: DecodeSide>(side: S, body: &[u8]) -> Result<T, S::Error> {
+    decode_as(body, T::xml()).map_err(|e| side.fail(e))
 }
 
-/// Decodes an XML body of a response with this status that is a list or a value.
+/// Decodes an XML body that is a list or a value, as [`xml_decode`] does.
 ///
 /// The one field of `root`, `value`, is the items or the text of the root element.
 /// Errors: the body is not well-formed XML or does not match the type.
-pub fn xml_decode_root<T: DeserializeOwned>(
-    status: Option<u16>,
+pub fn xml_decode_root<T: DeserializeOwned, S: DecodeSide>(
+    side: S,
     body: &[u8],
     root: &'static XmlNode,
-) -> Result<T, ClientError> {
-    decode_as::<Root<T>>(status, body, root).map(|r| r.value)
+) -> Result<T, S::Error> {
+    decode_as::<Root<T>>(body, root).map(|r| r.value).map_err(|e| side.fail(e))
 }
 
 /// Decodes an XML body whose root element has the shape `node`.
-fn decode_as<T: DeserializeOwned>(status: Option<u16>, body: &[u8], node: &'static XmlNode) -> Result<T, ClientError> {
-    let text = crate::text::utf8_text(status, body)?;
+fn decode_as<T: DeserializeOwned>(body: &[u8], node: &'static XmlNode) -> Result<T, DecodeError> {
+    let text = crate::text::utf8_body(body)?;
     // Most bodies decode straight from the events of the parser. The others go through the converted elements. So do
     // those that do not decode. The converted elements also say what is wrong.
     if let Some(v) = stream::decode(text, node) {
         return Ok(v);
     }
-    let value = parse(text, Role::Shaped(node)).map_err(|e| decode_err(status, body, e))?;
-    T::deserialize(XmlDe(value)).map_err(|e| decode_err(status, body, e))
+    let value = parse(text, Role::Shaped(node)).map_err(|e| DecodeError::malformed(body, e))?;
+    T::deserialize(XmlDe(value)).map_err(|e| DecodeError::invalid(body, e))
 }
 
 /// Decodes an [`Xml`] value into a type as [`Coerce`] decodes a `Value`. Text goes through `Coerce` itself. So a number

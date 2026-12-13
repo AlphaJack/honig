@@ -153,8 +153,8 @@ fn one_part(headers: &str, body: &[u8]) -> (String, Bytes) {
 
 /// Decodes `form` as a `T` once, so a form that fails is a bench bug and not a timed error, then times decoding it.
 fn decode_form<T: serde::de::DeserializeOwned + 'static>((content_type, body): (String, Bytes)) -> (usize, Work) {
-    built(runtime::multipart_decode::<T>(None, &content_type, body.clone()));
-    (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<T>(None, ct, b.clone())))
+    built(runtime::multipart_decode::<T, _>(None, &content_type, body.clone()));
+    (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<T, _>(None, ct, b.clone())))
 }
 
 /// `text` in quoted-printable: non-ASCII and `=` escaped, lines of at most 76 with soft breaks.
@@ -396,7 +396,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "json_decode",
         prepare: |size| {
             let body = built(runtime::json_encode(&order(size)));
-            (body.len(), on(body, |b| runtime::json_decode::<Order>(None, b)))
+            (body.len(), on(body, |b| runtime::json_decode::<Order, _>(None, b)))
         },
     },
     Path {
@@ -434,14 +434,14 @@ pub(crate) const PATHS: &[Path] = &[
         name: "xml_decode",
         prepare: |size| {
             let body = built(runtime::xml_encode(&order(size)));
-            (body.len(), on(body, |b| runtime::xml_decode::<Order>(None, b)))
+            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
         name: "xml_decode_root",
         prepare: |size| {
             let body = built(runtime::xml_encode_root(&order(size).line, &LINES));
-            (body.len(), on(body, |b| runtime::xml_decode_root::<Vec<Line>>(None, b, &LINES)))
+            (body.len(), on(body, |b| runtime::xml_decode_root::<Vec<Line>, _>(None, b, &LINES)))
         },
     },
     Path {
@@ -451,7 +451,7 @@ pub(crate) const PATHS: &[Path] = &[
             // the children so far is quadratic.
             let half = size / UNKNOWN_BYTES / 2;
             let body = ["<order>", &"<u/>".repeat(half), &"<id>1</id>".repeat(half), "</order>"].concat().into_bytes();
-            (body.len(), on(body, |b| runtime::xml_decode::<Order>(None, b)))
+            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
@@ -462,7 +462,7 @@ pub(crate) const PATHS: &[Path] = &[
             let order = String::from_utf8(built(runtime::xml_encode(&order(0)))).unwrap_or_default();
             let unknown: String = (0..size / UNKNOWN_BYTES).map(|i| format!("<u{i:08}/>")).collect();
             let body = order.replacen("</order>", &format!("{unknown}</order>"), 1).into_bytes();
-            (body.len(), on(body, |b| runtime::xml_decode::<Order>(None, b)))
+            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
@@ -516,7 +516,10 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let (content_type, body) = built(runtime::multipart_encode(&upload(size), &[]));
             let body = Bytes::from(body);
-            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b.clone())))
+            (
+                body.len(),
+                on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload, _>(None, ct, b.clone())),
+            )
         },
     },
     Path {
@@ -524,7 +527,10 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let (content_type, body) = foreign_form(size);
             let body = Bytes::from(body);
-            (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload>(None, ct, b.clone())))
+            (
+                body.len(),
+                on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload, _>(None, ct, b.clone())),
+            )
         },
     },
     Path {
@@ -557,7 +563,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "form_decode",
         prepare: |size| {
             let body = built(runtime::form_encode(&fields(size)));
-            (body.len(), on(body, |b| runtime::form_decode::<Value>(None, b)))
+            (body.len(), on(body, |b| runtime::form_decode::<Value, _>(None, b)))
         },
     },
     Path { name: "form_encode", prepare: |size| (size, on(fields(size), runtime::form_encode)) },
@@ -599,14 +605,14 @@ pub(crate) const PATHS: &[Path] = &[
         name: "jsonl_decode",
         prepare: |size| {
             let body = built(runtime::jsonl_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::jsonl_decode::<Value>(None, b)))
+            (body.len(), on(body, |b| runtime::jsonl_decode::<Value, _>(None, b)))
         },
     },
     Path {
         name: "jsonl_decode_typed",
         prepare: |size| {
             let body = built(runtime::jsonl_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::jsonl_decode::<Item>(None, b)))
+            (body.len(), on(body, |b| runtime::jsonl_decode::<Item, _>(None, b)))
         },
     },
     Path { name: "sse_encode", prepare: |size| (size, on(items(size), |i| runtime::sse_encode(i))) },
@@ -614,14 +620,14 @@ pub(crate) const PATHS: &[Path] = &[
         name: "sse_decode",
         prepare: |size| {
             let body = built(runtime::sse_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::sse_decode::<Value>(None, b)))
+            (body.len(), on(body, |b| runtime::sse_decode::<Value, _>(None, b)))
         },
     },
     Path {
         name: "sse_decode_typed",
         prepare: |size| {
             let body = built(runtime::sse_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::sse_decode::<Item>(None, b)))
+            (body.len(), on(body, |b| runtime::sse_decode::<Item, _>(None, b)))
         },
     },
     Path {
@@ -718,14 +724,17 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let (content_type, body) = built(runtime::mixed_encode(&items(size), "multipart/mixed", &[]));
             let body = Bytes::from(body);
-            (body.len(), on((content_type, body), |(ct, b)| runtime::mixed_decode::<Value>(None, ct, b.clone(), None)))
+            (
+                body.len(),
+                on((content_type, body), |(ct, b)| runtime::mixed_decode::<Value, _>(None, ct, b.clone(), None)),
+            )
         },
     },
     Path {
         name: "json_seq_decode",
         prepare: |size| {
             let body = built(runtime::json_seq_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::json_seq_decode::<Value>(None, b)))
+            (body.len(), on(body, |b| runtime::json_seq_decode::<Value, _>(None, b)))
         },
     },
     Path { name: "json_seq_encode", prepare: |size| (size, on(items(size), |i| runtime::json_seq_encode(i))) },
@@ -754,7 +763,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "linkset_decode",
         prepare: |size| {
             let header = built(runtime::linkset_encode(&links(size)));
-            (header.len(), on(header, |h| runtime::linkset_decode::<Value>(None, h)))
+            (header.len(), on(header, |h| runtime::linkset_decode::<Value, _>(None, h)))
         },
     },
     Path { name: "linkset_encode", prepare: |size| (size, on(links(size), runtime::linkset_encode)) },
@@ -1040,7 +1049,7 @@ pub(crate) const PATHS: &[Path] = &[
     },
     Path {
         name: "text_decode_as",
-        prepare: |size| (size, on(mixed(size).into_bytes(), |b| runtime::text_decode_as::<String>(None, b).is_ok())),
+        prepare: |size| (size, on(mixed(size).into_bytes(), |b| runtime::text_decode_as::<String, _>(None, b).is_ok())),
     },
     Path {
         name: "utf8_text",
@@ -1103,7 +1112,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let body = built(runtime::form_encode(&fields(size)));
             let styles = [("f000000", runtime::Style::Form, runtime::Shape::Primitive, true)];
-            (body.len(), on(body, move |b| runtime::form_decode_styled::<Value>(None, b, &styles).is_ok()))
+            (body.len(), on(body, move |b| runtime::form_decode_styled::<Value, _>(None, b, &styles).is_ok()))
         },
     },
     Path {
@@ -1111,7 +1120,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let body = built(runtime::form_encode(&fields(size)));
             let styles = [("f000000", runtime::Style::Form, runtime::Shape::Primitive, true)];
-            (body.len(), on(body, move |b| runtime::form_decode_with::<Value>(None, b, &styles, &[]).is_ok()))
+            (body.len(), on(body, move |b| runtime::form_decode_with::<Value, _>(None, b, &styles, &[]).is_ok()))
         },
     },
     Path {

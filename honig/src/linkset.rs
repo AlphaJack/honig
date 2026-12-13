@@ -8,7 +8,6 @@ use serde_json::{Map, Value};
 
 use crate::ClientError;
 use crate::json::to_value;
-use crate::text::decode_err;
 
 /// Target attributes RFC 9264 section 4.2.4.2 models as a list even when one is given.
 const LIST_ATTRIBUTES: [&str; 1] = ["hreflang"];
@@ -48,7 +47,7 @@ pub fn linkset_encode<T: Serialize>(v: &T) -> Result<String, ClientError> {
 /// Decodes `Link` header text into a linkset (the `application/linkset+json` model). There is one link context per
 /// anchor in order. Each relation is a list of targets.
 /// Errors: the links do not fit `T`.
-pub fn linkset_decode<T: DeserializeOwned>(status: Option<u16>, text: &str) -> Result<T, ClientError> {
+pub fn linkset_decode<T: DeserializeOwned, S: crate::text::DecodeSide>(side: S, text: &str) -> Result<T, S::Error> {
     let mut contexts: Vec<(Option<String>, Map<String, Value>)> = vec![];
     for link in split_outside_quotes(text, ',') {
         let link = link.trim();
@@ -83,13 +82,13 @@ pub fn linkset_decode<T: DeserializeOwned>(status: Option<u16>, text: &str) -> R
     }
     let linkset: Vec<Value> = contexts.into_iter().map(|(_, c)| Value::Object(c)).collect();
     let value = serde_json::json!({ "linkset": linkset });
-    serde_json::from_value(value).map_err(|e| decode_err(status, text.as_bytes(), e))
+    serde_json::from_value(value).map_err(|e| side.fail(crate::text::DecodeError::invalid(text.as_bytes(), e)))
 }
 
 /// Returns a header declared with `application/linkset` `content` (a `Link` header). Its linkset with every line
 /// joined.
 pub fn linkset_header(raw: Option<&str>) -> Option<Value> {
-    raw.and_then(|r| linkset_decode::<Value>(None, r).ok())
+    raw.and_then(|r| linkset_decode::<Value, _>(None, r).ok())
 }
 
 /// Returns a header declared with `application/linkset` `content`: the links as `Link` header text.
@@ -178,7 +177,7 @@ mod tests {
         assert!(header.contains(
             "</items?page=3>; rel=\"next\"; anchor=\"https://example.com/items\"; type=\"application/json\""
         ));
-        assert_eq!(linkset_decode::<Value>(Some(200), &header).unwrap(), model);
+        assert_eq!(linkset_decode::<Value, _>(Some(200), &header).unwrap(), model);
     }
 
     #[test]

@@ -4,6 +4,68 @@ use std::fmt;
 
 use crate::ClientError;
 
+/// A body that does not decode: where, why, and whether it is no text of its media type at all.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct DecodeError {
+    malformed: bool,
+    message: String,
+    body: bytes::Bytes,
+    pointer: String,
+}
+
+impl DecodeError {
+    /// Returns `body`, which is no text of its media type: broken syntax, an early end or invalid UTF-8.
+    pub(crate) fn malformed(body: &[u8], e: impl fmt::Display) -> Self {
+        Self { malformed: true, ..Self::invalid(body, e) }
+    }
+
+    /// Returns `body`, whose value breaks its schema.
+    pub(crate) fn invalid(body: &[u8], e: impl fmt::Display) -> Self {
+        let body = bytes::Bytes::copy_from_slice(body);
+        Self { malformed: false, message: without_value(e), body, pointer: String::new() }
+    }
+
+    /// Returns the error at `pointer`, the JSON pointer of the value that failed.
+    pub(crate) fn at(self, pointer: String) -> Self {
+        Self { pointer, ..self }
+    }
+}
+
+/// Who decodes a body, and so the error it gets: a client a response with its status (`Some(status)`), a server a
+/// request ([`Incoming`]).
+#[doc(hidden)]
+pub trait DecodeSide: Copy {
+    /// The error of this side.
+    type Error;
+    /// Returns `e` as the error of this side.
+    fn fail(self, e: DecodeError) -> Self::Error;
+}
+
+impl DecodeSide for Option<u16> {
+    type Error = ClientError;
+    fn fail(self, e: DecodeError) -> ClientError {
+        let status = self.and_then(|s| s.try_into().ok());
+        ClientError::Decode { status, message: e.message, body: e.body, pointer: e.pointer }
+    }
+}
+
+/// A server that decodes a request. A body that is no text of its media type is
+/// [`Rejection::Decode`](crate::Rejection::Decode), one whose value breaks its schema
+/// [`Rejection::Invalid`](crate::Rejection::Invalid).
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct Incoming;
+
+impl DecodeSide for Incoming {
+    type Error = crate::Rejection;
+    fn fail(self, e: DecodeError) -> crate::Rejection {
+        let malformed = e.malformed;
+        let error = None.fail(e);
+        if malformed { crate::Rejection::Decode(error.to_string()) } else { error.into() }
+    }
+}
+
 /// Returns a body that does not decode as [`ClientError::Decode`].
 pub(crate) fn decode_err(status: Option<u16>, body: &[u8], e: impl fmt::Display) -> ClientError {
     decode_err_at(status, body, e, String::new())
@@ -11,12 +73,7 @@ pub(crate) fn decode_err(status: Option<u16>, body: &[u8], e: impl fmt::Display)
 
 /// Returns a body that does not decode at `pointer` as [`ClientError::Decode`].
 pub(crate) fn decode_err_at(status: Option<u16>, body: &[u8], e: impl fmt::Display, pointer: String) -> ClientError {
-    ClientError::Decode {
-        status: status.and_then(|s| s.try_into().ok()),
-        message: without_value(e),
-        body: bytes::Bytes::copy_from_slice(body),
-        pointer,
-    }
+    status.fail(DecodeError::invalid(body, e).at(pointer))
 }
 
 /// Returns a response header that does not decode as [`ClientError::Decode`], with the response's `status` and `body`.
@@ -79,16 +136,21 @@ pub fn text_encode_as<T: serde::Serialize>(value: T) -> Result<Vec<u8>, ClientEr
 ///
 /// # Errors
 /// The body is not UTF-8.
-pub fn text_decode(status: Option<u16>, body: &[u8]) -> Result<String, ClientError> {
-    utf8_text(status, body).map(str::to_owned)
+pub fn text_decode<S: DecodeSide>(side: S, body: &[u8]) -> Result<String, S::Error> {
+    utf8_text(side, body).map(str::to_owned)
 }
 
 /// Returns a body as text.
 ///
 /// # Errors
 /// The body is not UTF-8: a server answers 400 and a client reports a body that does not decode.
-pub fn utf8_text(status: Option<u16>, body: &[u8]) -> Result<&str, ClientError> {
-    utf8(body).ok_or_else(|| decode_err(status, body, "the body is not UTF-8"))
+pub fn utf8_text<S: DecodeSide>(side: S, body: &[u8]) -> Result<&str, S::Error> {
+    utf8_body(body).map_err(|e| side.fail(e))
+}
+
+/// Returns a body as text. Errors: the body is not UTF-8.
+pub(crate) fn utf8_body(body: &[u8]) -> Result<&str, DecodeError> {
+    utf8(body).ok_or_else(|| DecodeError::malformed(body, "the body is not UTF-8"))
 }
 
 /// Returns `bytes` as text when they are UTF-8.

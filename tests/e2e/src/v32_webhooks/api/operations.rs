@@ -11,9 +11,9 @@ pub enum WebhookOperation {
 }
 pub mod subscribe {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -150,7 +150,7 @@ pub mod subscribe {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -166,8 +166,8 @@ pub mod subscribe {
 }
 pub mod new_product {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
-        new_response,
+        DecodeRequest, DecoderInput, EncodeResponse, Incoming, Message, check_media,
+        json_decode, new_response,
     };
     use ::honig::http;
     use super::super::types;
@@ -304,7 +304,7 @@ pub mod new_product {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -324,8 +324,8 @@ pub mod new_product {
 }
 pub mod on_event {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
-        new_response,
+        DecodeRequest, DecoderInput, EncodeResponse, Incoming, Message, check_media,
+        json_decode, new_response,
     };
     use ::honig::http;
     use super::super::types;
@@ -431,7 +431,7 @@ pub mod on_event {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

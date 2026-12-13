@@ -228,7 +228,8 @@ pub(crate) fn encode_contents(
 
 /// How a body is decoded: where it is and how errors propagate.
 pub(crate) struct Decode {
-    pub(crate) status: TokenStream,
+    /// The variable with the status of a response. `None` for a request.
+    pub(crate) status: Option<TokenStream>,
     pub(crate) ct: TokenStream,
     pub(crate) body: TokenStream,
     /// Error propagation (`?` or `.map_err(...)?`).
@@ -238,6 +239,13 @@ pub(crate) struct Decode {
     /// The body still to come (`stream`) of a request, or of a response whose operation has a binary body. A binary
     /// body consumes it as it arrives.
     pub(crate) stream: Option<TokenStream>,
+}
+
+impl Decode {
+    /// Returns who decodes, as a decoder of the runtime expects it: a response's status or the request.
+    fn status_expr(&self) -> TokenStream {
+        self.status.as_ref().map_or_else(|| quote!(::honig::__private::Incoming), |s| quote!(Some(#s)))
+    }
 }
 
 /// The body a decoder decodes.
@@ -293,7 +301,7 @@ pub(crate) fn validated_map(space: &Space<'_>, t: &Ty) -> Option<TokenStream> {
 
 /// Returns the expression that decodes one content and whether it is a `Result`.
 pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, bool) {
-    let (status, ct, body) = (&d.status, &d.ct, &d.body);
+    let (status, ct, body) = (&d.status_expr(), &d.ct, &d.body);
     // A multipart decoder keeps slices of the body for its parts. A clone of `Bytes` shares the buffer.
     let owned = if matches!(d.held, Held::Borrowed) { quote!(#body.clone()) } else { quote!(#body) };
     match c.kind {
@@ -358,7 +366,7 @@ pub(crate) fn decode_body(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenS
 /// `Result`. Each item has the text of its library formats checked first, and the sequence its `minItems`, `maxItems`
 /// and `uniqueItems`.
 fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, bool) {
-    let (status, body) = (&d.status, &d.body);
+    let (status, body) = (&d.status_expr(), &d.body);
     // A sequential request body the adapter left unread reaches the handler as it arrives.
     if let (true, Some(stream), Held::Taken) = (c.streams(), &d.stream, d.held) {
         let framing = framing(c.kind);

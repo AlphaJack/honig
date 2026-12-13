@@ -9,10 +9,11 @@ pub enum Operation {
 }
 pub mod upload {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, check_media, decode_header,
-        encode_header, from_param, multipart_decode, multipart_encode_with, new_request,
-        new_response, part_header, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        decode_header, encode_header, from_param, multipart_decode,
+        multipart_encode_with, new_request, new_response, part_header, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -265,7 +266,7 @@ pub mod upload {
                     )?,
                     "/body/meta/X-Revision",
                 )?,
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
             })
         }
     }
@@ -281,9 +282,9 @@ pub mod upload {
 }
 pub mod put_icon {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -424,7 +425,7 @@ pub mod put_icon {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
                 part_types: ::honig::PartTypes::new(),
             })
         }
@@ -441,9 +442,10 @@ pub mod put_icon {
 }
 pub mod upload_scan {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode_with, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode,
+        multipart_encode_with, new_request, new_response, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -575,7 +577,7 @@ pub mod upload_scan {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
             })
         }
     }
@@ -591,9 +593,9 @@ pub mod upload_scan {
 }
 pub mod deploy {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "deploy";
@@ -721,7 +723,7 @@ pub mod deploy {
                 {
                     None
                 } else {
-                    Some(multipart_decode(None, Message::content_type(req), body)?)
+                    Some(multipart_decode(Incoming, Message::content_type(req), body)?)
                 },
             })
         }

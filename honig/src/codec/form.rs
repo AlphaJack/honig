@@ -12,7 +12,7 @@ use crate::media::is_xml_media;
 use crate::media::json_type;
 use crate::params::{Pair, QueryMedia, encode_query_value};
 use crate::scalar::scalar;
-use crate::text::{decode_err, decode_err_at, utf8_text};
+use crate::text::{DecodeError, DecodeSide, utf8_body, utf8_text};
 use crate::{
     ClientError, coerce::Coerce, params::Serialization, params::Shape, params::Style, params::decode_query,
     params::parse_query,
@@ -114,49 +114,48 @@ pub fn form_encode_with<T: Serialize>(
 
 /// Decodes a form body. Styled fields (name, style, shape, explode) decode like query parameters.
 /// Errors: the fields do not fit `T`.
-pub fn form_decode_styled<T: DeserializeOwned>(
-    status: Option<u16>,
+pub fn form_decode_styled<T: DeserializeOwned, S: DecodeSide>(
+    side: S,
     body: &[u8],
     styles: &[(&'static str, Style, Shape, bool)],
-) -> Result<T, ClientError> {
-    form_decode_with(status, body, styles, &[])
+) -> Result<T, S::Error> {
+    form_decode_with(side, body, styles, &[])
 }
 
 /// Returns [`form_decode_styled`] that decodes fields whose `encoding.contentType` is XML or JSON in it.
 /// Errors: a field is not in its type or the fields do not fit `T`.
-pub fn form_decode_with<T: DeserializeOwned>(
-    status: Option<u16>,
+pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
+    side: S,
     body: &[u8],
     styles: &[(&'static str, Style, Shape, bool)],
     types: &[(&str, &str)],
-) -> Result<T, ClientError> {
-    let fields = form_fields(status, body, styles, types)?;
+) -> Result<T, S::Error> {
+    let fields = form_fields(body, styles, types).map_err(|e| side.fail(e))?;
     T::deserialize(Coerce(Value::Object(fields))).map_err(|e| {
         // Tracking the pointer allocates per key. So only a body that fails is decoded again with tracking to say
         // where.
-        let pointer = form_fields(status, body, styles, types)
+        let pointer = form_fields(body, styles, types)
             .ok()
             .and_then(|fields| crate::path::deserialize::<_, T>(Coerce(Value::Object(fields))).err())
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        decode_err_at(status, body, e, pointer)
+        side.fail(DecodeError::invalid(body, e).at(pointer))
     })
 }
 
 /// Returns the fields of a form body as an object: styled fields decode like query parameters, typed ones in their
 /// media type. Errors: a styled field or a typed one does not decode.
 fn form_fields(
-    status: Option<u16>,
     body: &[u8],
     styles: &[(&'static str, Style, Shape, bool)],
     types: &[(&str, &str)],
-) -> Result<Map<String, Value>, ClientError> {
-    let text = utf8_text(status, body)?;
+) -> Result<Map<String, Value>, DecodeError> {
+    let text = utf8_body(body)?;
     let pairs = parse_query(text);
     let mut o = Map::new();
     for (name, style, shape, explode) in styles {
         if let Some(v) =
-            decode_query(&pairs, name, "", *style, *shape, *explode).map_err(|e| field_err(status, body, name, &e))?
+            decode_query(&pairs, name, "", *style, *shape, *explode).map_err(|e| field_err(body, name, &e))?
         {
             o.insert((*name).to_owned(), v);
         }
@@ -170,28 +169,28 @@ fn form_fields(
     }
     for (prop, media) in types {
         if let Some(field) = o.get_mut(*prop) {
-            typed_field(field, media).map_err(|e| decode_err(status, body, e))?;
+            typed_field(field, media).map_err(|e| DecodeError::malformed(body, e))?;
         }
     }
     Ok(o)
 }
 
 /// Returns the error of the form field `name` that does not decode: it is at `/name` in the body.
-fn field_err(status: Option<u16>, body: &[u8], name: &str, e: &crate::Rejection) -> ClientError {
+fn field_err(body: &[u8], name: &str, e: &crate::Rejection) -> DecodeError {
     let message = e.violations().first().map_or_else(|| e.to_string(), |v| v.message.clone());
-    decode_err_at(status, body, message, format!("/{name}"))
+    DecodeError::invalid(body, message).at(format!("/{name}"))
 }
 
 /// Decodes an `application/x-www-form-urlencoded` body.
-pub fn form_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
-    let text = utf8_text(status, body)?;
+pub fn form_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<T, S::Error> {
+    let text = utf8_text(side, body)?;
     T::deserialize(Form(sorted_pairs(text))).map_err(|e| {
         // Read again with tracking only once it failed, to say where: tracking allocates per key.
         let pointer = crate::path::deserialize::<_, T>(Form(sorted_pairs(text)))
             .err()
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
-        decode_err_at(status, body, e, pointer)
+        side.fail(DecodeError::invalid(body, e).at(pointer))
     })
 }
 
@@ -413,7 +412,7 @@ mod tests {
         assert_eq!(Ok(fields), through_object(b"b=2&a=1&c=%20"));
         let one: Order = form_decode(Some(200), b"id=1&tags=x&done=false").unwrap();
         assert_eq!(one.tags, ["x"], "one value where a list is expected is a list of one");
-        assert!(form_decode::<Order>(Some(200), b"id=x&tags=a&done=true").is_err());
+        assert!(form_decode::<Order, _>(Some(200), b"id=x&tags=a&done=true").is_err());
         assert!(through_object::<Order>(b"id=x&tags=a&done=true").is_err());
     }
 
@@ -439,7 +438,7 @@ mod tests {
         assert_eq!(data, want);
         let body = form_encode_with(&data, &[], &types).unwrap();
         assert_eq!(String::from_utf8_lossy(&body), "code=1234&count=42&extra=%3Cinfo%3Eabc%3C%2Finfo%3E");
-        assert_eq!(form_decode_with::<FormData>(Some(200), &body, &[], &types).unwrap(), want);
+        assert_eq!(form_decode_with::<FormData, _>(Some(200), &body, &[], &types).unwrap(), want);
     }
 
     #[test]

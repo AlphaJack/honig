@@ -995,7 +995,7 @@ fn response_arm(
         quote!(#op_mod::#e)
     };
     let decode = Decode {
-        status: quote!(Some(status)),
+        status: Some(quote!(status)),
         ct: quote!(ct),
         body: quote!(body),
         q: quote!(?),
