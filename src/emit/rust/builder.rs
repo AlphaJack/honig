@@ -16,6 +16,9 @@ pub(crate) struct Member {
     ty: TokenStream,
     wire: Literal,
     deprecated: bool,
+    /// Is the member's type `()`? A plain setter then accepts `()` itself: `Some(value.into())` would pass a unit value
+    /// to a function (`clippy::unit_arg`).
+    unit: bool,
     slot: Slot,
 }
 
@@ -55,6 +58,7 @@ impl Member {
             ty,
             wire: lit(wire),
             deprecated: false,
+            unit: false,
             slot: Slot::Required,
         }
     }
@@ -62,6 +66,12 @@ impl Member {
     /// Marks the setter of an optional member `#[deprecated]` when `deprecated`.
     pub(crate) const fn deprecated(mut self, deprecated: bool) -> Self {
         self.deprecated = deprecated;
+        self
+    }
+
+    /// Marks a member whose type is `()` when `unit`.
+    pub(crate) const fn unit(mut self, unit: bool) -> Self {
+        self.unit = unit;
         self
     }
 
@@ -146,7 +156,9 @@ impl Member {
     /// `impl Into`; any other parses its value and keeps the first error.
     fn setter_input(&self, plain: bool) -> (TokenStream, TokenStream) {
         let t = &self.ty;
-        if plain {
+        if plain && self.unit {
+            (t.clone(), self.store(&quote!(value)))
+        } else if plain {
             (quote!(impl Into<#t>), self.store(&quote!(value.into())))
         } else {
             (quote!(impl TryInto<#t, Error: ::core::fmt::Display>), store_parsed(&self.wire, self))

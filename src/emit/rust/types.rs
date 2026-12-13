@@ -7,7 +7,7 @@ use quote::{format_ident, quote};
 use std::collections::BTreeMap;
 
 use super::builder::{Builder, Member, Start};
-use super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
+use super::syntax::{doc_opt, has_float, holds, ident, is_unit_ty, lit, ty};
 use super::{Entry, ItemKind, Part};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
@@ -22,7 +22,7 @@ mod enums;
 mod from_request;
 
 pub(super) use defaults::default_expr;
-use defaults::{const_default, field_default, is_arg, is_unit, struct_default};
+use defaults::{const_default, field_default, is_arg, is_unit, struct_default, unit_value};
 use enums::{one_of, reads_added, str_enum, union};
 
 /// Returns `types.rs`. A type spelt out twice is declared once and the others are `pub type` aliases of it
@@ -536,8 +536,8 @@ fn default_impl(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra:
             let fun = format_ident!("default_{}", snake(&f.name));
             quote!(#n: Self::#fun(),)
         } else if is_unit(space, f) {
-            // Braces: the field's type may be an alias of the unit struct, which is no value by its name.
-            quote!(#n: #t {},)
+            let value = unit_value(space, f, &t);
+            quote!(#n: #value,)
         } else {
             quote!(#n: <#t>::default(),)
         }
@@ -828,9 +828,8 @@ fn struct_new(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra: &
         } else if arg(f) {
             quote!(#n,)
         } else if is_unit(space, f) {
-            // Braces: the field's type may be an alias of the unit struct, which is no value by its name.
-            let t = field_ty(space, f);
-            quote!(#n: #t {},)
+            let value = unit_value(space, f, &field_ty(space, f));
+            quote!(#n: #value,)
         } else if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
             quote!(#n: Self::#fun(),)
@@ -962,7 +961,7 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
         .filter(|f| is_arg(space, f))
         .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required_option(f.ty.is_option()));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
-        let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated);
+        let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated).unit(is_unit_ty(space, &f.ty));
         if field_default(space, f).is_some() {
             let fun = format_ident!("default_{}", snake(&f.name));
             match space.types.nullable(&f.ty) {
@@ -979,8 +978,8 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
         }
     });
     let units = s.fields.iter().filter(|f| !is_arg(space, f) && is_unit(space, f)).map(|f| {
-        let (n, t) = (snake_ident(&f.name), field_ty_in(space, f, true));
-        quote!(#n: #t {},)
+        let (n, value) = (snake_ident(&f.name), unit_value(space, f, &field_ty_in(space, f, true)));
+        quote!(#n: #value,)
     });
     let extra = ident(&super::syntax::extra_field(s));
     let extras = extra_inits(s, &extra);

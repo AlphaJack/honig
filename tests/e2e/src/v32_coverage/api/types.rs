@@ -10,6 +10,30 @@ use ::honig::__private::{
 };
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ProductRetirement {
+        pub sku: String,
+        pub retired: (),
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub replacement: Option<()>,
+    }
+}
+impl ProductRetirement {
+    #[must_use]
+    pub fn new(sku: impl Into<String>) -> Self {
+        Self {
+            sku: sku.into(),
+            retired: (),
+            replacement: None,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct WarehouseInventoryReservationCancellationConfirmationSummary {
         #[serde(
@@ -13305,6 +13329,66 @@ impl TryFrom<serde_json::Value> for WalletDependentSchemasCvc {
 pub mod builders {
     use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductRetirement<Sku = ::honig::Unset> {
+        sku: Option<String>,
+        replacement: Option<()>,
+        __state: ::core::marker::PhantomData<(Sku,)>,
+    }
+    impl ProductRetirement {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                replacement: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductRetirement {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductRetirement {
+        pub fn builder() -> ProductRetirement {
+            ProductRetirement::new()
+        }
+    }
+    impl<Sku> ProductRetirement<Sku> {
+        fn with_state<SkuNext>(self) -> ProductRetirement<SkuNext> {
+            ProductRetirement {
+                sku: self.sku,
+                replacement: self.replacement,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ProductRetirement<::honig::Unset> {
+        pub fn sku(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductRetirement<::honig::Set<String>> {
+            self.sku = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Sku> ProductRetirement<Sku> {
+        pub fn replacement(mut self, value: ()) -> Self {
+            self.replacement = Some(value);
+            self
+        }
+    }
+    impl ProductRetirement<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::ProductRetirement {
+            super::ProductRetirement {
+                sku: set_value(self.sku),
+                replacement: self.replacement,
+                retired: (),
+            }
+        }
+    }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct WarehouseInventoryReservationCancellationConfirmationSummary {

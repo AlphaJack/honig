@@ -410,6 +410,14 @@ webhooks:
       responses: {'200': {description: ok}}
 components:
   schemas:
+    # `null` alone, required and optional, in a builder whose setters cannot fail.
+    ProductRetirement:
+      type: object
+      required: [sku, retired]
+      properties:
+        sku: {type: string}
+        retired: {type: 'null'}
+        replacement: {type: 'null'}
     WarehouseInventoryReservationCancellationConfirmationSummary:
       type: object
       properties:

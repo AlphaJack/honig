@@ -18,7 +18,7 @@ use super::shared::{
 use crate::emit::rust::builder::{Builder, Member, Start};
 use crate::emit::rust::names::{off_prelude, pascal_with, snake};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{builder_setter, converts};
+use crate::emit::rust::syntax::{builder_setter, converts, is_unit_ty};
 use crate::emit::rust::syntax::{doc_opt, ident, json_tokens, lit, mentions, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::emit::rust::types::parses;
@@ -909,12 +909,16 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire).required_option(p.ty.is_option());
+    let member = |p: &Param| {
+        Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
+            .required_option(p.ty.is_option())
+            .unit(is_unit_ty(space, &p.ty))
+    };
     let mut members: Vec<Member> = new_args(space, op).into_iter().map(member).collect();
-    let body_member = |t: &TokenStream| Member::new(&Name::new("body"), t.clone(), "body");
+    let body_member = |(t, unit): &(TokenStream, bool)| Member::new(&Name::new("body"), t.clone(), "body").unit(*unit);
     let body = op.body.as_ref().map(|b| match &b.contents[..] {
-        [c] => (b.required, content_ty(space, c)),
-        _ => (b.required, quote!(super::Body)),
+        [c] => (b.required, (content_ty(space, c), !blob(c) && is_unit_ty(space, &c.ty))),
+        _ => (b.required, (quote!(super::Body), false)),
     });
     if let Some((true, t)) = &body {
         members.push(body_member(t));
@@ -928,10 +932,14 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
             continue;
         }
         members.push(if p.ty.is_option() {
-            Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire).deprecated(p.deprecated).option()
+            Member::new(&p.name, ty(space, p.ty.non_null(), true), &p.wire)
+                .deprecated(p.deprecated)
+                .unit(is_unit_ty(space, &p.ty))
+                .option()
         } else {
             Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
                 .deprecated(p.deprecated)
+                .unit(is_unit_ty(space, &p.ty))
                 .optional(Start::Value(param_start(space, p)))
         });
     }
