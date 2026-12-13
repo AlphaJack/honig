@@ -21,7 +21,7 @@ const EVENTS: u64 = 100;
 fn an_event_of_one_data_line_decodes_without_a_map() {
     let body: String = (0..EVENTS).map(|n| format!("data: {{\"price\":{n}}}\n\n")).collect();
     let mark = counting::start();
-    let ticks = sse_decode::<Tick>(Some(200), body.as_bytes()).unwrap();
+    let ticks = sse_decode::<Tick, _>(Some(200), body.as_bytes()).unwrap();
     let (allocations, _) = mark.stop();
     assert_eq!(ticks.len(), 100);
     println!("{EVENTS} events: {allocations} allocations");

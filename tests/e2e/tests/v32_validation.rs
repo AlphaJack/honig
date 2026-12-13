@@ -125,6 +125,23 @@ async fn each_violation_names_its_keyword() {
     }
 }
 
+/// A body that is no JSON text reaches `error_response` as `Decode`, which breaks no keyword. JSON of the wrong shape
+/// is `Invalid`.
+#[tokio::test]
+async fn a_body_that_is_not_json_breaks_no_keyword() {
+    for (body, keyword) in [
+        (b"{".as_slice(), None),
+        (br#"{"name": "Ana", "tier": "gold""#.as_slice(), None),
+        (b"{\"name\": \"\xff\", \"tier\": \"gold\"}".as_slice(), None),
+        (br#"{"name": 5, "tier": "gold"}"#.as_slice(), Some(b"type".as_slice())),
+    ] {
+        let r = post("/customers", "application/json", body.to_vec()).await;
+        let sent = String::from_utf8_lossy(body);
+        assert_eq!(r.status().as_u16(), 400, "{sent}");
+        assert_eq!(r.headers().get("x-keyword").map(HeaderValue::as_bytes), keyword, "{sent}");
+    }
+}
+
 /// `if kind == international then required: [customs]` is typed. `customs` is a
 /// `String` in the `International` variant. So a body without it does not decode.
 #[tokio::test]

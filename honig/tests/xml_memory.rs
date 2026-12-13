@@ -63,7 +63,7 @@ const LINES: usize = 50_000;
 /// Peak heap during the decode beyond what was live before it divided by the size of the body.
 fn overhead(body: &[u8]) -> f64 {
     let mark = counting::start();
-    let order = xml_decode::<Order>(Some(200), body).unwrap();
+    let order = xml_decode::<Order, _>(Some(200), body).unwrap();
     let (_, peak) = mark.stop();
     drop(order);
     #[expect(clippy::cast_precision_loss, reason = "a ratio of sizes far below 2^52")]
@@ -92,7 +92,7 @@ fn an_unlisted_element_costs_its_name_once() {
     let unknown = "<extra><note>gift</note></extra>".repeat(usize::try_from(UNKNOWN).unwrap());
     let body = format!("<order id=\"o-1\">{unknown}</order>").into_bytes();
     let mark = counting::start();
-    let order = xml_decode::<Order>(Some(200), &body).unwrap();
+    let order = xml_decode::<Order, _>(Some(200), &body).unwrap();
     let (allocations, _) = mark.stop();
     drop(order);
     println!("{UNKNOWN} unlisted elements: {allocations} allocations");

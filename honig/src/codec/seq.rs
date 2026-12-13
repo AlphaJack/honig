@@ -5,6 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::json_decode;
 use crate::ClientError;
+use crate::text::DecodeSide;
 
 /// The byte before each record of a JSON Text Sequence (RFC 7464).
 pub(crate) const RECORD_SEPARATOR: u8 = 0x1e;
@@ -26,8 +27,8 @@ pub(crate) fn jsonl_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Result<(
 }
 
 /// Decodes a JSON Lines body.
-pub fn jsonl_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<Vec<T>, ClientError> {
-    body.split(|b| *b == b'\n').filter(|r| !blank_record(r)).map(|r| json_record(status, r)).collect()
+pub fn jsonl_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<Vec<T>, S::Error> {
+    body.split(|b| *b == b'\n').filter(|r| !blank_record(r)).map(|r| json_record(side, r)).collect()
 }
 
 /// Returns JSON Text Sequences (RFC 7464): RS + JSON + LF.
@@ -46,8 +47,8 @@ pub(crate) fn json_seq_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Resul
 }
 
 /// Decodes an RFC 7464 JSON text sequence.
-pub fn json_seq_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<Vec<T>, ClientError> {
-    body.split(|b| *b == RECORD_SEPARATOR).filter(|r| !blank_record(r)).map(|r| json_record(status, r)).collect()
+pub fn json_seq_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<Vec<T>, S::Error> {
+    body.split(|b| *b == RECORD_SEPARATOR).filter(|r| !blank_record(r)).map(|r| json_record(side, r)).collect()
 }
 
 /// Returns whether a JSON Lines or `json-seq` record carries no item: whitespace and record separators only.
@@ -57,8 +58,8 @@ pub(crate) fn blank_record(record: &[u8]) -> bool {
 
 /// Returns one JSON Lines or `json-seq` record without its record separator. It is decoded as a JSON body is (with
 /// `simd` by sonic-rs).
-pub(crate) fn json_record<T: DeserializeOwned>(status: Option<u16>, record: &[u8]) -> Result<T, ClientError> {
-    json_decode(status, record.strip_prefix(&[RECORD_SEPARATOR]).unwrap_or(record))
+pub(crate) fn json_record<T: DeserializeOwned, S: DecodeSide>(side: S, record: &[u8]) -> Result<T, S::Error> {
+    json_decode(side, record.strip_prefix(&[RECORD_SEPARATOR]).unwrap_or(record))
 }
 
 #[cfg(test)]

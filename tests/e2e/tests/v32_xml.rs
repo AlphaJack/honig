@@ -5,10 +5,12 @@ mod support;
 
 use e2e::v32_xml::api::{self, operations as ops, types};
 use honig::__private::Message;
+use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::__private::xml_decode;
 use honig::__private::xml_encode;
 use honig::Body;
+use honig::Rejection;
 use honig::http::HeaderValue;
 use honig::http::Request;
 use honig::http::StatusCode;
@@ -37,8 +39,18 @@ fn cdata_and_inline_nodes_on_the_wire() {
 struct Shipments(std::sync::Mutex<Option<ops::create_shipment::Media>>);
 
 impl api::Api for Shipments {
+    /// Answers with the message. Names in `x-rejection` whether the body was no XML (`decode`) or broke the schema.
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
-        rejection.json(&types::Problem::new(rejection.message()))
+        let kind = if matches!(rejection.rejection, Rejection::Decode(_)) {
+            "decode"
+        } else if matches!(rejection.rejection, Rejection::Invalid(_)) {
+            "invalid"
+        } else {
+            "other"
+        };
+        let mut r = rejection.json(&types::Problem::new(rejection.message()));
+        r.headers_mut().insert("x-rejection", HeaderValue::from_static(kind));
+        r
     }
 
     async fn create_shipment(
@@ -136,6 +148,27 @@ async fn the_handler_sees_the_media_type_accept_chose() {
         let service = api::Server::new(Arc::clone(&seen)).into_service();
         service.handle(request(accept).await).await;
         assert_eq!(*seen.0.lock().unwrap(), Some(want), "{accept}");
+    }
+}
+
+/// A body that is no XML text reaches `error_response` as `Decode`: broken tags, an early end, invalid UTF-8. XML that
+/// misses a required element is `Invalid`.
+#[tokio::test]
+async fn a_body_that_is_not_xml_is_a_decode_rejection() {
+    for (method, path, body, kind) in [
+        ("POST", "/shipments", b"<shipment><id>1</recipient>".as_slice(), "decode"),
+        ("POST", "/shipments", b"<shipment><id>1</id>".as_slice(), "decode"),
+        ("POST", "/shipments", b"<shipment><recipient>\xff</recipient></shipment>".as_slice(), "decode"),
+        ("PUT", "/parcels", b"<labels><label>a</labels>".as_slice(), "decode"),
+        ("POST", "/shipments", b"<shipment><recipient>Ann</recipient></shipment>".as_slice(), "invalid"),
+    ] {
+        let mut req = new_request(method, path.to_owned(), vec![]).unwrap();
+        req.headers_mut().insert("content-type", HeaderValue::from_static("application/xml"));
+        *req.body_mut() = Body::from(body.to_vec());
+        let r = api::Server::new(Shipments::default()).into_service().handle(req).await;
+        let sent = String::from_utf8_lossy(body);
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST, "{sent}");
+        assert_eq!(r.headers().get("x-rejection").map(HeaderValue::as_bytes), Some(kind.as_bytes()), "{sent}");
     }
 }
 

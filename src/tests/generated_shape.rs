@@ -1109,9 +1109,9 @@ fn only_an_any_of_that_loses_a_branch_warns_of_a_tie() {
     assert!(warned(json!([object("color"), object("price"), {"type": "string"}])));
 }
 
-/// A server decodes a request body with no status (`None`), a client a response with its status.
+/// A server decodes a request body as `Incoming`, a client a response with its status.
 #[test]
-fn a_request_decodes_without_a_status() {
+fn a_request_decodes_as_incoming() {
     let body = json!({"required": true, "content": {"application/json": {"schema": {"type": "object"}}}});
     let doc = common::spec(
         "3.1.0",
@@ -1121,7 +1121,7 @@ fn a_request_decodes_without_a_status() {
     );
     let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let ops = common::file(&files, "operations.rs");
-    assert!(ops.contains("json_decode(None, &body)"), "{ops}");
+    assert!(ops.contains("json_decode(Incoming, &body)"), "{ops}");
     assert!(ops.contains("json_decode(Some(status), &body)"), "{ops}");
 }
 

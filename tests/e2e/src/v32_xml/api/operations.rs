@@ -10,10 +10,10 @@ pub enum Operation {
 }
 pub mod create_shipment {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, check_media_of, content_type_of, json_decode,
-        json_encode_unchecked, media_matches, new_request, new_response, response_parts,
-        unexpected_status, xml_decode, xml_encode,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, check_media_of, content_type_of,
+        json_decode, json_encode_unchecked, media_matches, new_request, new_response,
+        response_parts, unexpected_status, xml_decode, xml_encode,
     };
     use ::honig::http;
     use super::super::types;
@@ -201,7 +201,7 @@ pub mod create_shipment {
             let DecoderInput { request: req, body, media, .. } = incoming;
             check_media(Message::content_type(req), &["application/xml"])?;
             Ok(Self {
-                body: xml_decode(None, &body)?,
+                body: xml_decode(Incoming, &body)?,
                 media: Media::from_index(media),
             })
         }
@@ -359,10 +359,10 @@ pub mod list_parcels {
 }
 pub mod label_parcels {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Placement, XmlField, XmlNode, apply_auth, body_response,
-        check_media, check_media_of, new_request, response_parts, unexpected_status,
-        xml_decode_root, xml_encode_root,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, Placement, XmlField, XmlNode, apply_auth,
+        body_response, check_media, check_media_of, new_request, response_parts,
+        unexpected_status, xml_decode_root, xml_encode_root,
     };
     use ::honig::http;
     pub const NAME: &str = "label_parcels";
@@ -540,7 +540,7 @@ pub mod label_parcels {
             check_media(Message::content_type(req), &["application/xml"])?;
             Ok(Self {
                 body: xml_decode_root(
-                    None,
+                    Incoming,
                     &body,
                     {
                         static ROOT: XmlNode = XmlNode {

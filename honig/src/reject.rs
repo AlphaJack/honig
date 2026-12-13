@@ -37,7 +37,8 @@ pub enum Rejection {
     /// The body has a `Content-Encoding` other than `identity`, which the server does not inflate: the coding sent
     /// (415, RFC 9110 section 15.5.16). A layer outside the server inflates it.
     UnsupportedEncoding(String),
-    /// The body does not decode for a cause that points to no place in the request (400).
+    /// The body does not decode for a cause that points to no place in the request, such as a JSON body that is no JSON
+    /// text (400).
     Decode(String),
     /// The body did not arrive. The connection broke or a timeout of yours passed. It carries why (400).
     Unreadable(String),
@@ -721,10 +722,12 @@ mod tests {
         struct Item {
             a: u8,
         }
-        let rejection = |body: &[u8]| Rejection::from(crate::__private::json_decode::<Item>(None, body).unwrap_err());
+        let rejection =
+            |body: &[u8]| Rejection::from(crate::__private::json_decode::<Item, _>(None, body).unwrap_err());
         assert_eq!(rejection(b"{}").to_string(), "/body/a: is required");
         assert_eq!(rejection(br#"{"a":1,"b":2}"#).to_string(), "/body/b: is not allowed (additionalProperties)");
-        let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8>(None, b"-7").unwrap_err() else {
+        let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8, _>(None, b"-7").unwrap_err()
+        else {
             panic!("a decode error")
         };
         assert_eq!(message, "invalid value: expected u8");

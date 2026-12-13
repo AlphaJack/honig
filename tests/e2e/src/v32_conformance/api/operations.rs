@@ -582,9 +582,9 @@ pub mod get_item {
 }
 pub mod post_closed {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -731,7 +731,7 @@ pub mod post_closed {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -747,9 +747,9 @@ pub mod post_closed {
 }
 pub mod optional_body {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "optional_body";
@@ -900,7 +900,7 @@ pub mod optional_body {
                 {
                     None
                 } else {
-                    Some(json_decode(None, &body)?)
+                    Some(json_decode(Incoming, &body)?)
                 },
             })
         }
@@ -917,9 +917,9 @@ pub mod optional_body {
 }
 pub mod post_product {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1066,7 +1066,7 @@ pub mod post_product {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -1082,9 +1082,9 @@ pub mod post_product {
 }
 pub mod upload {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1232,7 +1232,7 @@ pub mod upload {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
             })
         }
     }

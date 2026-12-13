@@ -7,11 +7,11 @@ pub enum Operation {
 }
 pub mod add_note {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, apply_auth, check_media, check_media_of, encode_json_header,
-        first_header, from_json_param, header_error, json_header, new_request,
-        new_response, response_parts, text_decode_as, text_encode_as, to_value,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, check_media, check_media_of,
+        encode_json_header, first_header, from_json_param, header_error, json_header,
+        new_request, new_response, response_parts, text_decode_as, text_encode_as,
+        to_value, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -182,7 +182,7 @@ pub mod add_note {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["text/plain"])?;
             Ok(Self {
-                body: text_decode_as(None, &body)?,
+                body: text_decode_as(Incoming, &body)?,
             })
         }
     }
@@ -205,9 +205,9 @@ pub mod add_note {
 }
 pub mod set_grade {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, new_request, new_response, response_parts,
-        text_decode_as, text_encode_as, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, new_request, new_response,
+        response_parts, text_decode_as, text_encode_as, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -333,7 +333,7 @@ pub mod set_grade {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["text/plain"])?;
             Ok(Self {
-                body: text_decode_as(None, &body)?,
+                body: text_decode_as(Incoming, &body)?,
             })
         }
     }

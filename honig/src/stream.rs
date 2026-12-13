@@ -851,7 +851,11 @@ pub struct Limits {
 /// # Errors
 /// They do not: a decode error with this status.
 #[doc(hidden)]
-pub fn limit_items<T: Serialize>(status: Option<u16>, items: Vec<T>, limits: Limits) -> Result<Vec<T>, ClientError> {
+pub fn limit_items<T: Serialize, S: crate::text::DecodeSide>(
+    side: S,
+    items: Vec<T>,
+    limits: Limits,
+) -> Result<Vec<T>, S::Error> {
     let mut out = vec![];
     crate::checks::check_len(
         &mut out,
@@ -865,7 +869,7 @@ pub fn limit_items<T: Serialize>(status: Option<u16>, items: Vec<T>, limits: Lim
         crate::checks::check_unique(&mut out, &InstanceLocation::Root, &items);
     }
     match out.into_iter().next() {
-        Some(v) => Err(limit_error(status, v.message)),
+        Some(v) => Err(side.fail(crate::text::DecodeError::invalid(&[], v.message))),
         None => Ok(items),
     }
 }

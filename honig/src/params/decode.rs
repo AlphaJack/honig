@@ -381,9 +381,9 @@ pub fn from_text<T: DeserializeOwned>(v: Option<Cow<'_, str>>, at: &str) -> Resu
 ///
 /// # Errors
 /// The text is not a value of `T`: a string outside its limits, or not one of its values.
-pub fn text_decode_as<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<T, ClientError> {
-    let text = crate::text::utf8_text(status, body)?;
-    T::deserialize(Text(Cow::Borrowed(text))).map_err(|e| crate::text::decode_err(status, body, e))
+pub fn text_decode_as<T: DeserializeOwned, S: crate::text::DecodeSide>(side: S, body: &[u8]) -> Result<T, S::Error> {
+    let text = crate::text::utf8_text(side, body)?;
+    T::deserialize(Text(Cow::Borrowed(text))).map_err(|e| side.fail(crate::text::DecodeError::invalid(body, e)))
 }
 
 /// Returns the scalar path parameter at `at` (`/path/id`) as `T`. It is the `index`th variable of the matched

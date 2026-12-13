@@ -8,9 +8,9 @@ pub enum Operation {
 }
 pub mod a {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -136,7 +136,7 @@ pub mod a {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -152,9 +152,9 @@ pub mod a {
 }
 pub mod b {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -280,7 +280,7 @@ pub mod b {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -296,9 +296,9 @@ pub mod b {
 }
 pub mod c {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -424,7 +424,7 @@ pub mod c {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }

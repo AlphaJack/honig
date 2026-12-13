@@ -25,9 +25,9 @@ pub enum Operation {
 }
 pub mod form_with_xml {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, form_decode_with, form_encode_with, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, form_decode_with, form_encode_with,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -158,7 +158,7 @@ pub mod form_with_xml {
                 } else {
                     Some(
                         form_decode_with(
-                            None,
+                            Incoming,
                             &body,
                             &[],
                             &[("extra", "application/xml")],
@@ -747,9 +747,9 @@ pub mod querystring_json {
 }
 pub mod basic_multipart_form {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -875,7 +875,7 @@ pub mod basic_multipart_form {
                 {
                     None
                 } else {
-                    Some(multipart_decode(None, Message::content_type(req), body)?)
+                    Some(multipart_decode(Incoming, Message::content_type(req), body)?)
                 },
             })
         }
@@ -892,10 +892,11 @@ pub mod basic_multipart_form {
 }
 pub mod multipart_form_with_encoding_objects {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, check_media, decode_header,
-        encode_header, from_param, multipart_decode, multipart_encode_with, new_request,
-        new_response, part_header, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        decode_header, encode_header, from_param, multipart_decode,
+        multipart_encode_with, new_request, new_response, part_header, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1093,7 +1094,7 @@ pub mod multipart_form_with_encoding_objects {
                 {
                     None
                 } else {
-                    Some(multipart_decode(None, Message::content_type(req), body)?)
+                    Some(multipart_decode(Incoming, Message::content_type(req), body)?)
                 },
                 part_types: ::honig::PartTypes::new(),
             })
@@ -1111,9 +1112,9 @@ pub mod multipart_form_with_encoding_objects {
 }
 pub mod multipart_form_with_multiple_files {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
-        new_response, response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, multipart_decode, multipart_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1242,7 +1243,7 @@ pub mod multipart_form_with_multiple_files {
                 {
                     None
                 } else {
-                    Some(multipart_decode(None, Message::content_type(req), body)?)
+                    Some(multipart_decode(Incoming, Message::content_type(req), body)?)
                 },
             })
         }
@@ -1259,9 +1260,9 @@ pub mod multipart_form_with_multiple_files {
 }
 pub mod ordered_unnamed_multipart {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, mixed_decode, mixed_encode, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, mixed_decode, mixed_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "ordered_unnamed_multipart";
@@ -1386,7 +1387,7 @@ pub mod ordered_unnamed_multipart {
                 {
                     None
                 } else {
-                    Some(mixed_decode(None, Message::content_type(req), body, None)?)
+                    Some(mixed_decode(Incoming, Message::content_type(req), body, None)?)
                 },
             })
         }
@@ -1403,9 +1404,9 @@ pub mod ordered_unnamed_multipart {
 }
 pub mod ordered_multipart_with_required_header {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, mixed_decode, mixed_encode, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, mixed_decode, mixed_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1569,7 +1570,14 @@ pub mod ordered_multipart_with_required_header {
                 {
                     None
                 } else {
-                    Some(mixed_decode(None, Message::content_type(req), body, Some(1))?)
+                    Some(
+                        mixed_decode(
+                            Incoming,
+                            Message::content_type(req),
+                            body,
+                            Some(1),
+                        )?,
+                    )
                 },
                 part_types: ::honig::PartTypes::new(),
             })
@@ -1587,9 +1595,9 @@ pub mod ordered_multipart_with_required_header {
 }
 pub mod nested_multipart_mixed {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media, mixed_decode, mixed_encode, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, mixed_decode, mixed_encode,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "nested_multipart_mixed";
@@ -1714,7 +1722,7 @@ pub mod nested_multipart_mixed {
                 {
                     None
                 } else {
-                    Some(mixed_decode(None, Message::content_type(req), body, None)?)
+                    Some(mixed_decode(Incoming, Message::content_type(req), body, None)?)
                 },
             })
         }

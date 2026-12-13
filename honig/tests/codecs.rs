@@ -11,14 +11,16 @@ use honig::__private::Violation;
 use honig::__private::check_format;
 use honig::__private::new_response;
 use honig::__private::{
-    Framing, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text, form_decode,
-    form_decode_with, form_encode, json_decode, jsonl_encode, mixed_decode, multipart_decode, multipart_encode_with,
-    parse_cookies, parse_query, pct_decode, percent_encode, set_items, sse_decode, xml_decode, xml_encode,
+    Framing, Incoming, ItemStream, Placement, XmlField, XmlNode, XmlShape, block_on, check_unique, cookie_text,
+    form_decode, form_decode_with, form_encode, json_decode, json_seq_decode, jsonl_decode, jsonl_encode, mixed_decode,
+    multipart_decode, multipart_encode_with, parse_cookies, parse_query, pct_decode, percent_encode, set_items,
+    sse_decode, text_decode, text_decode_as, xml_decode, xml_encode,
 };
 use honig::ByteStream;
 use honig::Bytes;
 use honig::ClientError;
 use honig::Items;
+use honig::Rejection;
 use honig::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -77,13 +79,13 @@ impl XmlShape for Label {
 
 #[test]
 fn xml_text_fields_and_empty_elements_keep_their_text() {
-    assert_eq!(xml_decode::<Label>(None, b"<label>hi</label>").unwrap(), Label { value: Some("hi".into()) });
-    assert_eq!(xml_decode::<Label>(None, b"<label/>").unwrap(), Label { value: None }, "optional: absent");
-    assert_eq!(xml_decode::<Note>(None, b"<note><body></body></note>").unwrap(), Note { body: String::new() });
+    assert_eq!(xml_decode::<Label, _>(None, b"<label>hi</label>").unwrap(), Label { value: Some("hi".into()) });
+    assert_eq!(xml_decode::<Label, _>(None, b"<label/>").unwrap(), Label { value: None }, "optional: absent");
+    assert_eq!(xml_decode::<Note, _>(None, b"<note><body></body></note>").unwrap(), Note { body: String::new() });
 }
 
 fn xml(text: &str) -> Result<Any, ClientError> {
-    xml_decode::<Any>(None, text.as_bytes())
+    xml_decode::<Any, _>(None, text.as_bytes())
 }
 
 #[test]
@@ -111,15 +113,104 @@ fn xml_attributes_unescape_and_nil_is_null() {
 fn xml_cdata_roundtrips_its_terminator() {
     let note = Note { body: "a ]]> b <c> & d".into() };
     let bytes = xml_encode(&note).unwrap();
-    assert_eq!(xml_decode::<Note>(None, &bytes).unwrap(), note);
+    assert_eq!(xml_decode::<Note, _>(None, &bytes).unwrap(), note);
 }
 
 const CT: &str = "multipart/form-data; boundary=b";
 
+/// A quantity: `300` has the wrong shape, past `u8`.
+#[derive(Debug, Deserialize)]
+struct Qty {
+    #[expect(dead_code, reason = "only decoded")]
+    qty: u8,
+}
+
+/// Returns how a server refused a request body: `decode` when it is no text of its media type, `invalid` when a value
+/// breaks the schema.
+fn refusal<T>(decoded: Result<T, Rejection>) -> &'static str {
+    match decoded.err() {
+        Some(Rejection::Decode(_)) => "decode",
+        Some(Rejection::Invalid(_)) => "invalid",
+        Some(_) => "other",
+        None => "decoded",
+    }
+}
+
+/// A server decodes a request as `Incoming`. Each media type tells a body that is no text of it from one whose value
+/// breaks the schema.
+#[test]
+fn a_request_body_that_is_not_its_media_type_is_a_decode_refusal() {
+    let part =
+        |ct: &str, v: &str| format!("--b\r\nContent-Disposition: form-data; name=\"qty\"\r\n{ct}\r\n{v}\r\n--b--\r\n");
+    let mixed = "multipart/mixed; boundary=b";
+    let json_field: &[(&str, &str)] = &[("qty", "application/json")];
+    let cases = [
+        (
+            "json",
+            refusal(json_decode::<Qty, _>(Incoming, b"{")),
+            refusal(json_decode::<Qty, _>(Incoming, br#"{"qty": 300}"#)),
+        ),
+        (
+            "xml",
+            refusal(xml_decode::<Note, _>(Incoming, b"<note><body>")),
+            refusal(xml_decode::<Note, _>(Incoming, b"<note/>")),
+        ),
+        (
+            "text",
+            refusal(text_decode_as::<u8, _>(Incoming, b"\xff")),
+            refusal(text_decode_as::<u8, _>(Incoming, b"300")),
+        ),
+        (
+            "form",
+            refusal(form_decode::<Qty, _>(Incoming, b"qty=\xff")),
+            refusal(form_decode::<Qty, _>(Incoming, b"qty=300")),
+        ),
+        (
+            "form field",
+            refusal(form_decode_with::<Qty, _>(Incoming, b"qty=%7B", &[], json_field)),
+            refusal(form_decode_with::<Qty, _>(Incoming, b"qty=300", &[], json_field)),
+        ),
+        (
+            "multipart",
+            refusal(multipart_decode::<Qty, _>(Incoming, "multipart/form-data", part("", "1"))),
+            refusal(multipart_decode::<Qty, _>(Incoming, CT, part("", "300"))),
+        ),
+        (
+            "mixed",
+            refusal(mixed_decode::<Vec<u8>, _>(Incoming, mixed, part("Content-Type: application/json\r\n", "{"), None)),
+            refusal(mixed_decode::<Vec<u8>, _>(
+                Incoming,
+                mixed,
+                part("Content-Type: application/json\r\n", "300"),
+                None,
+            )),
+        ),
+        (
+            "jsonl",
+            refusal(jsonl_decode::<Qty, _>(Incoming, b"{\n")),
+            refusal(jsonl_decode::<Qty, _>(Incoming, b"{\"qty\": 300}\n")),
+        ),
+        (
+            "json-seq",
+            refusal(json_seq_decode::<Qty, _>(Incoming, b"\x1e{\n")),
+            refusal(json_seq_decode::<Qty, _>(Incoming, b"\x1e{\"qty\": 300}\n")),
+        ),
+        (
+            "sse",
+            refusal(sse_decode::<Qty, _>(Incoming, b"data: [DONE]\n\n")),
+            refusal(sse_decode::<Qty, _>(Incoming, b"data: {\"qty\": 300}\n\n")),
+        ),
+    ];
+    for (media, malformed, misshaped) in cases {
+        assert_eq!((malformed, misshaped), ("decode", "invalid"), "{media}");
+    }
+    assert_eq!(refusal(text_decode(Incoming, b"\xff")), "decode", "text as a string");
+}
+
 #[test]
 fn multipart_without_a_closing_boundary_is_an_error() {
     let body = "--b\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\n1\r\n";
-    assert!(multipart_decode::<Value>(None, CT, body).is_err());
+    assert!(multipart_decode::<Value, _>(None, CT, body).is_err());
 }
 
 #[test]
@@ -208,7 +299,7 @@ fn streamed(body: &[u8], framing: Framing) -> Vec<Value> {
 #[test]
 fn sse_split_at_every_byte_matches_the_whole_body() {
     let body = b"\xEF\xBB\xBFdata: 1\r\n\r\n: heartbeat\n\ndata: 2\r\rdata: 3\n\r\ndata: 4";
-    assert_eq!(streamed(body, Framing::Sse), sse_decode::<Value>(Some(200), body).unwrap());
+    assert_eq!(streamed(body, Framing::Sse), sse_decode::<Value, _>(Some(200), body).unwrap());
     // The body ends inside the last event. That event is dropped.
     assert_eq!(streamed(body, Framing::Sse), [1, 2, 3].map(|n| json!({"data": n})));
 }
@@ -226,7 +317,7 @@ fn multipart_split_at_every_byte_matches_the_whole_body() {
     while let Some(item) = block_on(items.next()) {
         streamed.push(item.unwrap());
     }
-    assert_eq!(streamed, mixed_decode::<Vec<Value>>(Some(200), ct, &body[..], None).unwrap());
+    assert_eq!(streamed, mixed_decode::<Vec<Value>, _>(Some(200), ct, &body[..], None).unwrap());
     assert_eq!(streamed, [json!({"n": 1}), json!("two"), json!([3])]);
 }
 
@@ -291,7 +382,7 @@ fn a_required_array_parameter_that_is_not_sent_is_missing() {
     use honig::__private::from_param;
     assert_eq!(
         from_param::<Vec<i64>>(None, "/query/ids").unwrap_err(),
-        honig::Rejection::invalid("/query/ids", "is required")
+        Rejection::invalid("/query/ids", "is required")
     );
     assert_eq!(from_param::<Option<Vec<i64>>>(None, "/query/ids").unwrap(), None);
     assert_eq!(from_param::<Vec<i64>>(Some(json!(["1", "2"])), "/query/ids").unwrap(), [1, 2]);
@@ -387,7 +478,7 @@ fn a_transfer_encoded_part_is_decoded_and_a_declared_one_encoded() {
     let (sent_ct, sent) = multipart_encode_with(&got, &[], &headers).unwrap();
     let text = String::from_utf8_lossy(&sent);
     assert!(text.contains("Content-Transfer-Encoding: base64\r\n\r\naGVsbG8=\r\n"), "{text}");
-    assert_eq!(multipart_decode::<Upload>(Some(200), &sent_ct, sent).unwrap(), got);
+    assert_eq!(multipart_decode::<Upload, _>(Some(200), &sent_ct, sent).unwrap(), got);
 }
 
 #[test]
@@ -452,7 +543,7 @@ fn an_event_whose_data_is_not_json_says_so() {
     }
     // An end marker that no schema describes.
     let body = b"data: {\"id\":\"a\",\"object\":\"chunk\"}\n\ndata: [DONE]\n\n";
-    let e = sse_decode::<Chunk>(Some(200), body).unwrap_err();
+    let e = sse_decode::<Chunk, _>(Some(200), body).unwrap_err();
     assert!(e.to_string().contains("the event's data is not JSON: `[DONE]`"), "{e}");
 }
 
@@ -538,9 +629,9 @@ fn a_field_inside_a_union_branch_is_named() {
         let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
         pointer
     };
-    let err = json_decode::<Page>(None, br#"{"data": [{"expires_at": null}]}"#).unwrap_err();
+    let err = json_decode::<Page, _>(None, br#"{"data": [{"expires_at": null}]}"#).unwrap_err();
     assert_eq!(pointer(err), "/data/0/expires_at");
-    let err = json_decode::<Variants>(None, br#"{"expires_at": null}"#).unwrap_err();
+    let err = json_decode::<Variants, _>(None, br#"{"expires_at": null}"#).unwrap_err();
     assert_eq!(pointer(err), "/expires_at");
 }
 
@@ -559,8 +650,8 @@ fn a_form_field_that_does_not_decode_is_named() {
         let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
         pointer
     };
-    let err = form_decode::<Member>(None, b"name=Ann&age=300").expect_err("300 is past u8");
+    let err = form_decode::<Member, _>(None, b"name=Ann&age=300").expect_err("300 is past u8");
     assert_eq!(pointer(err), "/age");
-    let err = form_decode_with::<Member>(None, b"name=Ann&age=300", &[], &[]).expect_err("300 is past u8");
+    let err = form_decode_with::<Member, _>(None, b"name=Ann&age=300", &[], &[]).expect_err("300 is past u8");
     assert_eq!(pointer(err), "/age");
 }

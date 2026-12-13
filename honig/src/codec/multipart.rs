@@ -16,7 +16,7 @@ use crate::json::to_value;
 use crate::media::is_xml_media;
 use crate::media::media_essence;
 use crate::params::{key_order, ordered};
-use crate::text::{decode_err, push_all};
+use crate::text::{DecodeError, DecodeSide, push_all};
 use crate::{ClientError, coerce::Coerce};
 
 const BOUNDARY: &str = concat!(env!("CARGO_PKG_NAME"), "-boundary-7MA4YWxkTrZu0gW");
@@ -300,25 +300,21 @@ fn part_value(
 }
 
 /// Decodes a `multipart/form-data` body; file parts reach [`Binary`](crate::Binary) fields unchanged.
-pub fn multipart_decode<T: DeserializeOwned>(
-    status: Option<u16>,
+pub fn multipart_decode<T: DeserializeOwned, S: DecodeSide>(
+    side: S,
     content_type: &str,
     body: impl Into<Bytes>,
-) -> Result<T, ClientError> {
+) -> Result<T, S::Error> {
     let body = body.into();
-    raw_parts(|| multipart_decode_in(status, content_type, &body))
+    raw_parts(|| multipart_decode_in(content_type, &body)).map_err(|e| side.fail(e))
 }
 
 /// Returns [`multipart_decode`] inside its conversion.
-fn multipart_decode_in<T: DeserializeOwned>(
-    status: Option<u16>,
-    content_type: &str,
-    body: &Bytes,
-) -> Result<T, ClientError> {
+fn multipart_decode_in<T: DeserializeOwned>(content_type: &str, body: &Bytes) -> Result<T, DecodeError> {
     let boundary =
-        boundary_of(content_type).ok_or_else(|| decode_err(status, body, "multipart body without boundary"))?;
-    let value = parts_value(body, &boundary, 0).map_err(|e| decode_err(status, body, e))?;
-    raw_parts(|| T::deserialize(Coerce(value))).map_err(|e| decode_err(status, body, e))
+        boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
+    let value = parts_value(body, &boundary, 0).map_err(|e| DecodeError::malformed(body, e))?;
+    raw_parts(|| T::deserialize(Coerce(value))).map_err(|e| DecodeError::invalid(body, e))
 }
 
 /// Returns the parts of a multipart body. That is an object of the named ones or else a list.
@@ -424,7 +420,7 @@ mod tests {
     #[test]
     fn a_mixed_body_without_its_end_or_with_a_lookalike_boundary_is_refused() {
         let ct = format!("multipart/mixed; boundary={BOUNDARY}");
-        let decode = |body: String| crate::codec::mixed_decode::<Vec<String>>(None, &ct, body.into_bytes(), None);
+        let decode = |body: String| crate::codec::mixed_decode::<Vec<String>, _>(None, &ct, body.into_bytes(), None);
         let part = format!("--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\na\r\n");
         assert_eq!(decode(format!("{part}--{BOUNDARY}--\r\n")).unwrap(), ["a"]);
         assert!(decode(format!("{part}--{BOUNDARY}\r\nContent-Type: text/plain\r\n\r\nb")).is_err(), "no end");
@@ -449,7 +445,7 @@ mod tests {
             assert_eq!(back.file.bytes, form.file.bytes);
             let items = [forged(&b)];
             let (ct, body) = crate::codec::mixed_encode(&items, "multipart/mixed", &[]).unwrap();
-            assert_eq!(crate::codec::mixed_decode::<Vec<String>>(None, &ct, body, None).unwrap(), items);
+            assert_eq!(crate::codec::mixed_decode::<Vec<String>, _>(None, &ct, body, None).unwrap(), items);
         }
     }
 

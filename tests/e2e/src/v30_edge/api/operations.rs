@@ -558,8 +558,8 @@ pub mod list_orders {
 }
 pub mod create_order {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, StatusSet, apply_auth, body_response, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, StatusSet, apply_auth, body_response, check_media,
         check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
         unexpected_status,
     };
@@ -836,7 +836,7 @@ pub mod create_order {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: json_decode(None, &body)?,
+                body: json_decode(Incoming, &body)?,
             })
         }
     }
@@ -1250,10 +1250,10 @@ pub mod get_order {
 }
 pub mod upload_document {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Style, apply_auth, check_media, encode_path, multipart_decode,
-        multipart_encode, new_request, new_response, path_param, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, Style, apply_auth, check_media, encode_path,
+        multipart_decode, multipart_encode, new_request, new_response, path_param,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1491,7 +1491,7 @@ pub mod upload_document {
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
                 order_id: path_param(captures, 0, Style::Simple, "/path/orderId")?,
-                body: multipart_decode(None, Message::content_type(req), body)?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
             })
         }
     }

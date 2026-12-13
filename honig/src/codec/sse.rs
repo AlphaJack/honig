@@ -8,7 +8,7 @@ use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 
 use crate::json::to_value;
-use crate::text::decode_err;
+use crate::text::{DecodeError, DecodeSide};
 use crate::{ClientError, coerce::Coerce};
 
 /// Returns Server-Sent Events. The fields of each item (`event`, `data`, `id`, `retry`, ...) become SSE fields.
@@ -107,7 +107,7 @@ pub(crate) fn sse_text(bytes: &[u8]) -> Cow<'_, str> {
 
 /// Decodes a `text/event-stream` body into one item per event. The body may end inside an event with no blank line
 /// after it. That event is dropped as WHATWG says. The stream broke off before it was whole.
-pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Result<Vec<T>, ClientError> {
+pub fn sse_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<Vec<T>, S::Error> {
     let body = body.strip_prefix("\u{feff}".as_bytes()).unwrap_or(body);
     let mut items = vec![];
     let mut rest = body;
@@ -116,7 +116,7 @@ pub fn sse_decode<T: DeserializeOwned>(status: Option<u16>, body: &[u8]) -> Resu
         let fields = Fields::of(&text);
         // A block without `data` dispatches no event: only comments, or only `id`, `event` or `retry`.
         if fields.data.is_some() {
-            items.push(sse_item_of(status, &text, fields)?);
+            items.push(sse_item_of(side, &text, fields)?);
         }
         rest = rest.get(consumed..).unwrap_or_default();
     }
@@ -193,16 +193,16 @@ fn sse_lines(block: &str) -> impl Iterator<Item = &str> {
 }
 
 /// Returns one event of a `text/event-stream` body parsed as WHATWG says (3.2 section 4.14.5), with its [`Fields`].
-pub(crate) fn sse_item<T: DeserializeOwned>(status: Option<u16>, block: &str) -> Result<T, ClientError> {
-    sse_item_of(status, block, Fields::of(block))
+pub(crate) fn sse_item<T: DeserializeOwned, S: DecodeSide>(side: S, block: &str) -> Result<T, S::Error> {
+    sse_item_of(side, block, Fields::of(block))
 }
 
 /// Returns one event of `block` as [`sse_item`] does, from its `fields` already parsed.
-pub(crate) fn sse_item_of<T: DeserializeOwned>(
-    status: Option<u16>,
+pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
+    side: S,
     block: &str,
     fields: Fields<'_>,
-) -> Result<T, ClientError> {
+) -> Result<T, S::Error> {
     // The mirror of `sse_encode`. A struct whose fields are all event fields was
     // written field by field. Its `data` is never a whole item even when it
     // contains a JSON object. Any other struct was written whole as JSON in `data`.
@@ -244,10 +244,13 @@ pub(crate) fn sse_item_of<T: DeserializeOwned>(
             // An item written whole whose `data` is no JSON at all. An example is `[DONE]`, the end marker that some
             // APIs send. Say so and not which field the fields of the event lacked.
             match data.filter(|d| !event_shaped && serde_json::from_slice::<de::IgnoredAny>(d.as_bytes()).is_err()) {
-                Some(d) => Err(decode_err(status, block.as_bytes(), format!("the event's data is not JSON: `{d}`"))),
+                Some(d) => {
+                    Err(side
+                        .fail(DecodeError::malformed(block.as_bytes(), format!("the event's data is not JSON: `{d}`"))))
+                }
                 None => match whole {
-                    Some(whole) => Err(decode_err(status, block.as_bytes(), whole)),
-                    None => Err(decode_err(status, block.as_bytes(), e)),
+                    Some(whole) => Err(side.fail(DecodeError::invalid(block.as_bytes(), whole))),
+                    None => Err(side.fail(DecodeError::invalid(block.as_bytes(), e))),
                 },
             }
         }
@@ -499,7 +502,7 @@ mod tests {
             stock: u32,
         }
         let body = b"data: {\"name\":\"x\",\"stock\":\"two\"}\n\n";
-        let err = sse_decode::<Stock>(Some(200), body).unwrap_err();
+        let err = sse_decode::<Stock, _>(Some(200), body).unwrap_err();
         assert!(err.to_string().contains("expected u32"), "{err}");
     }
 
@@ -594,7 +597,7 @@ mod tests {
         let text = String::from_utf8(body.clone()).unwrap();
         let json = text.strip_prefix("data: ").and_then(|t| t.strip_suffix("\n\n")).expect("one data line");
         assert_eq!(serde_json::from_str::<Value>(json).unwrap(), serde_json::json!({"name": "x", "stock": 2}));
-        assert_eq!(sse_decode::<Product>(Some(200), &body).unwrap(), [p]);
+        assert_eq!(sse_decode::<Product, _>(Some(200), &body).unwrap(), [p]);
         let e = serde_json::json!({"data": "hi", "event": "greet"});
         assert_eq!(String::from_utf8(sse_encode(&[e]).unwrap()).unwrap(), "data: hi\nevent: greet\n\n");
     }
@@ -614,7 +617,7 @@ mod tests {
         let data = serde_json::json!({"k": "v"}).as_object().cloned();
         for u in [Update { id: Some("s".into()), data: data.clone() }, Update { id: None, data }] {
             let body = sse_encode(std::slice::from_ref(&u)).unwrap();
-            assert_eq!(sse_decode::<Update>(Some(200), &body).unwrap(), [u], "{}", String::from_utf8_lossy(&body));
+            assert_eq!(sse_decode::<Update, _>(Some(200), &body).unwrap(), [u], "{}", String::from_utf8_lossy(&body));
         }
     }
 
@@ -631,7 +634,7 @@ mod tests {
         let t = Tagged { data: serde_json::json!({"k": "v"}).as_object().cloned(), kind: None };
         let body = sse_encode(std::slice::from_ref(&t)).unwrap();
         assert_eq!(String::from_utf8_lossy(&body), "data: {\"data\":{\"k\":\"v\"}}\n\n");
-        assert_eq!(sse_decode::<Tagged>(Some(200), &body).unwrap(), [t]);
+        assert_eq!(sse_decode::<Tagged, _>(Some(200), &body).unwrap(), [t]);
         assert_eq!(declared_fields::<Update>(), Some(&["id", "data"][..]));
         assert_eq!(declared_fields::<Value>(), None);
     }
@@ -648,12 +651,12 @@ mod tests {
     fn an_event_shaped_item_keeps_object_data_whole() {
         let inner = serde_json::json!({"data": {"k": "v"}}).as_object().cloned();
         let body = b"data: {\"data\": {\"k\": \"v\"}}\n\n";
-        assert_eq!(sse_decode::<Update>(Some(200), body).unwrap(), [Update { id: None, data: inner }]);
+        assert_eq!(sse_decode::<Update, _>(Some(200), body).unwrap(), [Update { id: None, data: inner }]);
     }
 
     #[test]
     fn an_id_with_nul_is_ignored_and_an_option_is_its_value() {
-        let items = sse_decode::<Update>(Some(200), b"id: a\0b\ndata: {}\n\n").unwrap();
+        let items = sse_decode::<Update, _>(Some(200), b"id: a\0b\ndata: {}\n\n").unwrap();
         assert_eq!(items[0].id, None);
         assert_eq!(String::from_utf8(sse_encode(&[Some(5)]).unwrap()).unwrap(), "data: 5\n\n");
     }
