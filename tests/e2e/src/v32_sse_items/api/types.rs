@@ -41,7 +41,7 @@ impl HiveUpdatesOkItem {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct HiveEvent<Hive = ::honig::Unset, Jars = ::honig::Unset> {
@@ -99,8 +99,8 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::HiveEvent {
             super::HiveEvent {
-                hive: __private::set_value(self.hive),
-                jars: __private::set_value(self.jars),
+                hive: set_value(self.hive),
+                jars: set_value(self.jars),
             }
         }
     }

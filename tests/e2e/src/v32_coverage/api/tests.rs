@@ -3,7 +3,9 @@
     unused_imports,
     reason = "which of them the examples need depends on the description"
 )]
-use ::honig::__private;
+use ::honig::__private::{
+    Serialization, Style, encode_header, encode_query, from_param, pct_decode,
+};
 use super::types;
 fn value<T: serde::de::DeserializeOwned>(
     at: &'static str,
@@ -15,9 +17,7 @@ fn param<T: serde::de::DeserializeOwned>(
     at: &'static str,
     text: &str,
 ) -> Option<String> {
-    __private::from_param::<T>(serde_json::from_str(text).ok(), at)
-        .err()
-        .map(|e| e.to_string())
+    from_param::<T>(serde_json::from_str(text).ok(), at).err().map(|e| e.to_string())
 }
 fn wire(
     mismatches: &mut Vec<String>,
@@ -26,9 +26,7 @@ fn wire(
     want: &str,
 ) {
     match got {
-        Ok(
-            got,
-        ) if got == want || __private::pct_decode(&got).is_some_and(|g| g == want) => {}
+        Ok(got) if got == want || pct_decode(&got).is_some_and(|g| g == want) => {}
         Ok(got) => mismatches.push(format!("{at}: sent `{got}`, documented `{want}`")),
         Err(e) => mismatches.push(format!("{at}: {e}")),
     }
@@ -183,12 +181,12 @@ fn documented_examples_decode() {
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
-            __private::encode_query(
+            encode_query(
                     &mut q,
                     "tags",
                     &v,
-                    __private::Serialization {
-                        style: __private::Style::PipeDelimited,
+                    Serialization {
+                        style: Style::PipeDelimited,
                         explode: false,
                         allow_reserved: false,
                     },
@@ -208,12 +206,12 @@ fn documented_examples_decode() {
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
             let mut q = Vec::new();
-            __private::encode_query(
+            encode_query(
                     &mut q,
                     "filter",
                     &v,
-                    __private::Serialization {
-                        style: __private::Style::DeepObject,
+                    Serialization {
+                        style: Style::DeepObject,
                         explode: true,
                         allow_reserved: false,
                     },
@@ -230,7 +228,7 @@ fn documented_examples_decode() {
     let got = serde_json::from_str::<i64>("3")
         .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
         .map(|v| {
-            __private::encode_header(&v, __private::Serialization::SIMPLE)
+            encode_header(&v, Serialization::SIMPLE)
                 .unwrap_or_else(|e| panic!("{e}"))
                 .unwrap_or_default()
         });

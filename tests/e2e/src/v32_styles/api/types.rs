@@ -14,7 +14,7 @@ pub type Arr = Vec<String>;
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct Obj<R = ::honig::Unset, G = ::honig::Unset, B = ::honig::Unset> {
@@ -75,9 +75,9 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Obj {
             super::Obj {
-                r: __private::set_value(self.r),
-                g: __private::set_value(self.g),
-                b: __private::set_value(self.b),
+                r: set_value(self.r),
+                g: set_value(self.g),
+                b: set_value(self.b),
             }
         }
     }

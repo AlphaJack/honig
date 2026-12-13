@@ -5,7 +5,10 @@ pub enum Operation {
     PutFile,
 }
 pub mod put_file {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, Message, Style,
+        body_response, check_media, json_encode_unchecked, path_param,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "put_file";
@@ -27,7 +30,7 @@ pub mod put_file {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Name = ::honig::Unset, Body = ::honig::Unset> {
@@ -85,8 +88,8 @@ pub mod put_file {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: __private::set_value(self.name),
-                    body: __private::set_value(self.body),
+                    name: set_value(self.name),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -99,9 +102,7 @@ pub mod put_file {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -121,37 +122,29 @@ pub mod put_file {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, ::honig::Blob);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/octet-stream"],
-            )?;
+            let DecoderInput { request: req, captures, body, stream, .. } = incoming;
+            check_media(Message::content_type(req), &["application/octet-stream"])?;
             Ok(Self {
-                name: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/name",
-                )?,
+                name: path_param(captures, 0, Style::Simple, "/path/name")?,
                 body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }

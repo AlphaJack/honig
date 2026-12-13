@@ -173,8 +173,8 @@ pub(crate) fn text_decode(
     }
     if list {
         let explode = p.explode;
-        let items = quote!(::honig::__private::query_list(query, #wire, #at, #s, #explode)?);
-        return Some(quote!(::honig::__private::from_list(#items, #at)));
+        let items = quote!(::honig::__private::query_list(query, #wire, #at, #s, #explode));
+        return Some(quote!(#items.and_then(|items| ::honig::__private::from_list(items, #at))));
     }
     let text = match p.location {
         Location::Path => {
@@ -182,16 +182,19 @@ pub(crate) fn text_decode(
             return Some(quote!(::honig::__private::path_param(captures, #i, #s, #at)));
         }
         Location::Query if p.allow_empty => return None,
-        Location::Query => quote!(::honig::__private::query_text(query, #wire, #at)?),
+        Location::Query => quote!(::honig::__private::query_text(query, #wire, #at)),
         Location::Header => {
-            quote!(::honig::__private::joined_header(req.headers(), #wire).map(::honig::__private::trimmed_header))
+            let text =
+                quote!(::honig::__private::joined_header(req.headers(), #wire).map(::honig::__private::trimmed_header));
+            return Some(quote!(::honig::__private::from_text(#text, #at)));
         }
         Location::Cookie => {
-            quote!(::honig::__private::cookie_text(::honig::__private::Message::header(req, "cookie").as_deref(), #wire, #at, #s)?)
+            quote!(::honig::__private::cookie_text(::honig::__private::Message::header(req, "cookie").as_deref(), #wire, #at, #s))
         }
         Location::QueryString | Location::Part => return None,
     };
-    Some(quote!(::honig::__private::from_text(#text, #at)))
+    // A `?` of its own would hide which of the two calls failed.
+    Some(quote!(#text.and_then(|text| ::honig::__private::from_text(text, #at))))
 }
 
 /// Decodes every parameter and the body into `Params`.

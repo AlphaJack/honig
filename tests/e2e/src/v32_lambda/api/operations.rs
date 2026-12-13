@@ -6,7 +6,14 @@ pub enum Operation {
     PutBlob,
 }
 pub mod get_item {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Message, Serialization, Style, apply_auth, body_response,
+        check_media_of, cookie_text, encode_cookie, encode_header, encode_path,
+        encode_query, from_list, from_text, joined_header, json_decode,
+        json_encode_unchecked, new_request, path_param, query_list, response_parts,
+        set_cookies, trimmed_header, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "get_item";
@@ -46,7 +53,7 @@ pub mod get_item {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Id = ::honig::Unset> {
@@ -115,7 +122,7 @@ pub mod get_item {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: __private::set_value(self.id),
+                    id: set_value(self.id),
                     tag: self.tag,
                     x_trace: self.x_trace,
                     session: self.session,
@@ -131,9 +138,7 @@ pub mod get_item {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -156,114 +161,86 @@ pub mod get_item {
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(
-            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
-            &mut query,
-            "tag",
-            &p.tag,
-            __private::Serialization::FORM,
-        )?;
-        let mut req = __private::new_request("GET", path, query)?;
+        encode_query(&mut query, "tag", &p.tag, Serialization::FORM)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(
-            &p.x_trace,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "X-Trace", h)?;
+        if let Some(h) = encode_header(&p.x_trace, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "X-Trace", h)?;
         }
         let mut cookies: Vec<String> = Vec::new();
-        __private::encode_cookie(
-            &mut cookies,
-            "session",
-            &p.session,
-            __private::Serialization::FORM,
-        )?;
-        __private::set_cookies(&mut req, cookies)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        encode_cookie(&mut cookies, "session", &p.session, Serialization::FORM)?;
+        set_cookies(&mut req, cookies)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(Response::Ok)
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
+            let DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/id",
-                )?,
-                tag: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "tag",
-                        "/query/tag",
-                        __private::Style::Form,
-                        true,
-                    )?,
-                    "/query/tag",
-                )?,
-                x_trace: __private::from_text(
-                    __private::joined_header(req.headers(), "X-Trace")
-                        .map(__private::trimmed_header),
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+                tag: query_list(query, "tag", "/query/tag", Style::Form, true)
+                    .and_then(|items| from_list(items, "/query/tag"))?,
+                x_trace: from_text(
+                    joined_header(req.headers(), "X-Trace").map(trimmed_header),
                     "/header/X-Trace",
                 )?,
-                session: __private::from_text(
-                    __private::cookie_text(
-                        __private::Message::header(req, "cookie").as_deref(),
+                session: cookie_text(
+                        Message::header(req, "cookie").as_deref(),
                         "session",
                         "/cookie/session",
-                        __private::Style::Form,
-                    )?,
-                    "/cookie/session",
-                )?,
+                        Style::Form,
+                    )
+                    .and_then(|text| from_text(text, "/cookie/session"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }
     }
 }
 pub mod put_blob {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, Message, Style, check_media,
+        new_response, path_param, set_blob,
+    };
     use ::honig::http;
     pub const NAME: &str = "put_blob";
     pub const METHOD: &str = "PUT";
@@ -283,7 +260,7 @@ pub mod put_blob {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Id = ::honig::Unset, Body = ::honig::Unset> {
@@ -341,8 +318,8 @@ pub mod put_blob {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: __private::set_value(self.id),
-                    body: __private::set_value(self.body),
+                    id: set_value(self.id),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -375,35 +352,27 @@ pub mod put_blob {
     }
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, ::honig::Blob);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, body, stream, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/octet-stream"],
-            )?;
+            let DecoderInput { request: req, captures, body, stream, .. } = incoming;
+            check_media(Message::content_type(req), &["application/octet-stream"])?;
             Ok(Self {
-                id: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/id",
-                )?,
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
                 body: ::honig::Blob::from_request(body, &stream),
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::OK);
-                __private::set_blob(&mut r, "application/octet-stream", body);
+                let mut r = new_response(http::StatusCode::OK);
+                set_blob(&mut r, "application/octet-stream", body);
                 r
             })
         }

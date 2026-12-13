@@ -8,7 +8,7 @@
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct PutFileOk<Bytes = ::honig::Unset, Chunks = ::honig::Unset> {
@@ -66,8 +66,8 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::PutFileOk {
             super::PutFileOk {
-                bytes: __private::set_value(self.bytes),
-                chunks: __private::set_value(self.chunks),
+                bytes: set_value(self.bytes),
+                chunks: set_value(self.chunks),
             }
         }
     }

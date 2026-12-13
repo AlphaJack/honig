@@ -39,7 +39,7 @@ impl GetItemOk {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct GetItemOk<Id = ::honig::Unset, Tags = ::honig::Unset> {
@@ -120,8 +120,8 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::GetItemOk {
             super::GetItemOk {
-                id: __private::set_value(self.id),
-                tags: __private::set_value(self.tags),
+                id: set_value(self.id),
+                tags: set_value(self.tags),
                 trace: self.trace,
                 session: self.session,
                 source_ip: self.source_ip,

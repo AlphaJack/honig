@@ -23,7 +23,7 @@ impl Shipment {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct Shipment<OrderId = ::honig::Unset> {
@@ -78,7 +78,7 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Shipment {
             super::Shipment {
-                order_id: __private::set_value(self.order_id),
+                order_id: set_value(self.order_id),
                 carrier: self.carrier,
             }
         }

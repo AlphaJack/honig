@@ -33,7 +33,11 @@ pub enum Operation {
     CookieTo,
 }
 pub mod matrix_fs {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_path, new_request, new_response,
+        path_param, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "matrix_fs";
@@ -50,7 +54,7 @@ pub mod matrix_fs {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -97,7 +101,7 @@ pub mod matrix_fs {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -129,65 +133,64 @@ pub mod matrix_fs {
     ::honig::built_arg!(types::Str);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/matrix-f-s/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Matrix,
+                Serialization {
+                    style: Style::Matrix,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Matrix,
-                    "/path/color",
-                )?,
+                color: path_param(captures, 0, Style::Matrix, "/path/color")?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod matrix_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "matrix_fa";
@@ -204,7 +207,7 @@ pub mod matrix_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -251,7 +254,7 @@ pub mod matrix_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -283,52 +286,52 @@ pub mod matrix_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/matrix-f-a/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Matrix,
+                Serialization {
+                    style: Style::Matrix,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Matrix,
-                            __private::Shape::Array,
+                            Style::Matrix,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
@@ -337,18 +340,22 @@ pub mod matrix_fa {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod matrix_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "matrix_fo";
@@ -365,7 +372,7 @@ pub mod matrix_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -412,7 +419,7 @@ pub mod matrix_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -444,52 +451,52 @@ pub mod matrix_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/matrix-f-o/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Matrix,
+                Serialization {
+                    style: Style::Matrix,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Matrix,
-                            __private::Shape::Object,
+                            Style::Matrix,
+                            Shape::Object,
                             false,
                         ))
                         .transpose()?,
@@ -498,18 +505,22 @@ pub mod matrix_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod matrix_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "matrix_ta";
@@ -526,7 +537,7 @@ pub mod matrix_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -573,7 +584,7 @@ pub mod matrix_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -605,52 +616,52 @@ pub mod matrix_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/matrix-t-a/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Matrix,
+                Serialization {
+                    style: Style::Matrix,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Matrix,
-                            __private::Shape::Array,
+                            Style::Matrix,
+                            Shape::Array,
                             true,
                         ))
                         .transpose()?,
@@ -659,18 +670,22 @@ pub mod matrix_ta {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod matrix_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "matrix_to";
@@ -687,7 +702,7 @@ pub mod matrix_to {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -734,7 +749,7 @@ pub mod matrix_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -766,52 +781,52 @@ pub mod matrix_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/matrix-t-o/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Matrix,
+                Serialization {
+                    style: Style::Matrix,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Matrix,
-                            __private::Shape::Object,
+                            Style::Matrix,
+                            Shape::Object,
                             true,
                         ))
                         .transpose()?,
@@ -820,18 +835,22 @@ pub mod matrix_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod label_fs {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_path, new_request, new_response,
+        path_param, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "label_fs";
@@ -848,7 +867,7 @@ pub mod label_fs {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -895,7 +914,7 @@ pub mod label_fs {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -927,65 +946,64 @@ pub mod label_fs {
     ::honig::built_arg!(types::Str);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/label-f-s/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Label,
+                Serialization {
+                    style: Style::Label,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Label,
-                    "/path/color",
-                )?,
+                color: path_param(captures, 0, Style::Label, "/path/color")?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod label_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "label_fa";
@@ -1002,7 +1020,7 @@ pub mod label_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1049,7 +1067,7 @@ pub mod label_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1081,52 +1099,52 @@ pub mod label_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/label-f-a/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Label,
+                Serialization {
+                    style: Style::Label,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Label,
-                            __private::Shape::Array,
+                            Style::Label,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
@@ -1135,18 +1153,22 @@ pub mod label_fa {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod label_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "label_fo";
@@ -1163,7 +1185,7 @@ pub mod label_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1210,7 +1232,7 @@ pub mod label_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1242,52 +1264,52 @@ pub mod label_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/label-f-o/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Label,
+                Serialization {
+                    style: Style::Label,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Label,
-                            __private::Shape::Object,
+                            Style::Label,
+                            Shape::Object,
                             false,
                         ))
                         .transpose()?,
@@ -1296,18 +1318,22 @@ pub mod label_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod label_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "label_ta";
@@ -1324,7 +1350,7 @@ pub mod label_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1371,7 +1397,7 @@ pub mod label_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1403,52 +1429,52 @@ pub mod label_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/label-t-a/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Label,
+                Serialization {
+                    style: Style::Label,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Label,
-                            __private::Shape::Array,
+                            Style::Label,
+                            Shape::Array,
                             true,
                         ))
                         .transpose()?,
@@ -1457,18 +1483,22 @@ pub mod label_ta {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod label_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "label_to";
@@ -1485,7 +1515,7 @@ pub mod label_to {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1532,7 +1562,7 @@ pub mod label_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1564,52 +1594,52 @@ pub mod label_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/label-t-o/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Label,
+                Serialization {
+                    style: Style::Label,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Label,
-                            __private::Shape::Object,
+                            Style::Label,
+                            Shape::Object,
                             true,
                         ))
                         .transpose()?,
@@ -1618,18 +1648,22 @@ pub mod label_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod simple_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "simple_fa";
@@ -1646,7 +1680,7 @@ pub mod simple_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1693,7 +1727,7 @@ pub mod simple_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1725,44 +1759,42 @@ pub mod simple_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/simple-f-a/");
-        path.push_str(
-            &__private::encode_path("color", &p.color, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("color", &p.color, Serialization::SIMPLE)?);
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Simple,
-                            __private::Shape::Array,
+                            Style::Simple,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
@@ -1771,18 +1803,22 @@ pub mod simple_fa {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod simple_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "simple_fo";
@@ -1799,7 +1835,7 @@ pub mod simple_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1846,7 +1882,7 @@ pub mod simple_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -1878,44 +1914,42 @@ pub mod simple_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/simple-f-o/");
-        path.push_str(
-            &__private::encode_path("color", &p.color, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("color", &p.color, Serialization::SIMPLE)?);
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Simple,
-                            __private::Shape::Object,
+                            Style::Simple,
+                            Shape::Object,
                             false,
                         ))
                         .transpose()?,
@@ -1924,18 +1958,22 @@ pub mod simple_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod simple_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "simple_ta";
@@ -1952,7 +1990,7 @@ pub mod simple_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -1999,7 +2037,7 @@ pub mod simple_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2031,52 +2069,52 @@ pub mod simple_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/simple-t-a/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Simple,
+                Serialization {
+                    style: Style::Simple,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Simple,
-                            __private::Shape::Array,
+                            Style::Simple,
+                            Shape::Array,
                             true,
                         ))
                         .transpose()?,
@@ -2085,18 +2123,22 @@ pub mod simple_ta {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod simple_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "simple_to";
@@ -2113,7 +2155,7 @@ pub mod simple_to {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2160,7 +2202,7 @@ pub mod simple_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2192,52 +2234,52 @@ pub mod simple_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/simple-t-o/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "color",
                 &p.color,
-                __private::Serialization {
-                    style: __private::Style::Simple,
+                Serialization {
+                    style: Style::Simple,
                     explode: true,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
+                color: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/color",
-                            __private::Style::Simple,
-                            __private::Shape::Object,
+                            Style::Simple,
+                            Shape::Object,
                             true,
                         ))
                         .transpose()?,
@@ -2246,18 +2288,22 @@ pub mod simple_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod form_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_query, from_list, new_request,
+        new_response, query_list, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "form_fa";
@@ -2268,7 +2314,7 @@ pub mod form_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2315,7 +2361,7 @@ pub mod form_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2346,68 +2392,64 @@ pub mod form_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/form-f-a");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Form,
+            Serialization {
+                style: Style::Form,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "color",
-                        "/query/color",
-                        __private::Style::Form,
-                        false,
-                    )?,
-                    "/query/color",
-                )?,
+                color: query_list(query, "color", "/query/color", Style::Form, false)
+                    .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod form_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "form_fo";
@@ -2418,7 +2460,7 @@ pub mod form_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2465,7 +2507,7 @@ pub mod form_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2496,50 +2538,50 @@ pub mod form_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/form-f-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Form,
+            Serialization {
+                style: Style::Form,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_query(
+                color: from_param(
+                    decode_query(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::Form,
-                        __private::Shape::Object,
+                        Style::Form,
+                        Shape::Object,
                         false,
                     )?,
                     "/query/color",
@@ -2547,18 +2589,22 @@ pub mod form_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod form_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_query, from_list, new_request,
+        new_response, query_list, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "form_ta";
@@ -2569,7 +2615,7 @@ pub mod form_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2616,7 +2662,7 @@ pub mod form_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2647,64 +2693,55 @@ pub mod form_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/form-t-a");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            __private::Serialization::FORM,
-        )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        encode_query(&mut query, "color", &p.color, Serialization::FORM)?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "color",
-                        "/query/color",
-                        __private::Style::Form,
-                        true,
-                    )?,
-                    "/query/color",
-                )?,
+                color: query_list(query, "color", "/query/color", Style::Form, true)
+                    .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod form_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
+        new_request, new_response, response_parts, unexpected_status, without_keys,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "form_to";
@@ -2715,7 +2752,7 @@ pub mod form_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2762,7 +2799,7 @@ pub mod form_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2793,47 +2830,42 @@ pub mod form_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/form-t-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
-            &mut query,
-            "color",
-            &p.color,
-            __private::Serialization::FORM,
-        )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        encode_query(&mut query, "color", &p.color, Serialization::FORM)?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::without_keys(
-                        __private::decode_query(
+                color: from_param(
+                    without_keys(
+                        decode_query(
                             query,
                             "color",
                             "/query/color",
-                            __private::Style::Form,
-                            __private::Shape::Object,
+                            Style::Form,
+                            Shape::Object,
                             true,
                         )?,
                         &[],
@@ -2843,18 +2875,22 @@ pub mod form_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod space_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_query, from_list, new_request,
+        new_response, query_list, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "space_fa";
@@ -2865,7 +2901,7 @@ pub mod space_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -2912,7 +2948,7 @@ pub mod space_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -2943,68 +2979,70 @@ pub mod space_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/space-f-a");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::SpaceDelimited,
+            Serialization {
+                style: Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_list(
-                    __private::query_list(
+                color: query_list(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::SpaceDelimited,
+                        Style::SpaceDelimited,
                         false,
-                    )?,
-                    "/query/color",
-                )?,
+                    )
+                    .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod space_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "space_fo";
@@ -3015,7 +3053,7 @@ pub mod space_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3062,7 +3100,7 @@ pub mod space_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3093,50 +3131,50 @@ pub mod space_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/space-f-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::SpaceDelimited,
+            Serialization {
+                style: Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_query(
+                color: from_param(
+                    decode_query(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::SpaceDelimited,
-                        __private::Shape::Object,
+                        Style::SpaceDelimited,
+                        Shape::Object,
                         false,
                     )?,
                     "/query/color",
@@ -3144,18 +3182,22 @@ pub mod space_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod pipe_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_query, from_list, new_request,
+        new_response, query_list, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "pipe_fa";
@@ -3166,7 +3208,7 @@ pub mod pipe_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3213,7 +3255,7 @@ pub mod pipe_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3244,68 +3286,70 @@ pub mod pipe_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/pipe-f-a");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::PipeDelimited,
+            Serialization {
+                style: Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_list(
-                    __private::query_list(
+                color: query_list(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::PipeDelimited,
+                        Style::PipeDelimited,
                         false,
-                    )?,
-                    "/query/color",
-                )?,
+                    )
+                    .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod pipe_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "pipe_fo";
@@ -3316,7 +3360,7 @@ pub mod pipe_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3363,7 +3407,7 @@ pub mod pipe_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3394,50 +3438,50 @@ pub mod pipe_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/pipe-f-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::PipeDelimited,
+            Serialization {
+                style: Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_query(
+                color: from_param(
+                    decode_query(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::PipeDelimited,
-                        __private::Shape::Object,
+                        Style::PipeDelimited,
+                        Shape::Object,
                         false,
                     )?,
                     "/query/color",
@@ -3445,18 +3489,22 @@ pub mod pipe_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod deep_o {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
+        new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "deep_o";
@@ -3467,7 +3515,7 @@ pub mod deep_o {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3514,7 +3562,7 @@ pub mod deep_o {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3545,50 +3593,50 @@ pub mod deep_o {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/deep-o");
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::DeepObject,
+            Serialization {
+                style: Style::DeepObject,
                 explode: true,
                 allow_reserved: false,
             },
         )?;
-        let mut req = __private::new_request("GET", path, query)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { query, .. } = incoming;
+            let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_query(
+                color: from_param(
+                    decode_query(
                         query,
                         "color",
                         "/query/color",
-                        __private::Style::DeepObject,
-                        __private::Shape::Object,
+                        Style::DeepObject,
+                        Shape::Object,
                         true,
                     )?,
                     "/query/color",
@@ -3596,18 +3644,23 @@ pub mod deep_o {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod header_fa {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        from_param, joined_header, new_request, new_response, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "header_fa";
@@ -3618,7 +3671,7 @@ pub mod header_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3665,7 +3718,7 @@ pub mod header_fa {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3696,45 +3749,42 @@ pub mod header_fa {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/header-f-a");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(
-            &p.color,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "color", h)?;
+        let mut req = new_request("GET", path, query)?;
+        if let Some(h) = encode_header(&p.color, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "color", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "color").as_deref(),
+                color: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "color").as_deref(),
                         "/header/color",
-                        __private::Style::Simple,
-                        __private::Shape::Array,
+                        Style::Simple,
+                        Shape::Array,
                         false,
                     )?,
                     "/header/color",
@@ -3742,18 +3792,23 @@ pub mod header_fa {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod header_fo {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        from_param, joined_header, new_request, new_response, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "header_fo";
@@ -3764,7 +3819,7 @@ pub mod header_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3811,7 +3866,7 @@ pub mod header_fo {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3842,45 +3897,42 @@ pub mod header_fo {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/header-f-o");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(
-            &p.color,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "color", h)?;
+        let mut req = new_request("GET", path, query)?;
+        if let Some(h) = encode_header(&p.color, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "color", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "color").as_deref(),
+                color: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "color").as_deref(),
                         "/header/color",
-                        __private::Style::Simple,
-                        __private::Shape::Object,
+                        Style::Simple,
+                        Shape::Object,
                         false,
                     )?,
                     "/header/color",
@@ -3888,18 +3940,23 @@ pub mod header_fo {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod header_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        from_param, joined_header, new_request, new_response, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "header_ta";
@@ -3910,7 +3967,7 @@ pub mod header_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -3957,7 +4014,7 @@ pub mod header_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -3988,49 +4045,49 @@ pub mod header_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/header-t-a");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(
+        let mut req = new_request("GET", path, query)?;
+        if let Some(h) = encode_header(
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Simple,
+            Serialization {
+                style: Style::Simple,
                 explode: true,
                 allow_reserved: false,
             },
         )? {
-            __private::Message::set_header(&mut req, "color", h)?;
+            Message::set_header(&mut req, "color", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "color").as_deref(),
+                color: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "color").as_deref(),
                         "/header/color",
-                        __private::Style::Simple,
-                        __private::Shape::Array,
+                        Style::Simple,
+                        Shape::Array,
                         true,
                     )?,
                     "/header/color",
@@ -4038,18 +4095,23 @@ pub mod header_ta {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod header_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        from_param, joined_header, new_request, new_response, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "header_to";
@@ -4060,7 +4122,7 @@ pub mod header_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -4107,7 +4169,7 @@ pub mod header_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -4138,49 +4200,49 @@ pub mod header_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/header-t-o");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(
+        let mut req = new_request("GET", path, query)?;
+        if let Some(h) = encode_header(
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Simple,
+            Serialization {
+                style: Style::Simple,
                 explode: true,
                 allow_reserved: false,
             },
         )? {
-            __private::Message::set_header(&mut req, "color", h)?;
+            Message::set_header(&mut req, "color", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "color").as_deref(),
+                color: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "color").as_deref(),
                         "/header/color",
-                        __private::Style::Simple,
-                        __private::Shape::Object,
+                        Style::Simple,
+                        Shape::Object,
                         true,
                     )?,
                     "/header/color",
@@ -4188,18 +4250,23 @@ pub mod header_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod cookie_ta {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
+        from_param, new_request, new_response, response_parts, set_cookies,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "cookie_ta";
@@ -4210,7 +4277,7 @@ pub mod cookie_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -4257,7 +4324,7 @@ pub mod cookie_ta {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -4288,52 +4355,52 @@ pub mod cookie_ta {
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/cookie-t-a");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
-        __private::encode_cookie(
+        encode_cookie(
             &mut cookies,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Cookie,
+            Serialization {
+                style: Style::Cookie,
                 explode: true,
                 allow_reserved: false,
             },
         )?;
-        __private::set_cookies(&mut req, cookies)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        set_cookies(&mut req, cookies)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_cookie(
-                        __private::Message::header(req, "cookie").as_deref(),
+                color: from_param(
+                    decode_cookie(
+                        Message::header(req, "cookie").as_deref(),
                         "color",
                         "/cookie/color",
-                        __private::Style::Cookie,
-                        __private::Shape::Array,
+                        Style::Cookie,
+                        Shape::Array,
                         true,
                     )?,
                     "/cookie/color",
@@ -4341,18 +4408,23 @@ pub mod cookie_ta {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod cookie_to {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
+        from_param, new_request, new_response, response_parts, set_cookies,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "cookie_to";
@@ -4363,7 +4435,7 @@ pub mod cookie_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -4410,7 +4482,7 @@ pub mod cookie_to {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: __private::set_value(self.color),
+                    color: set_value(self.color),
                 }
             }
         }
@@ -4441,52 +4513,52 @@ pub mod cookie_to {
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/cookie-t-o");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         let mut cookies: Vec<String> = Vec::new();
-        __private::encode_cookie(
+        encode_cookie(
             &mut cookies,
             "color",
             &p.color,
-            __private::Serialization {
-                style: __private::Style::Cookie,
+            Serialization {
+                style: Style::Cookie,
                 explode: true,
                 allow_reserved: false,
             },
         )?;
-        __private::set_cookies(&mut req, cookies)?;
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        set_cookies(&mut req, cookies)?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, .. } = incoming;
+            let DecoderInput { request: req, .. } = incoming;
             Ok(Self {
-                color: __private::from_param(
-                    __private::decode_cookie(
-                        __private::Message::header(req, "cookie").as_deref(),
+                color: from_param(
+                    decode_cookie(
+                        Message::header(req, "cookie").as_deref(),
                         "color",
                         "/cookie/color",
-                        __private::Style::Cookie,
-                        __private::Shape::Object,
+                        Style::Cookie,
+                        Shape::Object,
                         true,
                     )?,
                     "/cookie/color",
@@ -4494,13 +4566,13 @@ pub mod cookie_to {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

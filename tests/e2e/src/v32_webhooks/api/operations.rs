@@ -10,7 +10,11 @@ pub enum WebhookOperation {
     OnEvent,
 }
 pub mod subscribe {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
+        new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "subscribe";
@@ -27,7 +31,7 @@ pub mod subscribe {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -74,7 +78,7 @@ pub mod subscribe {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -105,73 +109,66 @@ pub mod subscribe {
     ::honig::value_arg!(types::SubscribeBody;);
     ::honig::built_arg!(types::SubscribeBody);
     pub mod callbacks {
-        use ::honig::__private;
+        use ::honig::__private::{template, value_text};
         #[must_use]
         pub fn on_event_url(
             _request: &super::Params,
             exchange: &::honig::Exchange<'_>,
         ) -> Option<String> {
-            __private::template(
-                    &["", ""],
-                    vec![exchange.eval("$request.body#/callbackUrl")],
-                )
-                .map(__private::value_text)
+            template(&["", ""], vec![exchange.eval("$request.body#/callbackUrl")])
+                .map(value_text)
         }
     }
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/subscriptions");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
-        __private::Message::set_body(
-            &mut req,
-            "application/json",
-            __private::json_encode_unchecked(&p.body)?,
-        );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("POST", path, query)?;
+        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::CREATED {
             Ok(Response::Created)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: __private::json_decode(None, &body)?,
+                body: json_decode(None, &body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Created = &self;
-            Ok(__private::new_response(http::StatusCode::CREATED))
+            Ok(new_response(http::StatusCode::CREATED))
         }
     }
 }
 pub mod new_product {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
+        new_response,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "new_product";
@@ -188,7 +185,7 @@ pub mod new_product {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -235,7 +232,7 @@ pub mod new_product {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -300,36 +297,36 @@ pub mod new_product {
     >;
     ::honig::value_arg!(types::Product;);
     ::honig::built_arg!(types::Product);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: __private::json_decode(None, &body)?,
+                body: json_decode(None, &body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             Ok(
                 match &self {
-                    Self::Ok => __private::new_response(http::StatusCode::OK),
-                    Self::Gone => __private::new_response(http::StatusCode::GONE),
+                    Self::Ok => new_response(http::StatusCode::OK),
+                    Self::Gone => new_response(http::StatusCode::GONE),
                 },
             )
         }
     }
 }
 pub mod on_event {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
+        new_response,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "on_event";
@@ -346,7 +343,7 @@ pub mod on_event {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -393,7 +390,7 @@ pub mod on_event {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -427,27 +424,24 @@ pub mod on_event {
     >;
     ::honig::value_arg!(types::Event;);
     ::honig::built_arg!(types::Event);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: __private::json_decode(None, &body)?,
+                body: json_decode(None, &body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

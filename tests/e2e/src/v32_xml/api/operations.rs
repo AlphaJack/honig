@@ -9,7 +9,12 @@ pub enum Operation {
     GetShipment,
 }
 pub mod create_shipment {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        apply_auth, check_media, check_media_of, content_type_of, json_decode,
+        json_encode_unchecked, media_matches, new_request, new_response, response_parts,
+        unexpected_status, xml_decode, xml_encode,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "create_shipment";
@@ -54,7 +59,7 @@ pub mod create_shipment {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -101,7 +106,7 @@ pub mod create_shipment {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                     media: super::Media::ALL[0],
                 }
             }
@@ -138,14 +143,14 @@ pub mod create_shipment {
     ::honig::built_arg!(types::Shipment);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
+        let mut req = new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
@@ -162,78 +167,63 @@ pub mod create_shipment {
                     }
                 },
             );
-        __private::Message::set_body(
-            &mut req,
-            "application/xml",
-            __private::xml_encode(&p.body)?,
-        );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        Message::set_body(&mut req, "application/xml", xml_encode(&p.body)?);
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
-        let ct = __private::content_type_of(&head.headers);
+        let ct = content_type_of(&head.headers);
         if head.status == http::StatusCode::CREATED {
-            __private::check_media_of(
-                &head,
-                &body,
-                &["application/xml", "application/json"],
-            )?;
+            check_media_of(&head, &body, &["application/xml", "application/json"])?;
             Ok(
                 Response::Created(
-                    if __private::media_matches(ct, "application/xml") {
-                        __private::xml_decode(Some(status), &body)?
-                    } else if __private::media_matches(ct, "application/json") {
-                        __private::json_decode(Some(status), &body)?
+                    if media_matches(ct, "application/xml") {
+                        xml_decode(Some(status), &body)?
+                    } else if media_matches(ct, "application/json") {
+                        json_decode(Some(status), &body)?
                     } else {
-                        __private::xml_decode(Some(status), &body)?
+                        xml_decode(Some(status), &body)?
                     },
                 ),
             )
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, media, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/xml"],
-            )?;
+            let DecoderInput { request: req, body, media, .. } = incoming;
+            check_media(Message::content_type(req), &["application/xml"])?;
             Ok(Self {
-                body: __private::xml_decode(None, &body)?,
+                body: xml_decode(None, &body)?,
                 media: Media::from_index(media),
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             media: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Created(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::CREATED);
+                let mut r = new_response(http::StatusCode::CREATED);
                 match media {
                     1 => {
-                        __private::Message::set_body(
+                        Message::set_body(
                             &mut r,
                             "application/json",
-                            __private::json_encode_unchecked(&body)?,
+                            json_encode_unchecked(&body)?,
                         );
                     }
                     _ => {
-                        __private::Message::set_body(
-                            &mut r,
-                            "application/xml",
-                            __private::xml_encode(&body)?,
-                        );
+                        Message::set_body(&mut r, "application/xml", xml_encode(&body)?);
                     }
                 }
                 r
@@ -242,7 +232,11 @@ pub mod create_shipment {
     }
 }
 pub mod list_parcels {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, JsonText, Placement, XmlField, XmlNode,
+        XmlShape, apply_auth, body_response, check_media_of, new_request, response_parts,
+        unexpected_status, xml_decode_root, xml_encode_root,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_parcels";
@@ -256,9 +250,7 @@ pub mod list_parcels {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -279,44 +271,44 @@ pub mod list_parcels {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/parcels");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/xml"])?;
-            __private::xml_decode_root(
+            check_media_of(&head, &body, &["application/xml"])?;
+            xml_decode_root(
                     Some(status),
                     &body,
                     {
                         use super::types;
-                        static ROOT: __private::XmlNode = __private::XmlNode {
+                        static ROOT: XmlNode = XmlNode {
                             name: "parcels",
                             namespace: "",
                             prefix: "",
                             fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::List,
+                                XmlField {
+                                    placement: Placement::List,
                                     name: "parcel",
                                     item: "parcel",
-                                    child: Some(<types::Parcel as __private::XmlShape>::xml),
+                                    child: Some(<types::Parcel as XmlShape>::xml),
                                     required: true,
-                                    ..__private::XmlField::new("value")
+                                    ..XmlField::new("value")
                                 },
                             ],
                         };
@@ -325,35 +317,35 @@ pub mod list_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/xml",
-                    __private::xml_encode_root(
+                    xml_encode_root(
                         body,
                         {
                             use super::types;
-                            static ROOT: __private::XmlNode = __private::XmlNode {
+                            static ROOT: XmlNode = XmlNode {
                                 name: "parcels",
                                 namespace: "",
                                 prefix: "",
                                 fields: &[
-                                    __private::XmlField {
-                                        placement: __private::Placement::List,
+                                    XmlField {
+                                        placement: Placement::List,
                                         name: "parcel",
                                         item: "parcel",
-                                        child: Some(<types::Parcel as __private::XmlShape>::xml),
+                                        child: Some(<types::Parcel as XmlShape>::xml),
                                         required: true,
-                                        ..__private::XmlField::new("value")
+                                        ..XmlField::new("value")
                                     },
                                 ],
                             };
@@ -366,7 +358,12 @@ pub mod list_parcels {
     }
 }
 pub mod label_parcels {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Message, Placement, XmlField, XmlNode, apply_auth, body_response,
+        check_media, check_media_of, new_request, response_parts, unexpected_status,
+        xml_decode_root, xml_encode_root,
+    };
     use ::honig::http;
     pub const NAME: &str = "label_parcels";
     pub const METHOD: &str = "PUT";
@@ -382,7 +379,7 @@ pub mod label_parcels {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Body = ::honig::Unset> {
@@ -428,7 +425,7 @@ pub mod label_parcels {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -441,9 +438,7 @@ pub mod label_parcels {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -466,36 +461,36 @@ pub mod label_parcels {
     ::honig::built_arg!(Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/parcels");
         let query = Vec::new();
-        let mut req = __private::new_request("PUT", path, query)?;
+        let mut req = new_request("PUT", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/xml"),
             );
-        __private::Message::set_body(
+        Message::set_body(
             &mut req,
             "application/xml",
-            __private::xml_encode_root(
+            xml_encode_root(
                 &p.body,
                 {
-                    static ROOT: __private::XmlNode = __private::XmlNode {
+                    static ROOT: XmlNode = XmlNode {
                         name: "labels",
                         namespace: "",
                         prefix: "",
                         fields: &[
-                            __private::XmlField {
-                                placement: __private::Placement::List,
+                            XmlField {
+                                placement: Placement::List,
                                 name: "label",
                                 item: "label",
                                 required: true,
-                                ..__private::XmlField::new("value")
+                                ..XmlField::new("value")
                             },
                         ],
                     };
@@ -503,29 +498,29 @@ pub mod label_parcels {
                 },
             )?,
         );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/xml"])?;
-            __private::xml_decode_root(
+            check_media_of(&head, &body, &["application/xml"])?;
+            xml_decode_root(
                     Some(status),
                     &body,
                     {
-                        static ROOT: __private::XmlNode = __private::XmlNode {
+                        static ROOT: XmlNode = XmlNode {
                             name: "labelled",
                             namespace: "",
                             prefix: "",
                             fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::Text,
+                                XmlField {
+                                    placement: Placement::Text,
                                     required: true,
-                                    ..__private::XmlField::new("value")
+                                    ..XmlField::new("value")
                                 },
                             ],
                         };
@@ -534,34 +529,31 @@ pub mod label_parcels {
                 )
                 .map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/xml"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/xml"])?;
             Ok(Self {
-                body: __private::xml_decode_root(
+                body: xml_decode_root(
                     None,
                     &body,
                     {
-                        static ROOT: __private::XmlNode = __private::XmlNode {
+                        static ROOT: XmlNode = XmlNode {
                             name: "labels",
                             namespace: "",
                             prefix: "",
                             fields: &[
-                                __private::XmlField {
-                                    placement: __private::Placement::List,
+                                XmlField {
+                                    placement: Placement::List,
                                     name: "label",
                                     item: "label",
                                     required: true,
-                                    ..__private::XmlField::new("value")
+                                    ..XmlField::new("value")
                                 },
                             ],
                         };
@@ -571,28 +563,28 @@ pub mod label_parcels {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/xml",
-                    __private::xml_encode_root(
+                    xml_encode_root(
                         body,
                         {
-                            static ROOT: __private::XmlNode = __private::XmlNode {
+                            static ROOT: XmlNode = XmlNode {
                                 name: "labelled",
                                 namespace: "",
                                 prefix: "",
                                 fields: &[
-                                    __private::XmlField {
-                                        placement: __private::Placement::Text,
+                                    XmlField {
+                                        placement: Placement::Text,
                                         required: true,
-                                        ..__private::XmlField::new("value")
+                                        ..XmlField::new("value")
                                     },
                                 ],
                             };
@@ -605,7 +597,13 @@ pub mod label_parcels {
     }
 }
 pub mod get_shipment {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Style, apply_auth, check_media_of, content_type_of, encode_path,
+        json_decode, json_encode_unchecked, media_matches, new_request, new_response,
+        path_param, response_parts, text_decode, unexpected_status, xml_decode,
+        xml_encode,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "get_shipment";
@@ -656,7 +654,7 @@ pub mod get_shipment {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Id = ::honig::Unset> {
@@ -699,7 +697,7 @@ pub mod get_shipment {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: __private::set_value(self.id),
+                    id: set_value(self.id),
                     media: super::Media::ALL[0],
                 }
             }
@@ -777,17 +775,15 @@ pub mod get_shipment {
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/shipments/");
-        path.push_str(
-            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
@@ -809,18 +805,18 @@ pub mod get_shipment {
                     }
                 },
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
-        let ct = __private::content_type_of(&head.headers);
+        let ct = content_type_of(&head.headers);
         match head.status {
             http::StatusCode::OK => {
-                __private::check_media_of(
+                check_media_of(
                     &head,
                     &body,
                     &["application/json", "application/xml", "text/plain"],
@@ -828,57 +824,48 @@ pub mod get_shipment {
                 Ok(
                     Response::Ok(
                         Box::new(
-                            if __private::media_matches(ct, "application/json") {
-                                OkBody::Json(__private::json_decode(Some(status), &body)?)
-                            } else if __private::media_matches(ct, "application/xml") {
-                                OkBody::Xml(__private::xml_decode(Some(status), &body)?)
-                            } else if __private::media_matches(ct, "text/plain") {
-                                OkBody::Plain(__private::text_decode(Some(status), &body)?)
+                            if media_matches(ct, "application/json") {
+                                OkBody::Json(json_decode(Some(status), &body)?)
+                            } else if media_matches(ct, "application/xml") {
+                                OkBody::Xml(xml_decode(Some(status), &body)?)
+                            } else if media_matches(ct, "text/plain") {
+                                OkBody::Plain(text_decode(Some(status), &body)?)
                             } else {
-                                OkBody::Json(__private::json_decode(Some(status), &body)?)
+                                OkBody::Json(json_decode(Some(status), &body)?)
                             },
                         ),
                     ),
                 )
             }
             http::StatusCode::NOT_FOUND => {
-                __private::check_media_of(
-                    &head,
-                    &body,
-                    &["application/json", "application/xml"],
-                )?;
+                check_media_of(&head, &body, &["application/json", "application/xml"])?;
                 Ok(
                     Response::NotFound(
-                        if __private::media_matches(ct, "application/json") {
-                            __private::json_decode(Some(status), &body)?
-                        } else if __private::media_matches(ct, "application/xml") {
-                            __private::xml_decode(Some(status), &body)?
+                        if media_matches(ct, "application/json") {
+                            json_decode(Some(status), &body)?
+                        } else if media_matches(ct, "application/xml") {
+                            xml_decode(Some(status), &body)?
                         } else {
-                            __private::json_decode(Some(status), &body)?
+                            json_decode(Some(status), &body)?
                         },
                     ),
                 )
             }
-            _ => __private::unexpected_status(head, body),
+            _ => unexpected_status(head, body),
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, media, .. } = incoming;
+            let DecoderInput { captures, media, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/id",
-                )?,
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
                 media: Media::from_index(media),
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             media: usize,
@@ -886,24 +873,24 @@ pub mod get_shipment {
             Ok(
                 match self {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(http::StatusCode::OK);
+                        let mut r = new_response(http::StatusCode::OK);
                         match *body {
                             OkBody::Json(b) => {
-                                __private::Message::set_body(
+                                Message::set_body(
                                     &mut r,
                                     "application/json",
-                                    __private::json_encode_unchecked(&b)?,
+                                    json_encode_unchecked(&b)?,
                                 );
                             }
                             OkBody::Xml(b) => {
-                                __private::Message::set_body(
+                                Message::set_body(
                                     &mut r,
                                     "application/xml",
-                                    __private::xml_encode(&b)?,
+                                    xml_encode(&b)?,
                                 );
                             }
                             OkBody::Plain(b) => {
-                                __private::Message::set_body(
+                                Message::set_body(
                                     &mut r,
                                     "text/plain",
                                     String::into_bytes(b),
@@ -913,20 +900,20 @@ pub mod get_shipment {
                         r
                     }
                     Self::NotFound(body) => {
-                        let mut r = __private::new_response(http::StatusCode::NOT_FOUND);
+                        let mut r = new_response(http::StatusCode::NOT_FOUND);
                         match media {
                             1 => {
-                                __private::Message::set_body(
+                                Message::set_body(
                                     &mut r,
                                     "application/xml",
-                                    __private::xml_encode(&body)?,
+                                    xml_encode(&body)?,
                                 );
                             }
                             _ => {
-                                __private::Message::set_body(
+                                Message::set_body(
                                     &mut r,
                                     "application/json",
-                                    __private::json_encode_unchecked(&body)?,
+                                    json_encode_unchecked(&body)?,
                                 );
                             }
                         }

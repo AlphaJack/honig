@@ -10,7 +10,10 @@ pub enum Operation {
     HiveTop,
 }
 pub mod hive_stream {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_stream";
@@ -78,21 +81,21 @@ pub mod hive_stream {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/stream");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
@@ -100,8 +103,8 @@ pub mod hive_stream {
             Ok(
                 match self {
                     Self::Ok(body) => {
-                        let mut r = __private::new_response(http::StatusCode::OK);
-                        __private::set_items(
+                        let mut r = new_response(http::StatusCode::OK);
+                        set_items(
                             &mut r,
                             "text/event-stream",
                             body,
@@ -109,14 +112,17 @@ pub mod hive_stream {
                         )?;
                         r
                     }
-                    Self::Conflict => __private::new_response(http::StatusCode::CONFLICT),
+                    Self::Conflict => new_response(http::StatusCode::CONFLICT),
                 },
             )
         }
     }
 }
 pub mod hive_lines {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_lines";
@@ -153,29 +159,29 @@ pub mod hive_lines {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/lines");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/jsonl"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::OK);
-                __private::set_items(
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(
                     &mut r,
                     "application/jsonl",
                     body,
@@ -187,7 +193,10 @@ pub mod hive_lines {
     }
 }
 pub mod hive_updates {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_updates";
@@ -224,41 +233,39 @@ pub mod hive_updates {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/updates");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::OK);
-                __private::set_items(
-                    &mut r,
-                    "text/event-stream",
-                    body,
-                    ::honig::Framing::Sse,
-                )?;
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(&mut r, "text/event-stream", body, ::honig::Framing::Sse)?;
                 r
             })
         }
     }
 }
 pub mod support_stream {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
     use ::honig::http;
     pub const NAME: &str = "support_stream";
     pub const METHOD: &str = "POST";
@@ -299,41 +306,39 @@ pub mod support_stream {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/support/stream");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
+        let mut req = new_request("POST", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("text/event-stream"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::OK);
-                __private::set_items(
-                    &mut r,
-                    "text/event-stream",
-                    body,
-                    ::honig::Framing::Sse,
-                )?;
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(&mut r, "text/event-stream", body, ::honig::Framing::Sse)?;
                 r
             })
         }
     }
 }
 pub mod hive_batch {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, Limits, Message, check_media,
+        new_response,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_batch";
@@ -350,7 +355,7 @@ pub mod hive_batch {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -397,7 +402,7 @@ pub mod hive_batch {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -427,15 +432,12 @@ pub mod hive_batch {
     pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(::honig::Items<types::HiveEvent>; Vec<types::HiveEvent>);
     ::honig::built_arg!(::honig::Items<types::HiveEvent>);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, stream, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/jsonl"],
-            )?;
+            let DecoderInput { request: req, body, stream, .. } = incoming;
+            check_media(Message::content_type(req), &["application/jsonl"])?;
             Ok(Self {
                 body: ::honig::Items::from_request(
                         &body,
@@ -444,7 +446,7 @@ pub mod hive_batch {
                     )
                     .and_then(|items| {
                         items
-                            .limited(__private::Limits {
+                            .limited(Limits {
                                 min: Some(2),
                                 max: Some(3),
                                 unique: true,
@@ -453,18 +455,21 @@ pub mod hive_batch {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod hive_top {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_top";
@@ -501,29 +506,29 @@ pub mod hive_top {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/hives/top");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/jsonl"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = self;
             Ok({
-                let mut r = __private::new_response(http::StatusCode::OK);
-                __private::set_items(
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(
                     &mut r,
                     "application/jsonl",
                     body,

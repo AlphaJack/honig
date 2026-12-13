@@ -3,27 +3,18 @@
     unused_imports,
     reason = "which of them the examples need depends on the description"
 )]
-use ::honig::__private;
+use ::honig::__private::{
+    Placement, XmlField, XmlNode, XmlShape, xml_decode_root, xml_encode_root,
+};
 use super::types;
-type XmlRoot = fn(&str, &str, &str, &'static __private::XmlNode) -> Vec<String>;
-fn xml_root<T>(
-    at: &str,
-    data: &str,
-    text: &str,
-    root: &'static __private::XmlNode,
-) -> Vec<String>
+type XmlRoot = fn(&str, &str, &str, &'static XmlNode) -> Vec<String>;
+fn xml_root<T>(at: &str, data: &str, text: &str, root: &'static XmlNode) -> Vec<String>
 where
     T: serde::de::DeserializeOwned + serde::Serialize + PartialEq + std::fmt::Debug,
 {
     xml_codec::<
         T,
-    >(
-        at,
-        data,
-        text,
-        |b| __private::xml_decode_root(None, b, root),
-        |v| __private::xml_encode_root(v, root),
-    )
+    >(at, data, text, |b| xml_decode_root(None, b, root), |v| xml_encode_root(v, root))
 }
 fn xml_codec<T>(
     at: &str,
@@ -53,7 +44,7 @@ where
 #[test]
 fn documented_examples_decode() {
     let mut mismatches = vec![];
-    let examples: &[(&str, &str, &str, XmlRoot, &'static __private::XmlNode)] = &[
+    let examples: &[(&str, &str, &str, XmlRoot, &'static XmlNode)] = &[
         (
             "/paths/~1parcels/get/responses/200/content/application~1xml/examples/book/serializedValue",
             r#"[{"name":"book","grams":300}]"#,
@@ -61,18 +52,18 @@ fn documented_examples_decode() {
             xml_root::<Vec<types::Parcel>>,
             {
                 use super::types;
-                static ROOT: __private::XmlNode = __private::XmlNode {
+                static ROOT: XmlNode = XmlNode {
                     name: "parcels",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        __private::XmlField {
-                            placement: __private::Placement::List,
+                        XmlField {
+                            placement: Placement::List,
                             name: "parcel",
                             item: "parcel",
-                            child: Some(<types::Parcel as __private::XmlShape>::xml),
+                            child: Some(<types::Parcel as XmlShape>::xml),
                             required: true,
-                            ..__private::XmlField::new("value")
+                            ..XmlField::new("value")
                         },
                     ],
                 };
@@ -85,17 +76,17 @@ fn documented_examples_decode() {
             "<labels><label>gift</label><label>fragile</label></labels>",
             xml_root::<Vec<String>>,
             {
-                static ROOT: __private::XmlNode = __private::XmlNode {
+                static ROOT: XmlNode = XmlNode {
                     name: "labels",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        __private::XmlField {
-                            placement: __private::Placement::List,
+                        XmlField {
+                            placement: Placement::List,
                             name: "label",
                             item: "label",
                             required: true,
-                            ..__private::XmlField::new("value")
+                            ..XmlField::new("value")
                         },
                     ],
                 };
@@ -108,15 +99,15 @@ fn documented_examples_decode() {
             "<labelled>2</labelled>",
             xml_root::<i64>,
             {
-                static ROOT: __private::XmlNode = __private::XmlNode {
+                static ROOT: XmlNode = XmlNode {
                     name: "labelled",
                     namespace: "",
                     prefix: "",
                     fields: &[
-                        __private::XmlField {
-                            placement: __private::Placement::Text,
+                        XmlField {
+                            placement: Placement::Text,
                             required: true,
-                            ..__private::XmlField::new("value")
+                            ..XmlField::new("value")
                         },
                     ],
                 };

@@ -3,17 +3,15 @@
     unused_imports,
     reason = "which of them the examples need depends on the description"
 )]
-use ::honig::__private;
+use ::honig::__private::{XmlShape, xml_decode, xml_encode};
 use super::types;
 type Xml = fn(&str, &str, &str) -> Vec<String>;
 fn xml<T>(at: &str, data: &str, text: &str) -> Vec<String>
 where
-    T: serde::de::DeserializeOwned + serde::Serialize + __private::XmlShape + PartialEq
+    T: serde::de::DeserializeOwned + serde::Serialize + XmlShape + PartialEq
         + std::fmt::Debug,
 {
-    xml_codec::<
-        T,
-    >(at, data, text, |b| __private::xml_decode(None, b), |v| __private::xml_encode(v))
+    xml_codec::<T>(at, data, text, |b| xml_decode(None, b), |v| xml_encode(v))
 }
 fn xml_codec<T>(
     at: &str,

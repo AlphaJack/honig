@@ -70,7 +70,7 @@ impl TagBody {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
@@ -118,11 +118,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<String, Error: ::core::fmt::Display>,
         ) -> Key<::honig::Checked<String>> {
-            let (value, error) = __private::parse_unless_failed(
-                "id",
-                value,
-                self.__error.take(),
-            );
+            let (value, error) = parse_unless_failed("id", value, self.__error.take());
             self.__error = error;
             if let Some(value) = value {
                 self.id = Some(value);
@@ -135,7 +131,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
         ) -> Self {
-            let (value, error) = __private::parse_unless_failed(
+            let (value, error) = parse_unless_failed(
                 "lastSeen",
                 value,
                 self.__error.take(),
@@ -150,7 +146,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<types::Owner, Error: ::core::fmt::Display>,
         ) -> Self {
-            let (value, error) = __private::parse_unless_failed(
+            let (value, error) = parse_unless_failed(
                 "owner",
                 value,
                 self.__error.take(),
@@ -268,7 +264,7 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::UploadBody {
             super::UploadBody {
-                file: __private::set_value(self.file),
+                file: set_value(self.file),
                 note: self.note,
             }
         }

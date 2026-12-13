@@ -9,7 +9,14 @@ pub enum Operation {
     ListKeys,
 }
 pub mod list_items {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Message, Serialization, Shape, Style, apply_auth, body_response,
+        check_media_of, decode_header, decode_path, decode_query, empty_value,
+        encode_header, encode_path, encode_query, from_list, from_param, joined_header,
+        json_decode, json_encode_unchecked, new_request, query_list, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     pub const NAME: &str = "list_items";
     pub const METHOD: &str = "GET";
@@ -83,7 +90,7 @@ pub mod list_items {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Ids = ::honig::Unset> {
@@ -187,7 +194,7 @@ pub mod list_items {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    ids: __private::set_value(self.ids),
+                    ids: set_value(self.ids),
                     csv: self.csv,
                     ssv: self.ssv,
                     tsv: self.tsv,
@@ -208,9 +215,7 @@ pub mod list_items {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -233,188 +238,134 @@ pub mod list_items {
     ::honig::built_arg!(Vec<i64>);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/items/");
-        path.push_str(
-            &__private::encode_path("ids", &p.ids, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("ids", &p.ids, Serialization::SIMPLE)?);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
+        encode_query(
             &mut query,
             "csv",
             &p.csv,
-            __private::Serialization {
-                style: __private::Style::Form,
+            Serialization {
+                style: Style::Form,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        __private::encode_query(
+        encode_query(
             &mut query,
             "ssv",
             &p.ssv,
-            __private::Serialization {
-                style: __private::Style::SpaceDelimited,
+            Serialization {
+                style: Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        __private::encode_query(
+        encode_query(
             &mut query,
             "tsv",
             &p.tsv,
-            __private::Serialization {
-                style: __private::Style::TabDelimited,
+            Serialization {
+                style: Style::TabDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        __private::encode_query(
+        encode_query(
             &mut query,
             "pipes",
             &p.pipes,
-            __private::Serialization {
-                style: __private::Style::PipeDelimited,
+            Serialization {
+                style: Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )?;
-        __private::encode_query(
-            &mut query,
-            "multi",
-            &p.multi,
-            __private::Serialization::FORM,
-        )?;
-        __private::encode_query(
-            &mut query,
-            "flag",
-            &p.flag,
-            __private::Serialization::FORM,
-        )?;
-        __private::encode_query(
-            &mut query,
-            "page",
-            &p.page,
-            __private::Serialization::FORM,
-        )?;
-        let mut req = __private::new_request("GET", path, query)?;
+        encode_query(&mut query, "multi", &p.multi, Serialization::FORM)?;
+        encode_query(&mut query, "flag", &p.flag, Serialization::FORM)?;
+        encode_query(&mut query, "page", &p.page, Serialization::FORM)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        if let Some(h) = __private::encode_header(
-            &p.x_tags,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "X-Tags", h)?;
+        if let Some(h) = encode_header(&p.x_tags, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "X-Tags", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(Response::Ok)
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, query, .. } = incoming;
+            let DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
-                ids: __private::from_param(
+                ids: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/ids",
-                            __private::Style::Simple,
-                            __private::Shape::Array,
+                            Style::Simple,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
                     "/path/ids",
                 )?,
-                csv: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "csv",
-                        "/query/csv",
-                        __private::Style::Form,
-                        false,
-                    )?,
-                    "/query/csv",
-                )?,
-                ssv: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "ssv",
-                        "/query/ssv",
-                        __private::Style::SpaceDelimited,
-                        false,
-                    )?,
-                    "/query/ssv",
-                )?,
-                tsv: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "tsv",
-                        "/query/tsv",
-                        __private::Style::TabDelimited,
-                        false,
-                    )?,
-                    "/query/tsv",
-                )?,
-                pipes: __private::from_list(
-                    __private::query_list(
+                csv: query_list(query, "csv", "/query/csv", Style::Form, false)
+                    .and_then(|items| from_list(items, "/query/csv"))?,
+                ssv: query_list(query, "ssv", "/query/ssv", Style::SpaceDelimited, false)
+                    .and_then(|items| from_list(items, "/query/ssv"))?,
+                tsv: query_list(query, "tsv", "/query/tsv", Style::TabDelimited, false)
+                    .and_then(|items| from_list(items, "/query/tsv"))?,
+                pipes: query_list(
                         query,
                         "pipes",
                         "/query/pipes",
-                        __private::Style::PipeDelimited,
+                        Style::PipeDelimited,
                         false,
-                    )?,
-                    "/query/pipes",
-                )?,
-                multi: __private::from_list(
-                    __private::query_list(
-                        query,
-                        "multi",
-                        "/query/multi",
-                        __private::Style::Form,
-                        true,
-                    )?,
-                    "/query/multi",
-                )?,
-                x_tags: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "X-Tags").as_deref(),
+                    )
+                    .and_then(|items| from_list(items, "/query/pipes"))?,
+                multi: query_list(query, "multi", "/query/multi", Style::Form, true)
+                    .and_then(|items| from_list(items, "/query/multi"))?,
+                x_tags: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "X-Tags").as_deref(),
                         "/header/X-Tags",
-                        __private::Style::Simple,
-                        __private::Shape::Array,
+                        Style::Simple,
+                        Shape::Array,
                         false,
                     )?,
                     "/header/X-Tags",
                 )?,
-                flag: __private::from_param(
-                    __private::empty_value(
-                        __private::decode_query(
+                flag: from_param(
+                    empty_value(
+                        decode_query(
                             query,
                             "flag",
                             "/query/flag",
-                            __private::Style::Form,
-                            __private::Shape::Primitive,
+                            Style::Form,
+                            Shape::Primitive,
                             true,
                         )?,
                         true,
@@ -422,14 +373,14 @@ pub mod list_items {
                     ),
                     "/query/flag",
                 )?,
-                page: __private::from_param(
-                    __private::empty_value(
-                        __private::decode_query(
+                page: from_param(
+                    empty_value(
+                        decode_query(
                             query,
                             "page",
                             "/query/page",
-                            __private::Style::Form,
-                            __private::Shape::Primitive,
+                            Style::Form,
+                            Shape::Primitive,
                             true,
                         )?,
                         false,
@@ -440,24 +391,28 @@ pub mod list_items {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }
     }
 }
 pub mod upload {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        apply_auth, check_media, multipart_decode, multipart_encode, new_request,
+        new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "upload";
@@ -474,7 +429,7 @@ pub mod upload {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -521,7 +476,7 @@ pub mod upload {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -553,59 +508,56 @@ pub mod upload {
     ::honig::built_arg!(types::UploadBody);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/upload");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
-        let (ct, bytes) = __private::multipart_encode(&p.body, &[])?;
-        __private::Message::set_body(&mut req, ct, bytes);
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("POST", path, query)?;
+        let (ct, bytes) = multipart_encode(&p.body, &[])?;
+        Message::set_body(&mut req, ct, bytes);
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["multipart/form-data"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
-                body: __private::multipart_decode(
-                    None,
-                    __private::Message::content_type(req),
-                    body,
-                )?,
+                body: multipart_decode(None, Message::content_type(req), body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod tag {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, check_media, form_decode_styled,
+        form_encode_styled, new_request, new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "tag";
@@ -690,33 +642,33 @@ pub mod tag {
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/tags");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
+        let mut req = new_request("POST", path, query)?;
         if let Some(body) = &p.body {
-            __private::Message::set_body(
+            Message::set_body(
                 &mut req,
                 "application/x-www-form-urlencoded",
-                __private::form_encode_styled(
+                form_encode_styled(
                     body,
                     &[
                         (
                             "ids",
-                            __private::Serialization {
-                                style: __private::Style::Form,
+                            Serialization {
+                                style: Style::Form,
                                 explode: false,
                                 allow_reserved: false,
                             },
                         ),
                         (
                             "pipes",
-                            __private::Serialization {
-                                style: __private::Style::PipeDelimited,
+                            Serialization {
+                                style: Style::PipeDelimited,
                                 explode: false,
                                 allow_reserved: false,
                             },
@@ -725,51 +677,41 @@ pub mod tag {
                 )?,
             );
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(
+                Message::content_type(req),
                 &["application/x-www-form-urlencoded"],
             )?;
             Ok(Self {
                 body: if body.is_empty()
-                    && __private::Message::header(req, "content-type").is_none()
+                    && Message::header(req, "content-type").is_none()
                 {
                     None
                 } else {
                     Some(
-                        __private::form_decode_styled(
+                        form_decode_styled(
                             None,
                             &body,
                             &[
-                                (
-                                    "ids",
-                                    __private::Style::Form,
-                                    __private::Shape::Array,
-                                    false,
-                                ),
-                                (
-                                    "pipes",
-                                    __private::Style::PipeDelimited,
-                                    __private::Shape::Array,
-                                    false,
-                                ),
+                                ("ids", Style::Form, Shape::Array, false),
+                                ("pipes", Style::PipeDelimited, Shape::Array, false),
                             ],
                         )?,
                     )
@@ -777,18 +719,23 @@ pub mod tag {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod rows {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, Style, apply_auth, decode_header, decode_path,
+        encode_header, encode_path, from_param, joined_header, new_request, new_response,
+        response_parts, unexpected_status,
+    };
     use ::honig::http;
     pub const NAME: &str = "rows";
     pub const METHOD: &str = "GET";
@@ -803,7 +750,7 @@ pub mod rows {
         pub x_tsv: Option<Vec<String>>,
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<
@@ -906,9 +853,9 @@ pub mod rows {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    ssv: __private::set_value(self.ssv),
-                    pipes: __private::set_value(self.pipes),
-                    tsv: __private::set_value(self.tsv),
+                    ssv: set_value(self.ssv),
+                    pipes: set_value(self.pipes),
+                    tsv: set_value(self.tsv),
                     x_ssv: self.x_ssv,
                     x_pipes: self.x_pipes,
                     x_tsv: self.x_tsv,
@@ -942,18 +889,18 @@ pub mod rows {
     ::honig::built_arg!(Vec<String>, Vec<String>, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/rows/");
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "ssv",
                 &p.ssv,
-                __private::Serialization {
-                    style: __private::Style::SpaceDelimited,
+                Serialization {
+                    style: Style::SpaceDelimited,
                     explode: false,
                     allow_reserved: false,
                 },
@@ -961,11 +908,11 @@ pub mod rows {
         );
         path.push('/');
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "pipes",
                 &p.pipes,
-                __private::Serialization {
-                    style: __private::Style::PipeDelimited,
+                Serialization {
+                    style: Style::PipeDelimited,
                     explode: false,
                     allow_reserved: false,
                 },
@@ -973,132 +920,132 @@ pub mod rows {
         );
         path.push('/');
         path.push_str(
-            &__private::encode_path(
+            &encode_path(
                 "tsv",
                 &p.tsv,
-                __private::Serialization {
-                    style: __private::Style::TabDelimited,
+                Serialization {
+                    style: Style::TabDelimited,
                     explode: false,
                     allow_reserved: false,
                 },
             )?,
         );
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
-        if let Some(h) = __private::encode_header(
+        let mut req = new_request("GET", path, query)?;
+        if let Some(h) = encode_header(
             &p.x_ssv,
-            __private::Serialization {
-                style: __private::Style::SpaceDelimited,
+            Serialization {
+                style: Style::SpaceDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )? {
-            __private::Message::set_header(&mut req, "X-Ssv", h)?;
+            Message::set_header(&mut req, "X-Ssv", h)?;
         }
-        if let Some(h) = __private::encode_header(
+        if let Some(h) = encode_header(
             &p.x_pipes,
-            __private::Serialization {
-                style: __private::Style::PipeDelimited,
+            Serialization {
+                style: Style::PipeDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )? {
-            __private::Message::set_header(&mut req, "X-Pipes", h)?;
+            Message::set_header(&mut req, "X-Pipes", h)?;
         }
-        if let Some(h) = __private::encode_header(
+        if let Some(h) = encode_header(
             &p.x_tsv,
-            __private::Serialization {
-                style: __private::Style::TabDelimited,
+            Serialization {
+                style: Style::TabDelimited,
                 explode: false,
                 allow_reserved: false,
             },
         )? {
-            __private::Message::set_header(&mut req, "X-Tsv", h)?;
+            Message::set_header(&mut req, "X-Tsv", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, captures, .. } = incoming;
+            let DecoderInput { request: req, captures, .. } = incoming;
             Ok(Self {
-                ssv: __private::from_param(
+                ssv: from_param(
                     captures
                         .first()
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/ssv",
-                            __private::Style::SpaceDelimited,
-                            __private::Shape::Array,
+                            Style::SpaceDelimited,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
                     "/path/ssv",
                 )?,
-                pipes: __private::from_param(
+                pipes: from_param(
                     captures
                         .get(1)
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/pipes",
-                            __private::Style::PipeDelimited,
-                            __private::Shape::Array,
+                            Style::PipeDelimited,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
                     "/path/pipes",
                 )?,
-                tsv: __private::from_param(
+                tsv: from_param(
                     captures
                         .get(2)
-                        .map(|c| __private::decode_path(
+                        .map(|c| decode_path(
                             c,
                             "/path/tsv",
-                            __private::Style::TabDelimited,
-                            __private::Shape::Array,
+                            Style::TabDelimited,
+                            Shape::Array,
                             false,
                         ))
                         .transpose()?,
                     "/path/tsv",
                 )?,
-                x_ssv: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "X-Ssv").as_deref(),
+                x_ssv: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "X-Ssv").as_deref(),
                         "/header/X-Ssv",
-                        __private::Style::SpaceDelimited,
-                        __private::Shape::Array,
+                        Style::SpaceDelimited,
+                        Shape::Array,
                         false,
                     )?,
                     "/header/X-Ssv",
                 )?,
-                x_pipes: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "X-Pipes").as_deref(),
+                x_pipes: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "X-Pipes").as_deref(),
                         "/header/X-Pipes",
-                        __private::Style::PipeDelimited,
-                        __private::Shape::Array,
+                        Style::PipeDelimited,
+                        Shape::Array,
                         false,
                     )?,
                     "/header/X-Pipes",
                 )?,
-                x_tsv: __private::from_param(
-                    __private::decode_header(
-                        __private::joined_header(req.headers(), "X-Tsv").as_deref(),
+                x_tsv: from_param(
+                    decode_header(
+                        joined_header(req.headers(), "X-Tsv").as_deref(),
                         "/header/X-Tsv",
-                        __private::Style::TabDelimited,
-                        __private::Shape::Array,
+                        Style::TabDelimited,
+                        Shape::Array,
                         false,
                     )?,
                     "/header/X-Tsv",
@@ -1106,18 +1053,22 @@ pub mod rows {
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }
 pub mod list_keys {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_keys";
@@ -1131,9 +1082,7 @@ pub mod list_keys {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -1154,43 +1103,43 @@ pub mod list_keys {
     pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
-        credentials: &impl __private::ClientCredentials,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
         let mut path = String::from(base_url);
         path.push_str("/keys");
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(Response::Ok)
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }
