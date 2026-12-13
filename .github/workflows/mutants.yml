@@ -50,8 +50,9 @@ jobs:
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest
+      # The packages and features of the baseline build of cargo-mutants: other features build the dependencies again.
       - name: Build the tests
-        run: cargo nextest run --workspace --locked --no-run
+        run: cargo nextest run --package cargo-honig --package honig --all-features --locked --no-run
 
   mutants:
     name: mutants (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -100,6 +101,10 @@ jobs:
           SHARDS: ${{ strategy.job-total }}
           # A mutated generator must not rewrite tests/e2e and examples/shop: the next mutants would not build.
           HONIG_REGEN_CHECK_ONLY: "1"
+          # A mutant changes one function in place: the build reuses the rest of its crate.
+          CARGO_INCREMENTAL: "1"
+          # The tests of `[profile.mutants]` in `.config/nextest.toml`.
+          NEXTEST_PROFILE: mutants
         run: cargo mutants --workspace -vV --in-place --test-tool nextest --shard "$SHARD/$SHARDS" --no-shuffle ${IN_DIFF:+"$IN_DIFF"} ${BASELINE:+"$BASELINE"}
       - name: Upload what the tests missed
         if: always()
