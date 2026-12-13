@@ -400,27 +400,27 @@ where
     }
 
     fn call(&mut self, req: http::Request<B>) -> Self::Future {
-        let (shared, stack) = (Arc::clone(&self.shared), self.stack.clone());
-        Box::pin(async move {
-            let (head, body) = req.into_parts();
-            if head.version == http::Version::HTTP_11 && !has_one_host(&head) {
-                return Ok(shared.config.unrouted(&head, Rejection::InvalidHost));
-            }
-            // Over HTTP/1 a body past the limit is read on for a while, so the client reads the 413 and not a broken
-            // pipe.
-            let http1 = head.version < http::Version::HTTP_2;
-            // A request without a body (a `GET`) gets no slot for one.
-            let body = if http_body::Body::is_end_stream(&body) {
-                Body::default()
-            } else {
-                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes, http1.then_some(&shared.drains)))
-            };
-            let mut resp = respond(shared, stack, head, body).await;
+        let (head, body) = req.into_parts();
+        let config = &self.shared.config;
+        if head.version == http::Version::HTTP_11 && !has_one_host(&head) {
+            return Box::pin(std::future::ready(Ok(config.unrouted(&head, Rejection::InvalidHost))));
+        }
+        // Over HTTP/1 a body past the limit is read on for a while, so the client reads the 413 and not a broken pipe.
+        let http1 = head.version < http::Version::HTTP_2;
+        // A request without a body (a `GET`) gets no slot for one.
+        let body = if http_body::Body::is_end_stream(&body) {
+            Body::default()
+        } else {
+            Body::stream(unread(body, &head.headers, config.max_body_bytes, http1.then_some(&self.shared.drains)))
+        };
+        // The future of `respond` is made here, so the boxed future stores it alone and not also what it consumed.
+        let served = respond(Arc::clone(&self.shared), self.stack.clone(), head, body);
+        Box::pin(futures_util::FutureExt::map(served, move |mut resp| {
             if http1 && resp.status() == http::StatusCode::PAYLOAD_TOO_LARGE {
                 resp.headers_mut().insert(http::header::CONNECTION, http::HeaderValue::from_static("close"));
             }
             Ok(resp)
-        })
+        }))
     }
 }
 
@@ -431,7 +431,7 @@ where
 )]
 fn respond<O, S>(
     shared: Arc<Shared<O>>,
-    mut stack: S,
+    stack: S,
     head: http::request::Parts,
     body: Body,
 ) -> impl Future<Output = Response>
@@ -482,19 +482,55 @@ where
         }
         let matched = MatchedOperation { satisfied, body_limit, uri, spans, event: event.clone() };
         let req = OperationRequest { request: req, operation, passed, matched };
-        let through = async {
-            std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;
-            stack.call(req).await.map_err(ApiError::of_layer)
-        };
+        let through = Through::Ready { service: stack, request: req };
         #[cfg(feature = "pattern")]
         let through = crate::pattern_time::limited(config.max_pattern_time, through);
-        let mut resp = match tracing::Instrument::instrument(through, event.span().clone()).await {
-            Ok(resp) => ranges.answer(conditions.answer(resp)),
-            Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
-        };
+        let mut resp =
+            match tracing::Instrument::instrument(through, event.span().clone()).await.map_err(ApiError::of_layer) {
+                Ok(resp) => ranges.answer(conditions.answer(resp)),
+                Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
+            };
         // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
         challenge(&mut resp, op.security);
         event.finish(for_method(&method, resp))
+    }
+}
+
+pin_project_lite::pin_project! {
+    /// Your layers and the operation serving a request: the service and the request until the service is ready, then
+    /// the future of its call alone. An `async` block would keep the request beside that future.
+    #[project = ThroughNow]
+    #[project_replace = ThroughWas]
+    enum Through<S, R>
+    where
+        S: Service<R>,
+    {
+        Ready { service: S, request: R },
+        Moving,
+        Called { #[pin] call: S::Future },
+    }
+}
+
+impl<S: Service<R>, R> Future for Through<S, R> {
+    type Output = Result<S::Response, S::Error>;
+
+    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
+        loop {
+            match self.as_mut().project() {
+                ThroughNow::Ready { service, .. } => {
+                    if let Err(e) = std::task::ready!(service.poll_ready(cx)) {
+                        return Poll::Ready(Err(e));
+                    }
+                    if let ThroughWas::Ready { mut service, request } = self.as_mut().project_replace(Self::Moving) {
+                        let call = service.call(request);
+                        self.set(Self::Called { call });
+                    }
+                }
+                // Only between the two lines above, which a panic of `call` leaves.
+                ThroughNow::Moving => return Poll::Pending,
+                ThroughNow::Called { call } => return call.poll(cx),
+            }
+        }
     }
 }
 

@@ -2,7 +2,9 @@
 //! method or else 405 that lists only its own methods.
 
 use honig::__private::new_request;
+use honig::http::HeaderValue;
 use honig::http::Request;
+use honig::http::header::HOST;
 use std::future::Future;
 
 use e2e::v32_routing::api::{self, operations as ops};
@@ -104,6 +106,19 @@ async fn a_large_handler_future_stays_off_the_stack() {
     let size = size_of_val(&answer);
     assert!(size < 16 * 1024, "the request's future is {size} bytes");
     assert_eq!(answer.await.status().as_u16(), 204);
+}
+
+/// The boxed future of a request keeps no copy of what it consumed: not the request beside the head it split it into, not
+/// the request beside the call of the layers it moved into.
+#[tokio::test]
+async fn the_boxed_future_of_a_request_stores_what_it_serves_once() {
+    let mut service = api::Server::new(Server { heavy: false }).into_service();
+    let mut request = new_request("GET", "/orders/search".to_owned(), vec![]).unwrap();
+    request.headers_mut().insert(HOST, HeaderValue::from_static("shop.example.com"));
+    let answer = tower::Service::call(&mut service, request);
+    let size = size_of_val(&*answer);
+    assert!(size < 1536, "the boxed future is {size} bytes");
+    assert_eq!(answer.await.unwrap().status().as_u16(), 204);
 }
 
 #[tokio::test]
