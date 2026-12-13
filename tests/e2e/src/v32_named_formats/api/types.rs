@@ -16,7 +16,7 @@ impl Stamp {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::parse_unless_failed;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct Stamp<At = ::honig::Unset> {
@@ -57,11 +57,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<String, Error: ::core::fmt::Display>,
         ) -> Stamp<::honig::Checked<String>> {
-            let (value, error) = __private::parse_unless_failed(
-                "at",
-                value,
-                self.__error.take(),
-            );
+            let (value, error) = parse_unless_failed("at", value, self.__error.take());
             self.__error = error;
             if let Some(value) = value {
                 self.at = Some(value);

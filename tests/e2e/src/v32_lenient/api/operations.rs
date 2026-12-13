@@ -6,7 +6,12 @@ pub enum Operation {
     PutOrder,
 }
 pub mod get_order {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
+        encode_path, json_decode, json_encode_unchecked, new_request, path_param,
+        response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "get_order";
@@ -23,7 +28,7 @@ pub mod get_order {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Id = ::honig::Unset> {
@@ -69,7 +74,7 @@ pub mod get_order {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: __private::set_value(self.id),
+                    id: set_value(self.id),
                 }
             }
         }
@@ -82,9 +87,7 @@ pub mod get_order {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -107,70 +110,67 @@ pub mod get_order {
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/");
-        path.push_str(
-            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(Response::Ok)
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, .. } = incoming;
+            let DecoderInput { captures, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/id",
-                )?,
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }
     }
 }
 pub mod put_order {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        apply_auth, check_media, json_decode, json_encode_unchecked, new_request,
+        new_response, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "put_order";
@@ -187,7 +187,7 @@ pub mod put_order {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -234,7 +234,7 @@ pub mod put_order {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -266,53 +266,46 @@ pub mod put_order {
     ::honig::built_arg!(types::OrderRequest);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders");
         let query = Vec::new();
-        let mut req = __private::new_request("POST", path, query)?;
-        __private::Message::set_body(
-            &mut req,
-            "application/json",
-            __private::json_encode_unchecked(&p.body)?,
-        );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        let mut req = new_request("POST", path, query)?;
+        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         if head.status == http::StatusCode::NO_CONTENT {
             Ok(Response::NoContent)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: __private::json_decode(None, &body)?,
+                body: json_decode(None, &body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

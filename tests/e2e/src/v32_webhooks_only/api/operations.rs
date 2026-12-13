@@ -5,7 +5,10 @@ pub enum WebhookOperation {
     OrderShipped,
 }
 pub mod order_shipped {
-    use ::honig::__private;
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, Message, check_media, json_decode,
+        new_response,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "order_shipped";
@@ -22,7 +25,7 @@ pub mod order_shipped {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
@@ -69,7 +72,7 @@ pub mod order_shipped {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: __private::set_value(self.body),
+                    body: set_value(self.body),
                 }
             }
         }
@@ -103,27 +106,24 @@ pub mod order_shipped {
     >;
     ::honig::value_arg!(types::Shipment;);
     ::honig::built_arg!(types::Shipment);
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { request: req, body, .. } = incoming;
-            __private::check_media(
-                __private::Message::content_type(req),
-                &["application/json"],
-            )?;
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
-                body: __private::json_decode(None, &body)?,
+                body: json_decode(None, &body)?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
-            Ok(__private::new_response(http::StatusCode::NO_CONTENT))
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

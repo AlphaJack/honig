@@ -1,5 +1,7 @@
 //! Generated files printed by `prettyplease` and the rewrites of their syntax trees that clippy asks for.
 
+use std::collections::BTreeSet;
+
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::ToTokens;
 
@@ -21,7 +23,12 @@ pub(super) fn print_parts(
     parts: Vec<super::Part>,
     binary: bool,
 ) -> Result<super::Text, crate::error::Error> {
-    let mut printer = Printer { file, binary, out: String::new(), used: false, import_at: 0, pending: None };
+    let mut taken = BTreeSet::new();
+    for (_, tokens) in &parts {
+        taken_names(tokens.clone(), &mut taken);
+    }
+    let private = Private { taken: &taken, names: BTreeSet::new(), whole: false };
+    let mut printer = Printer { file, binary, out: String::new(), private, import_at: 0, pending: None };
     let mut ranges = vec![];
     let mut open: Option<(usize, super::Entry)> = None;
     for (entry, tokens) in parts {
@@ -34,9 +41,9 @@ pub(super) fn print_parts(
     }
     printer.flush();
     ranges.extend(open.map(|(start, entry)| (start..printer.out.len(), entry)));
-    let Printer { mut out, used, import_at, .. } = printer;
-    if used {
-        let import = syn::parse2(import_private().into_token_stream())
+    let Printer { mut out, private, import_at, .. } = printer;
+    if let Some(import) = private.import() {
+        let import = syn::parse2(import.into_token_stream())
             .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
         let import = super::macro_text::unparse(import);
         out.insert_str(import_at, &import);
@@ -53,9 +60,9 @@ struct Printer<'a> {
     file: &'a str,
     binary: bool,
     out: String,
-    /// Whether an item refers to `__private`.
-    used: bool,
-    /// Where `use ::honig::__private;` goes when an item refers to it: after the inner attributes of the file.
+    /// The items of `__private` that the file refers to.
+    private: Private<'a>,
+    /// Where the import of `__private` goes when an item refers to it: after the inner attributes of the file.
     import_at: usize,
     /// The last item, not printed yet: an inherent impl that follows may join it.
     pending: Option<syn::File>,
@@ -82,7 +89,7 @@ impl Printer<'_> {
                 if !parsed.attrs.is_empty() {
                     let attrs = std::mem::take(&mut parsed.attrs);
                     let head = syn::parse2(quote::quote!(#(#attrs)*)).map_err(unparsable)?;
-                    self.out.push_str(&rewritten(head, self.binary, &mut self.used));
+                    self.out.push_str(&rewritten(head, self.binary, &mut self.private));
                     self.import_at = self.out.len();
                 }
                 if let Some(last) = self.pending.as_mut()
@@ -94,7 +101,7 @@ impl Printer<'_> {
                     continue;
                 }
                 if let Some(last) = self.pending.replace(parsed) {
-                    self.out.push_str(&rewritten(last, self.binary, &mut self.used));
+                    self.out.push_str(&rewritten(last, self.binary, &mut self.private));
                 }
             }
         }
@@ -104,21 +111,20 @@ impl Printer<'_> {
     /// Prints the pending item.
     fn flush(&mut self) {
         if let Some(last) = self.pending.take() {
-            self.out.push_str(&rewritten(last, self.binary, &mut self.used));
+            self.out.push_str(&rewritten(last, self.binary, &mut self.private));
         }
     }
 }
 
-/// Returns `file` printed, with the rewrites that clippy asks for. Sets `used` when it refers to `__private`.
-fn rewritten(mut file: syn::File, binary: bool, used: &mut bool) -> String {
+/// Returns `file` printed, with the rewrites that clippy asks for. Adds the items of `__private` it refers to to
+/// `private`.
+fn rewritten(mut file: syn::File, binary: bool, private: &mut Private<'_>) -> String {
     use syn::visit_mut::VisitMut;
     OneImpl.visit_file_mut(&mut file);
     GroupDigits.visit_file_mut(&mut file);
     FlatBlocks.visit_file_mut(&mut file);
     SelfInOwnFields.visit_file_mut(&mut file);
-    let mut short = ShortPaths::default();
-    short.visit_file_mut(&mut file);
-    *used |= short.used[0];
+    ShortPaths::new(private).visit_file_mut(&mut file);
     if binary {
         CrateOnly.visit_file_mut(&mut file);
     }
@@ -186,27 +192,27 @@ const SHORT: &[(bool, &[&str])] = &[
     (false, &["super", "super", "server"]),
 ];
 
-/// `::honig::__private::x` becomes `__private::x`, in macro arguments too, and each module that refers to `__private`
-/// imports it once: a nested one here, a file in [`print()`]. A snake-case name never starts with `_`, so no item of a
-/// description shadows it. Inside a nested module, the other paths of [`SHORT`] become their last name the same way,
-/// unless an item of that module has the name. `self::X` becomes `X` (`unused_qualifications` of rustc): an
-/// operation's module refers to its own `Params` and `Response`, and the generics of generated code are single letters,
-/// so none shadows them.
-struct ShortPaths {
-    /// Which paths of [`SHORT`] the module being visited refers to.
+/// `::honig::__private::x` becomes `x`, in macro arguments too, and each module imports the items of `__private` it
+/// refers to once: a nested one here, a file in [`print()`]. A path keeps `__private::` when its item's name is any other
+/// identifier of the file ([`Private::taken`]), so no import shadows a name or is shadowed by one. Inside a nested
+/// module, the other paths of [`SHORT`] become their last name, unless an item of that module has the name. `self::X`
+/// becomes `X` (`unused_qualifications` of rustc): an operation's module refers to its own `Params` and `Response`, and
+/// the generics of generated code are single letters, so none shadows them.
+struct ShortPaths<'p, 'a> {
+    /// Which paths of [`SHORT`] the module being visited refers to. `__private` has its own [`Private`].
     used: [bool; SHORT.len()],
     /// Which paths of [`SHORT`] stay whole in the module being visited: the others in a file, and those it has an item
     /// of the same name for.
     whole: [bool; SHORT.len()],
+    /// The items of `__private` that the module being visited refers to.
+    private: &'p mut Private<'a>,
 }
 
-impl Default for ShortPaths {
-    fn default() -> Self {
-        Self { used: [false; SHORT.len()], whole: std::array::from_fn(|i| i > 0) }
+impl<'p, 'a> ShortPaths<'p, 'a> {
+    fn new(private: &'p mut Private<'a>) -> Self {
+        Self { used: [false; SHORT.len()], whole: std::array::from_fn(|i| i > 0), private }
     }
-}
 
-impl ShortPaths {
     /// The index in [`SHORT`] of the path that `p` starts with and goes past.
     fn short(&self, p: &syn::Path) -> Option<usize> {
         SHORT.iter().enumerate().position(|(i, (leading, names))| {
@@ -218,12 +224,17 @@ impl ShortPaths {
     }
 }
 
-impl syn::visit_mut::VisitMut for ShortPaths {
+impl syn::visit_mut::VisitMut for ShortPaths<'_, '_> {
     fn visit_path_mut(&mut self, p: &mut syn::Path) {
         if let Some(i) = self.short(p) {
             p.leading_colon = None;
             p.segments = std::mem::take(&mut p.segments).into_iter().skip(SHORT[i].1.len() - 1).collect();
             self.used[i] = true;
+        }
+        if p.leading_colon.is_none() && p.segments.len() > 1 && p.segments[0].ident == "__private" {
+            if self.private.shortens(&p.segments[1].ident.to_string()) {
+                p.segments = std::mem::take(&mut p.segments).into_iter().skip(1).collect();
+            }
         } else if p.leading_colon.is_none() && p.segments.len() > 1 && p.segments[0].ident == "self" {
             p.segments = std::mem::take(&mut p.segments).into_iter().skip(1).collect();
         }
@@ -244,7 +255,7 @@ impl syn::visit_mut::VisitMut for ShortPaths {
 
     fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
         syn::visit_mut::visit_macro_mut(self, m);
-        m.tokens = short_paths(std::mem::take(&mut m.tokens), self.whole, &mut self.used);
+        m.tokens = short_paths(std::mem::take(&mut m.tokens), self.whole, &mut self.used, self.private);
     }
 
     fn visit_item_mod_mut(&mut self, m: &mut syn::ItemMod) {
@@ -252,12 +263,17 @@ impl syn::visit_mut::VisitMut for ShortPaths {
         let defined: Vec<String> = items.iter().flat_map(item_names).collect();
         let whole = std::array::from_fn(|i| SHORT[i].1.last().is_some_and(|n| defined.iter().any(|d| d == n)));
         let outer = (std::mem::take(&mut self.used), std::mem::replace(&mut self.whole, whole));
+        let names = std::mem::take(&mut self.private.names);
+        let kept = std::mem::take(&mut self.private.whole);
         syn::visit_mut::visit_item_mod_mut(self, m);
         if let Some((_, items)) = &mut m.content {
-            let imports = SHORT.iter().zip(self.used).filter(|(_, used)| *used).map(|(path, _)| import(*path));
-            items.splice(0..0, imports);
+            let private = self.private.import();
+            let imports = SHORT.iter().zip(self.used).skip(1).filter(|(_, used)| *used).map(|(path, _)| import(*path));
+            items.splice(0..0, private.into_iter().chain(imports));
         }
         (self.used, self.whole) = outer;
+        self.private.names = names;
+        self.private.whole = kept;
     }
 }
 
@@ -304,9 +320,65 @@ fn shift_qself(qself: Option<&mut syn::QSelf>, dropped: usize) {
     }
 }
 
-/// `use ::honig::__private;`
-fn import_private() -> syn::Item {
-    import(SHORT[0])
+/// The items of `__private` that a module refers to.
+struct Private<'a> {
+    /// The identifiers of the file but those right after `__private::`: a path to an item of one of these names keeps
+    /// `__private::`.
+    taken: &'a BTreeSet<String>,
+    /// The items that the module refers to by their name.
+    names: BTreeSet<String>,
+    /// Whether a path in the module keeps `__private::`.
+    whole: bool,
+}
+
+impl Private<'_> {
+    /// Whether a path to the item `name` of `__private` drops `__private::`. Records the name, or that the path stays
+    /// whole.
+    fn shortens(&mut self, name: &str) -> bool {
+        let shortens = !self.taken.contains(name) && !name.starts_with("r#");
+        if shortens {
+            self.names.insert(name.to_owned());
+        } else {
+            self.whole = true;
+        }
+        shortens
+    }
+
+    /// `use ::honig::__private::{self, a, b};` with `self` when a path stays whole, `None` when the module refers to
+    /// no item of `__private`.
+    fn import(&self) -> Option<syn::Item> {
+        let names = self.names.iter().map(|n| super::syntax::ident(n));
+        let tree = match (self.whole, self.names.is_empty()) {
+            (false, true) => return None,
+            (true, true) => quote::quote!(__private),
+            (true, false) => quote::quote!(__private::{self, #(#names),*}),
+            (false, false) => quote::quote!(__private::{#(#names),*}),
+        };
+        syn::parse2(quote::quote!(use ::honig::#tree;)).ok()
+    }
+}
+
+/// Adds to `out` each identifier of `tokens`, but those right after `__private::`.
+fn taken_names(tokens: TokenStream, out: &mut BTreeSet<String>) {
+    let mut last: [Option<String>; 3] = Default::default();
+    for tt in tokens {
+        let text = match &tt {
+            TokenTree::Group(g) => {
+                taken_names(g.stream(), out);
+                None
+            }
+            TokenTree::Ident(i) => {
+                let name = i.to_string();
+                if !matches!(&last, [Some(p), Some(a), Some(b)] if p == "__private" && a == ":" && b == ":") {
+                    out.insert(name.clone());
+                }
+                Some(name)
+            }
+            TokenTree::Punct(p) => Some(p.as_char().to_string()),
+            TokenTree::Literal(_) => None,
+        };
+        last = [last[1].take(), last[2].take(), text];
+    }
 }
 
 /// The `use` of a path of [`SHORT`].
@@ -331,14 +403,19 @@ fn import((leading, names): (bool, &[&str])) -> syn::Item {
 }
 
 /// Returns `tokens` with each path of [`SHORT`] that is not `whole` as its last name, as [`ShortPaths`] does in a
-/// syntax tree. Sets `used` for each one it shortens.
-fn short_paths(tokens: TokenStream, whole: [bool; SHORT.len()], used: &mut [bool; SHORT.len()]) -> TokenStream {
+/// syntax tree, and `__private::x` as `x` when [`Private::shortens`] says so. Sets `used` for each one it shortens.
+fn short_paths(
+    tokens: TokenStream,
+    whole: [bool; SHORT.len()],
+    used: &mut [bool; SHORT.len()],
+    private: &mut Private<'_>,
+) -> TokenStream {
     use proc_macro2::{Group, TokenTree};
     let mut out: Vec<TokenTree> = vec![];
     for tt in tokens {
         let tt = match tt {
             TokenTree::Group(g) => {
-                let mut ng = Group::new(g.delimiter(), short_paths(g.stream(), whole, used));
+                let mut ng = Group::new(g.delimiter(), short_paths(g.stream(), whole, used, private));
                 ng.set_span(g.span());
                 TokenTree::Group(ng)
             }
@@ -367,8 +444,40 @@ fn short_paths(tokens: TokenStream, whole: [bool; SHORT.len()], used: &mut [bool
                 break;
             }
         }
+        let keep = match out.as_slice() {
+            [
+                before @ ..,
+                TokenTree::Ident(module),
+                TokenTree::Punct(a),
+                TokenTree::Punct(b),
+                TokenTree::Ident(name),
+            ] if *module == "__private"
+                && a.as_char() == ':'
+                && b.as_char() == ':'
+                && starts_path(before)
+                && private.shortens(&name.to_string()) =>
+            {
+                Some(before.len())
+            }
+            _ => None,
+        };
+        if let Some(keep) = keep {
+            out.drain(keep..out.len() - 1);
+        }
     }
     out.into_iter().collect()
+}
+
+/// Whether a path starts after `before`: not after a name or `::`, as in `a::__private`. A lone `:`, as in
+/// `field: __private::x`, ends what comes before.
+fn starts_path(before: &[TokenTree]) -> bool {
+    match before {
+        [.., TokenTree::Ident(_)] => false,
+        [.., TokenTree::Punct(a), TokenTree::Punct(b)] => {
+            !(a.as_char() == ':' && a.spacing() == proc_macro2::Spacing::Joint && b.as_char() == ':')
+        }
+        _ => true,
+    }
 }
 
 /// Every `pub` becomes `pub(crate)`, in the arguments of macros too, such as the struct and fields of `object!`.

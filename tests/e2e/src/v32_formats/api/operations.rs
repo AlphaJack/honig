@@ -5,7 +5,12 @@ pub enum Operation {
     GetEvent,
 }
 pub mod get_event {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
+        encode_path, encode_query, from_text, json_decode, json_encode_unchecked,
+        new_request, path_param, query_text, response_parts, unexpected_status,
+    };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "get_event";
@@ -47,7 +52,7 @@ pub mod get_event {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::parse_unless_failed;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Id = ::honig::Unset> {
@@ -97,7 +102,7 @@ pub mod get_event {
                 mut self,
                 value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
             ) -> Params<::honig::Checked<::honig::UuidStr>> {
-                let (value, error) = __private::parse_unless_failed(
+                let (value, error) = parse_unless_failed(
                     "id",
                     value,
                     self.__error.take(),
@@ -114,7 +119,7 @@ pub mod get_event {
                 mut self,
                 value: impl TryInto<::honig::DateStr, Error: ::core::fmt::Display>,
             ) -> Self {
-                let (value, error) = __private::parse_unless_failed(
+                let (value, error) = parse_unless_failed(
                     "on",
                     value,
                     self.__error.take(),
@@ -129,7 +134,7 @@ pub mod get_event {
                 mut self,
                 value: impl TryInto<::honig::Decimal, Error: ::core::fmt::Display>,
             ) -> Self {
-                let (value, error) = __private::parse_unless_failed(
+                let (value, error) = parse_unless_failed(
                     "above",
                     value,
                     self.__error.take(),
@@ -144,7 +149,7 @@ pub mod get_event {
                 mut self,
                 value: impl TryInto<::honig::Decimal128, Error: ::core::fmt::Display>,
             ) -> Self {
-                let (value, error) = __private::parse_unless_failed(
+                let (value, error) = parse_unless_failed(
                     "below",
                     value,
                     self.__error.take(),
@@ -187,9 +192,7 @@ pub mod get_event {
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => {
-                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
-                }
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -211,93 +214,65 @@ pub mod get_event {
     ::honig::value_arg!(::honig::UuidStr;);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/events/");
-        path.push_str(
-            &__private::encode_path("id", &p.id, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
         let mut query: Vec<String> = Vec::new();
-        __private::encode_query(
-            &mut query,
-            "on",
-            &p.on,
-            __private::Serialization::FORM,
-        )?;
-        __private::encode_query(
-            &mut query,
-            "above",
-            &p.above,
-            __private::Serialization::FORM,
-        )?;
-        __private::encode_query(
-            &mut query,
-            "below",
-            &p.below,
-            __private::Serialization::FORM,
-        )?;
-        let mut req = __private::new_request("GET", path, query)?;
+        encode_query(&mut query, "on", &p.on, Serialization::FORM)?;
+        encode_query(&mut query, "above", &p.above, Serialization::FORM)?;
+        encode_query(&mut query, "below", &p.below, Serialization::FORM)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, _) = __private::response_parts(resp);
+        let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
-            __private::check_media_of(&head, &body, &["application/json"])?;
-            __private::json_decode(Some(status), &body).map(Response::Ok)
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
-            __private::unexpected_status(head, body)
+            unexpected_status(head, body)
         }
     }
-    impl __private::DecodeRequest for Params {
+    impl DecodeRequest for Params {
         fn decode_request(
-            incoming: __private::DecoderInput<'_>,
+            incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let __private::DecoderInput { captures, query, .. } = incoming;
+            let DecoderInput { captures, query, .. } = incoming;
             Ok(Self {
-                id: __private::path_param(
-                    captures,
-                    0,
-                    __private::Style::Simple,
-                    "/path/id",
-                )?,
-                on: __private::from_text(
-                    __private::query_text(query, "on", "/query/on")?,
-                    "/query/on",
-                )?,
-                above: __private::from_text(
-                    __private::query_text(query, "above", "/query/above")?,
-                    "/query/above",
-                )?,
-                below: __private::from_text(
-                    __private::query_text(query, "below", "/query/below")?,
-                    "/query/below",
-                )?,
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+                on: query_text(query, "on", "/query/on")
+                    .and_then(|text| from_text(text, "/query/on"))?,
+                above: query_text(query, "above", "/query/above")
+                    .and_then(|text| from_text(text, "/query/above"))?,
+                below: query_text(query, "below", "/query/below")
+                    .and_then(|text| from_text(text, "/query/below"))?,
             })
         }
     }
-    impl __private::EncodeResponse for Response {
+    impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Ok(body) = &self;
             Ok(
-                __private::body_response(
+                body_response(
                     http::StatusCode::OK,
                     "application/json",
-                    __private::json_encode_unchecked(body)?,
+                    json_encode_unchecked(body)?,
                 ),
             )
         }

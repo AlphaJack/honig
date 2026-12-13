@@ -8,7 +8,11 @@ pub enum Operation {
 }
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
-    use ::honig::__private;
+    use ::honig::__private::{
+        ClientCredentials, IntoArg, Message, Serialization, Shape, Style, apply_auth,
+        check_media_of, decode_header, encode_header, encode_path, from_param,
+        header_error, joined_header, new_request, response_parts, unexpected_status,
+    };
     use ::honig::http;
     pub const NAME: &str = "get_certificate";
     pub const METHOD: &str = "GET";
@@ -34,7 +38,7 @@ pub mod get_certificate {
         }
     }
     pub mod builders {
-        use ::honig::__private;
+        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<Batch = ::honig::Unset> {
@@ -89,7 +93,7 @@ pub mod get_certificate {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    batch: __private::set_value(self.batch),
+                    batch: set_value(self.batch),
                     range: self.range,
                 }
             }
@@ -169,65 +173,55 @@ pub mod get_certificate {
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
-        p: impl __private::IntoArg<'p, Params>,
-        credentials: &impl __private::ClientCredentials,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
-        let p = __private::IntoArg::into_arg(p);
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/certificates/");
-        path.push_str(
-            &__private::encode_path("batch", &p.batch, __private::Serialization::SIMPLE)?,
-        );
+        path.push_str(&encode_path("batch", &p.batch, Serialization::SIMPLE)?);
         let query = Vec::new();
-        let mut req = __private::new_request("GET", path, query)?;
+        let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/pdf"),
             );
-        if let Some(h) = __private::encode_header(
-            &p.range,
-            __private::Serialization::SIMPLE,
-        )? {
-            __private::Message::set_header(&mut req, "Range", h)?;
+        if let Some(h) = encode_header(&p.range, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "Range", h)?;
         }
-        __private::apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }
     pub fn decode_response(
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
-        let (head, body, stream) = __private::response_parts(resp);
+        let (head, body, stream) = response_parts(resp);
         match head.status {
             http::StatusCode::OK => {
-                __private::check_media_of(&head, &body, &["application/pdf"])?;
+                check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::Ok(::honig::Blob::from_response(body, stream)))
             }
             http::StatusCode::PARTIAL_CONTENT => {
-                __private::check_media_of(&head, &body, &["application/pdf"])?;
+                check_media_of(&head, &body, &["application/pdf"])?;
                 Ok(Response::PartialContent {
                     body: ::honig::Blob::from_response(body.clone(), stream),
-                    content_range: __private::from_param(
-                            __private::decode_header(
-                                    __private::joined_header(&head.headers, "Content-Range")
-                                        .as_deref(),
+                    content_range: from_param(
+                            decode_header(
+                                    joined_header(&head.headers, "Content-Range").as_deref(),
                                     "/header/Content-Range",
-                                    __private::Style::Simple,
-                                    __private::Shape::Primitive,
+                                    Style::Simple,
+                                    Shape::Primitive,
                                     false,
                                 )
-                                .map_err(|e| __private::header_error(
-                                    head.status,
-                                    &body,
-                                    e,
-                                ))?,
+                                .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/Content-Range",
                         )
-                        .map_err(|e| __private::header_error(head.status, &body, e))?,
+                        .map_err(|e| header_error(head.status, &body, e))?,
                 })
             }
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
-            _ => __private::unexpected_status(head, body),
+            _ => unexpected_status(head, body),
         }
     }
 }

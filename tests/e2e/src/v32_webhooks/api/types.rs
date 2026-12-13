@@ -59,7 +59,7 @@ impl SubscribeBody {
     }
 }
 pub mod builders {
-    use ::honig::__private;
+    use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
@@ -115,8 +115,8 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Product {
             super::Product {
-                id: __private::set_value(self.id),
-                name: __private::set_value(self.name),
+                id: set_value(self.id),
+                name: set_value(self.name),
             }
         }
     }
@@ -163,11 +163,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<types::EventKind, Error: ::core::fmt::Display>,
         ) -> Event<::honig::Checked<types::EventKind>> {
-            let (value, error) = __private::parse_unless_failed(
-                "kind",
-                value,
-                self.__error.take(),
-            );
+            let (value, error) = parse_unless_failed("kind", value, self.__error.take());
             self.__error = error;
             if let Some(value) = value {
                 self.kind = Some(value);
@@ -180,11 +176,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
         ) -> Self {
-            let (value, error) = __private::parse_unless_failed(
-                "at",
-                value,
-                self.__error.take(),
-            );
+            let (value, error) = parse_unless_failed("at", value, self.__error.take());
             self.__error = error;
             if let Some(value) = value {
                 self.at = Some(value);
@@ -246,7 +238,7 @@ pub mod builders {
             mut self,
             value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
         ) -> SubscribeBody<::honig::Checked<::honig::url::Url>> {
-            let (value, error) = __private::parse_unless_failed(
+            let (value, error) = parse_unless_failed(
                 "callbackUrl",
                 value,
                 self.__error.take(),

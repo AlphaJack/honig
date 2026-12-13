@@ -26,23 +26,21 @@ fn operations_of(d: &Value) -> String {
     common::file(&common::generate(d, &[], &Options::default()).unwrap().files, "operations.rs").to_owned()
 }
 
-/// The `security` of every `__private::OperationSpec` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
+/// The `security` of every `OperationSpec` of a generated server without whitespace. A shared `ops::SECURITY_<n>`
 /// is shown as `operations.rs` declares it.
 fn security_consts(files: &[(String, String)]) -> Vec<String> {
     let (server, ops) =
         (common::squash(common::file(files, "server.rs")), common::squash(common::file(files, "operations.rs")));
     let value = |name: &str| {
-        let decl = format!("pubconst{name}:&[&[__private::Requirement]]=");
+        let decl = format!("pubconst{name}:&[&[Requirement]]=");
         ops.split_once(&decl).and_then(|(_, rest)| rest.split_once(';')).expect("declared").0.to_owned()
     };
     // `security` is the first member that an `OperationSpec` sets; one without it has none.
     server
-        .split("__private::OperationSpec=")
+        .split("OperationSpec=")
         .skip(1)
         .map(|rest| {
-            rest.strip_prefix("__private::OperationSpec{security:")
-                .and_then(|r| r.split_once(','))
-                .map_or("&[]", |(s, _)| s)
+            rest.strip_prefix("OperationSpec{security:").and_then(|r| r.split_once(',')).map_or("&[]", |(s, _)| s)
         })
         .map(|s| s.strip_prefix("ops::").map_or_else(|| s.to_owned(), value))
         .collect()
@@ -70,7 +68,7 @@ fn security_scheme_named_by_local_uri_is_enforced() {
         let mut d = doc(&secured_op(&json!([{key: []}])), &bearer());
         d["$self"] = json!("https://example.com/api");
         let consts = security_consts(&common::generate(&d, &[], &Options::default()).unwrap().files);
-        assert_eq!(consts, [r#"&[&[(__private::Scheme::Bearer("local"),&[])]]"#], "{key}");
+        assert_eq!(consts, [r#"&[&[(Scheme::Bearer("local"),&[])]]"#], "{key}");
     }
 }
 
@@ -97,7 +95,7 @@ fn security_scheme_named_by_external_uri_is_bundled_and_enforced() {
     let d = doc(&secured_op(&json!([{"other.json#/components/securitySchemes/partner": []}])), &json!({}));
     let files = common::generate(&d, &[("other.json", &other)], &Options::default()).expect("generates").files;
     let consts = security_consts(&files);
-    assert_eq!(consts, [r#"&[&[(__private::Scheme::ApiKey("partner",__private::KeyIn::Header,"X-Key"),&[])]]"#]);
+    assert_eq!(consts, [r#"&[&[(Scheme::ApiKey("partner",KeyIn::Header,"X-Key"),&[])]]"#]);
 }
 
 #[test]
@@ -365,8 +363,8 @@ fn a_limit_beside_a_type_of_yours_is_checked() {
         "Wallet": {"type": "object", "properties": {"cents": {"$ref": "#/components/schemas/Cents"}}}}});
     let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
     let types = common::squash(common::file(&made.expect("a valid description generates").files, "types.rs"));
-    assert!(types.contains("impl__private::formats::CheckforCentsLimits"), "{types}");
-    assert!(types.contains("__private::formats::Json<super::types::CentsLimits>"), "{types}");
+    assert!(types.contains("implformats::CheckforCentsLimits"), "{types}");
+    assert!(types.contains("formats::Json<super::types::CentsLimits>"), "{types}");
 }
 
 /// An `x-rust-type` that Honig cannot use is a warning at its pointer, never dropped in silence: a path with generics
@@ -390,8 +388,8 @@ fn an_unused_type_of_yours_is_a_warning() {
 #[test]
 fn every_limit_beside_a_type_of_yours_is_checked() {
     let cases = [
-        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,__private::Counted::Characters"),
-        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),__private::Counted::Characters"),
+        (json!({"type": "string", "minLength": 2}), "check_len(", "Some(2),None,Counted::Characters"),
+        (json!({"type": "string", "maxLength": 9}), "check_len(", "None,Some(9),Counted::Characters"),
         (json!({"type": "string", "pattern": "^a"}), "check_pattern(", "Pattern::new(\"^a\")"),
         (json!({"type": "integer", "minimum": 1}), "check_decimal_range(", "min:Some(\"1\")"),
         (json!({"type": "integer", "exclusiveMinimum": 1}), "check_decimal_range(", "exclusive_min:Some(\"1\")"),
@@ -400,16 +398,16 @@ fn every_limit_beside_a_type_of_yours_is_checked() {
         (
             json!({"type": "array", "items": {"type": "string"}, "minItems": 1}),
             "check_len(",
-            "Some(1),None,__private::Counted::Items",
+            "Some(1),None,Counted::Items",
         ),
         (
             json!({"type": "array", "items": {"type": "string"}, "maxItems": 3}),
             "check_len(",
-            "None,Some(3),__private::Counted::Items",
+            "None,Some(3),Counted::Items",
         ),
         (json!({"type": "array", "items": {"type": "string"}, "uniqueItems": true}), "check_unique(", "check_unique("),
-        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,__private::Counted::Properties"),
-        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),__private::Counted::Properties"),
+        (json!({"type": "object", "minProperties": 1}), "check_len(", "Some(1),None,Counted::Properties"),
+        (json!({"type": "object", "maxProperties": 3}), "check_len(", "None,Some(3),Counted::Properties"),
     ];
     for (mut schema, check, argument) in cases {
         schema["x-rust-type"] = json!("crate::Mine");
@@ -497,7 +495,7 @@ fn a_length_on_base64_bytes_is_checked() {
     let d = doc(&json!({}), &json!({"schemas": {"Token": {"type": "string", "format": "byte", "maxLength": 8}}}));
     let made = common::generate(&d, &[], &Options::default());
     let types = common::file(&made.expect("a valid description generates").files, "types.rs").to_owned();
-    assert!(types.contains("__private::check_len("), "{types}");
+    assert!(types.contains("check_len("), "{types}");
 }
 
 /// A valid schema whose keywords no generated check covers still generates: a warning names what goes unchecked. A
@@ -1284,7 +1282,7 @@ fn a_declared_response_header_reaches_a_link_decoded() {
 #[test]
 fn embedded_expressions_in_a_template_are_each_evaluated() {
     let ops = common::squash(&operations_of(&linked(&json!({"v": "/x/{$request.path.id}?s={$statusCode}"}))));
-    assert!(ops.contains(r#"__private::template(&["/x/","?s=",""],vec!["#), "{ops}");
+    assert!(ops.contains(r#"template(&["/x/","?s=",""],vec!["#), "{ops}");
     assert!(ops.contains(r#"exchange.eval("$statusCode")"#), "{ops}");
 }
 
@@ -1317,7 +1315,7 @@ fn callback_url_expression_is_evaluated() {
 fn template_splitting_keeps_other_braces_literal() {
     // Through a link: the literal parts appear verbatim.
     let ops = common::squash(&operations_of(&linked(&json!({"v": "{a}{$method}{"}))));
-    assert!(ops.contains(r#"__private::template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
+    assert!(ops.contains(r#"template(&["{a}","{"],vec![exchange.eval("$method")])"#), "{ops}");
 }
 
 // Security Requirement Object (3.1+): "For other security scheme types, the
@@ -1382,7 +1380,7 @@ fn or_of_roles_on_one_scheme_keeps_both_alternatives() {
     let consts = security_consts(&common::generate(&fine_grained(), &[], &Options::default()).unwrap().files);
     assert!(
         consts.contains(
-            &r#"&[&[(__private::Scheme::Bearer("pat"),&["issues:read"])],&[(__private::Scheme::Bearer("pat"),&["issues:write"])]]"#
+            &r#"&[&[(Scheme::Bearer("pat"),&["issues:read"])],&[(Scheme::Bearer("pat"),&["issues:write"])]]"#
                 .to_owned()
         ),
         "{consts:#?}"
