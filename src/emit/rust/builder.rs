@@ -106,8 +106,7 @@ impl Member {
         let f = &self.name;
         match &self.slot {
             Slot::Required => quote!(::honig::__private::set_value(self.#f)),
-            Slot::RequiredOption => quote!(self.#f),
-            Slot::Option => quote!(self.#f),
+            Slot::RequiredOption | Slot::Option => quote!(self.#f),
             Slot::Nullable => quote!(self.#f.map_or(::honig::Nullable::Absent, ::honig::Nullable::Value)),
             Slot::Optional(Start::Value(start)) => quote!(self.#f.unwrap_or(#start)),
             Slot::Optional(Start::Call(start)) => quote!(self.#f.unwrap_or_else(#start)),
