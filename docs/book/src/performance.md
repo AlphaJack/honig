@@ -26,7 +26,12 @@ Each of these mounts costs a little more than the one before it:
 
 A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends far longer there, so the mount stops showing.
 
-This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. No other thread takes over its work: a handler that runs long on the CPU delays every connection of its core. Keep the default multi-thread runtime when your handlers vary that much. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers). That loop sets `TCP_NODELAY` on each connection, so the kernel sends a small response at once. Each listener keeps up to 1024 connections waiting for `accept`; Linux lowers that number to `net.core.somaxconn`:
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. No other thread takes over its work: a handler that runs long on the CPU delays every connection of its core. Keep the default multi-thread runtime when your handlers vary that much. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers). That loop sets `TCP_NODELAY` on each connection, so the kernel sends a small response at once. Each listener keeps up to 1024 connections waiting for `accept`; Linux lowers that number to `net.core.somaxconn`.
+
+Two more settings bound the memory of each core:
+
+- `max_blocking_threads(4)` caps the threads that `tokio::fs` and `spawn_blocking` start. Each runtime has its own pool of up to 512, and each thread keeps its own allocator cache, so under load the memory of the process climbs far above what it uses.
+- `max_buf_size(16 * 1024)` caps the read buffer of each HTTP/1.1 connection, which hyper lets grow to about 400 KiB by default. A request whose head does not fit gets `431`.
 
 ```rust
 {{#include ../../../examples/shop/examples/hyper.rs:main}}

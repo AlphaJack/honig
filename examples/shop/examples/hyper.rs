@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let service = service.clone();
         let mut stopped = stopped.clone();
         servers.push(std::thread::spawn(move || {
-            let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+            let runtime = tokio::runtime::Builder::new_current_thread().max_blocking_threads(4).enable_all().build()?;
             runtime.block_on(accept(listener, service, async move { stopped.changed().await.unwrap_or_default() }))
         }));
     }
@@ -95,7 +95,8 @@ where
     S::Future: Send + 'static,
 {
     let listener = tokio::net::TcpListener::from_std(listener)?;
-    let builder = auto::Builder::new(TokioExecutor::new());
+    let mut builder = auto::Builder::new(TokioExecutor::new());
+    builder.http1().max_buf_size(16 * 1024);
     let graceful = GracefulShutdown::new();
     let mut shutdown = std::pin::pin!(shutdown);
     loop {
