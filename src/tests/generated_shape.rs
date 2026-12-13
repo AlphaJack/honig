@@ -808,7 +808,7 @@ fn an_operation_without_tag_or_id_cannot_be_selected() {
     let opts = crate::emit::Options { operations: Some(selection), ..crate::emit::Options::default() };
     let warnings = common::generate(&doc, &[], &opts).unwrap().diagnostics.0;
     let messages: Vec<(&str, &str)> = warnings.iter().map(|d| (d.pointer.as_str(), d.message.as_str())).collect();
-    let message = "this operation has no tag and no `operationId`, so `operations` cannot select it";
+    let message = "this operation has no tag and no `operationId`, so `operations` cannot select it. Give it a tag";
     assert_eq!(messages, [("/paths/~1health/get", message)]);
 }
 

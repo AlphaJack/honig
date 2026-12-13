@@ -157,7 +157,8 @@ impl<'a> Builder<'a> {
                 self.diags.warning(
                     &ptr,
                     format!(
-                        "this component and{other} map to the same name in Rust: it is `{}` and the other keeps `{}`",
+                        "this component and{other} map to the same name in Rust: it is `{}` and the other keeps `{}`. \
+                         Rename one of them",
                         rust.pascal(),
                         base.pascal()
                     ),
@@ -200,7 +201,10 @@ impl<'a> Builder<'a> {
                 }
                 Some(Value::Array(_)) => self.diags.warning(
                     join(ptr, key),
-                    format!("`{key}` names the values by position, so a reordered `enum` renames them: write an object from value to name"),
+                    format!(
+                        "`{key}` names the values by position, so a reordered `enum` renames them. Write an object \
+                         from value to name"
+                    ),
                 ),
                 Some(Value::Object(names)) => {
                     let missing: Vec<String> = values
@@ -211,7 +215,10 @@ impl<'a> Builder<'a> {
                     if !missing.is_empty() {
                         self.diags.warning(
                             join(ptr, key),
-                            format!("`{key}` names no value {}: the variants keep their default names", missing.join(", ")),
+                            format!(
+                                "`{key}` names no value {}: the variants keep their default names. Name each value",
+                                missing.join(", ")
+                            ),
                         );
                     }
                 }
@@ -304,7 +311,10 @@ impl<'a> Builder<'a> {
             let path = self.defs[id.0].rust_type.take().unwrap_or_default();
             self.diags.warning(
                 join(ptr, "x-rust-type"),
-                format!("`{path}` comes from crate `{c}`, which is not a dependency: generating a type instead"),
+                format!(
+                    "`{path}` comes from crate `{c}`, which is not a dependency: generating a type instead. Add `{c}` \
+                     to `[dependencies]`"
+                ),
             );
         }
         self.defs[id.0].xml = XmlHint::of(schema);
@@ -936,7 +946,7 @@ impl<'a> Builder<'a> {
         let at = join(ptr, "x-rust-type");
         let inline_type = o.contains_key("x-rust-type") && !named_by_description(ptr);
         if inline_type && !self.diags.0.iter().any(|d| d.pointer == at) {
-            let message = "Honig uses a type of yours only on a schema of `components/schemas`: move it there";
+            let message = "Honig uses a type of yours only on a schema of `components/schemas`. Move it there";
             self.diags.warning(at, message);
         }
         let (_, nullable) = type_set(o);
@@ -1189,7 +1199,10 @@ impl<'a> Builder<'a> {
         if !self.in_progress.insert(target.clone()) {
             self.diags.warning(
                 at,
-                format!("`{r}` refers back to itself outside `components/schemas`: its value is not checked"),
+                format!(
+                    "`{r}` refers back to itself outside `components/schemas`: its value is not checked. Move it to \
+                     `components/schemas`"
+                ),
             );
             return Ty::Leaf(Leaf::Any);
         }
@@ -1226,7 +1239,8 @@ impl<'a> Builder<'a> {
         self.fill_deferred();
         let (subschemas, subschema_names) = self.build_subschemas();
         for (at, why) in std::mem::take(self.unchecked.get_mut()) {
-            self.diags.warning(at, format!("generated code does not check this schema: {why}"));
+            self.diags
+                .warning(at, format!("generated code does not check this schema: {why}. Check them in your code"));
         }
         for d in &mut self.defs {
             if matches!(d.kind, Kind::Pending) {

@@ -27,14 +27,26 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
                     self.diags.error(at, why);
                     return;
                 }
-                self.diags.warning(at, format!("the default `{default}` is not applied: its `type` does not allow it"));
+                self.diags.warning(
+                    at,
+                    format!(
+                        "the default `{default}` is not applied: its `type` does not allow it. Change the default or \
+                         the `type`"
+                    ),
+                );
                 s.remove("default");
                 return;
             }
             let mut whys = vec![];
             refusals(s, default, &mut |why| whys.push(why));
             if !whys.is_empty() {
-                self.diags.warning(at, format!("the default `{default}` is not applied: it {}", whys.join(" and ")));
+                self.diags.warning(
+                    at,
+                    format!(
+                        "the default `{default}` is not applied: it {}. Change the default or the schema",
+                        whys.join(" and ")
+                    ),
+                );
                 s.remove("default");
             }
         }
@@ -141,7 +153,11 @@ mod tests {
             ),
         ];
         for (schema, message) in refused {
-            assert_eq!(check(&schema, Version::V30), (vec![format!("Warning {message}")], false), "{schema}");
+            assert_eq!(
+                check(&schema, Version::V30),
+                (vec![format!("Warning {message}. Change the default or the schema")], false),
+                "{schema}"
+            );
         }
         for schema in [
             json!({"type": "number", "enum": [1, 2], "default": 1.0}),
@@ -158,8 +174,11 @@ mod tests {
     #[test]
     fn a_large_integer_default_is_compared_exactly() {
         let schema = json!({"type": "integer", "format": "uint64", "const": u64::MAX, "default": u64::MAX - 1});
-        let message =
-            format!("Warning the default `{}` is not applied: it is not the `const` `{}`", u64::MAX - 1, u64::MAX);
+        let message = format!(
+            "Warning the default `{}` is not applied: it is not the `const` `{}`. Change the default or the schema",
+            u64::MAX - 1,
+            u64::MAX
+        );
         assert_eq!(check(&schema, Version::V32), (vec![message], false));
     }
 
@@ -172,7 +191,8 @@ mod tests {
         for source in [Version::V20, Version::V30] {
             assert_eq!(check(&schema, source).0, [error], "{source:?}");
         }
-        let warning = "Warning the default `\"Primary\"` is not applied: its `type` does not allow it";
+        let warning = "Warning the default `\"Primary\"` is not applied: its `type` does not allow it. Change the \
+                       default or the `type`";
         for source in [Version::V31, Version::V32] {
             assert_eq!(check(&schema, source), (vec![warning.to_owned()], false), "{source:?}");
         }

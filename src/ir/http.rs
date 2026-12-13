@@ -509,7 +509,8 @@ fn build_all(
             b.diags.warning(
                 &f.op_ptr,
                 format!(
-                    "this operation and `{other}` map to the same item in Rust: it is `{}` and the other keeps `{}`",
+                    "this operation and `{other}` map to the same item in Rust: it is `{}` and the other keeps `{}`. \
+                     Give one a distinct `operationId`",
                     name.snake(),
                     f.base.snake()
                 ),
@@ -730,12 +731,15 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &str) -> 
     if wire.eq_ignore_ascii_case("authorization") && json::flag(param, "required") {
         b.diags.warning(
             ptr,
-            format!("a required `{wire}` header parameter is ignored: describe authentication with a security scheme"),
+            format!("a required `{wire}` header parameter is ignored. Describe authentication with a security scheme"),
         );
     } else {
         b.diags.warning(
             ptr,
-            format!("a `{wire}` header parameter is ignored (OAS 3.2 section 4.12.2): Honig sets the header itself"),
+            format!(
+                "a `{wire}` header parameter is ignored (OAS 3.2 section 4.12.2): Honig sets the header itself. \
+                 Remove the parameter"
+            ),
         );
     }
     true
@@ -899,7 +903,10 @@ pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &str, json: boo
             } else if let Some(text) = e.get("serializedValue").and_then(Value::as_str).filter(|_| json) {
                 match serde_json::from_str(text) {
                     Ok(v) => out.push((join(&at, "serializedValue"), v)),
-                    Err(err) => b.diags.warning(join(&at, "serializedValue"), format!("not JSON: {err}")),
+                    Err(err) => b.diags.warning(
+                        join(&at, "serializedValue"),
+                        format!("`serializedValue` is not JSON: {err}. Fix the value"),
+                    ),
                 }
             } else if let Some(uri) = e.get("externalValue").and_then(Value::as_str).filter(|_| json) {
                 let at = join(&at, "externalValue");
@@ -908,7 +915,7 @@ pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &str, json: boo
                     read.and_then(|t| serde_json::from_str(&t).map_err(|err| format!("`{uri}` is not JSON: {err}")));
                 match parsed {
                     Ok(v) => out.push((at, v)),
-                    Err(err) => b.diags.warning(&at, format!("example not checked: {err}")),
+                    Err(err) => b.diags.warning(&at, format!("example not checked: {err}. Fix `externalValue`")),
                 }
             }
         }

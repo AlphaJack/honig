@@ -73,7 +73,11 @@ impl Builder<'_> {
             if !f.default.as_ref().is_some_and(Value::is_null) {
                 self.diags.warning(
                     at,
-                    format!("the `default` of `{}` is not applied: {why}. A missing value stays missing", f.wire),
+                    format!(
+                        "the `default` of `{}` is not applied: {why}: a missing value stays missing. Set it in your \
+                         code or remove `default`",
+                        f.wire
+                    ),
                 );
             }
             (f.default, f.required) = (None, false);

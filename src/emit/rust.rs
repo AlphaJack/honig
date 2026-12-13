@@ -297,9 +297,9 @@ pub(crate) fn untagged(api: &Api, opts: &super::Options) -> Vec<crate::diag::Dia
         .filter(|op| selects(opts, op) == Some(false))
         .map(|op| {
             let message = if op.operation_id.is_some() {
-                "this operation has no tag, so `tags` cannot select it: add it to `ids`"
+                "this operation has no tag, so `tags` cannot select it. Add it to `ids`"
             } else {
-                "this operation has no tag and no `operationId`, so `operations` cannot select it"
+                "this operation has no tag and no `operationId`, so `operations` cannot select it. Give it a tag"
             };
             crate::diag::Diagnostic::warning(&op.pointer, message)
         })

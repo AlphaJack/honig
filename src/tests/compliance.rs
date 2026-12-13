@@ -707,8 +707,9 @@ fn a_link_parameter_that_the_target_lacks_is_left_out_with_a_warning() {
     };
     for (key, fine) in [("id", true), ("path.id", true), ("idd", false)] {
         let (_, messages) = common::build(&doc(&paths(key), &json!({})), &[]);
-        let warned =
-            messages.iter().any(|m| m.contains("/links/next/parameters/idd: ") && m.ends_with("it is left out"));
+        let warned = messages.iter().any(|m| {
+            m.contains("/links/next/parameters/idd: ") && m.ends_with("it is left out. Remove it or fix its name")
+        });
         assert_eq!(warned, !fine, "{key}: {messages:?}");
         common::generate(&doc(&paths(key), &json!({})), &[], &Options::default()).expect(key);
     }
@@ -770,7 +771,7 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     assert!(!at("/components/schemas/Holder/properties/limit/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/bias/default"), "a `null` default changes nothing: {warned:?}");
     let options = "the `default` of `options` is not applied: Honig cannot check that it decodes as the type of the \
-                   field. A missing value stays missing";
+                   field: a missing value stays missing. Set it in your code or remove `default`";
     assert!(warned.contains(&options), "{warned:?}");
 }
 

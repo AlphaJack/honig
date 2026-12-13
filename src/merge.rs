@@ -299,7 +299,8 @@ fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mu
                 Some(old) if without_text(old) == without_text(&v) => diags.warning(
                     format!("{file}#/components/{kind}/{}", json::escape_token(&name)),
                     format!(
-                        "`{name}` differs from the {kind} entry of an earlier file only in its text: that text stays"
+                        "`{name}` differs from the {kind} entry of an earlier file only in its text: that text stays. \
+                         Make both texts the same"
                     ),
                 ),
                 Some(_) => diags.error(

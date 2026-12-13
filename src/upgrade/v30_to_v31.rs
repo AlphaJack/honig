@@ -62,7 +62,10 @@ impl Visit for Schemas<'_> {
         for dropped in ref_siblings(s) {
             self.diags.warning(
                 crate::json::join(ptr, &dropped),
-                format!("`{dropped}` next to `$ref` has no effect in OpenAPI 3.0 and is left out: put it in the referenced schema or in an `allOf`"),
+                format!(
+                    "`{dropped}` next to `$ref` has no effect in OpenAPI 3.0 and is left out. Put it in the \
+                     referenced schema or in an `allOf`"
+                ),
             );
         }
         exclusive(s, "exclusiveMinimum", "minimum");
@@ -81,7 +84,8 @@ impl Visit for Schemas<'_> {
         if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {
             self.diags.warning(
                 crate::json::join(ptr, "allowReserved"),
-                "in OpenAPI 3.0 `allowReserved` applies to query parameters only: here it does nothing, so it is left out",
+                "in OpenAPI 3.0 `allowReserved` applies to query parameters only: here it does nothing, so it is left \
+                 out. Remove it",
             );
         }
     }

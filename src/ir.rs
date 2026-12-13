@@ -191,14 +191,18 @@ fn dialects(root: &serde_json::Value, diags: &mut Diagnostics) {
             if let Some(uri) = o.get(*key).and_then(serde_json::Value::as_str).filter(|u| !known_dialect(u)) {
                 diags.warning(
                     crate::json::join(ptr, key),
-                    format!("dialect `{uri}` is not supported: schemas are interpreted with the OpenAPI dialect (JSON Schema 2020-12)"),
+                    format!(
+                        "dialect `{uri}` is not supported: schemas are interpreted with the OpenAPI dialect (JSON \
+                         Schema 2020-12). Remove `{key}` to use it"
+                    ),
                 );
             }
         }
         if o.contains_key("$vocabulary") {
             diags.warning(
                 crate::json::join(ptr, "$vocabulary"),
-                "`$vocabulary` is not applied: schemas are interpreted with every OpenAPI dialect keyword",
+                "`$vocabulary` is not applied: schemas are interpreted with every OpenAPI dialect keyword. Remove \
+                 `$vocabulary`",
             );
         }
     });

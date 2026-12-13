@@ -26,13 +26,19 @@ pub(crate) fn unchecked_keywords(b: &mut Builder<'_>, kind: MediaKind, schema: O
     if kind == MediaKind::Text
         && let Some(t) = schema.and_then(|s| s.get("type")).and_then(Value::as_str).filter(|t| *t != "string")
     {
-        b.diags.warning(join(ptr, "type"), format!("a `{media}` body is text: it is not checked as `{t}`"));
+        b.diags.warning(
+            join(ptr, "type"),
+            format!("a `{media}` body is text: it is not checked as `{t}`. Use `type: string`"),
+        );
     }
     if kind != MediaKind::Bytes {
         return;
     }
     for key in TEXT_KEYWORDS.iter().filter(|k| schema.is_some_and(|s| s.get(**k).is_some())) {
-        b.diags.warning(join(ptr, key), format!("`{key}` is not checked on a `{media}` body: it is bytes"));
+        b.diags.warning(
+            join(ptr, key),
+            format!("`{key}` is not checked on a `{media}` body: it is bytes. Remove `{key}`"),
+        );
     }
 }
 
@@ -48,11 +54,16 @@ pub(crate) fn sequence_kind(b: &mut Builder<'_>, kind: MediaKind, items: bool, p
     match kind {
         MediaKind::Json => MediaKind::JsonLines,
         MediaKind::Bytes => {
-            b.diags.warning(at, format!("`{media}` is read as JSON lines: its `itemSchema` makes it a sequence"));
+            b.diags.warning(
+                at,
+                format!(
+                    "`{media}` is read as JSON lines: its `itemSchema` makes it a sequence. Use `application/jsonl`"
+                ),
+            );
             MediaKind::JsonLines
         }
         MediaKind::Text | MediaKind::Xml | MediaKind::Form | MediaKind::Multipart | MediaKind::Linkset => {
-            b.diags.warning(at, format!("`itemSchema` is not read: a `{media}` body is one value"));
+            b.diags.warning(at, format!("`itemSchema` is not read: a `{media}` body is one value. Use `schema`"));
             kind
         }
         MediaKind::MultipartMixed | MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => kind,
@@ -89,7 +100,13 @@ pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Opt
     } else {
         "is no object, list or value: it"
     };
-    b.diags.warning(join(ptr, "schema"), format!("a `{media}` body {why} stays the raw text of the document"));
+    b.diags.warning(
+        join(ptr, "schema"),
+        format!(
+            "a `{media}` body {why} stays the raw text of the document. Use an object, list or value schema to decode \
+             it"
+        ),
+    );
     None
 }
 
