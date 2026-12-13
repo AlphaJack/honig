@@ -430,12 +430,20 @@ struct Names {
 
 /// Returns the file `name` printed from `tokens`, and the names of Honig that it refers to by `::honig::<name>`: the
 /// library items that your code meets in the generated signatures, which `mod.rs` re-exports.
-fn print_file(name: &'static str, parts: Vec<Part>, binary: bool) -> Printed {
+fn print_file(name: &'static str, mut parts: Vec<Part>, binary: bool) -> Printed {
     let mut used = Names::default();
     for (_, tokens) in &parts {
         honig_names(tokens.clone(), &mut used, None);
     }
+    parts.insert(0, (None, skip_rustfmt()));
     (name, print::print_parts(name, parts, binary), used)
+}
+
+/// `rustfmt::skip` on a file: prettyplease prints the files and its layout differs from that of rustfmt. On the root, it
+/// makes `cargo fmt` leave the module alone. On each file, it makes rustfmt on that file alone, as an editor runs it,
+/// leave it alone.
+fn skip_rustfmt() -> TokenStream {
+    quote!(#![cfg_attr(rustfmt, rustfmt::skip)])
 }
 
 /// Adds to `used` each name after `honig ::` in `ts`, but macros and the hidden `__private`, and each crate of
@@ -559,11 +567,10 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
         .iter()
         .any(|d| matches!(&d.kind, Kind::Struct(s) if s.fields.is_empty() && types::denies_unknown(d, s)));
     let allow = syntax::file_allow(syntax::has_deprecated(api), own_types, fieldless_closed);
-    // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
-    // `cargo fmt --check` of the crate leave the root and its children alone.
+    let skip = skip_rustfmt();
     let attrs = quote! {
         #description
-        #![cfg_attr(rustfmt, rustfmt::skip)]
+        #skip
         #allow
         #unused
     };

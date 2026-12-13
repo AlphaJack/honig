@@ -92,6 +92,10 @@ impl Printer<'_> {
                     let attrs = std::mem::take(&mut parsed.attrs);
                     let head = syn::parse2(quote::quote!(#(#attrs)*)).map_err(unparsable)?;
                     self.out.push_str(&rewritten(head, self.binary, &mut self.private));
+                    // prettyplease ends a file of inner attributes alone without a line break.
+                    if !self.out.ends_with('\n') {
+                        self.out.push('\n');
+                    }
                     self.import_at = self.out.len();
                 }
                 if let Some(last) = self.pending.as_mut()
