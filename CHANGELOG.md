@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.0.6](https://github.com/AlphaJack/honig/compare/v0.0.5...v0.0.6) - 2026-12-13
+
+### Added
+
+#### Runtime
+
+- Add a body limit per operation with max_body_bytes_for ([#1383](https://github.com/AlphaJack/honig/pull/1383))
+
+### Fixed
+
+#### Runtime
+
+- Refuse a request body that is not its media type as Decode, not Invalid ([#1401](https://github.com/AlphaJack/honig/pull/1401))
+- Read a JSON, form or multipart body whole when a binary one is declared next to it ([#1379](https://github.com/AlphaJack/honig/pull/1379))
+- Keep the builder states Checked and Set without Copy ([#1400](https://github.com/AlphaJack/honig/pull/1400))
+- Read on at most 1024 refused bodies at once ([#1382](https://github.com/AlphaJack/honig/pull/1382))
+- Refuse an HTTP date whose day name contradicts its date ([#1381](https://github.com/AlphaJack/honig/pull/1381))
+
+#### Generator
+
+- **Breaking:** Fill in a required null field and take () for an optional one ([#1395](https://github.com/AlphaJack/honig/pull/1395))
+- Report a path with a character that a URL path cannot contain ([#1397](https://github.com/AlphaJack/honig/pull/1397))
+- Drop the warning about a schema without type ([#1396](https://github.com/AlphaJack/honig/pull/1396))
+- Warn once per object about unwrapped XML arrays that share an item name ([#1393](https://github.com/AlphaJack/honig/pull/1393))
+- End every warning with what to do ([#1391](https://github.com/AlphaJack/honig/pull/1391))
+- Stop warning about each array in a deepObject value ([#1388](https://github.com/AlphaJack/honig/pull/1388))
+
+#### CLI
+
+- Refuse to generate when a dependency that generated code uses is missing ([#1394](https://github.com/AlphaJack/honig/pull/1394))
+
+### Optimized
+
+#### Runtime
+
+- Keep no copy of the request in the boxed future of ApiService::call ([#1389](https://github.com/AlphaJack/honig/pull/1389))
+
+#### Generator
+
+- Box the future of an operation once for each request ([#1386](https://github.com/AlphaJack/honig/pull/1386))
+
 ## [0.0.5](https://github.com/AlphaJack/honig/compare/v0.0.4...v0.0.5) - 2026-12-12
 
 ### Added
