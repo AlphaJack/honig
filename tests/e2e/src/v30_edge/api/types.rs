@@ -620,32 +620,9 @@ pub enum VehicleVariants {
     Van(Van),
 }
 ::honig::union_serialize!(VehicleVariants { Car, Van });
-::honig::tagged_deserialize!(VehicleVariants);
-impl<'de> __private::TaggedUnion<'de> for VehicleVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "car" | "van")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "car" => <Car as serde::Deserialize>::deserialize(d).map(Self::Car),
-            "van" => <Van as serde::Deserialize>::deserialize(d).map(Self::Van),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("car") => 0,
-            Some("van") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Car),
-            1 => v.decode_into(Self::Van),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    VehicleVariants OneOf "kind" { "car" => Car, "van" => Van }
+);
 impl From<Car> for VehicleVariants {
     fn from(branch: Car) -> Self {
         Self::Car(branch)

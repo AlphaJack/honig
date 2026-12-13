@@ -396,35 +396,9 @@ pub enum Note {
     ImageNote(NoteImageNote),
 }
 ::honig::union_serialize!(Note { ImageNote } "kind" { TextNote => "text" });
-::honig::tagged_deserialize!(Note);
-impl<'de> __private::TaggedUnion<'de> for Note {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "text" | "image")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "text" => {
-                <NoteTextNote as serde::Deserialize>::deserialize(d).map(Self::TextNote)
-            }
-            "image" => {
-                <NoteImageNote as serde::Deserialize>::deserialize(d)
-                    .map(Self::ImageNote)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("image") => 0,
-            _ => 1,
-        };
-        match which {
-            0 => v.decode_into(Self::ImageNote),
-            _ => v.decode_into(Self::TextNote),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    Note OneOf "kind" { "text" => TextNote, "image" => ImageNote } _ => TextNote
+);
 impl From<NoteTextNote> for Note {
     fn from(branch: NoteTextNote) -> Self {
         Self::TextNote(branch)
@@ -4312,6 +4286,35 @@ impl Tin {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Download(pub(super) DownloadVariants);
+::honig::checked_deserialize!(Download, DownloadVariants, once);
+impl Download {
+    fn checked(
+        value: DownloadVariants,
+        json: &__private::Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        __private::collect_violations(|out| {
+                let hits = [json.matches::<CatalogLinks>(), json.matches::<Tin>()]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    __private::violation(
+                        out,
+                        &__private::InstanceLocation::Root,
+                        __private::Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(Download, DownloadVariants);
+::honig::checked_impls!(Download, DownloadVariants);
+pub type CatalogLinks = std::collections::BTreeMap<String, ::honig::url::Url>;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Checkout(pub(super) CheckoutProperties);
@@ -10098,38 +10101,39 @@ pub enum PackVariants {
     Tin(Tin),
 }
 ::honig::union_serialize!(PackVariants { Bottle, Tin });
-::honig::tagged_deserialize!(PackVariants);
-impl<'de> __private::TaggedUnion<'de> for PackVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "Bottle" | "Tin")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "Bottle" => <Bottle as serde::Deserialize>::deserialize(d).map(Self::Bottle),
-            "Tin" => <Tin as serde::Deserialize>::deserialize(d).map(Self::Tin),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("Bottle") => 0,
-            Some("Tin") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Bottle),
-            1 => v.decode_into(Self::Tin),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    PackVariants OneOf "kind" { "Bottle" => Bottle, "Tin" => Tin }
+);
 impl From<Bottle> for PackVariants {
     fn from(branch: Bottle) -> Self {
         Self::Bottle(branch)
     }
 }
 impl From<Tin> for PackVariants {
+    fn from(branch: Tin) -> Self {
+        Self::Tin(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DownloadVariants {
+    CatalogLinks(CatalogLinks),
+    Tin(Tin),
+}
+::honig::union_serialize!(
+    DownloadVariants { Tin } "kind" { CatalogLinks => "urn:shop:links" }
+);
+::honig::tagged_deserialize!(
+    DownloadVariants OneOf "kind" {
+        "urn:shop:links" => CatalogLinks as ::honig::__private::formats::Values<__private::formats::Text<__private::formats::format::Uri>>,
+        "tin" => Tin,
+    }
+);
+impl From<CatalogLinks> for DownloadVariants {
+    fn from(branch: CatalogLinks) -> Self {
+        Self::CatalogLinks(branch)
+    }
+}
+impl From<Tin> for DownloadVariants {
     fn from(branch: Tin) -> Self {
         Self::Tin(branch)
     }
@@ -10392,32 +10396,7 @@ pub enum OfferVariants {
     B(OfferB),
 }
 ::honig::union_serialize!(OfferVariants { A, B });
-::honig::tagged_deserialize!(OfferVariants);
-impl<'de> __private::TaggedUnion<'de> for OfferVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "a" | "b")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "a" => <OfferA as serde::Deserialize>::deserialize(d).map(Self::A),
-            "b" => <OfferB as serde::Deserialize>::deserialize(d).map(Self::B),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("a") => 0,
-            Some("b") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::A),
-            1 => v.decode_into(Self::B),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(OfferVariants OneOf "kind" { "a" => A, "b" => B });
 impl From<OfferA> for OfferVariants {
     fn from(branch: OfferA) -> Self {
         Self::A(branch)
@@ -10584,38 +10563,12 @@ pub enum CalculationVariants {
 ::honig::union_serialize!(
     CalculationVariants {} "operator" { CountOrCount => "count", MaxOrMin => "max" }
 );
-::honig::tagged_deserialize!(CalculationVariants);
-impl<'de> __private::TaggedUnion<'de> for CalculationVariants {
-    const TAG: &'static str = "operator";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "count" | "COUNT" | "max" | "min")
+::honig::tagged_deserialize!(
+    CalculationVariants OneOf "operator" {
+        "count" | "COUNT" => CountOrCount,
+        "max" | "min" => MaxOrMin,
     }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "count" | "COUNT" => {
-                <CalculationCountOrCount as serde::Deserialize>::deserialize(d)
-                    .map(Self::CountOrCount)
-            }
-            "max" | "min" => {
-                <CalculationMaxOrMin as serde::Deserialize>::deserialize(d)
-                    .map(Self::MaxOrMin)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("operator").as_deref() {
-            Some("count" | "COUNT") => 0,
-            Some("max" | "min") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::CountOrCount),
-            1 => v.decode_into(Self::MaxOrMin),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+);
 impl From<CalculationCountOrCount> for CalculationVariants {
     fn from(branch: CalculationCountOrCount) -> Self {
         Self::CountOrCount(branch)

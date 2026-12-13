@@ -5,12 +5,13 @@
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 
 /// The Honig macros whose body is a list: each entry goes on a line of its own.
-const LISTS: [&str; 7] = [
+const LISTS: [&str; 8] = [
     "by_kind_deserialize",
     "checked_deserialize",
     "checked_impls",
     "checked_text",
     "str_enum_impls",
+    "tagged_deserialize",
     "typestate_builder",
     "union_serialize",
 ];
@@ -198,7 +199,7 @@ enum Before {
     Tight,
     /// A word, a literal or a closed group: a space before the next word.
     Word,
-    /// A `,`, `;` or a lone `:`: a space before anything that follows.
+    /// A `,`, `;`, a lone `:` or `as`: a space before anything that follows.
     Separator,
     /// An operator printed with a space on each side: no further space.
     Spaced,
@@ -216,7 +217,7 @@ fn inline(tokens: TokenStream) -> String {
                     out.push(' ');
                 }
                 out.push_str(&tt.to_string());
-                before = Before::Word;
+                before = if matches!(&tt, TokenTree::Ident(i) if i == "as") { Before::Separator } else { Before::Word };
             }
             TokenTree::Group(g) => {
                 let (open, close) = match g.delimiter() {
@@ -301,6 +302,7 @@ mod tests {
             line(quote::quote!(Product => super::Product, try_from super::P;)),
             "Product => super::Product, try_from super::P;"
         );
+        assert_eq!(line(quote::quote!("a" => A as ::honig::H<B>)), r#""a" => A as ::honig::H<B>"#);
     }
 
     /// Only a two-segment path under `::honig` is a Honig macro.

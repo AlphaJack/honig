@@ -490,16 +490,71 @@ macro_rules! json_text_impls {
     };
 }
 
-/// `Deserialize` of a union told apart by a property: [`TaggedUnion`](crate::__private::TaggedUnion) decodes it.
+/// `Deserialize` of a union told apart by a property, through [`TaggedUnion`](crate::__private::TaggedUnion): each
+/// tag decodes as its variant, `as` a `Holds` when a library checks its text. A tag that no arm lists is the variant
+/// after `_ =>`, or `Other`, or else an error. `Some(_) => Other` keeps an unknown tag as `Other` and fails a missing one.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! tagged_deserialize {
-    ($n:ident) => {
+    (
+        $n:ident $keyword:ident $property:literal { $($($tag:literal)|+ => $v:ident $(as $h:ty)?),* $(,)? }
+        $(Some(_) => $added:ident)? $(_ => $fallback:ident $(as $fh:ty)?)?
+    ) => {
         impl<'de> ::serde::Deserialize<'de> for $n {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 $crate::__private::tagged::<D, Self>(d)
             }
         }
+        impl<'de> $crate::__private::TaggedUnion<'de> for $n {
+            const TAG: &'static str = $property;
+            fn knows(tag: &str) -> bool {
+                match tag {
+                    $($($tag)|+ => true,)*
+                    _ => false,
+                }
+            }
+            fn from_tag<D: ::serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
+                match tag {
+                    $($($tag)|+ => $crate::tagged_deserialize!(@read d $v $($h)?),)*
+                    _ => {
+                        drop(d);
+                        Err($crate::__private::fail($crate::Keyword::$keyword, "unknown discriminator"))
+                    }
+                }
+            }
+            fn from_content(v: $crate::__private::Content<'de>) -> Result<Self, ::serde_json::Error> {
+                // The tag borrows `v`: pick the decoder first, then hand it `v`.
+                let decode: fn($crate::__private::Content<'de>) -> Result<Self, ::serde_json::Error> =
+                    match v.tag($property).as_deref() {
+                        $($(Some($tag))|+ => |v| $crate::tagged_deserialize!(@decode v $v $($h)?),)*
+                        $(Some(_) => |v| Ok(Self::$added(v.into_value())),)?
+                        _ => |v| $crate::tagged_deserialize!(@fallback v $keyword $($fallback $($fh)?)?),
+                    };
+                decode(v)
+            }
+        }
+    };
+    (@read $d:ident $v:ident) => {
+        ::serde::Deserialize::deserialize($d).map(Self::$v)
+    };
+    (@read $d:ident $v:ident $h:ty) => {
+        $crate::__private::formats::read::<_, _, $h>($d).map(Self::$v)
+    };
+    (@decode $c:ident $v:ident) => {
+        $c.decode_into(Self::$v)
+    };
+    (@decode $c:ident $v:ident $h:ty) => {
+        $c.decode_into(|x: $crate::__private::formats::Validated<_, $h>| Self::$v(x.into_inner()))
+    };
+    (@fallback $c:ident $keyword:ident) => {{
+        drop($c);
+        Err($crate::__private::fail($crate::Keyword::$keyword, "matches no variant"))
+    }};
+    (@fallback $c:ident $keyword:ident Other) => {
+        Ok(Self::Other($c.into_value()))
+    };
+    (@fallback $c:ident $keyword:ident $v:ident $($h:ty)?) => {
+        $crate::tagged_deserialize!(@decode $c $v $($h)?)
     };
 }
 

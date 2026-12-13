@@ -41,7 +41,7 @@ pub use ::honig::{
     Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
     HandlerRequest, ItemStream, Items, Keyword, Nullable, OAuthClient, Operation,
     Pending, Pkce, Presents, Refreshing, Rejection, Request, Response, SatisfiedSecurity,
-    ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http, send,
+    ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr, http, send, url,
 };
 pub mod types;
 pub mod operations;

@@ -6,32 +6,7 @@ pub enum Product {
     Course(Course),
 }
 ::honig::union_serialize!(Product { Course, Jar });
-::honig::tagged_deserialize!(Product);
-impl<'de> __private::TaggedUnion<'de> for Product {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "jar" | "course")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "jar" => <Jar as serde::Deserialize>::deserialize(d).map(Self::Jar),
-            "course" => <Course as serde::Deserialize>::deserialize(d).map(Self::Course),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("jar") => 0,
-            Some("course") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Course),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(Product OneOf "kind" { "jar" => Jar, "course" => Course });
 impl From<Jar> for Product {
     fn from(branch: Jar) -> Self {
         Self::Jar(branch)
@@ -347,34 +322,9 @@ pub enum ProductRequest {
     Course(CourseRequest),
 }
 ::honig::union_serialize!(ProductRequest { Course, Jar });
-::honig::tagged_deserialize!(ProductRequest);
-impl<'de> __private::TaggedUnion<'de> for ProductRequest {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "jar" | "course")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "jar" => <JarRequest as serde::Deserialize>::deserialize(d).map(Self::Jar),
-            "course" => {
-                <CourseRequest as serde::Deserialize>::deserialize(d).map(Self::Course)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("jar") => 0,
-            Some("course") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Course),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    ProductRequest OneOf "kind" { "jar" => Jar, "course" => Course }
+);
 impl From<JarRequest> for ProductRequest {
     fn from(branch: JarRequest) -> Self {
         Self::Jar(branch)

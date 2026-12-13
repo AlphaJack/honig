@@ -265,36 +265,13 @@ pub enum DeliveryVariants {
     Other(serde_json::Value),
 }
 ::honig::union_serialize!(DeliveryVariants { Courier, Pickup, Other });
-::honig::tagged_deserialize!(DeliveryVariants);
-impl<'de> __private::TaggedUnion<'de> for DeliveryVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "pickup" | "courier")
+::honig::tagged_deserialize!(
+    DeliveryVariants OneOf "kind" {
+        "pickup" => Pickup,
+        "courier" => Courier,
     }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "pickup" => <Pickup as serde::Deserialize>::deserialize(d).map(Self::Pickup),
-            "courier" => {
-                <Courier as serde::Deserialize>::deserialize(d).map(Self::Courier)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("pickup") => 0,
-            Some("courier") => 1,
-            Some(_) => 3,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Pickup),
-            1 => v.decode_into(Self::Courier),
-            3 => Ok(Self::Other(v.into_value())),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+    Some(_) => Other
+);
 impl From<Pickup> for DeliveryVariants {
     fn from(branch: Pickup) -> Self {
         Self::Pickup(branch)
@@ -311,34 +288,12 @@ pub enum DeliveryRequestVariants {
     Courier(Courier),
 }
 ::honig::union_serialize!(DeliveryRequestVariants { Courier, Pickup });
-::honig::tagged_deserialize!(DeliveryRequestVariants);
-impl<'de> __private::TaggedUnion<'de> for DeliveryRequestVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "pickup" | "courier")
+::honig::tagged_deserialize!(
+    DeliveryRequestVariants OneOf "kind" {
+        "pickup" => Pickup,
+        "courier" => Courier,
     }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "pickup" => <Pickup as serde::Deserialize>::deserialize(d).map(Self::Pickup),
-            "courier" => {
-                <Courier as serde::Deserialize>::deserialize(d).map(Self::Courier)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("pickup") => 0,
-            Some("courier") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Pickup),
-            1 => v.decode_into(Self::Courier),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+);
 impl From<Pickup> for DeliveryRequestVariants {
     fn from(branch: Pickup) -> Self {
         Self::Pickup(branch)

@@ -33,37 +33,9 @@ pub enum Discriminated {
     SmsRequest(SmsRequest),
 }
 ::honig::union_serialize!(Discriminated { EmailRequest, SmsRequest });
-::honig::tagged_deserialize!(Discriminated);
-impl<'de> __private::TaggedUnion<'de> for Discriminated {
-    const TAG: &'static str = "type";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "email" | "sms")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "email" => {
-                <EmailRequest as serde::Deserialize>::deserialize(d)
-                    .map(Self::EmailRequest)
-            }
-            "sms" => {
-                <SmsRequest as serde::Deserialize>::deserialize(d).map(Self::SmsRequest)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("type").as_deref() {
-            Some("email") => 0,
-            Some("sms") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::EmailRequest),
-            1 => v.decode_into(Self::SmsRequest),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    Discriminated OneOf "type" { "email" => EmailRequest, "sms" => SmsRequest }
+);
 impl From<EmailRequest> for Discriminated {
     fn from(branch: EmailRequest) -> Self {
         Self::EmailRequest(branch)
@@ -81,34 +53,9 @@ pub enum Notify {
     Else(NotifyElse),
 }
 ::honig::union_serialize!(Notify { Else, Email, Sms });
-::honig::tagged_deserialize!(Notify);
-impl<'de> __private::TaggedUnion<'de> for Notify {
-    const TAG: &'static str = "type";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "email" | "sms")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "email" => {
-                <NotifyEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
-            }
-            "sms" => <NotifySms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("type").as_deref() {
-            Some("email") => 0,
-            Some("sms") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Email),
-            1 => v.decode_into(Self::Sms),
-            _ => v.decode_into(Self::Else),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    Notify OneOf "type" { "email" => Email, "sms" => Sms } _ => Else
+);
 impl From<NotifyEmail> for Notify {
     fn from(branch: NotifyEmail) -> Self {
         Self::Email(branch)
@@ -130,34 +77,7 @@ pub enum ConstOneOf {
     Sms(ConstOneOfSms),
 }
 ::honig::union_serialize!(ConstOneOf { Email, Sms });
-::honig::tagged_deserialize!(ConstOneOf);
-impl<'de> __private::TaggedUnion<'de> for ConstOneOf {
-    const TAG: &'static str = "type";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "email" | "sms")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "email" => {
-                <ConstOneOfEmail as serde::Deserialize>::deserialize(d).map(Self::Email)
-            }
-            "sms" => <ConstOneOfSms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("type").as_deref() {
-            Some("email") => 0,
-            Some("sms") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Email),
-            1 => v.decode_into(Self::Sms),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
+::honig::tagged_deserialize!(ConstOneOf OneOf "type" { "email" => Email, "sms" => Sms });
 impl From<ConstOneOfEmail> for ConstOneOf {
     fn from(branch: ConstOneOfEmail) -> Self {
         Self::Email(branch)
@@ -353,29 +273,7 @@ pub enum Shipping {
     Else(ShippingElse),
 }
 ::honig::union_serialize!(Shipping { Else, Us });
-::honig::tagged_deserialize!(Shipping);
-impl<'de> __private::TaggedUnion<'de> for Shipping {
-    const TAG: &'static str = "country";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "US")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "US" => <ShippingUs as serde::Deserialize>::deserialize(d).map(Self::Us),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("country").as_deref() {
-            Some("US") => 0,
-            _ => 1,
-        };
-        match which {
-            0 => v.decode_into(Self::Us),
-            _ => v.decode_into(Self::Else),
-        }
-    }
-}
+::honig::tagged_deserialize!(Shipping OneOf "country" { "US" => Us } _ => Else);
 impl From<ShippingUs> for Shipping {
     fn from(branch: ShippingUs) -> Self {
         Self::Us(branch)
@@ -393,35 +291,9 @@ pub enum Contact {
     Else(ContactElse),
 }
 ::honig::union_serialize!(Contact { Else, Sms } "via" { EmailOrMail => "email" });
-::honig::tagged_deserialize!(Contact);
-impl<'de> __private::TaggedUnion<'de> for Contact {
-    const TAG: &'static str = "via";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "email" | "mail" | "sms")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "email" | "mail" => {
-                <ContactEmailOrMail as serde::Deserialize>::deserialize(d)
-                    .map(Self::EmailOrMail)
-            }
-            "sms" => <ContactSms as serde::Deserialize>::deserialize(d).map(Self::Sms),
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("via").as_deref() {
-            Some("email" | "mail") => 0,
-            Some("sms") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::EmailOrMail),
-            1 => v.decode_into(Self::Sms),
-            _ => v.decode_into(Self::Else),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    Contact OneOf "via" { "email" | "mail" => EmailOrMail, "sms" => Sms } _ => Else
+);
 impl From<ContactEmailOrMail> for Contact {
     fn from(branch: ContactEmailOrMail) -> Self {
         Self::EmailOrMail(branch)

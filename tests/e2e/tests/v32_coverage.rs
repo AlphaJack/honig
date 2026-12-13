@@ -1147,6 +1147,25 @@ fn a_one_of_decodes_a_value_as_its_text() {
     }
 }
 
+/// A tag picks a branch whose values a format library checks, whether the tag comes first or after the values.
+#[test]
+fn a_tag_picks_a_branch_of_checked_values() {
+    let links = |text: &str| match serde_json::from_str::<types::DownloadVariants>(text) {
+        Ok(types::DownloadVariants::CatalogLinks(links)) => Ok(links["sealed"].to_string()),
+        other => Err(format!("{other:?}")),
+    };
+    for text in [
+        r#"{"kind":"urn:shop:links","sealed":"https://shop.example/catalog.pdf"}"#,
+        r#"{"sealed":"https://shop.example/catalog.pdf","kind":"urn:shop:links"}"#,
+    ] {
+        assert_eq!(links(text), Ok("https://shop.example/catalog.pdf".to_owned()), "{text}");
+    }
+    for text in [r#"{"kind":"urn:shop:links","sealed":"catalog"}"#, r#"{"sealed":"catalog","kind":"urn:shop:links"}"#] {
+        let refused = links(text).expect_err(text);
+        assert!(refused.contains("uri"), "{refused}");
+    }
+}
+
 /// `dependentRequired` of a name that the struct does not declare, or of one whose default would hide its absence,
 /// refuses an object that lacks it.
 #[test]

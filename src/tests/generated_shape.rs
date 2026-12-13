@@ -2488,7 +2488,8 @@ fn twins_delegate_and_shared_impls_are_runtime_macros() {
         .to_owned();
     assert!(!types.contains("macro_rules!"), "{types}");
     assert!(types.contains("::honig::checked_twin!(Other, Code, String)"), "{types}");
-    assert!(types.contains("::honig::tagged_deserialize!(PickVariants)"), "{types}");
+    assert!(types.contains(r#"::honig::tagged_deserialize!(PickVariants OneOf "k" {"#), "{types}");
+    assert!(!types.contains("TaggedUnion"), "{types}");
     assert!(types.contains("::honig::json_text_impls!(Text)"), "{types}");
 }
 
@@ -2870,7 +2871,10 @@ fn a_tag_pinned_deep_in_all_of_is_seen_up_to_the_depth_limit() {
             .to_owned()
     };
     let tagged = item(8);
-    assert!(tagged.contains("pub enum Item {") && tagged.contains("::honig::tagged_deserialize!(Item);"), "{tagged}");
+    assert!(
+        tagged.contains("pub enum Item {") && tagged.contains("::honig::tagged_deserialize!(Item OneOf"),
+        "{tagged}"
+    );
     let counted = item(9);
     assert!(counted.contains("pub struct Item(pub(super) ItemVariants);"), "{counted}");
 }

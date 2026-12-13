@@ -735,6 +735,13 @@ components:
       discriminator: {propertyName: kind}
     Bottle: {type: object, required: [kind], properties: {kind: {type: string}}}
     Tin: {type: object, required: [kind], properties: {kind: {type: string}, sealed: {type: boolean}}}
+    # A branch whose values a format library checks: its tag is one of those values.
+    Download:
+      oneOf: [{$ref: '#/components/schemas/CatalogLinks'}, {$ref: '#/components/schemas/Tin'}]
+      discriminator:
+        propertyName: kind
+        mapping: {'urn:shop:links': '#/components/schemas/CatalogLinks', tin: '#/components/schemas/Tin'}
+    CatalogLinks: {type: object, additionalProperties: {type: string, format: uri}}
     # `dependentRequired` of a name that the struct does not declare: checked on the JSON object.
     Checkout:
       type: object

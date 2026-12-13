@@ -4212,32 +4212,9 @@ pub enum ShipmentVariants {
 ::honig::union_serialize!(
     ShipmentVariants { Else } "kind" { International => "international" }
 );
-::honig::tagged_deserialize!(ShipmentVariants);
-impl<'de> __private::TaggedUnion<'de> for ShipmentVariants {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "international")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "international" => {
-                <ShipmentInternational as serde::Deserialize>::deserialize(d)
-                    .map(Self::International)
-            }
-            _ => Err(__private::fail(__private::Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("international") => 0,
-            _ => 1,
-        };
-        match which {
-            0 => v.decode_into(Self::International),
-            _ => v.decode_into(Self::Else),
-        }
-    }
-}
+::honig::tagged_deserialize!(
+    ShipmentVariants OneOf "kind" { "international" => International } _ => Else
+);
 impl From<ShipmentInternational> for ShipmentVariants {
     fn from(branch: ShipmentInternational) -> Self {
         Self::International(branch)
