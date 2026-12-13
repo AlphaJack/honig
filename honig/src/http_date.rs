@@ -29,7 +29,8 @@ const DAY_NAMES: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LONG_DAY_NAMES: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /// Is `text` an HTTP date as its grammar writes it? That is IMF-fixdate, the obsolete RFC 850 form or asctime with a
-/// day that its month has. A conditional request parses dates more loosely: RFC 9110 asks recipients to be robust.
+/// day that its month has and the day name of that date. A conditional request parses dates more loosely: RFC 9110
+/// asks recipients to be robust.
 pub(crate) fn is_http_date(text: &str) -> bool {
     let Some((day, month, year, clock)) = imf_fixdate(text).or_else(|| rfc850(text)).or_else(|| asctime(text)) else {
         return false;
@@ -38,7 +39,12 @@ pub(crate) fn is_http_date(text: &str) -> bool {
         return false;
     };
     let Some([h, m, s]) = fields::<CLOCK_FIELDS>(clock) else { return false };
-    is_day(year, month + 1, day) && h < DAY_HOURS && m < HOUR_MINUTES && s <= MINUTE_SECONDS
+    let name = text.split([',', ' ']).next().unwrap_or_default();
+    is_day(year, month + 1, day)
+        && is_weekday(name, year, month + 1, day)
+        && h < DAY_HOURS
+        && m < HOUR_MINUTES
+        && s <= MINUTE_SECONDS
 }
 
 /// Returns `Sun, 06 Nov 1994 08:49:37 GMT`: day, month, year and clock.
@@ -116,6 +122,18 @@ pub(crate) fn days_in_month(year: i64, month: i64) -> Option<i64> {
     }
     let (next_year, next_month) = if month == YEAR_MONTHS { (year + 1, 1) } else { (year, month + 1) };
     Some(days_from_civil(next_year, next_month, 1) - days_from_civil(year, month, 1))
+}
+
+/// Days in a week.
+const WEEK_DAYS: i64 = 7;
+/// The day of the week of 1970-01-01, counted from Monday: a Thursday.
+const EPOCH_WEEKDAY: i64 = 3;
+
+/// Is `name` the day name, short or long, of the date? A date must not contradict its day name (RFC 5322 section 3.3,
+/// which RFC 9110 section 5.6.7 refers to).
+pub(crate) fn is_weekday(name: &str, year: i64, month: i64, day: i64) -> bool {
+    let weekday = usize::try_from((days_from_civil(year, month, day) + EPOCH_WEEKDAY).rem_euclid(WEEK_DAYS));
+    weekday.is_ok_and(|i| DAY_NAMES.get(i) == Some(&name) || LONG_DAY_NAMES.get(i) == Some(&name))
 }
 
 /// The month names of an HTTP date, January first.
@@ -231,7 +249,7 @@ mod tests {
             "Sun, 06 Nov 1994 08:49:37 GMT",
             "Sunday, 06-Nov-94 08:49:37 GMT",
             "Sun Nov  6 08:49:37 1994",
-            "Sun Nov 16 08:49:37 1994",
+            "Wed Nov 16 08:49:37 1994",
             "Thu, 29 Feb 2024 00:00:00 GMT",
             "Sat, 31 Dec 2016 23:59:60 GMT",
         ] {
@@ -249,6 +267,9 @@ mod tests {
             "Sun Nov 6 08:49:37 1994",
             "Thu, 29 Feb 2023 00:00:00 GMT",
             "Sun, 31 Nov 1994 08:49:37 GMT",
+            "Mon, 06 Nov 1994 08:49:37 GMT",
+            "Monday, 06-Nov-94 08:49:37 GMT",
+            "Mon Nov  6 08:49:37 1994",
             "Sun, 06 Nov 1994 24:00:00 GMT",
             "Sun, 06 Nov 1994 8:49:37 GMT",
             "Sun, 06 Nov 1994 08:49:61 GMT",

@@ -97,7 +97,7 @@ const HEADER_VALUES: &[&str] = &[
     "\"v0\"",
     "W/\"v0\", *",
     "*",
-    "Sun, 06 Nov 2026 08:49:37 GMT",
+    "Fri, 06 Nov 2026 08:49:37 GMT",
     "not a date",
     "gzip",
     "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",

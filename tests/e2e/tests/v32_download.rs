@@ -33,7 +33,7 @@ struct Server {
 }
 
 /// When every manifest was last modified.
-const LAST_MODIFIED: &str = "Sun, 06 Nov 2026 08:49:37 GMT";
+const LAST_MODIFIED: &str = "Fri, 06 Nov 2026 08:49:37 GMT";
 
 impl api::Api for Server {
     fn get_export(
@@ -218,7 +218,7 @@ async fn a_get_the_client_already_holds_is_answered_304_without_a_body() {
     assert_eq!(get_manifest(&server, &[("If-None-Match", r#""v9""#)]).await.status().as_u16(), 200);
     assert_eq!(get_manifest(&server, &[("If-Modified-Since", LAST_MODIFIED)]).await.status().as_u16(), 304);
     assert_eq!(
-        get_manifest(&server, &[("If-Modified-Since", "Sat, 05 Nov 2026 08:49:37 GMT")]).await.status().as_u16(),
+        get_manifest(&server, &[("If-Modified-Since", "Thu, 05 Nov 2026 08:49:37 GMT")]).await.status().as_u16(),
         200
     );
 }
