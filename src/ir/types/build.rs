@@ -66,9 +66,6 @@ pub(crate) struct Builder<'a> {
     /// Objects without `additionalProperties` keep unknown keys too (config
     /// `keep_unknown_properties = true`); explicitly open objects always do.
     pub keep_unknown: bool,
-    /// Whether the schema being typed is a queued subschema: its type only answers whether a value matches, so it warns
-    /// about no missing `type`.
-    in_subschema: bool,
     /// The generated crate's dependencies (`-` as `_`): an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
     /// The description was Swagger 2.0: an optional property decodes `null` as absent
@@ -125,7 +122,6 @@ impl<'a> Builder<'a> {
             in_progress: BTreeSet::new(),
             depth: 0,
             keep_unknown: false,
-            in_subschema: false,
             crates: vec![],
             from_v20: false,
             reading: RefCell::new(vec![]),
@@ -877,17 +873,7 @@ impl<'a> Builder<'a> {
         }
         // `properties` or `items` without `type`: they apply to objects or arrays only, and any other value is valid
         // too (2020-12 section 7.6.1). One variant stores the shape, `Other` the rest.
-        // A queued subschema (`not`, `if`, a branch) only answers whether a value matches: its type stays unseen.
         if let Some(kind) = inferred_kind(o) {
-            if !self.in_subschema {
-                self.diags.warning(
-                ptr,
-                format!(
-                    "no `type`: the `{kind}` keywords here apply to {kind}s only and any other value is valid too, so \
-                     the type has an `Other` variant. Add `type: {kind}` for a plain {kind}"
-                ),
-            );
-            }
             let mut union = self.multi_type(o, &[kind], ptr, name);
             if let Kind::Union(u) = &mut union {
                 u.rest = true;
@@ -1274,7 +1260,6 @@ impl Builder<'_> {
         // Such a type judges the whole value: its objects keep the names that they do not declare, which its checks may
         // need (`required` of an undeclared name).
         let keep = std::mem::replace(&mut self.keep_unknown, true);
-        self.in_subschema = true;
         loop {
             // The borrow ends here: building the type may queue more.
             let next = self.subschemas.borrow().get(built.len()).cloned();
@@ -1291,7 +1276,6 @@ impl Builder<'_> {
             built.push((ty, c));
         }
         self.keep_unknown = keep;
-        self.in_subschema = false;
         (built, names)
     }
 }

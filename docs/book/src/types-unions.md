@@ -30,6 +30,8 @@ An `anyOf` accepts a value that any branch accepts, and the branch that keeps th
 
 A union is closed. A value that no branch accepts fails decoding, as the candle does. A union has an `Other(serde_json::Value)` variant only when a branch accepts any value, such as `{}`.
 
+A schema with `properties` or `items` but no `type` is such a union too. Those keywords apply to objects or arrays only, and any other value is valid. So `{properties: {sku: {type: string}}}` becomes an `Object` variant beside `Other`. Add `type: object` to get a plain struct.
+
 ## Find more rules of unions
 
 `generate` warns about branches that overlap. [Schema rules](schema-rules.md#ambiguous-branches) explains each warning, and also `if`/`then` schemas, generic schemas and schemas that refer to themselves.
