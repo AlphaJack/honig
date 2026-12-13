@@ -13,11 +13,11 @@ use crate::BuildError;
 pub struct Unset;
 
 /// The state of a required value of type `T` that a builder got and tried to parse.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Checked<T>(PhantomData<T>);
 
 /// The state of a required value of type `T` that a builder got.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Set<T>(PhantomData<T>);
 
 /// Returns the value of a required member whose state is `Set`: the type of the builder proves that its setter
