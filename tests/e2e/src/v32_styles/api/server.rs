@@ -294,6 +294,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -347,108 +352,94 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::MatrixFs => dispatch_0(api, 0, routed, call).await,
-        Operation::MatrixFa => dispatch_0(api, 1, routed, call).await,
-        Operation::MatrixFo => dispatch_0(api, 2, routed, call).await,
-        Operation::MatrixTa => dispatch_0(api, 3, routed, call).await,
-        Operation::MatrixTo => dispatch_0(api, 4, routed, call).await,
-        Operation::LabelFs => dispatch_0(api, 5, routed, call).await,
-        Operation::LabelFa => dispatch_0(api, 6, routed, call).await,
-        Operation::LabelFo => dispatch_0(api, 7, routed, call).await,
-        Operation::LabelTa => dispatch_0(api, 8, routed, call).await,
-        Operation::LabelTo => dispatch_0(api, 9, routed, call).await,
-        Operation::SimpleFa => dispatch_0(api, 10, routed, call).await,
-        Operation::SimpleFo => dispatch_0(api, 11, routed, call).await,
-        Operation::SimpleTa => dispatch_0(api, 12, routed, call).await,
-        Operation::SimpleTo => dispatch_0(api, 13, routed, call).await,
-        Operation::FormFa => dispatch_0(api, 14, routed, call).await,
-        Operation::FormFo => dispatch_0(api, 15, routed, call).await,
-        Operation::FormTa => dispatch_0(api, 16, routed, call).await,
-        Operation::FormTo => dispatch_0(api, 17, routed, call).await,
-        Operation::SpaceFa => dispatch_0(api, 18, routed, call).await,
-        Operation::SpaceFo => dispatch_0(api, 19, routed, call).await,
-        Operation::PipeFa => dispatch_0(api, 20, routed, call).await,
-        Operation::PipeFo => dispatch_0(api, 21, routed, call).await,
-        Operation::DeepO => dispatch_0(api, 22, routed, call).await,
-        Operation::HeaderFa => dispatch_0(api, 23, routed, call).await,
-        Operation::HeaderFo => dispatch_0(api, 24, routed, call).await,
-        Operation::HeaderTa => dispatch_1(api, 0, routed, call).await,
-        Operation::HeaderTo => dispatch_1(api, 1, routed, call).await,
-        Operation::CookieTa => dispatch_1(api, 2, routed, call).await,
-        Operation::CookieTo => dispatch_1(api, 3, routed, call).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::MatrixFs => dispatch_0(0, routes, req, call),
+        Operation::MatrixFa => dispatch_0(1, routes, req, call),
+        Operation::MatrixFo => dispatch_0(2, routes, req, call),
+        Operation::MatrixTa => dispatch_0(3, routes, req, call),
+        Operation::MatrixTo => dispatch_0(4, routes, req, call),
+        Operation::LabelFs => dispatch_0(5, routes, req, call),
+        Operation::LabelFa => dispatch_0(6, routes, req, call),
+        Operation::LabelFo => dispatch_0(7, routes, req, call),
+        Operation::LabelTa => dispatch_0(8, routes, req, call),
+        Operation::LabelTo => dispatch_0(9, routes, req, call),
+        Operation::SimpleFa => dispatch_0(10, routes, req, call),
+        Operation::SimpleFo => dispatch_0(11, routes, req, call),
+        Operation::SimpleTa => dispatch_0(12, routes, req, call),
+        Operation::SimpleTo => dispatch_0(13, routes, req, call),
+        Operation::FormFa => dispatch_0(14, routes, req, call),
+        Operation::FormFo => dispatch_0(15, routes, req, call),
+        Operation::FormTa => dispatch_0(16, routes, req, call),
+        Operation::FormTo => dispatch_0(17, routes, req, call),
+        Operation::SpaceFa => dispatch_0(18, routes, req, call),
+        Operation::SpaceFo => dispatch_0(19, routes, req, call),
+        Operation::PipeFa => dispatch_0(20, routes, req, call),
+        Operation::PipeFo => dispatch_0(21, routes, req, call),
+        Operation::DeepO => dispatch_0(22, routes, req, call),
+        Operation::HeaderFa => dispatch_0(23, routes, req, call),
+        Operation::HeaderFo => dispatch_0(24, routes, req, call),
+        Operation::HeaderTa => dispatch_1(0, routes, req, call),
+        Operation::HeaderTo => dispatch_1(1, routes, req, call),
+        Operation::CookieTa => dispatch_1(2, routes, req, call),
+        Operation::CookieTo => dispatch_1(3, routes, req, call),
     }
 }
-async fn dispatch_0<A: Api>(
-    api: &A,
+fn dispatch_0<A: Api>(
     at: usize,
-    routed: __private::Routed<'_>,
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
+) -> __private::BoxFuture<'static, ::honig::Response> {
     match at {
-        0 => Box::pin(matrix_fs(api, routed, call)).await,
-        1 => Box::pin(matrix_fa(api, routed, call)).await,
-        2 => Box::pin(matrix_fo(api, routed, call)).await,
-        3 => Box::pin(matrix_ta(api, routed, call)).await,
-        4 => Box::pin(matrix_to(api, routed, call)).await,
-        5 => Box::pin(label_fs(api, routed, call)).await,
-        6 => Box::pin(label_fa(api, routed, call)).await,
-        7 => Box::pin(label_fo(api, routed, call)).await,
-        8 => Box::pin(label_ta(api, routed, call)).await,
-        9 => Box::pin(label_to(api, routed, call)).await,
-        10 => Box::pin(simple_fa(api, routed, call)).await,
-        11 => Box::pin(simple_fo(api, routed, call)).await,
-        12 => Box::pin(simple_ta(api, routed, call)).await,
-        13 => Box::pin(simple_to(api, routed, call)).await,
-        14 => Box::pin(form_fa(api, routed, call)).await,
-        15 => Box::pin(form_fo(api, routed, call)).await,
-        16 => Box::pin(form_ta(api, routed, call)).await,
-        17 => Box::pin(form_to(api, routed, call)).await,
-        18 => Box::pin(space_fa(api, routed, call)).await,
-        19 => Box::pin(space_fo(api, routed, call)).await,
-        20 => Box::pin(pipe_fa(api, routed, call)).await,
-        21 => Box::pin(pipe_fo(api, routed, call)).await,
-        22 => Box::pin(deep_o(api, routed, call)).await,
-        23 => Box::pin(header_fa(api, routed, call)).await,
-        _ => Box::pin(header_fo(api, routed, call)).await,
+        0 => Box::pin(call.serve(routes, Routes::api, req, matrix_fs)),
+        1 => Box::pin(call.serve(routes, Routes::api, req, matrix_fa)),
+        2 => Box::pin(call.serve(routes, Routes::api, req, matrix_fo)),
+        3 => Box::pin(call.serve(routes, Routes::api, req, matrix_ta)),
+        4 => Box::pin(call.serve(routes, Routes::api, req, matrix_to)),
+        5 => Box::pin(call.serve(routes, Routes::api, req, label_fs)),
+        6 => Box::pin(call.serve(routes, Routes::api, req, label_fa)),
+        7 => Box::pin(call.serve(routes, Routes::api, req, label_fo)),
+        8 => Box::pin(call.serve(routes, Routes::api, req, label_ta)),
+        9 => Box::pin(call.serve(routes, Routes::api, req, label_to)),
+        10 => Box::pin(call.serve(routes, Routes::api, req, simple_fa)),
+        11 => Box::pin(call.serve(routes, Routes::api, req, simple_fo)),
+        12 => Box::pin(call.serve(routes, Routes::api, req, simple_ta)),
+        13 => Box::pin(call.serve(routes, Routes::api, req, simple_to)),
+        14 => Box::pin(call.serve(routes, Routes::api, req, form_fa)),
+        15 => Box::pin(call.serve(routes, Routes::api, req, form_fo)),
+        16 => Box::pin(call.serve(routes, Routes::api, req, form_ta)),
+        17 => Box::pin(call.serve(routes, Routes::api, req, form_to)),
+        18 => Box::pin(call.serve(routes, Routes::api, req, space_fa)),
+        19 => Box::pin(call.serve(routes, Routes::api, req, space_fo)),
+        20 => Box::pin(call.serve(routes, Routes::api, req, pipe_fa)),
+        21 => Box::pin(call.serve(routes, Routes::api, req, pipe_fo)),
+        22 => Box::pin(call.serve(routes, Routes::api, req, deep_o)),
+        23 => Box::pin(call.serve(routes, Routes::api, req, header_fa)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, header_fo)),
     }
 }
-async fn dispatch_1<A: Api>(
-    api: &A,
+fn dispatch_1<A: Api>(
     at: usize,
-    routed: __private::Routed<'_>,
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
+) -> __private::BoxFuture<'static, ::honig::Response> {
     match at {
-        0 => Box::pin(header_ta(api, routed, call)).await,
-        1 => Box::pin(header_to(api, routed, call)).await,
-        2 => Box::pin(cookie_ta(api, routed, call)).await,
-        _ => Box::pin(cookie_to(api, routed, call)).await,
+        0 => Box::pin(call.serve(routes, Routes::api, req, header_ta)),
+        1 => Box::pin(call.serve(routes, Routes::api, req, header_to)),
+        2 => Box::pin(call.serve(routes, Routes::api, req, cookie_ta)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, cookie_to)),
     }
 }
 type OpCall<A> = __private::Call<

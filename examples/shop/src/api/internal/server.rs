@@ -179,6 +179,11 @@ pub mod webhooks {
             f.debug_struct("Routes").finish_non_exhaustive()
         }
     }
+    impl<A> Routes<A> {
+        fn api(&self) -> &A {
+            &self.api
+        }
+    }
     #[must_use]
     pub fn serve<A: Api>(
         api: std::sync::Arc<A>,
@@ -263,27 +268,28 @@ pub mod webhooks {
         }
         fn call(
             self: ::std::sync::Arc<Self>,
-            mut req: ::honig::Request,
+            req: ::honig::Request,
             call: OpCall<A>,
         ) -> __private::BoxFuture<'static, ::honig::Response> {
-            Box::pin(async move {
-                let api = &*self.api;
-                let uri = req.uri().clone();
-                let raw_query = uri.query().unwrap_or_default();
-                let routed = __private::Routed {
-                    request: &mut req,
-                    captures: &[],
-                    raw_query,
-                };
-                let error_renderer = call.error_renderer();
-                let served = match (self.webhook, routed.request.method().as_str()) {
-                    (Webhook::ExportReady, "POST") => {
-                        export_ready(api, routed, call).await
-                    }
-                    _ => Ok(__private::new_response(http::StatusCode::NOT_FOUND)),
-                };
-                served.unwrap_or_else(|rejection| error_renderer(*rejection))
-            })
+            let webhook = self.webhook;
+            Box::pin(
+                call
+                    .serve(
+                        self,
+                        Self::api,
+                        req,
+                        async move |api, routed, call| {
+                            match (webhook, routed.request.method().as_str()) {
+                                (Webhook::ExportReady, "POST") => {
+                                    export_ready(api, routed, call).await
+                                }
+                                _ => {
+                                    Ok(__private::new_response(http::StatusCode::NOT_FOUND))
+                                }
+                            }
+                        },
+                    ),
+            )
         }
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::ExportReady, "POST")];
@@ -346,6 +352,11 @@ pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Routes").finish_non_exhaustive()
+    }
+}
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
     }
 }
 pub type Server<A> = ::honig::Server<Routes<A>>;
@@ -448,50 +459,52 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::ListProducts => Box::pin(list_products(api, routed, call)).await,
-        Operation::CreateProduct => Box::pin(create_product(api, routed, call)).await,
-        Operation::CreateExport => Box::pin(create_export(api, routed, call)).await,
-        Operation::ExportProducts => Box::pin(export_products(api, routed, call)).await,
-        Operation::StreamProductEvents => {
-            Box::pin(stream_product_events(api, routed, call)).await
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::ListProducts => {
+            Box::pin(call.serve(routes, Routes::api, req, list_products))
         }
-        Operation::GetProduct => Box::pin(get_product(api, routed, call)).await,
-        Operation::DeleteProduct => Box::pin(delete_product(api, routed, call)).await,
+        Operation::CreateProduct => {
+            Box::pin(call.serve(routes, Routes::api, req, create_product))
+        }
+        Operation::CreateExport => {
+            Box::pin(call.serve(routes, Routes::api, req, create_export))
+        }
+        Operation::ExportProducts => {
+            Box::pin(call.serve(routes, Routes::api, req, export_products))
+        }
+        Operation::StreamProductEvents => {
+            Box::pin(call.serve(routes, Routes::api, req, stream_product_events))
+        }
+        Operation::GetProduct => {
+            Box::pin(call.serve(routes, Routes::api, req, get_product))
+        }
+        Operation::DeleteProduct => {
+            Box::pin(call.serve(routes, Routes::api, req, delete_product))
+        }
         Operation::GetProductPhoto => {
-            Box::pin(get_product_photo(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, get_product_photo))
         }
         Operation::PutProductPhoto => {
-            Box::pin(put_product_photo(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, put_product_photo))
         }
-        Operation::ImportProducts => Box::pin(import_products(api, routed, call)).await,
-        Operation::PutLabel => Box::pin(put_label(api, routed, call)).await,
-        Operation::ReportStock => Box::pin(report_stock(api, routed, call)).await,
+        Operation::ImportProducts => {
+            Box::pin(call.serve(routes, Routes::api, req, import_products))
+        }
+        Operation::PutLabel => Box::pin(call.serve(routes, Routes::api, req, put_label)),
+        Operation::ReportStock => {
+            Box::pin(call.serve(routes, Routes::api, req, report_stock))
+        }
     }
 }
 type OpCall<A> = __private::Call<

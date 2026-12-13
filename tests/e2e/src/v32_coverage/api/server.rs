@@ -355,6 +355,11 @@ pub mod webhooks {
             f.debug_struct("Routes").finish_non_exhaustive()
         }
     }
+    impl<A> Routes<A> {
+        fn api(&self) -> &A {
+            &self.api
+        }
+    }
     #[must_use]
     pub fn serve<A: Api>(
         api: std::sync::Arc<A>,
@@ -465,27 +470,32 @@ pub mod webhooks {
         }
         fn call(
             self: ::std::sync::Arc<Self>,
-            mut req: ::honig::Request,
+            req: ::honig::Request,
             call: OpCall<A>,
         ) -> __private::BoxFuture<'static, ::honig::Response> {
-            Box::pin(async move {
-                let api = &*self.api;
-                let uri = req.uri().clone();
-                let raw_query = uri.query().unwrap_or_default();
-                let routed = __private::Routed {
-                    request: &mut req,
-                    captures: &[],
-                    raw_query,
-                };
-                let error_renderer = call.error_renderer();
-                let served = match (self.webhook, routed.request.method().as_str()) {
-                    (Webhook::NewProduct, "POST") => new_product(api, routed, call).await,
-                    (Webhook::OnSold, "POST") => on_sold(api, routed, call).await,
-                    (Webhook::Shared, "POST") => shared(api, routed, call).await,
-                    _ => Ok(__private::new_response(http::StatusCode::NOT_FOUND)),
-                };
-                served.unwrap_or_else(|rejection| error_renderer(*rejection))
-            })
+            let webhook = self.webhook;
+            Box::pin(
+                call
+                    .serve(
+                        self,
+                        Self::api,
+                        req,
+                        async move |api, routed, call| {
+                            match (webhook, routed.request.method().as_str()) {
+                                (Webhook::NewProduct, "POST") => {
+                                    new_product(api, routed, call).await
+                                }
+                                (Webhook::OnSold, "POST") => {
+                                    on_sold(api, routed, call).await
+                                }
+                                (Webhook::Shared, "POST") => shared(api, routed, call).await,
+                                _ => {
+                                    Ok(__private::new_response(http::StatusCode::NOT_FOUND))
+                                }
+                            }
+                        },
+                    ),
+            )
         }
     }
     static METHODS: &[(Webhook, &str)] = &[
@@ -670,6 +680,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -767,120 +782,108 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::SubmitForm => dispatch_0(api, 0, routed, call).await,
-        Operation::GetBlob => dispatch_0(api, 1, routed, call).await,
-        Operation::PutBlob => dispatch_0(api, 2, routed, call).await,
-        Operation::AppendBlob => dispatch_0(api, 3, routed, call).await,
-        Operation::ListProducts => dispatch_0(api, 4, routed, call).await,
-        Operation::CreateProduct => dispatch_0(api, 5, routed, call).await,
-        Operation::SearchProducts => dispatch_0(api, 6, routed, call).await,
-        Operation::CopyProducts => dispatch_0(api, 7, routed, call).await,
-        Operation::GetProduct => dispatch_0(api, 8, routed, call).await,
-        Operation::PutProduct => dispatch_0(api, 9, routed, call).await,
-        Operation::DeleteProduct => dispatch_0(api, 10, routed, call).await,
-        Operation::OptionsProduct => dispatch_0(api, 11, routed, call).await,
-        Operation::HeadProduct => dispatch_0(api, 12, routed, call).await,
-        Operation::PatchProduct => dispatch_0(api, 13, routed, call).await,
-        Operation::TraceProduct => dispatch_0(api, 14, routed, call).await,
-        Operation::LookupOrders => dispatch_0(api, 15, routed, call).await,
-        Operation::SelectOrders => dispatch_0(api, 16, routed, call).await,
-        Operation::Search => dispatch_0(api, 17, routed, call).await,
-        Operation::SearchJars => dispatch_0(api, 18, routed, call).await,
-        Operation::ExportOrders => dispatch_0(api, 19, routed, call).await,
-        Operation::ListBetaOrders => dispatch_0(api, 20, routed, call).await,
-        Operation::CreateReceipt => dispatch_0(api, 21, routed, call).await,
-        Operation::GetReservationCancellation => dispatch_0(api, 22, routed, call).await,
-        Operation::CreateTasting => dispatch_0(api, 23, routed, call).await,
-        Operation::Move => dispatch_0(api, 24, routed, call).await,
-        Operation::Match => dispatch_1(api, 0, routed, call).await,
-        Operation::GetStock => dispatch_1(api, 1, routed, call).await,
-        Operation::GetReport => dispatch_1(api, 2, routed, call).await,
-        Operation::GetCatalog => dispatch_1(api, 3, routed, call).await,
-        Operation::GetCatalogParams => dispatch_1(api, 4, routed, call).await,
-        Operation::Ping => dispatch_1(api, 5, routed, call).await,
-        Operation::Archive => dispatch_1(api, 6, routed, call).await,
-        Operation::Unarchive => dispatch_1(api, 7, routed, call).await,
-        Operation::AddNote => dispatch_1(api, 8, routed, call).await,
-        Operation::FindBox => dispatch_1(api, 9, routed, call).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::SubmitForm => dispatch_0(0, routes, req, call),
+        Operation::GetBlob => dispatch_0(1, routes, req, call),
+        Operation::PutBlob => dispatch_0(2, routes, req, call),
+        Operation::AppendBlob => dispatch_0(3, routes, req, call),
+        Operation::ListProducts => dispatch_0(4, routes, req, call),
+        Operation::CreateProduct => dispatch_0(5, routes, req, call),
+        Operation::SearchProducts => dispatch_0(6, routes, req, call),
+        Operation::CopyProducts => dispatch_0(7, routes, req, call),
+        Operation::GetProduct => dispatch_0(8, routes, req, call),
+        Operation::PutProduct => dispatch_0(9, routes, req, call),
+        Operation::DeleteProduct => dispatch_0(10, routes, req, call),
+        Operation::OptionsProduct => dispatch_0(11, routes, req, call),
+        Operation::HeadProduct => dispatch_0(12, routes, req, call),
+        Operation::PatchProduct => dispatch_0(13, routes, req, call),
+        Operation::TraceProduct => dispatch_0(14, routes, req, call),
+        Operation::LookupOrders => dispatch_0(15, routes, req, call),
+        Operation::SelectOrders => dispatch_0(16, routes, req, call),
+        Operation::Search => dispatch_0(17, routes, req, call),
+        Operation::SearchJars => dispatch_0(18, routes, req, call),
+        Operation::ExportOrders => dispatch_0(19, routes, req, call),
+        Operation::ListBetaOrders => dispatch_0(20, routes, req, call),
+        Operation::CreateReceipt => dispatch_0(21, routes, req, call),
+        Operation::GetReservationCancellation => dispatch_0(22, routes, req, call),
+        Operation::CreateTasting => dispatch_0(23, routes, req, call),
+        Operation::Move => dispatch_0(24, routes, req, call),
+        Operation::Match => dispatch_1(0, routes, req, call),
+        Operation::GetStock => dispatch_1(1, routes, req, call),
+        Operation::GetReport => dispatch_1(2, routes, req, call),
+        Operation::GetCatalog => dispatch_1(3, routes, req, call),
+        Operation::GetCatalogParams => dispatch_1(4, routes, req, call),
+        Operation::Ping => dispatch_1(5, routes, req, call),
+        Operation::Archive => dispatch_1(6, routes, req, call),
+        Operation::Unarchive => dispatch_1(7, routes, req, call),
+        Operation::AddNote => dispatch_1(8, routes, req, call),
+        Operation::FindBox => dispatch_1(9, routes, req, call),
     }
 }
-async fn dispatch_0<A: Api>(
-    api: &A,
+fn dispatch_0<A: Api>(
     at: usize,
-    routed: __private::Routed<'_>,
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
+) -> __private::BoxFuture<'static, ::honig::Response> {
     match at {
-        0 => Box::pin(submit_form(api, routed, call)).await,
-        1 => Box::pin(get_blob(api, routed, call)).await,
-        2 => Box::pin(put_blob(api, routed, call)).await,
-        3 => Box::pin(append_blob(api, routed, call)).await,
-        4 => Box::pin(list_products(api, routed, call)).await,
-        5 => Box::pin(create_product(api, routed, call)).await,
-        6 => Box::pin(search_products(api, routed, call)).await,
-        7 => Box::pin(copy_products(api, routed, call)).await,
-        8 => Box::pin(get_product(api, routed, call)).await,
-        9 => Box::pin(put_product(api, routed, call)).await,
-        10 => Box::pin(delete_product(api, routed, call)).await,
-        11 => Box::pin(options_product(api, routed, call)).await,
-        12 => Box::pin(head_product(api, routed, call)).await,
-        13 => Box::pin(patch_product(api, routed, call)).await,
-        14 => Box::pin(trace_product(api, routed, call)).await,
-        15 => Box::pin(lookup_orders(api, routed, call)).await,
-        16 => Box::pin(select_orders(api, routed, call)).await,
-        17 => Box::pin(search(api, routed, call)).await,
-        18 => Box::pin(search_jars(api, routed, call)).await,
-        19 => Box::pin(export_orders(api, routed, call)).await,
-        20 => Box::pin(list_beta_orders(api, routed, call)).await,
-        21 => Box::pin(create_receipt(api, routed, call)).await,
-        22 => Box::pin(get_reservation_cancellation(api, routed, call)).await,
-        23 => Box::pin(create_tasting(api, routed, call)).await,
-        _ => Box::pin(move_(api, routed, call)).await,
+        0 => Box::pin(call.serve(routes, Routes::api, req, submit_form)),
+        1 => Box::pin(call.serve(routes, Routes::api, req, get_blob)),
+        2 => Box::pin(call.serve(routes, Routes::api, req, put_blob)),
+        3 => Box::pin(call.serve(routes, Routes::api, req, append_blob)),
+        4 => Box::pin(call.serve(routes, Routes::api, req, list_products)),
+        5 => Box::pin(call.serve(routes, Routes::api, req, create_product)),
+        6 => Box::pin(call.serve(routes, Routes::api, req, search_products)),
+        7 => Box::pin(call.serve(routes, Routes::api, req, copy_products)),
+        8 => Box::pin(call.serve(routes, Routes::api, req, get_product)),
+        9 => Box::pin(call.serve(routes, Routes::api, req, put_product)),
+        10 => Box::pin(call.serve(routes, Routes::api, req, delete_product)),
+        11 => Box::pin(call.serve(routes, Routes::api, req, options_product)),
+        12 => Box::pin(call.serve(routes, Routes::api, req, head_product)),
+        13 => Box::pin(call.serve(routes, Routes::api, req, patch_product)),
+        14 => Box::pin(call.serve(routes, Routes::api, req, trace_product)),
+        15 => Box::pin(call.serve(routes, Routes::api, req, lookup_orders)),
+        16 => Box::pin(call.serve(routes, Routes::api, req, select_orders)),
+        17 => Box::pin(call.serve(routes, Routes::api, req, search)),
+        18 => Box::pin(call.serve(routes, Routes::api, req, search_jars)),
+        19 => Box::pin(call.serve(routes, Routes::api, req, export_orders)),
+        20 => Box::pin(call.serve(routes, Routes::api, req, list_beta_orders)),
+        21 => Box::pin(call.serve(routes, Routes::api, req, create_receipt)),
+        22 => {
+            Box::pin(call.serve(routes, Routes::api, req, get_reservation_cancellation))
+        }
+        23 => Box::pin(call.serve(routes, Routes::api, req, create_tasting)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, move_)),
     }
 }
-async fn dispatch_1<A: Api>(
-    api: &A,
+fn dispatch_1<A: Api>(
     at: usize,
-    routed: __private::Routed<'_>,
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
+) -> __private::BoxFuture<'static, ::honig::Response> {
     match at {
-        0 => Box::pin(match_(api, routed, call)).await,
-        1 => Box::pin(get_stock(api, routed, call)).await,
-        2 => Box::pin(get_report(api, routed, call)).await,
-        3 => Box::pin(get_catalog(api, routed, call)).await,
-        4 => Box::pin(get_catalog_params(api, routed, call)).await,
-        5 => Box::pin(ping(api, routed, call)).await,
-        6 => Box::pin(archive(api, routed, call)).await,
-        7 => Box::pin(unarchive(api, routed, call)).await,
-        8 => Box::pin(add_note(api, routed, call)).await,
-        _ => Box::pin(find_box(api, routed, call)).await,
+        0 => Box::pin(call.serve(routes, Routes::api, req, match_)),
+        1 => Box::pin(call.serve(routes, Routes::api, req, get_stock)),
+        2 => Box::pin(call.serve(routes, Routes::api, req, get_report)),
+        3 => Box::pin(call.serve(routes, Routes::api, req, get_catalog)),
+        4 => Box::pin(call.serve(routes, Routes::api, req, get_catalog_params)),
+        5 => Box::pin(call.serve(routes, Routes::api, req, ping)),
+        6 => Box::pin(call.serve(routes, Routes::api, req, archive)),
+        7 => Box::pin(call.serve(routes, Routes::api, req, unarchive)),
+        8 => Box::pin(call.serve(routes, Routes::api, req, add_note)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, find_box)),
     }
 }
 type OpCall<A> = __private::Call<

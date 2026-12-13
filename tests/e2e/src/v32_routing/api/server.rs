@@ -147,6 +147,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -209,42 +214,42 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::SearchOrders => Box::pin(search_orders(api, routed, call)).await,
-        Operation::UpdateOrder => Box::pin(update_order(api, routed, call)).await,
-        Operation::StatusAt => Box::pin(status_at(api, routed, call)).await,
-        Operation::StatusByKey => Box::pin(status_by_key(api, routed, call)).await,
-        Operation::LatestMeta => Box::pin(latest_meta(api, routed, call)).await,
-        Operation::FileRaw => Box::pin(file_raw(api, routed, call)).await,
-        Operation::FileExt => Box::pin(file_ext(api, routed, call)).await,
-        Operation::MixLiteralTail => Box::pin(mix_literal_tail(api, routed, call)).await,
-        Operation::MixMixedTail => Box::pin(mix_mixed_tail(api, routed, call)).await,
-        Operation::MixVarTail => Box::pin(mix_var_tail(api, routed, call)).await,
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::SearchOrders => {
+            Box::pin(call.serve(routes, Routes::api, req, search_orders))
+        }
+        Operation::UpdateOrder => {
+            Box::pin(call.serve(routes, Routes::api, req, update_order))
+        }
+        Operation::StatusAt => Box::pin(call.serve(routes, Routes::api, req, status_at)),
+        Operation::StatusByKey => {
+            Box::pin(call.serve(routes, Routes::api, req, status_by_key))
+        }
+        Operation::LatestMeta => {
+            Box::pin(call.serve(routes, Routes::api, req, latest_meta))
+        }
+        Operation::FileRaw => Box::pin(call.serve(routes, Routes::api, req, file_raw)),
+        Operation::FileExt => Box::pin(call.serve(routes, Routes::api, req, file_ext)),
+        Operation::MixLiteralTail => {
+            Box::pin(call.serve(routes, Routes::api, req, mix_literal_tail))
+        }
+        Operation::MixMixedTail => {
+            Box::pin(call.serve(routes, Routes::api, req, mix_mixed_tail))
+        }
+        Operation::MixVarTail => {
+            Box::pin(call.serve(routes, Routes::api, req, mix_var_tail))
+        }
     }
 }
 type OpCall<A> = __private::Call<

@@ -261,6 +261,11 @@ impl<A> std::fmt::Debug for Routes<A> {
         f.debug_struct("Routes").finish_non_exhaustive()
     }
 }
+impl<A> Routes<A> {
+    fn api(&self) -> &A {
+        &self.0
+    }
+}
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
     fn from(api: std::sync::Arc<A>) -> Self {
@@ -314,77 +319,95 @@ impl<A: Api> __private::Operations for Routes<A> {
     }
     fn call(
         self: ::std::sync::Arc<Self>,
-        mut req: ::honig::Request,
+        req: ::honig::Request,
         call: OpCall<A>,
     ) -> __private::BoxFuture<'static, ::honig::Response> {
-        Box::pin(async move {
-            let uri = call.uri().clone();
-            let (path, raw_query) = __private::split_uri(&uri);
-            let path = __private::normalize_path(path);
-            let captures = call.captures(&path);
-            let routed = __private::Routed {
-                request: &mut req,
-                captures: &captures,
-                raw_query,
-            };
-            let error_renderer = call.error_renderer();
-            let served = dispatch(&*self.0, call.operation(), routed, call).await;
-            served.unwrap_or_else(|rejection| error_renderer(*rejection))
-        })
+        dispatch(self, req, call)
     }
 }
-async fn dispatch<A: Api>(
-    api: &A,
-    op: Operation,
-    routed: __private::Routed<'_>,
+fn dispatch<A: Api>(
+    routes: std::sync::Arc<Routes<A>>,
+    req: ::honig::Request,
     call: OpCall<A>,
-) -> Result<::honig::Response, Box<RejectedRequest>> {
-    match op {
-        Operation::FormWithXml => Box::pin(form_with_xml(api, routed, call)).await,
-        Operation::ParameterExamples => {
-            Box::pin(parameter_examples(api, routed, call)).await
+) -> __private::BoxFuture<'static, ::honig::Response> {
+    match call.operation() {
+        Operation::FormWithXml => {
+            Box::pin(call.serve(routes, Routes::api, req, form_with_xml))
         }
-        Operation::QuerystringForm => Box::pin(querystring_form(api, routed, call)).await,
-        Operation::QuerystringJson => Box::pin(querystring_json(api, routed, call)).await,
+        Operation::ParameterExamples => {
+            Box::pin(call.serve(routes, Routes::api, req, parameter_examples))
+        }
+        Operation::QuerystringForm => {
+            Box::pin(call.serve(routes, Routes::api, req, querystring_form))
+        }
+        Operation::QuerystringJson => {
+            Box::pin(call.serve(routes, Routes::api, req, querystring_json))
+        }
         Operation::BasicMultipartForm => {
-            Box::pin(basic_multipart_form(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, basic_multipart_form))
         }
         Operation::MultipartFormWithEncodingObjects => {
-            Box::pin(multipart_form_with_encoding_objects(api, routed, call)).await
+            Box::pin(
+                call
+                    .serve(
+                        routes,
+                        Routes::api,
+                        req,
+                        multipart_form_with_encoding_objects,
+                    ),
+            )
         }
         Operation::MultipartFormWithMultipleFiles => {
-            Box::pin(multipart_form_with_multiple_files(api, routed, call)).await
+            Box::pin(
+                call.serve(routes, Routes::api, req, multipart_form_with_multiple_files),
+            )
         }
         Operation::OrderedUnnamedMultipart => {
-            Box::pin(ordered_unnamed_multipart(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, ordered_unnamed_multipart))
         }
         Operation::OrderedMultipartWithRequiredHeader => {
-            Box::pin(ordered_multipart_with_required_header(api, routed, call)).await
+            Box::pin(
+                call
+                    .serve(
+                        routes,
+                        Routes::api,
+                        req,
+                        ordered_multipart_with_required_header,
+                    ),
+            )
         }
         Operation::NestedMultipartMixed => {
-            Box::pin(nested_multipart_mixed(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, nested_multipart_mixed))
         }
         Operation::StreamingMultipart => {
-            Box::pin(streaming_multipart(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, streaming_multipart))
         }
         Operation::StreamingByteRanges => {
-            Box::pin(streaming_byte_ranges(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, streaming_byte_ranges))
         }
         Operation::QuerystringJsonpath => {
-            Box::pin(querystring_jsonpath(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, querystring_jsonpath))
         }
         Operation::CollectionWithLinks => {
-            Box::pin(collection_with_links(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, collection_with_links))
         }
         Operation::StandaloneJsonLinkset => {
-            Box::pin(standalone_json_linkset(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, standalone_json_linkset))
         }
-        Operation::LinksetBody => Box::pin(linkset_body(api, routed, call)).await,
-        Operation::MediaTypeJson => Box::pin(media_type_json(api, routed, call)).await,
-        Operation::LogStream => Box::pin(log_stream(api, routed, call)).await,
-        Operation::LogExcerpt => Box::pin(log_excerpt(api, routed, call)).await,
+        Operation::LinksetBody => {
+            Box::pin(call.serve(routes, Routes::api, req, linkset_body))
+        }
+        Operation::MediaTypeJson => {
+            Box::pin(call.serve(routes, Routes::api, req, media_type_json))
+        }
+        Operation::LogStream => {
+            Box::pin(call.serve(routes, Routes::api, req, log_stream))
+        }
+        Operation::LogExcerpt => {
+            Box::pin(call.serve(routes, Routes::api, req, log_excerpt))
+        }
         Operation::ServerSentEventStreams => {
-            Box::pin(server_sent_event_streams(api, routed, call)).await
+            Box::pin(call.serve(routes, Routes::api, req, server_sent_event_streams))
         }
     }
 }
