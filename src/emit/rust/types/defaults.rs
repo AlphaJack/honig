@@ -134,10 +134,7 @@ fn struct_literal(
                 let fun = format_ident!("default_{}", snake(&f.name));
                 quote!(#t::#fun())
             }
-            (None, None) if is_unit(space, f) => {
-                let unit = ty(space, &f.ty, qualify);
-                quote!(#unit {})
-            }
+            (None, None) if is_unit(space, f) => unit_value(space, f, &ty(space, &f.ty, qualify)),
             (None, None) => return None,
             (None, Some(true)) => quote!(::honig::Nullable::Absent),
             (None, Some(false)) => quote!(None),
@@ -220,8 +217,20 @@ pub(super) fn is_arg(space: &Space<'_>, f: &Field) -> bool {
     f.required && field_default(space, f).is_none() && !is_unit(space, f)
 }
 
-/// Is `f` a required `const`: a unit struct whose one value `new` and `Default` fill in?
+/// Is `f` required with one value, which `new` and `Default` fill in: a `const` unit struct or `null`?
 pub(super) fn is_unit(space: &Space<'_>, f: &Field) -> bool {
     f.required
-        && matches!(space.types.unalias(&f.ty), Ty::Named(c) if matches!(space.types.get(*c).kind, Kind::Const(_)))
+        && match space.types.unalias(&f.ty) {
+            Ty::Leaf(Leaf::Unit) => true,
+            Ty::Named(c) => matches!(space.types.get(*c).kind, Kind::Const(_)),
+            Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) | Ty::Indirect(_) => {
+                false
+            }
+        }
+}
+
+/// Returns the one value of a field that [`is_unit`], of type `t`: `()`, or `t {}` for a unit struct. Braces: `t` may
+/// be an alias of the unit struct, which is no value by its name.
+pub(super) fn unit_value(space: &Space<'_>, f: &Field, t: &TokenStream) -> TokenStream {
+    if matches!(space.types.unalias(&f.ty), Ty::Leaf(Leaf::Unit)) { quote!(()) } else { quote!(#t {}) }
 }

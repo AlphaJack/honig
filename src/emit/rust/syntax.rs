@@ -86,6 +86,11 @@ pub(crate) fn doc_opt(d: Option<&str>) -> TokenStream {
     d.map(str::trim).filter(|d| !d.is_empty()).map(|d| docs(&super::rustdoc::rustdoc(d))).unwrap_or_default()
 }
 
+/// Is `t`, or what it is an `Option` of, `()`?
+pub(crate) fn is_unit_ty(space: &Space<'_>, t: &Ty) -> bool {
+    matches!(space.types.unalias(t.non_null()), Ty::Leaf(Leaf::Unit))
+}
+
 /// Does an argument of type `t` accept `impl Into<..>`? Only where every conversion is lossless and a literal
 /// still infers: an integer literal falls back to `i32`, which converts into `i32` and `i64` only.
 pub(crate) fn converts(space: &Space<'_>, t: &Ty) -> bool {
