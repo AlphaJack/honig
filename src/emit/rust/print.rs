@@ -23,11 +23,13 @@ pub(super) fn print_parts(
     parts: Vec<super::Part>,
     binary: bool,
 ) -> Result<super::Text, crate::error::Error> {
-    let mut taken = BTreeSet::new();
+    let mut taken = Taken { out: BTreeSet::new(), generics: vec![] };
     for (_, tokens) in &parts {
-        taken_names(tokens.clone(), &mut taken);
+        let mut part: syn::File = syn::parse2(tokens.clone())
+            .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
+        syn::visit_mut::VisitMut::visit_file_mut(&mut taken, &mut part);
     }
-    let private = Private { taken: &taken, names: BTreeSet::new(), whole: false };
+    let private = Private { taken: &taken.out, names: BTreeSet::new(), whole: false, generics: vec![] };
     let mut printer = Printer { file, binary, out: String::new(), private, import_at: 0, pending: None };
     let mut ranges = vec![];
     let mut open: Option<(usize, super::Entry)> = None;
@@ -194,7 +196,8 @@ const SHORT: &[(bool, &[&str])] = &[
 
 /// `::honig::__private::x` becomes `x`, in macro arguments too, and each module imports the items of `__private` it
 /// refers to once: a nested one here, a file in [`print()`]. A path keeps `__private::` when its item's name is any other
-/// identifier of the file ([`Private::taken`]), so no import shadows a name or is shadowed by one. Inside a nested
+/// identifier of the file ([`Private::taken`]) or a generic parameter in scope, so no import shadows a name or is
+/// shadowed by one. Inside a nested
 /// module, the other paths of [`SHORT`] become their last name, unless an item of that module has the name. `self::X`
 /// becomes `X` (`unused_qualifications` of rustc): an operation's module refers to its own `Params` and `Response`, and
 /// the generics of generated code are single letters, so none shadows them.
@@ -256,6 +259,27 @@ impl syn::visit_mut::VisitMut for ShortPaths<'_, '_> {
     fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
         syn::visit_mut::visit_macro_mut(self, m);
         m.tokens = short_paths(std::mem::take(&mut m.tokens), self.whole, &mut self.used, self.private);
+    }
+
+    fn visit_item_mut(&mut self, i: &mut syn::Item) {
+        let outer = self.private.generics.len();
+        self.private.generics.extend(item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_item_mut(self, i);
+        self.private.generics.truncate(outer);
+    }
+
+    fn visit_impl_item_mut(&mut self, i: &mut syn::ImplItem) {
+        let outer = self.private.generics.len();
+        self.private.generics.extend(impl_item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_impl_item_mut(self, i);
+        self.private.generics.truncate(outer);
+    }
+
+    fn visit_trait_item_mut(&mut self, i: &mut syn::TraitItem) {
+        let outer = self.private.generics.len();
+        self.private.generics.extend(trait_item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_trait_item_mut(self, i);
+        self.private.generics.truncate(outer);
     }
 
     fn visit_item_mod_mut(&mut self, m: &mut syn::ItemMod) {
@@ -322,9 +346,11 @@ fn shift_qself(qself: Option<&mut syn::QSelf>, dropped: usize) {
 
 /// The items of `__private` that a module refers to.
 struct Private<'a> {
-    /// The identifiers of the file but those right after `__private::`: a path to an item of one of these names keeps
-    /// `__private::`.
+    /// The identifiers of the file that an import could shadow or be shadowed by ([`Taken`]): a path to an item of one
+    /// of these names keeps `__private::`.
     taken: &'a BTreeSet<String>,
+    /// The generic parameters in scope: a path to an item of one of these names keeps `__private::` there.
+    generics: Vec<String>,
     /// The items that the module refers to by their name.
     names: BTreeSet<String>,
     /// Whether a path in the module keeps `__private::`.
@@ -335,7 +361,8 @@ impl Private<'_> {
     /// Whether a path to the item `name` of `__private` drops `__private::`. Records the name, or that the path stays
     /// whole.
     fn shortens(&mut self, name: &str) -> bool {
-        let shortens = !self.taken.contains(name) && !name.starts_with("r#");
+        let shortens =
+            !self.taken.contains(name) && !self.generics.iter().any(|g| g == name) && !name.starts_with("r#");
         if shortens {
             self.names.insert(name.to_owned());
         } else {
@@ -356,6 +383,113 @@ impl Private<'_> {
         };
         syn::parse2(quote::quote!(use ::honig::#tree;)).ok()
     }
+}
+
+/// The identifiers of a file that [`Private::taken`] stores: all but those after the first name of a path and the
+/// generic parameters inside their own item. A generic shadows an import only there.
+struct Taken {
+    out: BTreeSet<String>,
+    /// The generic parameters in scope.
+    generics: Vec<String>,
+}
+
+// `VisitMut` on a parsed copy: syn's `visit` feature stays off.
+impl syn::visit_mut::VisitMut for Taken {
+    fn visit_ident_mut(&mut self, i: &mut Ident) {
+        let name = i.to_string();
+        if !self.generics.contains(&name) {
+            self.out.insert(name);
+        }
+    }
+
+    /// Only the first name of a path is looked up in the module: `::honig::Keyword` and `__private::fail` leave
+    /// `Keyword` and `fail` free.
+    fn visit_path_mut(&mut self, p: &mut syn::Path) {
+        for (i, segment) in p.segments.iter_mut().enumerate() {
+            if i == 0 && p.leading_colon.is_none() {
+                self.visit_ident_mut(&mut segment.ident);
+            }
+            self.visit_path_arguments_mut(&mut segment.arguments);
+        }
+    }
+
+    fn visit_macro_mut(&mut self, m: &mut syn::Macro) {
+        self.visit_path_mut(&mut m.path);
+        taken_names(m.tokens.clone(), &mut self.out);
+    }
+
+    fn visit_item_mut(&mut self, i: &mut syn::Item) {
+        let outer = self.generics.len();
+        self.generics.extend(item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_item_mut(self, i);
+        self.generics.truncate(outer);
+    }
+
+    fn visit_impl_item_mut(&mut self, i: &mut syn::ImplItem) {
+        let outer = self.generics.len();
+        self.generics.extend(impl_item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_impl_item_mut(self, i);
+        self.generics.truncate(outer);
+    }
+
+    fn visit_trait_item_mut(&mut self, i: &mut syn::TraitItem) {
+        let outer = self.generics.len();
+        self.generics.extend(trait_item_generics(i).into_iter().flat_map(generic_names));
+        syn::visit_mut::visit_trait_item_mut(self, i);
+        self.generics.truncate(outer);
+    }
+}
+
+/// The generics that `item` declares for itself and what it contains.
+fn item_generics(item: &syn::Item) -> Option<&syn::Generics> {
+    match item {
+        syn::Item::Enum(i) => Some(&i.generics),
+        syn::Item::Fn(i) => Some(&i.sig.generics),
+        syn::Item::Impl(i) => Some(&i.generics),
+        syn::Item::Struct(i) => Some(&i.generics),
+        syn::Item::Trait(i) => Some(&i.generics),
+        syn::Item::TraitAlias(i) => Some(&i.generics),
+        syn::Item::Type(i) => Some(&i.generics),
+        syn::Item::Union(i) => Some(&i.generics),
+        syn::Item::Const(_)
+        | syn::Item::ExternCrate(_)
+        | syn::Item::ForeignMod(_)
+        | syn::Item::Macro(_)
+        | syn::Item::Mod(_)
+        | syn::Item::Static(_)
+        | syn::Item::Use(_)
+        | syn::Item::Verbatim(_)
+        | _ => None,
+    }
+}
+
+/// The generics that an item of an impl declares.
+fn impl_item_generics(item: &syn::ImplItem) -> Option<&syn::Generics> {
+    match item {
+        syn::ImplItem::Const(i) => Some(&i.generics),
+        syn::ImplItem::Fn(i) => Some(&i.sig.generics),
+        syn::ImplItem::Type(i) => Some(&i.generics),
+        syn::ImplItem::Macro(_) | syn::ImplItem::Verbatim(_) | _ => None,
+    }
+}
+
+/// The generics that an item of a trait declares.
+fn trait_item_generics(item: &syn::TraitItem) -> Option<&syn::Generics> {
+    match item {
+        syn::TraitItem::Const(i) => Some(&i.generics),
+        syn::TraitItem::Fn(i) => Some(&i.sig.generics),
+        syn::TraitItem::Type(i) => Some(&i.generics),
+        syn::TraitItem::Macro(_) | syn::TraitItem::Verbatim(_) | _ => None,
+    }
+}
+
+/// The names of the type and const parameters of `generics`.
+fn generic_names(generics: &syn::Generics) -> impl Iterator<Item = String> + '_ {
+    generics.params.iter().filter_map(|p| match p {
+        syn::GenericParam::Type(t) => Some(t.ident.to_string()),
+        syn::GenericParam::Const(c) => Some(c.ident.to_string()),
+        syn::GenericParam::Lifetime(_) => None,
+    })
 }
 
 /// Adds to `out` each identifier of `tokens`, but those right after `__private::`.
