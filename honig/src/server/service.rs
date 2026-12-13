@@ -206,6 +206,17 @@ impl<O: Operations, L> Server<O, L> {
         self
     }
 
+    /// Sets the largest request body in bytes of `operation`, in place of [`Server::max_body_bytes`].
+    ///
+    /// An upload takes megabytes where the rest of the API takes kilobytes. A small limit on each small body bounds
+    /// what the server buffers while it receives many at once: a body past it gets `413` and is never buffered past it.
+    #[must_use]
+    pub fn max_body_bytes_for(mut self, operation: O::Operation, limit: usize) -> Self {
+        self.config.body_limits.retain(|(id, _)| *id != operation);
+        self.config.body_limits.push((operation, limit));
+        self
+    }
+
     /// Limits the time of each `pattern` match while the server handles a request: its decoding, your layers and your
     /// handler. A match that runs longer rejects its value with `400`, as a value that breaks the pattern is rejected.
     /// Without it a match has no limit.
@@ -462,8 +473,12 @@ where
         let mut satisfied = satisfied;
         satisfied.keep(alternative);
         event.security(&satisfied);
-        let matched =
-            MatchedOperation { satisfied, body_limit: config.max_body_bytes, uri, spans, event: event.clone() };
+        let body_limit = config.body_limit(operation);
+        // The body was left unread under the limit of the server, before its operation was known.
+        if body_limit != config.max_body_bytes {
+            req.body().limit(body_limit);
+        }
+        let matched = MatchedOperation { satisfied, body_limit, uri, spans, event: event.clone() };
         let req = OperationRequest { request: req, operation, passed, matched };
         let through = async {
             std::future::poll_fn(|cx| stack.poll_ready(cx)).await.map_err(ApiError::of_layer)?;

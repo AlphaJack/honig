@@ -20,6 +20,8 @@ use crate::{
 pub struct Config<Id> {
     /// The largest request body buffered, in bytes.
     pub(crate) max_body_bytes: usize,
+    /// The largest request body of an operation, in bytes, in place of `max_body_bytes`.
+    pub(crate) body_limits: Vec<(Id, usize)>,
     /// The time one pattern match may take while the server handles a request.
     #[cfg(feature = "pattern")]
     pub(crate) max_pattern_time: Option<std::time::Duration>,
@@ -27,10 +29,11 @@ pub struct Config<Id> {
     pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
 }
 
-impl<Id> Clone for Config<Id> {
+impl<Id: Clone> Clone for Config<Id> {
     fn clone(&self) -> Self {
         Self {
             max_body_bytes: self.max_body_bytes,
+            body_limits: self.body_limits.clone(),
             #[cfg(feature = "pattern")]
             max_pattern_time: self.max_pattern_time,
             errors: self.errors,
@@ -42,6 +45,7 @@ impl<Id: Operation> Default for Config<Id> {
     fn default() -> Self {
         Self {
             max_body_bytes: BODY_LIMIT,
+            body_limits: Vec::new(),
             #[cfg(feature = "pattern")]
             max_pattern_time: None,
             errors: |rejection| rejection.response(),
@@ -56,6 +60,11 @@ impl<Id> std::fmt::Debug for Config<Id> {
 }
 
 impl<Id: Operation> Config<Id> {
+    /// Returns the largest request body of `operation` in bytes.
+    pub(crate) fn body_limit(&self, operation: Id) -> usize {
+        self.body_limits.iter().find(|(id, _)| *id == operation).map_or(self.max_body_bytes, |(_, limit)| *limit)
+    }
+
     /// Returns the response to `rejection` through the error renderer.
     pub(crate) fn reject(
         &self,
@@ -241,7 +250,6 @@ pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
 /// What a step that fails reports: the rejected request for the error renderer, with the `Accept` of the request.
 #[derive(Debug)]
 struct Exit<Id> {
-    config: Arc<Config<Id>>,
     operation: Id,
     event: Event,
     accept: Option<http::HeaderValue>,
@@ -286,9 +294,9 @@ pub struct Arrived<'r, C, Id> {
 impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     /// Starts serving `routed` as the operation of `call`.
     pub fn new(routed: Routed<'r>, call: Call<C, Id>) -> Self {
-        let Call { config, operation, security, event, matched } = call;
+        let Call { operation, security, event, matched, .. } = call;
         let accept = accept_of(routed.request.headers());
-        Self { routed, security, exit: Exit { config, operation, event, accept }, matched }
+        Self { routed, security, exit: Exit { operation, event, accept }, matched }
     }
 
     /// Returns the request with its query parsed and its body read: `406` when no media type of the operation fits
@@ -309,7 +317,7 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
         };
         // 415 before the body is read: its compressed bytes would decode as nonsense.
         check_encoding(request.headers()).map_err(|rejection| exit.fail(rejection))?;
-        let limit = exit.config.max_body_bytes;
+        let limit = matched.body_limit;
         // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
         // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
         let declared =
