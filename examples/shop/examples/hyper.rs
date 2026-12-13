@@ -111,6 +111,10 @@ where
             },
             () = &mut shutdown => break,
         };
+        // Sends a small response at once instead of holding it until the client acknowledges the one before.
+        if let Err(error) = stream.set_nodelay(true) {
+            tracing::warn!(%error, "TCP_NODELAY failed");
+        }
         let service = service.clone().map_request(move |mut request: honig::http::Request<Incoming>| {
             request.extensions_mut().insert(addr);
             request

@@ -26,7 +26,7 @@ Each of these mounts costs a little more than the one before it:
 
 A layer on the service costs less than the same layer through `Router::layer`. A request that queries a database spends far longer there, so the mount stops showing.
 
-This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. No other thread takes over its work: a handler that runs long on the CPU delays every connection of its core. Keep the default multi-thread runtime when your handlers vary that much. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers):
+This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. No other thread takes over its work: a handler that runs long on the CPU delays every connection of its core. Keep the default multi-thread runtime when your handlers vary that much. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers). That loop sets `TCP_NODELAY` on each connection, so the kernel sends a small response at once. Each listener keeps up to 1024 connections waiting for `accept`; Linux lowers that number to `net.core.somaxconn`:
 
 ```rust
 {{#include ../../../examples/shop/examples/hyper.rs:main}}
@@ -35,6 +35,10 @@ This example serves both APIs of the shop with hyper alone. A `tower::service_fn
 ```console
 {{#include generated/run/hyper.console}}
 ```
+
+## Lower the gzip level
+
+The `CompressionLayer` of [Deploy](deploy.md#compression) compresses with gzip at level 6 by default. A lower level, such as `CompressionLayer::new().quality(CompressionLevel::Precise(4))`, spends less CPU on each response and sends a larger body. Pick the level by what your server runs short of: CPU or bandwidth.
 
 ## Give each `pattern` a `maxLength` and set a time limit
 
@@ -59,5 +63,9 @@ Rust uses the allocator of the system unless your binary installs another with `
 
 Each of them can serve many small allocations faster than the system's allocator, most of all on musl, whose own allocator is slow.
 Measure your own load, as the gain depends on how much each request allocates.
+
+## Optimize the binary as one unit
+
+Give the release profile `lto = "fat"` and `codegen-units = 1`. The compiler then optimizes the generated code together with Honig and the crates under it, across crate boundaries. The build takes longer.
 
 Next: [OpenAPI upgrades](upgrading.md).
