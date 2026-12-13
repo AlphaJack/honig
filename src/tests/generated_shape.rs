@@ -2080,8 +2080,8 @@ fn binary_data_turns_on_base64() {
     }
 }
 
-/// Two unwrapped XML lists whose items share an element name write their items side by side, and neither reads back
-/// its own: a warning at the second. One alone, or one wrapped, needs none.
+/// Unwrapped XML lists whose items share an element name write their items side by side, and none reads back its own:
+/// one warning at their object names them all. One alone, or one wrapped, needs none.
 #[test]
 fn xml_lists_of_one_item_name_are_a_warning() {
     let list = |wrapped: bool| json!({"type": "array", "xml": {"wrapped": wrapped}, "items": {"type": "string", "xml": {"name": "item"}}});
@@ -2096,11 +2096,13 @@ fn xml_lists_of_one_item_name_are_a_warning() {
     };
     let warned = |props: serde_json::Value| {
         let made = made(props).expect("a valid description generates");
-        made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Bag/properties/b")
+        made.diagnostics.0.into_iter().filter(|d| d.pointer.starts_with("/components/schemas/Bag")).collect::<Vec<_>>()
     };
-    assert!(warned(json!({"a": list(false), "b": list(false)})), "one item name");
-    assert!(!warned(json!({"a": list(false)})), "one list");
-    assert!(!warned(json!({"a": list(false), "b": list(true)})), "one wrapped");
+    let three = warned(json!({"a": list(false), "b": list(false), "c": list(false)}));
+    assert!(three.len() == 1 && three[0].pointer == "/components/schemas/Bag", "{three:?}");
+    assert!(three[0].message.contains("(`a`, `b`, `c` as `<item>`)"), "{three:?}");
+    assert!(warned(json!({"a": list(false)})).is_empty(), "one list");
+    assert!(warned(json!({"a": list(false), "b": list(true)})).is_empty(), "one wrapped");
 }
 
 /// `Content-Type`, `Accept` and `Authorization` headers belong to honig: such a header parameter is left out. A

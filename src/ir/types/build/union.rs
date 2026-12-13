@@ -1214,27 +1214,31 @@ impl Builder<'_> {
         }
     }
 
-    /// Warns about two unwrapped XML arrays of `fields` with one item name: their items are written side by side, and
-    /// neither reads back its own.
+    /// Warns once for the object of `fields` when some of its unwrapped XML arrays share an item name: their items are
+    /// written side by side, and none reads back its own.
     fn warn_xml_item_collisions(&mut self, fields: &[Field], ptr: &str) {
-        let mut items: BTreeMap<String, &str> = BTreeMap::new();
-        let lists: Vec<&Field> =
-            fields.iter().filter(|f| matches!(self.unaliased(f.ty.non_null()), Ty::Vec(_))).collect();
-        for f in lists {
-            if f.xml.wrapped || f.xml.attribute {
-                continue;
-            }
+        let mut items: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+        let lists = fields.iter().filter(|f| matches!(self.unaliased(f.ty.non_null()), Ty::Vec(_)));
+        for f in lists.filter(|f| !f.xml.wrapped && !f.xml.attribute) {
             let item = f.xml.item.clone().or_else(|| f.xml.name.clone()).unwrap_or_else(|| f.wire.clone());
-            if let Some(first) = items.insert(item.clone(), &f.wire) {
-                self.diags.warning(
-                    join(&join(ptr, "properties"), &f.wire),
-                    format!(
-                        "`{first}` and `{}` are unwrapped XML arrays whose items are both `<{item}>`, and neither \
-                         reads back its own. Set `xml.wrapped` on one or rename its items",
-                        f.wire
-                    ),
-                );
-            }
+            items.entry(item).or_default().push(&f.wire);
+        }
+        let shared: Vec<String> = items
+            .iter()
+            .filter(|(_, wires)| wires.len() > 1)
+            .map(|(item, wires)| {
+                format!("{} as `<{item}>`", wires.iter().map(|w| format!("`{w}`")).collect::<Vec<_>>().join(", "))
+            })
+            .collect();
+        if !shared.is_empty() {
+            self.diags.warning(
+                ptr,
+                format!(
+                    "unwrapped XML arrays share an item name ({}), so their items mix and none reads back its own. \
+                     Set `xml.wrapped` on all but one or rename their items",
+                    shared.join("; ")
+                ),
+            );
         }
     }
 }
