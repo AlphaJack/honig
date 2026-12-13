@@ -262,9 +262,10 @@ struct Module {
     generated: generate::Generated,
 }
 
-/// The modules generated in memory and `honig` features that all of them need.
+/// The modules generated in memory, `honig` features that all of them need and the crates they refer to.
 struct Plan {
     runtime: Vec<&'static str>,
+    crates: Vec<&'static str>,
     selected: Vec<Module>,
 }
 
@@ -274,17 +275,17 @@ struct Plan {
 /// module. Nothing is written when it lacks one. A crate without the dependency gets its modules and a hint.
 fn generate_or_check(check: bool, only: Option<&str>, args: &Args) -> Result<ExitCode, Failure> {
     let manifest = settings::Manifest::load(&args.manifest)?;
-    let Some(Plan { runtime, selected }) = generate_modules(&manifest, only, args)? else {
+    let Some(Plan { runtime, crates, selected }) = generate_modules(&manifest, only, args)? else {
         return Ok(ExitCode::FAILURE);
     };
     print_diagnostics(&selected, args);
     if check || manifest.runtime().is_some() {
-        crate::manifest::check_runtime(&manifest, &runtime)?;
+        crate::manifest::check_dependencies(&manifest, &runtime, &crates)?;
     }
     if check {
         return Ok(check_modules(&selected, args));
     }
-    write_modules(&selected, &runtime, args)
+    write_modules(&selected, &runtime, &crates, args)
 }
 
 /// Returns every module generated in memory, and `honig` features that all of them need. Only the module `only` is
@@ -292,7 +293,7 @@ fn generate_or_check(check: bool, only: Option<&str>, args: &Args) -> Result<Exi
 fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Args) -> Result<Option<Plan>, Failure> {
     let modules = settings::modules(manifest, &args.manifest)?;
     settings::ensure_module(&modules, only)?;
-    let mut runtime: Vec<&'static str> = vec![];
+    let (mut runtime, mut crates): (Vec<&'static str>, Vec<&'static str>) = (vec![], vec![]);
     let mut selected = vec![];
     let mut outputs: Vec<(PathBuf, String)> = vec![];
     for module in modules {
@@ -328,11 +329,16 @@ fn generate_modules(manifest: &settings::Manifest, only: Option<&str>, args: &Ar
                 runtime.push(feature);
             }
         }
+        for name in &generated.crates {
+            if !crates.contains(name) {
+                crates.push(name);
+            }
+        }
         if only.is_none_or(|o| module.name() == o) {
             selected.push(Module { cfg, generated });
         }
     }
-    Ok(Some(Plan { runtime, selected }))
+    Ok(Some(Plan { runtime, crates, selected }))
 }
 
 /// Prints the diagnostics of each module.
@@ -362,7 +368,7 @@ fn check_modules(selected: &[Module], args: &Args) -> ExitCode {
 }
 
 /// Runs `generate`: writes each module.
-fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<ExitCode, Failure> {
+fn write_modules(selected: &[Module], runtime: &[&str], crates: &[&str], args: &Args) -> Result<ExitCode, Failure> {
     // A file `src/<module>.rs` of yours next to the directory would make `mod <module>;` ambiguous. Nothing is written
     // then. One that Honig wrote is the root of the module, or a root that an earlier run wrote there.
     let beside = |m: &&Module| m.cfg.output_path().with_extension("rs");
@@ -396,22 +402,21 @@ fn write_modules(selected: &[Module], runtime: &[&str], args: &Args) -> Result<E
             new_handlers(m, before.as_deref());
         }
         let cfgs: Vec<&settings::Settings> = selected.iter().map(|m| &m.cfg).collect();
-        hints(&cfgs, runtime, &args.manifest);
+        hints(&cfgs, runtime, crates, &args.manifest);
     }
     Ok(ExitCode::SUCCESS)
 }
 
 /// Tells the user what is still missing in their crate. `runtime` lists the `honig` features that the modules need.
 /// The missing dependencies come last as bare `cargo add` lines, so the block pastes into a shell.
-fn hints(cfgs: &[&settings::Settings], runtime: &[&str], manifest: &Path) {
+fn hints(cfgs: &[&settings::Settings], runtime: &[&str], crates: &[&str], manifest: &Path) {
     let deps = settings::Manifest::load(manifest).unwrap_or_default();
     for cfg in cfgs {
         if let Some(hint) = undeclared(cfg) {
             eprintln!("{hint}");
         }
     }
-    let runtime = deps.runtime().is_none().then(|| crate::manifest::add_line(runtime));
-    let lines: Vec<String> = runtime.into_iter().chain(serde_lines(&deps)).collect();
+    let lines = crate::manifest::missing_dependencies(&deps, runtime, crates).unwrap_or_default();
     if !lines.is_empty() {
         eprintln!("hint: generated code needs these dependencies. Run:\n\n{}", lines.join("\n"));
     }
@@ -488,14 +493,8 @@ pub fn generate_files(
         .ok_or_else(|| refused(crate::error::Error::NoTable(path.to_path_buf())))?;
     let cfg = settings::settings(module, path).map_err(refused)?;
     let opts = options(&cfg, module, &manifest).map_err(refused)?;
-    let mut generated = generate::generate_from(&cfg.spec, &opts, &read)?;
-    // As `generate` would refuse it: serde is missing.
-    for line in serde_lines(&manifest) {
-        let message = format!("generated code needs this dependency. Run:\n\n{line}");
-        let place = Some(settings::table_place(&text, path, "dependencies"));
-        generated.diagnostics.push(Diagnostic { place, ..Diagnostic::error("", message) });
-    }
-    let runtime = crate::manifest::check_runtime(&manifest, &generated.runtime_features)
+    let generated = generate::generate_from(&cfg.spec, &opts, &read)?;
+    let runtime = crate::manifest::check_dependencies(&manifest, &generated.runtime_features, &generated.crates)
         .err()
         .map(|e| settings::diagnostic(&e, &text, path));
     Ok((generated, cfg.output, runtime))
@@ -536,15 +535,6 @@ fn module_path(cfg: &settings::Settings) -> String {
     }
 }
 
-/// Returns the `cargo add` lines of the serde crates that generated code needs and the crate lacks.
-fn serde_lines(manifest: &settings::Manifest) -> Vec<String> {
-    [("serde", &["derive"][..]), ("serde_json", &[])]
-        .into_iter()
-        .filter(|(dep, _)| !manifest.has_dependency(dep))
-        .map(|(dep, features)| crate::manifest::cargo_add(dep, None, features))
-        .collect()
-}
-
 fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     let text = crate::disk::read(&args.manifest)?;
     let manifest = settings::Manifest::load(&args.manifest)?;
@@ -559,13 +549,12 @@ fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     crate::disk::write(&args.manifest, &out)?;
     // Each command is a line of its own, so the block pastes into a shell.
     args.say(format_args!("added [{table}] to {}, run these commands next:\n", args.manifest.display()));
-    if manifest.runtime().is_none() {
-        // The features that `generate` will ask for. A description that does not generate yet needs the halves.
-        let written = settings::Manifest::load(&args.manifest)?;
-        let needed = generate_modules(&written, None, args)?.map_or_else(|| vec!["client", "server"], |p| p.runtime);
-        args.say(format_args!("{}", crate::manifest::add_line(&needed)));
-    }
-    for line in serde_lines(&manifest) {
+    // What `generate` will ask for. A description that does not generate yet needs the halves and every crate.
+    let written = settings::Manifest::load(&args.manifest)?;
+    let all = || (vec!["client", "server"], crate::emit::rust::needs::CRATES.map(|(name, _)| name).to_vec());
+    let (needed, crates) = generate_modules(&written, None, args)?.map_or_else(all, |p| (p.runtime, p.crates));
+    // Another version of Honig gets its own error from `generate`.
+    for line in crate::manifest::missing_dependencies(&manifest, &needed, &crates).unwrap_or_default() {
         args.say(format_args!("{line}"));
     }
     args.say(format_args!("cargo honig generate"));
@@ -623,8 +612,8 @@ pub fn usage() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{generate_files, serde_lines, undeclared};
-    use crate::settings::{Manifest, Settings};
+    use super::{generate_files, undeclared};
+    use crate::settings::Settings;
 
     /// A nested output is declared in its parent module, not in `src/lib.rs`.
     #[test]
@@ -655,7 +644,9 @@ mod tests {
         assert!(generated.files.iter().any(|(name, _)| name == "mod.rs"));
         assert!(generated.diagnostics.0.is_empty(), "{:?}", generated.diagnostics);
         let runtime = runtime.map(|d| d.to_string()).unwrap_or_default();
-        assert!(runtime.starts_with("error: Cargo.toml:2:1: the honig dependency lacks the features"), "{runtime}");
+        let expected =
+            "error: Cargo.toml:2:1: generated code needs these dependencies. Run:\n\ncargo add honig --features";
+        assert!(runtime.starts_with(expected), "{runtime}");
     }
 
     /// The first diagnostic of a crate in memory, as the CLI prints it.
@@ -714,12 +705,5 @@ mod tests {
             first_problem(json, &[("shop.json", "{\n  \"openapi\": \"3.2.0\",\n  \"paths\": {,}\n}\n")]),
             "error: shop.json:3:13: invalid JSON: key must be a string"
         );
-    }
-
-    #[test]
-    fn init_says_the_cargo_add_lines_of_the_missing_serde_crates() {
-        let lines = |deps: &str| serde_lines(&Manifest::parse(&format!("[dependencies]\n{deps}")).unwrap());
-        assert_eq!(lines(""), ["cargo add serde --features derive", "cargo add serde_json"]);
-        assert_eq!(lines("serde = \"1\"\nserde_json = \"1\"\n"), Vec::<&str>::new());
     }
 }

@@ -22,6 +22,8 @@ pub struct Generated {
     pub types: usize,
     /// Runtime features the description needs whatever the crate depends on: the codecs it calls.
     pub runtime_features: Vec<&'static str>,
+    /// The crates besides Honig that the files refer to: `serde`, and `serde_json` when they use it.
+    pub crates: Vec<&'static str>,
     /// The method of each operation as your `impl` of the server trait writes it.
     pub(crate) handlers: Vec<rust::Handler>,
     /// The code around the module that the playground writes as yours.
@@ -187,6 +189,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     }
     #[cfg(feature = "scaffold")]
     let scaffold = trees.0.scaffold.clone();
+    let crates = trees.0.crates.clone();
     let (files, items) = match rust::print(trees.0) {
         Ok(printed) => printed,
         Err(e) => {
@@ -223,6 +226,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
                 mail_formats: needs::uses_format(&loaded.doc.root, &["email", "idn-email", "hostname", "idn-hostname"]),
             },
         ),
+        crates,
         files,
         items,
         diagnostics,

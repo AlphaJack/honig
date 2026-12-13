@@ -6,13 +6,13 @@ Something doesn't work? Find your message or symptom below.
 
 Each message below is what `cargo honig` prints.
 
-### The `honig` dependency is missing
+### A dependency is missing
 
 ```console
 {{#include generated/cli/generate-missing.console}}
 ```
 
-`generate --check` ran on a crate without the `honig` dependency. Plain `generate` writes the module and prints the line as a hint. Run the `cargo add` line of the message.
+`generate --check` ran on a crate without the `honig` dependency. Plain `generate` writes the module and prints the lines as a hint. A crate that has `honig` but lacks `serde`, or `serde_json` where generated code uses it, gets this error from `generate` too, and nothing is written. Run the `cargo add` lines of the message.
 
 ### The `honig` dependency lacks features
 

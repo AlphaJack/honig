@@ -10,6 +10,9 @@ use crate::ir::security::{SchemeKind, SecurityScheme};
 use crate::ir::types::{Format, Leaf, Ty, def_types};
 use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PATTERN, PKCE, SERVER, XML};
 
+/// The crates besides Honig that generated code may refer to, each with the features it needs.
+pub(crate) const CRATES: [(&str, &[&str]); 2] = [("serde", &["derive"]), ("serde_json", &[])];
+
 /// Returns `honig` features that the description needs whatever the crate depends on. That is the halves that it
 /// generates and the codecs, checks and flows that they call. `patterns`: it has a `pattern`. [`uses_pattern`] finds
 /// it.

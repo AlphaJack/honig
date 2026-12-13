@@ -136,8 +136,8 @@ fn first_module(doc: &mut toml_edit::DocumentMut) -> Option<&mut dyn toml_edit::
         .find_map(|(_, module)| module.as_table_like_mut().filter(|t| t.contains_key("descriptions")))
 }
 
-/// Returns `settings` with the `honig` dependency at `version` with `features`, when it has neither yet: a crate
-/// fresh from an example. Else `None`.
+/// Returns `settings` with the `honig` dependency at `version` with `features`, and `serde` and `serde_json` when they are
+/// missing, when `honig` has neither yet: a crate fresh from an example. Else `None`.
 fn with_runtime(settings: &str, version: &str, features: &[&str]) -> Option<String> {
     let mut doc: toml_edit::DocumentMut = settings.parse().ok()?;
     let honig = doc["dependencies"]["honig"].as_inline_table_mut()?;
@@ -149,6 +149,16 @@ fn with_runtime(settings: &str, version: &str, features: &[&str]) -> Option<Stri
     filled.insert("version", format!("={version}").into());
     filled.insert("features", features.iter().copied().collect::<toml_edit::Array>().into());
     *honig = filled;
+    let deps = doc["dependencies"].as_table_like_mut()?;
+    if !deps.contains_key("serde") {
+        let mut serde = toml_edit::InlineTable::new();
+        serde.insert("version", "1".into());
+        serde.insert("features", std::iter::once("derive").collect::<toml_edit::Array>().into());
+        deps.insert("serde", toml_edit::value(serde));
+    }
+    if !deps.contains_key("serde_json") {
+        deps.insert("serde_json", toml_edit::value("1"));
+    }
     Some(doc.to_string())
 }
 

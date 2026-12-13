@@ -82,18 +82,41 @@ fn scratch_crate(name: &str) -> PathBuf {
 /// `honig` features that the code generated from the public description of the example shop needs, in the order that `generate` prints them.
 const SHOP: &[&str] = &["client", "server", "base64", "idn", "pkce", "pattern"];
 
-/// Adds Honig of this checkout to the crate in `dir` with `features`, as `cargo add` would.
+/// Edits the `[dependencies]` of the crate in `dir` with `edit`.
+fn edit_dependencies(dir: &Path, edit: impl FnOnce(&mut toml_edit::Table)) {
+    let path = dir.join("Cargo.toml");
+    let mut doc: toml_edit::DocumentMut = std::fs::read_to_string(&path).unwrap().parse().unwrap();
+    edit(doc.entry("dependencies").or_insert(toml_edit::table()).as_table_mut().unwrap());
+    std::fs::write(&path, doc.to_string()).unwrap();
+}
+
+/// Adds `serde` and `serde_json`, which generated code needs, to `deps`.
+fn add_serde(deps: &mut toml_edit::Table) {
+    let mut serde = toml_edit::InlineTable::new();
+    serde.insert("version", "1".into());
+    serde.insert("features", std::iter::once("derive").collect::<toml_edit::Array>().into());
+    deps.insert("serde", toml_edit::value(serde));
+    deps.insert("serde_json", toml_edit::value("1"));
+}
+
+/// Sets the `honig` dependency of `deps` to Honig of this checkout with `features`, at `version` when there is one.
+fn set_runtime(deps: &mut toml_edit::Table, path: &Path, version: Option<&str>, features: &[&str]) {
+    let mut honig = toml_edit::InlineTable::new();
+    if let Some(version) = version {
+        honig.insert("version", format!("={version}").into());
+    }
+    honig.insert("path", path.display().to_string().into());
+    honig.insert("features", features.iter().copied().collect::<toml_edit::Array>().into());
+    deps.insert("honig", toml_edit::value(honig));
+}
+
+/// Adds Honig of this checkout with `features`, `serde` and `serde_json` to the crate in `dir`, as `cargo add` would.
 fn add_runtime(dir: &Path, features: &[&str]) {
-    let manifest = dir.join("Cargo.toml");
     let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("honig");
-    let features: Vec<String> = features.iter().map(|f| format!("\"{f}\"")).collect();
-    let line = format!(
-        "\n[dependencies]\nhonig = {{ version = \"={}\", path = {:?}, features = [{}] }}\n",
-        env!("CARGO_PKG_VERSION"),
-        runtime.display().to_string(),
-        features.join(", ")
-    );
-    std::fs::write(&manifest, std::fs::read_to_string(&manifest).unwrap() + &line).unwrap();
+    edit_dependencies(dir, |deps| {
+        set_runtime(deps, &runtime, Some(env!("CARGO_PKG_VERSION")), features);
+        add_serde(deps);
+    });
 }
 
 /// Moves the module `internal` of the crate in `dir` to `src/api/internal`, where the shop of the book has it.
@@ -127,17 +150,17 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     assert_eq!(code, Some(2));
     assert!(err.contains("already has [package.metadata.honig.api]"), "{err}");
 
-    // Without the `honig` dependency `generate` writes the module and says the line that adds the dependency, as it
-    // does for serde. `--check` stops: a module without its dependency does not build.
+    // Without the `honig` dependency `generate` writes the module and says the lines that add the dependencies.
+    // `--check` stops: a module without its dependencies does not build.
     let add = format!("cargo add honig@={version} --features {}", SHOP.join(","));
+    // The dependencies come last as bare commands: the block pastes into a shell.
+    let paste = format!("\n\n{add}\ncargo add serde --features derive\ncargo add serde_json\n");
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
-    assert!(err.contains("is missing. Run:") && err.ends_with(&format!("\n\n{add}\n")), "{err}");
+    assert!(err.contains("generated code needs these dependencies") && err.ends_with(&paste), "{err}");
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
-    // The dependencies come last as bare commands: the block pastes into a shell.
-    let paste = format!("Run:\n\n{add}\ncargo add serde --features derive\ncargo add serde_json\n");
-    assert!(err.ends_with(&paste), "{err}");
+    assert!(err.ends_with(&format!("Run:{paste}")), "{err}");
     assert!(dir.join("src").join("api").join("mod.rs").is_file(), "generate wrote no module");
     std::fs::remove_dir_all(dir.join("src").join("api")).unwrap();
     add_runtime(&dir, SHOP);
@@ -235,9 +258,6 @@ fn the_printed_handlers_compile_where_they_are_pasted() {
     assert_eq!(in_crate(&dir, &["init", "openapi.yaml", "--module", "internal"]).0, Some(0));
     below_api(&dir);
     add_runtime(&dir, &["client", "server"]);
-    let cargo = dir.join("Cargo.toml");
-    let serde = "serde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
-    std::fs::write(&cargo, std::fs::read_to_string(&cargo).unwrap() + serde).unwrap();
     let (code, out, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{out}{err}");
 
@@ -278,15 +298,10 @@ fn a_path_dependency_counts_with_the_version_at_its_path() {
     let dir = scratch_crate("cli_path_dependency");
     in_crate(&dir, &["init", "openapi.yaml"]);
     let local = |path: &Path| {
-        let features: Vec<String> = SHOP.iter().map(|f| format!("\"{f}\"")).collect();
-        let base = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
-        let base = base.split("\n[dependencies]").next().unwrap().to_owned();
-        let line = format!(
-            "\n[dependencies]\nhonig = {{ path = {:?}, features = [{}] }}\n",
-            path.display().to_string(),
-            features.join(", ")
-        );
-        std::fs::write(dir.join("Cargo.toml"), base + &line).unwrap();
+        edit_dependencies(&dir, |deps| {
+            set_runtime(deps, path, None, SHOP);
+            add_serde(deps);
+        });
     };
     local(&Path::new(env!("CARGO_MANIFEST_DIR")).join("honig"));
     let (code, _, err) = in_crate(&dir, &["generate"]);
@@ -377,7 +392,11 @@ paths:
   /a:
     get:
       operationId: one
-      responses: {\"200\": {description: ok, links: {next: {operationId: elsewhere}}}}
+      responses:
+        \"200\":
+          description: ok
+          links: {next: {operationId: elsewhere}}
+          content: {application/json: {schema: {type: object, properties: {sku: {type: string}}}}}
 ";
 
 /// Two path templates that differ only in their parameter names: an error in the description.
@@ -403,21 +422,26 @@ fn generate_reports_errors_warnings_and_hints_and_never_edits_the_manifest() {
     )
     .unwrap();
     add_runtime(&dir, &["client"]);
-    let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
-    // A feature that the code needs is missing: nothing is written, and the error says the line that adds it.
+    edit_dependencies(&dir, |deps| {
+        deps.remove("serde");
+        deps.remove("serde_json");
+    });
+    // A feature and serde are missing: nothing is written, as the build would bury the cause under thousands of errors,
+    // and the error says every line that adds them.
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(2), "{err}");
-    assert!(err.contains("lacks the features that generated code needs. Run:"), "{err}");
-    assert!(err.ends_with("\n\ncargo add honig --features server\n"), "{err}");
+    assert!(err.contains("generated code needs these dependencies"), "{err}");
+    // Typed JSON needs no `serde_json` in generated code: only what the code refers to is asked for.
+    let lines = "\n\ncargo add honig --features server\ncargo add serde --features derive\n";
+    assert!(err.ends_with(lines), "{err}");
     assert!(!dir.join("src").join("api").exists(), "a module was written");
-    std::fs::write(dir.join("Cargo.toml"), manifest.replace("[\"client\"]", "[\"client\", \"server\"]")).unwrap();
+    add_runtime(&dir, &["client", "server"]);
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
 
     let (code, _, err) = in_crate(&dir, &["generate"]);
     assert_eq!(code, Some(0), "{err}");
     assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "generate edited Cargo.toml");
     assert!(err.contains("no operation has operationId `elsewhere`"), "{err}");
-    assert!(err.ends_with("Run:\n\ncargo add serde --features derive\ncargo add serde_json\n"), "{err}");
     assert!(!err.contains("pub mod api"), "src/lib.rs declares the module:\n{err}");
 
     let (code, out, err) = in_crate(&dir, &["generate", "--quiet"]);

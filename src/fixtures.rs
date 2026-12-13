@@ -76,7 +76,7 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
     for lint in LINTS {
         lib.push_str(&format!("#![warn({lint})]\n"));
     }
-    let mut features = vec![];
+    let (mut features, mut crates) = (vec![], vec![]);
     for (module, spec) in fixtures(root)? {
         let sidecar = sidecar(&spec)?;
         let mut libs = opts.rust.libs.clone();
@@ -94,6 +94,7 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
         let placed = |(name, text): (String, String)| (crate::disk::placed(&api, &api_root, &name), text);
         files.extend(generated.files.into_iter().map(placed));
         features.extend(generated.runtime_features);
+        crates.extend(generated.crates);
         let from = spec.strip_prefix(root).unwrap_or(&spec).display();
         lib.push_str(&format!("/// Generated from `tests/fixtures/{from}`.\n"));
         lib.push_str(&format!("pub mod {module} {{\n    pub mod api;\n}}\n"));
@@ -101,7 +102,9 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
     files.push((Path::new("src").join("lib.rs"), lib));
     features.sort_unstable();
     features.dedup();
-    crate::manifest::check_runtime(&manifest, &features)?;
+    crates.sort_unstable();
+    crates.dedup();
+    crate::manifest::check_dependencies(&manifest, &features, &crates)?;
     Ok(files)
 }
 
