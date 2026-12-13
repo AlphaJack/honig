@@ -1544,6 +1544,15 @@ fn a_builder_tells_an_unset_default_from_a_null() {
     assert_eq!(set.public, Some(true));
 }
 
+/// A required property that may be `null` is set to `None` or to a value: `build` exists once it is set either way.
+#[test]
+fn a_required_nullable_value_is_set_to_none_or_a_value() {
+    let unknown = types::Restock::builder().sku("acacia").due(None).build();
+    assert_eq!(unknown.due, None);
+    let known = types::Restock::builder().due("2027-01-04".to_owned()).sku("acacia").build();
+    assert_eq!(known.due.as_deref(), Some("2027-01-04"));
+}
+
 /// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
 #[test]
 fn a_twin_checks_as_its_first_type() {

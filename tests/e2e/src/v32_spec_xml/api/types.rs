@@ -842,9 +842,9 @@ pub mod builders {
         Description = ::honig::Unset,
         Related = ::honig::Unset,
     > {
-        count: Option<Option<f64>>,
+        count: Option<f64>,
         description: Option<String>,
-        related: Option<Option<std::collections::BTreeMap<String, serde_json::Value>>>,
+        related: Option<std::collections::BTreeMap<String, serde_json::Value>>,
         rating: Option<String>,
         __state: ::core::marker::PhantomData<(Count, Description, Related)>,
     }
@@ -890,7 +890,7 @@ pub mod builders {
             mut self,
             value: impl Into<Option<f64>>,
         ) -> XmlWithNullValuesOk<::honig::Set<Option<f64>>, Description, Related> {
-            self.count = Some(value.into());
+            self.count = value.into();
             self.with_state()
         }
     }
@@ -914,7 +914,7 @@ pub mod builders {
             Description,
             ::honig::Set<Option<std::collections::BTreeMap<String, serde_json::Value>>>,
         > {
-            self.related = Some(value.into());
+            self.related = value.into();
             self.with_state()
         }
     }
@@ -932,9 +932,9 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::XmlWithNullValuesOk {
             super::XmlWithNullValuesOk {
-                count: __private::set_value(self.count),
+                count: self.count,
                 description: __private::set_value(self.description),
-                related: __private::set_value(self.related),
+                related: self.related,
                 rating: self.rating,
             }
         }

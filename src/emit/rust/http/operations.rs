@@ -909,7 +909,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire);
+    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire).required_option(p.ty.is_option());
     let mut members: Vec<Member> = new_args(space, op).into_iter().map(member).collect();
     let body_member = |t: &TokenStream| Member::new(&Name::new("body"), t.clone(), "body");
     let body = op.body.as_ref().map(|b| match &b.contents[..] {

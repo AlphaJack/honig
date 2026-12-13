@@ -23,6 +23,8 @@ pub(crate) struct Member {
 enum Slot {
     /// A type parameter: `build` exists once it is set.
     Required,
+    /// A required member of type `Option`: it is `None` until its setter runs, which `build` waits for.
+    RequiredOption,
     /// An `Option` field that stays `None` until it is set.
     Option,
     /// A field that is `start` until it is set.
@@ -87,8 +89,16 @@ impl Member {
         self
     }
 
+    /// Marks a required member whose type is an `Option`: the builder stores it as it is.
+    pub(crate) fn required_option(mut self, option: bool) -> Self {
+        if option {
+            self.slot = Slot::RequiredOption;
+        }
+        self
+    }
+
     const fn required(&self) -> bool {
-        matches!(self.slot, Slot::Required)
+        matches!(self.slot, Slot::Required | Slot::RequiredOption)
     }
 
     /// Returns the field of the built value: the set value, or the start of the member when it was not set.
@@ -96,6 +106,7 @@ impl Member {
         let f = &self.name;
         match &self.slot {
             Slot::Required => quote!(::honig::__private::set_value(self.#f)),
+            Slot::RequiredOption => quote!(self.#f),
             Slot::Option => quote!(self.#f),
             Slot::Nullable => quote!(self.#f.map_or(::honig::Nullable::Absent, ::honig::Nullable::Value)),
             Slot::Optional(Start::Value(start)) => quote!(self.#f.unwrap_or(#start)),
@@ -116,6 +127,7 @@ impl Member {
     fn storage(&self) -> TokenStream {
         match &self.slot {
             Slot::OptionalOption { inner, .. } => quote!(::honig::Nullable<#inner>),
+            Slot::RequiredOption => self.ty.clone(),
             Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => {
                 let t = &self.ty;
                 quote!(Option<#t>)
@@ -127,7 +139,7 @@ impl Member {
     fn empty(&self) -> TokenStream {
         match &self.slot {
             Slot::OptionalOption { .. } => quote!(::honig::Nullable::Absent),
-            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(None),
+            Slot::Required | Slot::RequiredOption | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(None),
         }
     }
 
@@ -147,6 +159,7 @@ impl Member {
         let f = &self.name;
         match &self.slot {
             Slot::OptionalOption { inner, .. } => quote!(self.#f = ::honig::Nullable::<#inner>::from(#value);),
+            Slot::RequiredOption => quote!(self.#f = #value;),
             Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(self.#f = Some(#value);),
         }
     }
@@ -321,7 +334,8 @@ impl Builder {
                 }
             };
         }
-        let checked = required.iter().map(|m| {
+        // A required `Option` is `None` both before its setter and when its value did not parse: `__error` tells.
+        let checked = required.iter().filter(|m| matches!(m.slot, Slot::Required)).map(|m| {
             let f = &m.name;
             quote!(let Some(#f) = self.#f else {
                 return Err(::honig::BuildError::value(::honig::Keyword::Required, String::new()));
@@ -329,7 +343,7 @@ impl Builder {
         });
         let fields = self.members.iter().map(|m| {
             let f = &m.name;
-            if m.required() {
+            if matches!(m.slot, Slot::Required) {
                 quote!(#f,)
             } else {
                 let value = m.finish();

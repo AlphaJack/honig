@@ -1154,6 +1154,21 @@ impl TryFrom<i64> for PackSize {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Restock {
+        pub sku: String,
+        #[serde(deserialize_with = "::honig::__private::required_nullable")]
+        pub due: Option<String>,
+    }
+}
+impl Restock {
+    #[must_use]
+    pub fn new(sku: impl Into<String>, due: Option<String>) -> Self {
+        Self { sku: sku.into(), due }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Warehouse {
         pub bin000: String,
         pub bin001: String,
@@ -15448,6 +15463,68 @@ pub mod builders {
                 additional_properties: std::collections::BTreeMap::new(),
             };
             super::Page::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Restock<Sku = ::honig::Unset, Due = ::honig::Unset> {
+        sku: Option<String>,
+        due: Option<String>,
+        __state: ::core::marker::PhantomData<(Sku, Due)>,
+    }
+    impl Restock {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                due: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Restock {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Restock {
+        pub fn builder() -> Restock {
+            Restock::new()
+        }
+    }
+    impl<Sku, Due> Restock<Sku, Due> {
+        fn with_state<SkuNext, DueNext>(self) -> Restock<SkuNext, DueNext> {
+            Restock {
+                sku: self.sku,
+                due: self.due,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Due> Restock<::honig::Unset, Due> {
+        pub fn sku(
+            mut self,
+            value: impl Into<String>,
+        ) -> Restock<::honig::Set<String>, Due> {
+            self.sku = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Sku> Restock<Sku, ::honig::Unset> {
+        pub fn due(
+            mut self,
+            value: impl Into<Option<String>>,
+        ) -> Restock<Sku, ::honig::Set<Option<String>>> {
+            self.due = value.into();
+            self.with_state()
+        }
+    }
+    impl Restock<::honig::Set<String>, ::honig::Set<Option<String>>> {
+        #[must_use]
+        pub fn build(self) -> super::Restock {
+            super::Restock {
+                sku: __private::set_value(self.sku),
+                due: self.due,
+            }
         }
     }
     #[derive(Debug)]

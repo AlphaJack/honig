@@ -960,7 +960,7 @@ fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Id
         .fields
         .iter()
         .filter(|f| is_arg(space, f))
-        .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire));
+        .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required_option(f.ty.is_option()));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
         let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated);
         if field_default(space, f).is_some() {
