@@ -617,7 +617,7 @@ fn a_filtered_module_warns_only_about_what_it_keeps() {
     let shelf = json!({"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Shelf"}}}}});
     let paths = json!({"/a": {"get": {"operationId": "getA", "responses": {"204": {"description": "ok"}}}},
         "/b": {"get": {"operationId": "getB", "responses": shelf}}});
-    let schemas = json!({"schemas": {"Shelf": {"items": {"type": "string"}}}});
+    let schemas = json!({"schemas": {"Shelf": {"type": "array", "items": {"type": "string"}, "default": 5}}});
     let warned = |names: Option<Vec<String>>| {
         let selection = names.map(|ids| crate::settings::Selection { ids, ..crate::settings::Selection::default() });
         let opts = Options { operations: selection, ..Options::default() };
@@ -1579,11 +1579,13 @@ fn each_diagnostic_points_at_its_keyword() {
         json!({"schemas": {"A": {"type": "object", "properties": {"x": {"type": "array", "items": {"$ref": x}}}}}});
     let (_, w) = common::build(&doc(&json!({}), &looped), &[]);
     failed.extend((!(w.iter().any(|m| m.contains("refers back to itself")))).then_some("cycle"));
-    // An `if` without `type` only answers whether a value matches: no warning.
+    // A schema without `type` accepts any other value through its `Other` variant, which shows it: no warning, in an
+    // `if` either.
     let cond = json!({"schemas": {"C": {"oneOf": [{"type": "object"}, {"type": "string"}],
-        "if": {"properties": {"a": {"const": 1}}, "minProperties": 0}, "then": {"required": ["b"]}}}});
+        "if": {"properties": {"a": {"const": 1}}, "minProperties": 0}, "then": {"required": ["b"]}},
+        "Product": {"properties": {"sku": {"type": "string"}}}}});
     let (_, w) = common::build(&doc(&json!({}), &cond), &[]);
-    failed.extend((!w.is_empty()).then_some("queued if"));
+    failed.extend((!w.is_empty()).then_some("no type"));
     assert!(failed.is_empty(), "{failed:?}");
 }
 
