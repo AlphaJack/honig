@@ -7,7 +7,7 @@
 
 use crate::http_date::{
     DAY_HOURS, DAY_SECONDS, HOUR_MINUTES, HOUR_SECONDS, MINUTE_SECONDS, MONTHS, YEAR_DIGITS, days_from_civil, digits,
-    two_digit_year,
+    is_day, is_weekday, two_digit_year,
 };
 use crate::{ApiError, Context, Response, message::Message, message::joined_header};
 
@@ -202,38 +202,38 @@ fn tags(list: &str) -> impl Iterator<Item = Tag<'_>> {
 /// The first byte of obs-text. An entity tag may contain it (RFC 9110 section 5.5).
 const OBS_TEXT: u8 = 0x80;
 
-/// The last day of the longest month.
-const MAX_MONTH_DAY: i64 = 31;
-
 /// Returns an HTTP date as seconds since the Unix epoch. It may be in any of the three forms that a recipient must
-/// accept (RFC 9110 section 5.6.7): IMF-fixdate, the obsolete RFC 850 form and asctime. `None` when it is none of them.
+/// accept (RFC 9110 section 5.6.7): IMF-fixdate, the obsolete RFC 850 form and asctime. `None` when it is none of them,
+/// or when its day name or day of the month contradicts the date: RFC 9110 section 13.1.3 then ignores the field.
 pub(crate) fn http_date(text: &str) -> Option<i64> {
     let words: Vec<&str> = text.split([' ', ',']).filter(|w| !w.is_empty()).collect();
-    let (day, month, year, time) = match words.as_slice() {
+    let (name, day, month, year, time) = match words.as_slice() {
         // `Sun, 06 Nov 1994 08:49:37 GMT` and `Sun Nov  6 08:49:37 1994`
-        [_, day, month, year, time, "GMT"] | [_, month, day, time, year] => {
-            (*day, *month, digits(year, YEAR_DIGITS)?, *time)
+        [name, day, month, year, time, "GMT"] | [name, month, day, time, year] => {
+            (*name, *day, *month, digits(year, YEAR_DIGITS)?, *time)
         }
         // `Sunday, 06-Nov-94 08:49:37 GMT`
-        [_, date, time, "GMT"] => {
+        [name, date, time, "GMT"] => {
             let mut parts = date.split('-');
             let day = parts.next()?;
             let month = parts.next()?;
             let yy = parts.next()?;
-            (day, month, two_digit_year(digits(yy, 2)?), *time)
+            (*name, day, month, two_digit_year(digits(yy, 2)?), *time)
         }
         _ => return None,
     };
     let day = digits(day, 2).or_else(|| digits(day, 1))?;
-    let month = MONTHS.iter().position(|m| *m == month)?;
+    let month = i64::try_from(MONTHS.iter().position(|m| *m == month)?).ok()? + 1;
     let mut clock = time.split(':').map(|n| digits(n, 2));
     let h = clock.next()??;
     let m = clock.next()??;
     let s = clock.next()??;
-    if !(1..=MAX_MONTH_DAY).contains(&day) || h >= DAY_HOURS || m >= HOUR_MINUTES || s > MINUTE_SECONDS {
+    if !is_day(year, month, day) || !is_weekday(name, year, month, day) {
         return None;
     }
-    let month = i64::try_from(month).ok()? + 1;
+    if h >= DAY_HOURS || m >= HOUR_MINUTES || s > MINUTE_SECONDS {
+        return None;
+    }
     Some(days_from_civil(year, month, day) * DAY_SECONDS + h * HOUR_SECONDS + m * MINUTE_SECONDS + s)
 }
 
@@ -261,6 +261,8 @@ mod tests {
             "yesterday",
             "Sun, 06 Nov 1994 08:49:37 CET",
             "Sun, 32 Nov 1994 08:49:37 GMT",
+            "Thu, 31 Nov 1994 08:49:37 GMT",
+            "Mon, 06 Nov 1994 08:49:37 GMT",
             "Sun, 06 Foo 1994 08:49:37 GMT",
             "Sun Nov 6 08:49:37 99999999999999999",
             "Sun, 06 Nov 1994 -8:49:37 GMT",
