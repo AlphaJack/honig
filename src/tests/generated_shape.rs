@@ -1021,7 +1021,10 @@ fn a_binary_with_a_client_gets_the_constructors() {
     assert!(ops.contains("#![allow(\n    dead_code"), "{ops}");
     assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::{Client, Credentials};"));
     // `types::Order::new` too: a binary may decode every order and build none.
-    assert!(common::file(&files, "types.rs").contains("#![allow(dead_code, reason = \"a binary may build none"));
+    assert!(
+        common::file(&files, "types.rs")
+            .contains("#![allow(dead_code, reason = \"a binary may build none of the types by hand\")]\n")
+    );
     let files = common::generate(&doc, &[], &opts(false)).unwrap().files;
     let ops = common::file(&files, "operations.rs");
     assert!(!ops.contains("fn new("), "{ops}");
