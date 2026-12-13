@@ -23,14 +23,64 @@ impl Shipment {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain Shipment => super::Shipment;
-        required {
-            order_id: R0: String = "orderId",
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Shipment<OrderId = ::honig::Unset> {
+        order_id: Option<String>,
+        carrier: Option<String>,
+        __state: ::core::marker::PhantomData<(OrderId,)>,
+    }
+    impl Shipment {
+        pub const fn new() -> Self {
+            Self {
+                order_id: None,
+                carrier: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            carrier: String = "carrier",
+    }
+    impl Default for Shipment {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
+    }
+    impl super::Shipment {
+        pub fn builder() -> Shipment {
+            Shipment::new()
+        }
+    }
+    impl<OrderId> Shipment<OrderId> {
+        fn with_state<OrderIdNext>(self) -> Shipment<OrderIdNext> {
+            Shipment {
+                order_id: self.order_id,
+                carrier: self.carrier,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Shipment<::honig::Unset> {
+        pub fn order_id(
+            mut self,
+            value: impl Into<String>,
+        ) -> Shipment<::honig::Set<String>> {
+            self.order_id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<OrderId> Shipment<OrderId> {
+        pub fn carrier(mut self, value: impl Into<String>) -> Self {
+            self.carrier = Some(value.into());
+            self
+        }
+    }
+    impl Shipment<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Shipment {
+            super::Shipment {
+                order_id: __private::set_value(self.order_id),
+                carrier: self.carrier,
+            }
+        }
     }
 }

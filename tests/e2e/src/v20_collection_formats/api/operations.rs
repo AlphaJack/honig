@@ -83,33 +83,138 @@ pub mod list_items {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                ids: R0: Vec<i64> = "ids",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Ids = ::honig::Unset> {
+            ids: Option<Vec<i64>>,
+            csv: Option<Vec<String>>,
+            ssv: Option<Vec<String>>,
+            tsv: Option<Vec<String>>,
+            pipes: Option<Vec<String>>,
+            multi: Option<Vec<i64>>,
+            x_tags: Option<Vec<String>>,
+            flag: Option<bool>,
+            page: Option<i64>,
+            __state: ::core::marker::PhantomData<(Ids,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    ids: None,
+                    csv: None,
+                    ssv: None,
+                    tsv: None,
+                    pipes: None,
+                    multi: None,
+                    x_tags: None,
+                    flag: None,
+                    page: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {
-                csv: Vec<String> = "csv",
-                ssv: Vec<String> = "ssv",
-                tsv: Vec<String> = "tsv",
-                pipes: Vec<String> = "pipes",
-                multi: Vec<i64> = "multi",
-                x_tags: Vec<String> = "X-Tags",
-                flag: bool = "flag",
-                page: i64 = "page",
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            fixed {}
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Ids> Params<Ids> {
+            fn with_state<IdsNext>(self) -> Params<IdsNext> {
+                Params {
+                    ids: self.ids,
+                    csv: self.csv,
+                    ssv: self.ssv,
+                    tsv: self.tsv,
+                    pipes: self.pipes,
+                    multi: self.multi,
+                    x_tags: self.x_tags,
+                    flag: self.flag,
+                    page: self.page,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn ids(
+                mut self,
+                value: impl Into<Vec<i64>>,
+            ) -> Params<::honig::Set<Vec<i64>>> {
+                self.ids = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Ids> Params<Ids> {
+            pub fn csv(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.csv = Some(value.into());
+                self
+            }
+            pub fn ssv(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.ssv = Some(value.into());
+                self
+            }
+            pub fn tsv(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.tsv = Some(value.into());
+                self
+            }
+            pub fn pipes(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.pipes = Some(value.into());
+                self
+            }
+            pub fn multi(mut self, value: impl Into<Vec<i64>>) -> Self {
+                self.multi = Some(value.into());
+                self
+            }
+            pub fn x_tags(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.x_tags = Some(value.into());
+                self
+            }
+            pub fn flag(mut self, value: impl Into<bool>) -> Self {
+                self.flag = Some(value.into());
+                self
+            }
+            pub fn page(mut self, value: impl Into<i64>) -> Self {
+                self.page = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<Vec<i64>>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    ids: __private::set_value(self.ids),
+                    csv: self.csv,
+                    ssv: self.ssv,
+                    tsv: self.tsv,
+                    pipes: self.pipes,
+                    multi: self.multi,
+                    x_tags: self.x_tags,
+                    flag: self.flag,
+                    page: self.page,
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(Vec<String>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        Ok(Vec<String>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -369,24 +474,71 @@ pub mod upload {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::UploadBody = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::UploadBody>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::UploadBody>,
+            ) -> Params<::honig::Set<types::UploadBody>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::UploadBody>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// stored
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// stored
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -477,23 +629,54 @@ pub mod tag {
     ::honig::default_from_new!(Params);
     pub mod builders {
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {}
-            optional {
-                body: types::TagBody = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            body: Option<types::TagBody>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn body(mut self, value: impl Into<types::TagBody>) -> Self {
+                self.body = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { body: self.body }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// tagged
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// tagged
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -620,29 +803,132 @@ pub mod rows {
         pub x_tsv: Option<Vec<String>>,
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                ssv: R0: Vec<String> = "ssv",
-                pipes: R1: Vec<String> = "pipes",
-                tsv: R2: Vec<String> = "tsv",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<
+            Ssv = ::honig::Unset,
+            Pipes = ::honig::Unset,
+            Tsv = ::honig::Unset,
+        > {
+            ssv: Option<Vec<String>>,
+            pipes: Option<Vec<String>>,
+            tsv: Option<Vec<String>>,
+            x_ssv: Option<Vec<String>>,
+            x_pipes: Option<Vec<String>>,
+            x_tsv: Option<Vec<String>>,
+            __state: ::core::marker::PhantomData<(Ssv, Pipes, Tsv)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    ssv: None,
+                    pipes: None,
+                    tsv: None,
+                    x_ssv: None,
+                    x_pipes: None,
+                    x_tsv: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {
-                x_ssv: Vec<String> = "X-Ssv",
-                x_pipes: Vec<String> = "X-Pipes",
-                x_tsv: Vec<String> = "X-Tsv",
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            fixed {}
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Ssv, Pipes, Tsv> Params<Ssv, Pipes, Tsv> {
+            fn with_state<SsvNext, PipesNext, TsvNext>(
+                self,
+            ) -> Params<SsvNext, PipesNext, TsvNext> {
+                Params {
+                    ssv: self.ssv,
+                    pipes: self.pipes,
+                    tsv: self.tsv,
+                    x_ssv: self.x_ssv,
+                    x_pipes: self.x_pipes,
+                    x_tsv: self.x_tsv,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl<Pipes, Tsv> Params<::honig::Unset, Pipes, Tsv> {
+            pub fn ssv(
+                mut self,
+                value: impl Into<Vec<String>>,
+            ) -> Params<::honig::Set<Vec<String>>, Pipes, Tsv> {
+                self.ssv = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Ssv, Tsv> Params<Ssv, ::honig::Unset, Tsv> {
+            pub fn pipes(
+                mut self,
+                value: impl Into<Vec<String>>,
+            ) -> Params<Ssv, ::honig::Set<Vec<String>>, Tsv> {
+                self.pipes = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Ssv, Pipes> Params<Ssv, Pipes, ::honig::Unset> {
+            pub fn tsv(
+                mut self,
+                value: impl Into<Vec<String>>,
+            ) -> Params<Ssv, Pipes, ::honig::Set<Vec<String>>> {
+                self.tsv = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Ssv, Pipes, Tsv> Params<Ssv, Pipes, Tsv> {
+            pub fn x_ssv(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.x_ssv = Some(value.into());
+                self
+            }
+            pub fn x_pipes(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.x_pipes = Some(value.into());
+                self
+            }
+            pub fn x_tsv(mut self, value: impl Into<Vec<String>>) -> Self {
+                self.x_tsv = Some(value.into());
+                self
+            }
+        }
+        impl Params<
+            ::honig::Set<Vec<String>>,
+            ::honig::Set<Vec<String>>,
+            ::honig::Set<Vec<String>>,
+        > {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    ssv: __private::set_value(self.ssv),
+                    pipes: __private::set_value(self.pipes),
+                    tsv: __private::set_value(self.tsv),
+                    x_ssv: self.x_ssv,
+                    x_pipes: self.x_pipes,
+                    x_tsv: self.x_tsv,
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// read
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// read
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -837,15 +1123,21 @@ pub mod list_keys {
     pub const NAME: &str = "list_keys";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keys";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(Vec<types::Key>),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        Ok(Vec<types::Key>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

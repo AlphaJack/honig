@@ -27,25 +27,85 @@ pub mod put_file {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                name: R0: String = "name",
-                body: R1: ::honig::Blob = "body",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Name = ::honig::Unset, Body = ::honig::Unset> {
+            name: Option<String>,
+            body: Option<::honig::Blob>,
+            __state: ::core::marker::PhantomData<(Name, Body)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    name: None,
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Name, Body> Params<Name, Body> {
+            fn with_state<NameNext, BodyNext>(self) -> Params<NameNext, BodyNext> {
+                Params {
+                    name: self.name,
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl<Body> Params<::honig::Unset, Body> {
+            pub fn name(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>, Body> {
+                self.name = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Name> Params<Name, ::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<::honig::Blob>,
+            ) -> Params<Name, ::honig::Set<::honig::Blob>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>, ::honig::Set<::honig::Blob>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    name: __private::set_value(self.name),
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// What arrived.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::PutFileOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// What arrived.
+        Ok(types::PutFileOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

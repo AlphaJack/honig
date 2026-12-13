@@ -6,6 +6,7 @@
 //! Text from the spec only reaches code through `lit()` (string literals) or
 //! sanitized identifiers.
 
+mod builder;
 mod checks;
 mod http;
 mod jobs;

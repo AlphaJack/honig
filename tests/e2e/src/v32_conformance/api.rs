@@ -28,8 +28,8 @@
 )]
 pub use ::honig::{
     ApiError, Binary, Body, Bytes, ClientError, Credential, Granted, HandlerRequest,
-    Operation, Presents, Rejection, Request, Response, SatisfiedSecurity, ServerUrl,
-    SetCookie, Transport, Undeclared, http, send,
+    Operation, Presents, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Set,
+    SetCookie, Transport, Undeclared, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

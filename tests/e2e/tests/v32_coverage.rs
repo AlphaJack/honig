@@ -1522,6 +1522,28 @@ fn keywords_around_objects_and_enums_hold() {
     ]);
 }
 
+/// A branch whose struct leaves its tag out encodes with the tag put in, so the value decodes as the same branch.
+#[test]
+fn a_union_writes_the_tag_its_branch_leaves_out() {
+    let note: types::Note = serde_json::from_value(json!({"text": "hi"})).unwrap();
+    let written = serde_json::to_value(&note).unwrap();
+    assert_eq!(written["kind"], "text", "{written}");
+    let read = serde_json::from_value::<types::Note>(written).unwrap();
+    assert!(matches!(read, types::Note::TextNote(_)), "{read:?}");
+}
+
+/// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
+#[test]
+fn a_twin_checks_as_its_first_type() {
+    for value in [-1, 0, 100, 101, i64::MAX] {
+        let limit = types::PagedLimit::try_from(value).map_err(|e| e.to_string());
+        let quantity = types::Quantity::try_from(value).map_err(|e| e.to_string());
+        assert_eq!(limit.is_ok(), quantity.is_ok(), "{value}");
+        assert_eq!(limit.err(), quantity.err(), "{value}");
+    }
+    assert!(types::PagedLimit::try_from(101).is_err());
+}
+
 /// A read-only `default` and one that breaks its schema are not filled in.
 #[test]
 fn defaults_that_no_request_could_send_stay_unset() {

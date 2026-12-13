@@ -171,7 +171,7 @@ impl<'de> Content<'de> {
 
     /// Returns [`Content::decode`] wrapped by `wrap` (a variant such as `Self::Text`) with the error type that the
     /// caller returns. Errors: the value does not fit `T`.
-    pub fn decode_into<T: Deserialize<'de>, U, E: de::Error>(self, wrap: impl FnOnce(T) -> U) -> Result<U, E> {
+    pub fn decode_into<T: Deserialize<'de>, U, E: de::Error>(&self, wrap: impl FnOnce(T) -> U) -> Result<U, E> {
         self.decode_ref().map(wrap).map_err(|e| {
             // Decoded again to say where inside the value it failed. The tracker of the whole body adds that.
             if let Some(pointer) = self.failure::<T>() {

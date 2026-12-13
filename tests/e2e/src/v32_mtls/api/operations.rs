@@ -93,14 +93,19 @@ pub mod private {
     pub const NAME: &str = "private";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/private";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -169,14 +174,19 @@ pub mod token {
     pub const NAME: &str = "token";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/token";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -245,14 +255,19 @@ pub mod keyed {
     pub const NAME: &str = "keyed";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keyed";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Done.
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Done.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

@@ -14,15 +14,21 @@ pub mod list_products {
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A page of products.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::ProductPage),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A page of products.
+        Ok(types::ProductPage),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -88,15 +94,21 @@ pub mod tag_tree {
     pub const NAME: &str = "tag_tree";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/tags";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A tree of tags.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::StringTree),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A tree of tags.
+        Ok(types::StringTree),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -162,15 +174,21 @@ pub mod order_page {
     pub const NAME: &str = "order_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A page of orders.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::OrderPageOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A page of orders.
+        Ok(types::OrderPageOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -236,15 +254,21 @@ pub mod any_page {
     pub const NAME: &str = "any_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/any";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Unbound, the generic's default.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Page),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Unbound, the generic's default.
+        Ok(types::Page),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

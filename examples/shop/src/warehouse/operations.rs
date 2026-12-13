@@ -24,39 +24,114 @@ pub mod get_stock {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                sku: R0: String = "sku",
-            }
-            optional {}
-            fixed {}
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Sku = ::honig::Unset> {
+            sku: Option<String>,
+            __state: ::core::marker::PhantomData<(Sku,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The jars of one SKU on the shelves
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Stock),
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// The warehouse does not store this SKU
-            #[status(http::StatusCode::NOT_FOUND)]
-            NotFound,
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<types::Stock, ErrorResponse> {
-                match self {
-                    Self::Ok(body) => Ok(body),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    sku: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn ok(body: types::Stock) -> Self {
-                Self::Ok(body)
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Sku> Params<Sku> {
+            fn with_state<SkuNext>(self) -> Params<SkuNext> {
+                Params {
+                    sku: self.sku,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn sku(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.sku = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    sku: __private::set_value(self.sku),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The jars of one SKU on the shelves
+        Ok(types::Stock),
+        /// The warehouse does not store this SKU
+        NotFound,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The warehouse does not store this SKU
+        NotFound,
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound => http::StatusCode::NOT_FOUND,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<types::Stock, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::NotFound => Err(ErrorResponse::NotFound),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::Stock) -> Self {
+            Self::Ok(body)
         }
     }
     ::honig::value_arg!(String;);

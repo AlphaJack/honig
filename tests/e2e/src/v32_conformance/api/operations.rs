@@ -71,14 +71,19 @@ pub mod open {
     pub const NAME: &str = "open";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/public";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -126,14 +131,19 @@ pub mod inherits {
     pub const NAME: &str = "inherits";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/inherits";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -202,13 +212,21 @@ pub mod ping {
     pub const NAME: &str = "ping";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/ping";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// any success
-            Successful { status: SuccessfulStatus },
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// any success
+        Successful { status: SuccessfulStatus },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Successful { status, .. } => {
+                    write!(f, "status {} (Successful)", status.as_u16())
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -284,50 +302,155 @@ pub mod get_item {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                id: R0: String = "id",
-            }
-            optional {
-                limit: i64 = "limit",
-            }
-            fixed {}
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id = ::honig::Unset> {
+            id: Option<String>,
+            limit: Option<i64>,
+            __state: ::core::marker::PhantomData<(Id,)>,
         }
-    }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// any success
-            #[show_body]
-            Successful { status: SuccessfulStatus, body: String },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// error
-            #[show_body]
-            Default {
-                status: DefaultStatus,
-                body: std::collections::BTreeMap<String, serde_json::Value>,
-            },
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Self, ErrorResponse> {
-                match self {
-                    success @ Self::Successful { .. } => Ok(success),
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    limit: None,
+                    __state: ::core::marker::PhantomData,
                 }
             }
-            #[must_use]
-            pub const fn successful(status: SuccessfulStatus, body: String) -> Self {
-                Self::Successful { status, body }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            #[must_use]
-            pub const fn default(
-                status: DefaultStatus,
-                body: std::collections::BTreeMap<String, serde_json::Value>,
-            ) -> Self {
-                Self::Default { status, body }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
             }
+        }
+        impl<Id> Params<Id> {
+            fn with_state<IdNext>(self) -> Params<IdNext> {
+                Params {
+                    id: self.id,
+                    limit: self.limit,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Id> Params<Id> {
+            pub fn limit(mut self, value: impl Into<i64>) -> Self {
+                self.limit = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    id: __private::set_value(self.id),
+                    limit: self.limit,
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// any success
+        Successful { status: SuccessfulStatus, body: String },
+        /// error
+        Default {
+            status: DefaultStatus,
+            body: std::collections::BTreeMap<String, serde_json::Value>,
+        },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Successful { status, body, .. } => {
+                    write!(
+                        f, "status {} (Successful): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// error
+        Default {
+            status: DefaultStatus,
+            body: std::collections::BTreeMap<String, serde_json::Value>,
+        },
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, body, .. } => {
+                    write!(
+                        f, "status {} (Default): {}", status.as_u16(),
+                        __private::JsonText(body)
+                    )
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Default { status, .. } => status.status_code(),
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Self, ErrorResponse> {
+            match self {
+                success @ Self::Successful { .. } => Ok(success),
+                Self::Default { status, body } => {
+                    Err(ErrorResponse::Default {
+                        status,
+                        body,
+                    })
+                }
+            }
+        }
+        #[must_use]
+        pub const fn successful(status: SuccessfulStatus, body: String) -> Self {
+            Self::Successful { status, body }
+        }
+        #[must_use]
+        pub const fn default(
+            status: DefaultStatus,
+            body: std::collections::BTreeMap<String, serde_json::Value>,
+        ) -> Self {
+            Self::Default { status, body }
         }
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -483,24 +606,71 @@ pub mod post_closed {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Closed = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Closed>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Closed>,
+            ) -> Params<::honig::Set<types::Closed>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Closed>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -612,23 +782,57 @@ pub mod optional_body {
     }
     ::honig::default_from_new!(Params);
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {}
-            optional {
-                body: std::collections::BTreeMap<String, serde_json::Value> = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            body: Option<std::collections::BTreeMap<String, serde_json::Value>>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn body(
+                mut self,
+                value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+            ) -> Self {
+                self.body = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { body: self.body }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -739,24 +943,71 @@ pub mod post_product {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::Product = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::Product>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::Product>,
+            ) -> Params<::honig::Set<types::Product>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::Product>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -860,24 +1111,71 @@ pub mod upload {
         }
     }
     pub mod builders {
+        use ::honig::__private;
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                body: R0: types::UploadBody = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::UploadBody>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {}
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::UploadBody>,
+            ) -> Params<::honig::Set<types::UploadBody>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::UploadBody>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: __private::set_value(self.body),
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -973,14 +1271,19 @@ pub mod cookies {
     pub const NAME: &str = "cookies";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/cookies";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent { set_cookie: Option<::honig::SetCookie> },
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent { set_cookie: Option<::honig::SetCookie> },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent { .. } => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -1086,24 +1389,63 @@ pub mod filter {
     ::honig::default_from_new!(Params);
     pub mod builders {
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {}
-            optional {
-                where_: types::Closed = "where",
-                page: i64 = "page",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            where_: Option<types::Closed>,
+            page: Option<i64>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    where_: None,
+                    page: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn where_(mut self, value: impl Into<types::Closed>) -> Self {
+                self.where_ = Some(value.into());
+                self
+            }
+            pub fn page(mut self, value: impl Into<i64>) -> Self {
+                self.page = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    where_: self.where_,
+                    page: self.page,
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

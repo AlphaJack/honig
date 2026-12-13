@@ -158,69 +158,372 @@ impl TryFrom<Vec<serde_json::Value>> for ResourceData {
 }
 ::honig::checked_impls!(ResourceData, Vec < serde_json::Value >);
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        Resource => super::Resource;
-        required {}
-        optional {
-            data: types::ResourceData = "data",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Resource {
+        data: Option<types::ResourceData>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
     }
-    ::honig::typestate_builder! {
-        plain Product => super::Product;
-        required {
-            name: R0: String = "name",
+    impl Resource {
+        pub const fn new() -> Self {
+            Self {
+                data: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain Page => super::Page;
-        required {
-            items: R0: Vec<serde_json::Value> = "items",
+    impl Default for Resource {
+        fn default() -> Self {
+            Self::new()
         }
-        optional {
-            next: String = "next",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain ProductPage => super::ProductPage;
-        required {
-            items: R0: Vec<types::Product> = "items",
+    impl super::Resource {
+        pub fn builder() -> Resource {
+            Resource::new()
         }
-        optional {
-            next: String = "next",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain Tree => super::Tree;
-        required {
-            value: R0: String = "value",
+    impl Resource {
+        pub fn data(
+            mut self,
+            value: impl TryInto<types::ResourceData, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "data",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.data = value.or(self.data);
+            self
         }
-        optional {
-            children: Vec<types::Tree> = "children",
+        pub fn build(self) -> Result<super::Resource, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::Resource { data: self.data };
+            Ok(value)
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain StringTree => super::StringTree;
-        required {
-            value: R0: String = "value",
-        }
-        optional {
-            children: Vec<types::StringTree> = "children",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Product<Name = ::honig::Unset> {
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<(Name,)>,
     }
-    ::honig::typestate_builder! {
-        plain OrderPageOk => super::OrderPageOk;
-        required {}
-        optional {
-            data: Vec<types::Product> = "data",
+    impl Product {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
+    }
+    impl Default for Product {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Product {
+        pub fn builder() -> Product {
+            Product::new()
+        }
+    }
+    impl<Name> Product<Name> {
+        fn with_state<NameNext>(self) -> Product<NameNext> {
+            Product {
+                name: self.name,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Product<::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl Into<String>,
+        ) -> Product<::honig::Set<String>> {
+            self.name = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Product<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Product {
+            super::Product {
+                name: __private::set_value(self.name),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Page<Items = ::honig::Unset> {
+        items: Option<Vec<serde_json::Value>>,
+        next: Option<String>,
+        __state: ::core::marker::PhantomData<(Items,)>,
+    }
+    impl Page {
+        pub const fn new() -> Self {
+            Self {
+                items: None,
+                next: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Page {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Page {
+        pub fn builder() -> Page {
+            Page::new()
+        }
+    }
+    impl<Items> Page<Items> {
+        fn with_state<ItemsNext>(self) -> Page<ItemsNext> {
+            Page {
+                items: self.items,
+                next: self.next,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Page<::honig::Unset> {
+        pub fn items(
+            mut self,
+            value: impl Into<Vec<serde_json::Value>>,
+        ) -> Page<::honig::Set<Vec<serde_json::Value>>> {
+            self.items = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Items> Page<Items> {
+        pub fn next(mut self, value: impl Into<String>) -> Self {
+            self.next = Some(value.into());
+            self
+        }
+    }
+    impl Page<::honig::Set<Vec<serde_json::Value>>> {
+        #[must_use]
+        pub fn build(self) -> super::Page {
+            super::Page {
+                items: __private::set_value(self.items),
+                next: self.next,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductPage<Items = ::honig::Unset> {
+        items: Option<Vec<types::Product>>,
+        next: Option<String>,
+        __state: ::core::marker::PhantomData<(Items,)>,
+    }
+    impl ProductPage {
+        pub const fn new() -> Self {
+            Self {
+                items: None,
+                next: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductPage {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductPage {
+        pub fn builder() -> ProductPage {
+            ProductPage::new()
+        }
+    }
+    impl<Items> ProductPage<Items> {
+        fn with_state<ItemsNext>(self) -> ProductPage<ItemsNext> {
+            ProductPage {
+                items: self.items,
+                next: self.next,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ProductPage<::honig::Unset> {
+        pub fn items(
+            mut self,
+            value: impl Into<Vec<types::Product>>,
+        ) -> ProductPage<::honig::Set<Vec<types::Product>>> {
+            self.items = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Items> ProductPage<Items> {
+        pub fn next(mut self, value: impl Into<String>) -> Self {
+            self.next = Some(value.into());
+            self
+        }
+    }
+    impl ProductPage<::honig::Set<Vec<types::Product>>> {
+        #[must_use]
+        pub fn build(self) -> super::ProductPage {
+            super::ProductPage {
+                items: __private::set_value(self.items),
+                next: self.next,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Tree<Value = ::honig::Unset> {
+        value: Option<String>,
+        children: Option<Vec<types::Tree>>,
+        __state: ::core::marker::PhantomData<(Value,)>,
+    }
+    impl Tree {
+        pub const fn new() -> Self {
+            Self {
+                value: None,
+                children: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Tree {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Tree {
+        pub fn builder() -> Tree {
+            Tree::new()
+        }
+    }
+    impl<Value> Tree<Value> {
+        fn with_state<ValueNext>(self) -> Tree<ValueNext> {
+            Tree {
+                value: self.value,
+                children: self.children,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Tree<::honig::Unset> {
+        pub fn value(mut self, value: impl Into<String>) -> Tree<::honig::Set<String>> {
+            self.value = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Value> Tree<Value> {
+        pub fn children(mut self, value: impl Into<Vec<types::Tree>>) -> Self {
+            self.children = Some(value.into());
+            self
+        }
+    }
+    impl Tree<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Tree {
+            super::Tree {
+                value: __private::set_value(self.value),
+                children: self.children,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StringTree<Value = ::honig::Unset> {
+        value: Option<String>,
+        children: Option<Vec<types::StringTree>>,
+        __state: ::core::marker::PhantomData<(Value,)>,
+    }
+    impl StringTree {
+        pub const fn new() -> Self {
+            Self {
+                value: None,
+                children: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for StringTree {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::StringTree {
+        pub fn builder() -> StringTree {
+            StringTree::new()
+        }
+    }
+    impl<Value> StringTree<Value> {
+        fn with_state<ValueNext>(self) -> StringTree<ValueNext> {
+            StringTree {
+                value: self.value,
+                children: self.children,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl StringTree<::honig::Unset> {
+        pub fn value(
+            mut self,
+            value: impl Into<String>,
+        ) -> StringTree<::honig::Set<String>> {
+            self.value = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Value> StringTree<Value> {
+        pub fn children(mut self, value: impl Into<Vec<types::StringTree>>) -> Self {
+            self.children = Some(value.into());
+            self
+        }
+    }
+    impl StringTree<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::StringTree {
+            super::StringTree {
+                value: __private::set_value(self.value),
+                children: self.children,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct OrderPageOk {
+        data: Option<Vec<types::Product>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl OrderPageOk {
+        pub const fn new() -> Self {
+            Self {
+                data: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for OrderPageOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::OrderPageOk {
+        pub fn builder() -> OrderPageOk {
+            OrderPageOk::new()
+        }
+    }
+    impl OrderPageOk {
+        pub fn data(mut self, value: impl Into<Vec<types::Product>>) -> Self {
+            self.data = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::OrderPageOk {
+            super::OrderPageOk {
+                data: self.data,
+            }
+        }
     }
 }

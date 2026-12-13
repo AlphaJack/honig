@@ -41,22 +41,113 @@ impl HiveUpdatesOkItem {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain HiveEvent => super::HiveEvent;
-        required {
-            hive: R0: String = "hive",
-            jars: R1: i64 = "jars",
-        }
-        optional {}
-        fixed {}
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct HiveEvent<Hive = ::honig::Unset, Jars = ::honig::Unset> {
+        hive: Option<String>,
+        jars: Option<i64>,
+        __state: ::core::marker::PhantomData<(Hive, Jars)>,
     }
-    ::honig::typestate_builder! {
-        plain HiveUpdatesOkItem => super::HiveUpdatesOkItem;
-        required {}
-        optional {
-            id: String = "id",
-            data: std::collections::BTreeMap<String, serde_json::Value> = "data",
+    impl HiveEvent {
+        pub const fn new() -> Self {
+            Self {
+                hive: None,
+                jars: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
+    }
+    impl Default for HiveEvent {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::HiveEvent {
+        pub fn builder() -> HiveEvent {
+            HiveEvent::new()
+        }
+    }
+    impl<Hive, Jars> HiveEvent<Hive, Jars> {
+        fn with_state<HiveNext, JarsNext>(self) -> HiveEvent<HiveNext, JarsNext> {
+            HiveEvent {
+                hive: self.hive,
+                jars: self.jars,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Jars> HiveEvent<::honig::Unset, Jars> {
+        pub fn hive(
+            mut self,
+            value: impl Into<String>,
+        ) -> HiveEvent<::honig::Set<String>, Jars> {
+            self.hive = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Hive> HiveEvent<Hive, ::honig::Unset> {
+        pub fn jars(
+            mut self,
+            value: impl Into<i64>,
+        ) -> HiveEvent<Hive, ::honig::Set<i64>> {
+            self.jars = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl HiveEvent<::honig::Set<String>, ::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::HiveEvent {
+            super::HiveEvent {
+                hive: __private::set_value(self.hive),
+                jars: __private::set_value(self.jars),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct HiveUpdatesOkItem {
+        id: Option<String>,
+        data: Option<std::collections::BTreeMap<String, serde_json::Value>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl HiveUpdatesOkItem {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                data: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for HiveUpdatesOkItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::HiveUpdatesOkItem {
+        pub fn builder() -> HiveUpdatesOkItem {
+            HiveUpdatesOkItem::new()
+        }
+    }
+    impl HiveUpdatesOkItem {
+        pub fn id(mut self, value: impl Into<String>) -> Self {
+            self.id = Some(value.into());
+            self
+        }
+        pub fn data(
+            mut self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> Self {
+            self.data = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::HiveUpdatesOkItem {
+            super::HiveUpdatesOkItem {
+                id: self.id,
+                data: self.data,
+            }
+        }
     }
 }

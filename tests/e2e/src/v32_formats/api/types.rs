@@ -484,7 +484,14 @@ pub enum EventCharge {
     Refund(EventChargeRefund),
     Fee(EventChargeFee),
 }
-::honig::union_serialize!(EventCharge { Fee, Refund });
+impl serde::Serialize for EventCharge {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Refund(v) => serde::Serialize::serialize(v, s),
+            Self::Fee(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
 impl<'de> serde::Deserialize<'de> for EventCharge {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = __private::Content::exact(d)?;
@@ -581,18 +588,20 @@ pub enum EventPayment {
     Card(Card),
     Transfer(Transfer),
 }
-::honig::union_serialize!(EventPayment { Card, Transfer });
+impl serde::Serialize for EventPayment {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Card(v) => serde::Serialize::serialize(v, s),
+            Self::Transfer(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
 impl<'de> serde::Deserialize<'de> for EventPayment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = __private::Content::exact(d)?;
-        let which = match v.tag("method").as_deref() {
-            Some("Card") => 0,
-            Some("Transfer") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Card),
-            1 => v.decode_into(Self::Transfer),
+        match v.tag("method").as_deref() {
+            Some("Card") => v.decode_into(Self::Card),
+            Some("Transfer") => v.decode_into(Self::Transfer),
             _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
@@ -1301,142 +1310,1617 @@ impl LimitedFormatsUriTemplate {
 );
 ::honig::checked_impls!(LimitedFormatsUriTemplate, ::honig::UriTemplateStr);
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        LimitedFormats => super::LimitedFormats;
-        required {}
-        optional {
-            uuid: types::LimitedFormatsUuid = "uuid",
-            date_time: types::LimitedFormatsDateTime = "date_time",
-            date: types::LimitedFormatsDate = "date",
-            ipv4: types::LimitedFormatsIpv4 = "ipv4",
-            ipv6: types::LimitedFormatsIpv6 = "ipv6",
-            time: types::LimitedFormatsTime = "time",
-            base64url: types::LimitedFormatsBase64url = "base64url",
-            decimal: types::LimitedFormatsDecimal = "decimal",
-            decimal128: types::LimitedFormatsDecimal128 = "decimal128",
-            char: types::LimitedFormatsChar = "char",
-            date_time_local: types::LimitedFormatsDateTimeLocal = "date_time_local",
-            time_local: types::LimitedFormatsTimeLocal = "time_local",
-            uri: types::LimitedFormatsUri = "uri",
-            ipv4_cidr: types::LimitedFormatsIpv4Cidr = "ipv4_cidr",
-            ipv6_cidr: types::LimitedFormatsIpv6Cidr = "ipv6_cidr",
-            email: types::LimitedFormatsEmail = "email",
-            idn_email: types::LimitedFormatsIdnEmail = "idn_email",
-            hostname: types::LimitedFormatsHostname = "hostname",
-            idn_hostname: types::LimitedFormatsIdnHostname = "idn_hostname",
-            http_date: types::LimitedFormatsHttpDate = "http_date",
-            duration: types::LimitedFormatsDuration = "duration",
-            uri_reference: types::LimitedFormatsUriReference = "uri_reference",
-            iri: types::LimitedFormatsIri = "iri",
-            iri_reference: types::LimitedFormatsIriReference = "iri_reference",
-            json_pointer: types::LimitedFormatsJsonPointer = "json_pointer",
-            relative_json_pointer: types::LimitedFormatsRelativeJsonPointer = "relative_json_pointer",
-            regex: types::LimitedFormatsRegex = "regex",
-            uri_template: types::LimitedFormatsUriTemplate = "uri_template",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct LimitedFormats {
+        uuid: Option<types::LimitedFormatsUuid>,
+        date_time: Option<types::LimitedFormatsDateTime>,
+        date: Option<types::LimitedFormatsDate>,
+        ipv4: Option<types::LimitedFormatsIpv4>,
+        ipv6: Option<types::LimitedFormatsIpv6>,
+        time: Option<types::LimitedFormatsTime>,
+        base64url: Option<types::LimitedFormatsBase64url>,
+        decimal: Option<types::LimitedFormatsDecimal>,
+        decimal128: Option<types::LimitedFormatsDecimal128>,
+        char: Option<types::LimitedFormatsChar>,
+        date_time_local: Option<types::LimitedFormatsDateTimeLocal>,
+        time_local: Option<types::LimitedFormatsTimeLocal>,
+        uri: Option<types::LimitedFormatsUri>,
+        ipv4_cidr: Option<types::LimitedFormatsIpv4Cidr>,
+        ipv6_cidr: Option<types::LimitedFormatsIpv6Cidr>,
+        email: Option<types::LimitedFormatsEmail>,
+        idn_email: Option<types::LimitedFormatsIdnEmail>,
+        hostname: Option<types::LimitedFormatsHostname>,
+        idn_hostname: Option<types::LimitedFormatsIdnHostname>,
+        http_date: Option<types::LimitedFormatsHttpDate>,
+        duration: Option<types::LimitedFormatsDuration>,
+        uri_reference: Option<types::LimitedFormatsUriReference>,
+        iri: Option<types::LimitedFormatsIri>,
+        iri_reference: Option<types::LimitedFormatsIriReference>,
+        json_pointer: Option<types::LimitedFormatsJsonPointer>,
+        relative_json_pointer: Option<types::LimitedFormatsRelativeJsonPointer>,
+        regex: Option<types::LimitedFormatsRegex>,
+        uri_template: Option<types::LimitedFormatsUriTemplate>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
     }
-    ::honig::typestate_builder! {
-        StoreNetwork => super::StoreNetwork;
-        required {
-            first: R0: std::net::Ipv4Addr = "first",
-            last: R1: std::net::Ipv6Addr = "last",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        Event => super::Event;
-        required {
-            id: R0: ::honig::UuidStr = "id",
-            at: R1: ::honig::DateTimeStr = "at",
-        }
-        optional {
-            ip4: std::net::Ipv4Addr = "ip4",
-            ip6: std::net::Ipv6Addr = "ip6",
-            day: ::honig::DateStr = "day",
-            seen: Vec<::honig::DateTimeStr> = "seen",
-            token: ::honig::Base64Url = "token",
-            level: i8 = "level",
-            port: types::EventPort = "port",
-            amount: types::EventAmount = "amount",
-            sum: ::honig::Decimal128 = "sum",
-            initial: char = "initial",
-            home: ::honig::url::Url = "home",
-            net4: ::honig::ipnet::Ipv4Net = "net4",
-            net6: ::honig::ipnet::Ipv6Net = "net6",
-            local: ::honig::DateTimeLocalStr = "local",
-            clock: ::honig::TimeLocalStr = "clock",
-            price: ::honig::DecimalStr = "price",
-            total: ::honig::Decimal128Str = "total",
-            opens: ::honig::FullTime = "opens",
-            expires: ::honig::HttpDateStr = "expires",
-            lasts: ::honig::DurationStr = "lasts",
-            link: ::honig::UriReferenceStr = "link",
-            page: ::honig::IriStr = "page",
-            rel: ::honig::IriReferenceStr = "rel",
-            at_path: ::honig::JsonPointerStr = "at_path",
-            up: ::honig::RelativeJsonPointerStr = "up",
-            filter: ::honig::RegexStr = "filter",
-            search: ::honig::UriTemplateStr = "search",
-            charge: types::EventCharge = "charge",
-            payment: types::EventPayment = "payment",
-            payload: types::EventPayload = "payload",
-        }
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        Invoice => super::Invoice;
-        required {}
-        optional {
-            total: ::honig::Decimal128 = "total",
-            floor: types::InvoiceFloor = "floor",
-        }
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        Card => super::Card;
-        required {
-            amount: R0: types::CardAmount = "amount",
-        }
-        optional {}
-        fixed {
-            method: types::CardMethod {},
+    impl LimitedFormats {
+        pub const fn new() -> Self {
+            Self {
+                uuid: None,
+                date_time: None,
+                date: None,
+                ipv4: None,
+                ipv6: None,
+                time: None,
+                base64url: None,
+                decimal: None,
+                decimal128: None,
+                char: None,
+                date_time_local: None,
+                time_local: None,
+                uri: None,
+                ipv4_cidr: None,
+                ipv6_cidr: None,
+                email: None,
+                idn_email: None,
+                hostname: None,
+                idn_hostname: None,
+                http_date: None,
+                duration: None,
+                uri_reference: None,
+                iri: None,
+                iri_reference: None,
+                json_pointer: None,
+                relative_json_pointer: None,
+                regex: None,
+                uri_template: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
     }
-    ::honig::typestate_builder! {
-        Transfer => super::Transfer;
-        required {
-            amount: R0: types::TransferAmount = "amount",
-        }
-        optional {}
-        fixed {
-            method: types::TransferMethod {},
+    impl Default for LimitedFormats {
+        fn default() -> Self {
+            Self::new()
         }
     }
-    ::honig::typestate_builder! {
-        EventChargeRefund => super::EventChargeRefund;
-        required {
-            refund: R0: ::honig::Decimal = "refund",
+    impl super::LimitedFormats {
+        pub fn builder() -> LimitedFormats {
+            LimitedFormats::new()
         }
-        optional {}
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        EventChargeFee => super::EventChargeFee;
-        required {
-            fee: R0: ::honig::Decimal = "fee",
+    impl LimitedFormats {
+        pub fn uuid(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsUuid, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "uuid",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.uuid = value.or(self.uuid);
+            self
         }
-        optional {}
-        fixed {}
+        pub fn date_time(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsDateTime,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "date_time",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.date_time = value.or(self.date_time);
+            self
+        }
+        pub fn date(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsDate, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "date",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.date = value.or(self.date);
+            self
+        }
+        pub fn ipv4(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsIpv4, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ipv4",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ipv4 = value.or(self.ipv4);
+            self
+        }
+        pub fn ipv6(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsIpv6, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ipv6",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ipv6 = value.or(self.ipv6);
+            self
+        }
+        pub fn time(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsTime, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "time",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.time = value.or(self.time);
+            self
+        }
+        pub fn base64url(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsBase64url,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "base64url",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.base64url = value.or(self.base64url);
+            self
+        }
+        pub fn decimal(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsDecimal,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "decimal",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.decimal = value.or(self.decimal);
+            self
+        }
+        pub fn decimal128(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsDecimal128,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "decimal128",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.decimal128 = value.or(self.decimal128);
+            self
+        }
+        pub fn char(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsChar, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "char",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.char = value.or(self.char);
+            self
+        }
+        pub fn date_time_local(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsDateTimeLocal,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "date_time_local",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.date_time_local = value.or(self.date_time_local);
+            self
+        }
+        pub fn time_local(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsTimeLocal,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "time_local",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.time_local = value.or(self.time_local);
+            self
+        }
+        pub fn uri(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsUri, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "uri",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.uri = value.or(self.uri);
+            self
+        }
+        pub fn ipv4_cidr(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsIpv4Cidr,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ipv4_cidr",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ipv4_cidr = value.or(self.ipv4_cidr);
+            self
+        }
+        pub fn ipv6_cidr(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsIpv6Cidr,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ipv6_cidr",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ipv6_cidr = value.or(self.ipv6_cidr);
+            self
+        }
+        pub fn email(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsEmail, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "email",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.email = value.or(self.email);
+            self
+        }
+        pub fn idn_email(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsIdnEmail,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "idn_email",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.idn_email = value.or(self.idn_email);
+            self
+        }
+        pub fn hostname(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsHostname,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "hostname",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.hostname = value.or(self.hostname);
+            self
+        }
+        pub fn idn_hostname(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsIdnHostname,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "idn_hostname",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.idn_hostname = value.or(self.idn_hostname);
+            self
+        }
+        pub fn http_date(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsHttpDate,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "http_date",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.http_date = value.or(self.http_date);
+            self
+        }
+        pub fn duration(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsDuration,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "duration",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.duration = value.or(self.duration);
+            self
+        }
+        pub fn uri_reference(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsUriReference,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "uri_reference",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.uri_reference = value.or(self.uri_reference);
+            self
+        }
+        pub fn iri(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsIri, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "iri",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.iri = value.or(self.iri);
+            self
+        }
+        pub fn iri_reference(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsIriReference,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "iri_reference",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.iri_reference = value.or(self.iri_reference);
+            self
+        }
+        pub fn json_pointer(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsJsonPointer,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "json_pointer",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.json_pointer = value.or(self.json_pointer);
+            self
+        }
+        pub fn relative_json_pointer(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsRelativeJsonPointer,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "relative_json_pointer",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.relative_json_pointer = value.or(self.relative_json_pointer);
+            self
+        }
+        pub fn regex(
+            mut self,
+            value: impl TryInto<types::LimitedFormatsRegex, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "regex",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.regex = value.or(self.regex);
+            self
+        }
+        pub fn uri_template(
+            mut self,
+            value: impl TryInto<
+                types::LimitedFormatsUriTemplate,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "uri_template",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.uri_template = value.or(self.uri_template);
+            self
+        }
+        pub fn build(self) -> Result<super::LimitedFormats, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::LimitedFormats {
+                uuid: self.uuid,
+                date_time: self.date_time,
+                date: self.date,
+                ipv4: self.ipv4,
+                ipv6: self.ipv6,
+                time: self.time,
+                base64url: self.base64url,
+                decimal: self.decimal,
+                decimal128: self.decimal128,
+                char: self.char,
+                date_time_local: self.date_time_local,
+                time_local: self.time_local,
+                uri: self.uri,
+                ipv4_cidr: self.ipv4_cidr,
+                ipv6_cidr: self.ipv6_cidr,
+                email: self.email,
+                idn_email: self.idn_email,
+                hostname: self.hostname,
+                idn_hostname: self.idn_hostname,
+                http_date: self.http_date,
+                duration: self.duration,
+                uri_reference: self.uri_reference,
+                iri: self.iri,
+                iri_reference: self.iri_reference,
+                json_pointer: self.json_pointer,
+                relative_json_pointer: self.relative_json_pointer,
+                regex: self.regex,
+                uri_template: self.uri_template,
+            };
+            Ok(value)
+        }
     }
-    ::honig::typestate_builder! {
-        plain EventPayloadContent => super::EventPayloadContent;
-        required {
-            n: R0: i64 = "n",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StoreNetwork<First = ::honig::Unset, Last = ::honig::Unset> {
+        first: Option<std::net::Ipv4Addr>,
+        last: Option<std::net::Ipv6Addr>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(First, Last)>,
+    }
+    impl StoreNetwork {
+        pub const fn new() -> Self {
+            Self {
+                first: None,
+                last: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
+    }
+    impl Default for StoreNetwork {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::StoreNetwork {
+        pub fn builder() -> StoreNetwork {
+            StoreNetwork::new()
+        }
+    }
+    impl<First, Last> StoreNetwork<First, Last> {
+        fn with_state<FirstNext, LastNext>(self) -> StoreNetwork<FirstNext, LastNext> {
+            StoreNetwork {
+                first: self.first,
+                last: self.last,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Last> StoreNetwork<::honig::Unset, Last> {
+        pub fn first(
+            mut self,
+            value: impl TryInto<std::net::Ipv4Addr, Error: ::core::fmt::Display>,
+        ) -> StoreNetwork<::honig::Checked<std::net::Ipv4Addr>, Last> {
+            let (value, error) = __private::parse_unless_failed(
+                "first",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.first = value.or(self.first);
+            self.with_state()
+        }
+    }
+    impl<First> StoreNetwork<First, ::honig::Unset> {
+        pub fn last(
+            mut self,
+            value: impl TryInto<std::net::Ipv6Addr, Error: ::core::fmt::Display>,
+        ) -> StoreNetwork<First, ::honig::Checked<std::net::Ipv6Addr>> {
+            let (value, error) = __private::parse_unless_failed(
+                "last",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.last = value.or(self.last);
+            self.with_state()
+        }
+    }
+    impl StoreNetwork<
+        ::honig::Checked<std::net::Ipv4Addr>,
+        ::honig::Checked<std::net::Ipv6Addr>,
+    > {
+        pub fn build(self) -> Result<super::StoreNetwork, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(first) = self.first else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(last) = self.last else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::StoreNetwork { first, last };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Event<Id = ::honig::Unset, At = ::honig::Unset> {
+        id: Option<::honig::UuidStr>,
+        at: Option<::honig::DateTimeStr>,
+        ip4: Option<std::net::Ipv4Addr>,
+        ip6: Option<std::net::Ipv6Addr>,
+        day: Option<::honig::DateStr>,
+        seen: Option<Vec<::honig::DateTimeStr>>,
+        token: Option<::honig::Base64Url>,
+        level: Option<i8>,
+        port: Option<types::EventPort>,
+        amount: Option<types::EventAmount>,
+        sum: Option<::honig::Decimal128>,
+        initial: Option<char>,
+        home: Option<::honig::url::Url>,
+        net4: Option<::honig::ipnet::Ipv4Net>,
+        net6: Option<::honig::ipnet::Ipv6Net>,
+        local: Option<::honig::DateTimeLocalStr>,
+        clock: Option<::honig::TimeLocalStr>,
+        price: Option<::honig::DecimalStr>,
+        total: Option<::honig::Decimal128Str>,
+        opens: Option<::honig::FullTime>,
+        expires: Option<::honig::HttpDateStr>,
+        lasts: Option<::honig::DurationStr>,
+        link: Option<::honig::UriReferenceStr>,
+        page: Option<::honig::IriStr>,
+        rel: Option<::honig::IriReferenceStr>,
+        at_path: Option<::honig::JsonPointerStr>,
+        up: Option<::honig::RelativeJsonPointerStr>,
+        filter: Option<::honig::RegexStr>,
+        search: Option<::honig::UriTemplateStr>,
+        charge: Option<types::EventCharge>,
+        payment: Option<types::EventPayment>,
+        payload: Option<types::EventPayload>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Id, At)>,
+    }
+    impl Event {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                at: None,
+                ip4: None,
+                ip6: None,
+                day: None,
+                seen: None,
+                token: None,
+                level: None,
+                port: None,
+                amount: None,
+                sum: None,
+                initial: None,
+                home: None,
+                net4: None,
+                net6: None,
+                local: None,
+                clock: None,
+                price: None,
+                total: None,
+                opens: None,
+                expires: None,
+                lasts: None,
+                link: None,
+                page: None,
+                rel: None,
+                at_path: None,
+                up: None,
+                filter: None,
+                search: None,
+                charge: None,
+                payment: None,
+                payload: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Event {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Event {
+        pub fn builder() -> Event {
+            Event::new()
+        }
+    }
+    impl<Id, At> Event<Id, At> {
+        fn with_state<IdNext, AtNext>(self) -> Event<IdNext, AtNext> {
+            Event {
+                id: self.id,
+                at: self.at,
+                ip4: self.ip4,
+                ip6: self.ip6,
+                day: self.day,
+                seen: self.seen,
+                token: self.token,
+                level: self.level,
+                port: self.port,
+                amount: self.amount,
+                sum: self.sum,
+                initial: self.initial,
+                home: self.home,
+                net4: self.net4,
+                net6: self.net6,
+                local: self.local,
+                clock: self.clock,
+                price: self.price,
+                total: self.total,
+                opens: self.opens,
+                expires: self.expires,
+                lasts: self.lasts,
+                link: self.link,
+                page: self.page,
+                rel: self.rel,
+                at_path: self.at_path,
+                up: self.up,
+                filter: self.filter,
+                search: self.search,
+                charge: self.charge,
+                payment: self.payment,
+                payload: self.payload,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<At> Event<::honig::Unset, At> {
+        pub fn id(
+            mut self,
+            value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
+        ) -> Event<::honig::Checked<::honig::UuidStr>, At> {
+            let (value, error) = __private::parse_unless_failed(
+                "id",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.id = value.or(self.id);
+            self.with_state()
+        }
+    }
+    impl<Id> Event<Id, ::honig::Unset> {
+        pub fn at(
+            mut self,
+            value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
+        ) -> Event<Id, ::honig::Checked<::honig::DateTimeStr>> {
+            let (value, error) = __private::parse_unless_failed(
+                "at",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.at = value.or(self.at);
+            self.with_state()
+        }
+    }
+    impl<Id, At> Event<Id, At> {
+        pub fn ip4(
+            mut self,
+            value: impl TryInto<std::net::Ipv4Addr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ip4",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ip4 = value.or(self.ip4);
+            self
+        }
+        pub fn ip6(
+            mut self,
+            value: impl TryInto<std::net::Ipv6Addr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "ip6",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.ip6 = value.or(self.ip6);
+            self
+        }
+        pub fn day(
+            mut self,
+            value: impl TryInto<::honig::DateStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "day",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.day = value.or(self.day);
+            self
+        }
+        pub fn seen(
+            mut self,
+            value: impl TryInto<Vec<::honig::DateTimeStr>, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "seen",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.seen = value.or(self.seen);
+            self
+        }
+        pub fn token(
+            mut self,
+            value: impl TryInto<::honig::Base64Url, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "token",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.token = value.or(self.token);
+            self
+        }
+        pub fn level(
+            mut self,
+            value: impl TryInto<i8, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "level",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.level = value.or(self.level);
+            self
+        }
+        pub fn port(
+            mut self,
+            value: impl TryInto<types::EventPort, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "port",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.port = value.or(self.port);
+            self
+        }
+        pub fn amount(
+            mut self,
+            value: impl TryInto<types::EventAmount, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "amount",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.amount = value.or(self.amount);
+            self
+        }
+        pub fn sum(
+            mut self,
+            value: impl TryInto<::honig::Decimal128, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "sum",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.sum = value.or(self.sum);
+            self
+        }
+        pub fn initial(
+            mut self,
+            value: impl TryInto<char, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "initial",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.initial = value.or(self.initial);
+            self
+        }
+        pub fn home(
+            mut self,
+            value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "home",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.home = value.or(self.home);
+            self
+        }
+        pub fn net4(
+            mut self,
+            value: impl TryInto<::honig::ipnet::Ipv4Net, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "net4",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.net4 = value.or(self.net4);
+            self
+        }
+        pub fn net6(
+            mut self,
+            value: impl TryInto<::honig::ipnet::Ipv6Net, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "net6",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.net6 = value.or(self.net6);
+            self
+        }
+        pub fn local(
+            mut self,
+            value: impl TryInto<::honig::DateTimeLocalStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "local",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.local = value.or(self.local);
+            self
+        }
+        pub fn clock(
+            mut self,
+            value: impl TryInto<::honig::TimeLocalStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "clock",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.clock = value.or(self.clock);
+            self
+        }
+        pub fn price(
+            mut self,
+            value: impl TryInto<::honig::DecimalStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "price",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.price = value.or(self.price);
+            self
+        }
+        pub fn total(
+            mut self,
+            value: impl TryInto<::honig::Decimal128Str, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "total",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.total = value.or(self.total);
+            self
+        }
+        pub fn opens(
+            mut self,
+            value: impl TryInto<::honig::FullTime, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "opens",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.opens = value.or(self.opens);
+            self
+        }
+        pub fn expires(
+            mut self,
+            value: impl TryInto<::honig::HttpDateStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "expires",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.expires = value.or(self.expires);
+            self
+        }
+        pub fn lasts(
+            mut self,
+            value: impl TryInto<::honig::DurationStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "lasts",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.lasts = value.or(self.lasts);
+            self
+        }
+        pub fn link(
+            mut self,
+            value: impl TryInto<::honig::UriReferenceStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "link",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.link = value.or(self.link);
+            self
+        }
+        pub fn page(
+            mut self,
+            value: impl TryInto<::honig::IriStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "page",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.page = value.or(self.page);
+            self
+        }
+        pub fn rel(
+            mut self,
+            value: impl TryInto<::honig::IriReferenceStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "rel",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.rel = value.or(self.rel);
+            self
+        }
+        pub fn at_path(
+            mut self,
+            value: impl TryInto<::honig::JsonPointerStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "at_path",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.at_path = value.or(self.at_path);
+            self
+        }
+        pub fn up(
+            mut self,
+            value: impl TryInto<
+                ::honig::RelativeJsonPointerStr,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "up",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.up = value.or(self.up);
+            self
+        }
+        pub fn filter(
+            mut self,
+            value: impl TryInto<::honig::RegexStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "filter",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.filter = value.or(self.filter);
+            self
+        }
+        pub fn search(
+            mut self,
+            value: impl TryInto<::honig::UriTemplateStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "search",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.search = value.or(self.search);
+            self
+        }
+        pub fn charge(
+            mut self,
+            value: impl TryInto<types::EventCharge, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "charge",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.charge = value.or(self.charge);
+            self
+        }
+        pub fn payment(
+            mut self,
+            value: impl TryInto<types::EventPayment, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "payment",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.payment = value.or(self.payment);
+            self
+        }
+        pub fn payload(
+            mut self,
+            value: impl TryInto<types::EventPayload, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "payload",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.payload = value.or(self.payload);
+            self
+        }
+    }
+    impl Event<
+        ::honig::Checked<::honig::UuidStr>,
+        ::honig::Checked<::honig::DateTimeStr>,
+    > {
+        pub fn build(self) -> Result<super::Event, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(id) = self.id else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(at) = self.at else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Event {
+                id,
+                at,
+                ip4: self.ip4,
+                ip6: self.ip6,
+                day: self.day,
+                seen: self.seen,
+                token: self.token,
+                level: self.level,
+                port: self.port,
+                amount: self.amount,
+                sum: self.sum,
+                initial: self.initial,
+                home: self.home,
+                net4: self.net4,
+                net6: self.net6,
+                local: self.local,
+                clock: self.clock,
+                price: self.price,
+                total: self.total,
+                opens: self.opens,
+                expires: self.expires,
+                lasts: self.lasts,
+                link: self.link,
+                page: self.page,
+                rel: self.rel,
+                at_path: self.at_path,
+                up: self.up,
+                filter: self.filter,
+                search: self.search,
+                charge: self.charge,
+                payment: self.payment,
+                payload: self.payload,
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Invoice {
+        total: Option<::honig::Decimal128>,
+        floor: Option<types::InvoiceFloor>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl Invoice {
+        pub const fn new() -> Self {
+            Self {
+                total: None,
+                floor: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Invoice {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Invoice {
+        pub fn builder() -> Invoice {
+            Invoice::new()
+        }
+    }
+    impl Invoice {
+        pub fn total(
+            mut self,
+            value: impl TryInto<::honig::Decimal128, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "total",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.total = value.or(self.total);
+            self
+        }
+        pub fn floor(
+            mut self,
+            value: impl TryInto<types::InvoiceFloor, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "floor",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.floor = value.or(self.floor);
+            self
+        }
+        pub fn build(self) -> Result<super::Invoice, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::Invoice {
+                total: self.total,
+                floor: self.floor,
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Card<Amount = ::honig::Unset> {
+        amount: Option<types::CardAmount>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Amount,)>,
+    }
+    impl Card {
+        pub const fn new() -> Self {
+            Self {
+                amount: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Card {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Card {
+        pub fn builder() -> Card {
+            Card::new()
+        }
+    }
+    impl<Amount> Card<Amount> {
+        fn with_state<AmountNext>(self) -> Card<AmountNext> {
+            Card {
+                amount: self.amount,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Card<::honig::Unset> {
+        pub fn amount(
+            mut self,
+            value: impl TryInto<types::CardAmount, Error: ::core::fmt::Display>,
+        ) -> Card<::honig::Checked<types::CardAmount>> {
+            let (value, error) = __private::parse_unless_failed(
+                "amount",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.amount = value.or(self.amount);
+            self.with_state()
+        }
+    }
+    impl Card<::honig::Checked<types::CardAmount>> {
+        pub fn build(self) -> Result<super::Card, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(amount) = self.amount else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Card {
+                amount,
+                method: types::CardMethod {},
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Transfer<Amount = ::honig::Unset> {
+        amount: Option<types::TransferAmount>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Amount,)>,
+    }
+    impl Transfer {
+        pub const fn new() -> Self {
+            Self {
+                amount: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Transfer {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Transfer {
+        pub fn builder() -> Transfer {
+            Transfer::new()
+        }
+    }
+    impl<Amount> Transfer<Amount> {
+        fn with_state<AmountNext>(self) -> Transfer<AmountNext> {
+            Transfer {
+                amount: self.amount,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Transfer<::honig::Unset> {
+        pub fn amount(
+            mut self,
+            value: impl TryInto<types::TransferAmount, Error: ::core::fmt::Display>,
+        ) -> Transfer<::honig::Checked<types::TransferAmount>> {
+            let (value, error) = __private::parse_unless_failed(
+                "amount",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.amount = value.or(self.amount);
+            self.with_state()
+        }
+    }
+    impl Transfer<::honig::Checked<types::TransferAmount>> {
+        pub fn build(self) -> Result<super::Transfer, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(amount) = self.amount else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Transfer {
+                amount,
+                method: types::TransferMethod {},
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct EventChargeRefund<Refund = ::honig::Unset> {
+        refund: Option<::honig::Decimal>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Refund,)>,
+    }
+    impl EventChargeRefund {
+        pub const fn new() -> Self {
+            Self {
+                refund: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for EventChargeRefund {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::EventChargeRefund {
+        pub fn builder() -> EventChargeRefund {
+            EventChargeRefund::new()
+        }
+    }
+    impl<Refund> EventChargeRefund<Refund> {
+        fn with_state<RefundNext>(self) -> EventChargeRefund<RefundNext> {
+            EventChargeRefund {
+                refund: self.refund,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl EventChargeRefund<::honig::Unset> {
+        pub fn refund(
+            mut self,
+            value: impl TryInto<::honig::Decimal, Error: ::core::fmt::Display>,
+        ) -> EventChargeRefund<::honig::Checked<::honig::Decimal>> {
+            let (value, error) = __private::parse_unless_failed(
+                "refund",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.refund = value.or(self.refund);
+            self.with_state()
+        }
+    }
+    impl EventChargeRefund<::honig::Checked<::honig::Decimal>> {
+        pub fn build(self) -> Result<super::EventChargeRefund, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(refund) = self.refund else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::EventChargeRefund { refund };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct EventChargeFee<Fee = ::honig::Unset> {
+        fee: Option<::honig::Decimal>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Fee,)>,
+    }
+    impl EventChargeFee {
+        pub const fn new() -> Self {
+            Self {
+                fee: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for EventChargeFee {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::EventChargeFee {
+        pub fn builder() -> EventChargeFee {
+            EventChargeFee::new()
+        }
+    }
+    impl<Fee> EventChargeFee<Fee> {
+        fn with_state<FeeNext>(self) -> EventChargeFee<FeeNext> {
+            EventChargeFee {
+                fee: self.fee,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl EventChargeFee<::honig::Unset> {
+        pub fn fee(
+            mut self,
+            value: impl TryInto<::honig::Decimal, Error: ::core::fmt::Display>,
+        ) -> EventChargeFee<::honig::Checked<::honig::Decimal>> {
+            let (value, error) = __private::parse_unless_failed(
+                "fee",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.fee = value.or(self.fee);
+            self.with_state()
+        }
+    }
+    impl EventChargeFee<::honig::Checked<::honig::Decimal>> {
+        pub fn build(self) -> Result<super::EventChargeFee, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(fee) = self.fee else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::EventChargeFee { fee };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct EventPayloadContent<N = ::honig::Unset> {
+        n: Option<i64>,
+        __state: ::core::marker::PhantomData<(N,)>,
+    }
+    impl EventPayloadContent {
+        pub const fn new() -> Self {
+            Self {
+                n: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for EventPayloadContent {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::EventPayloadContent {
+        pub fn builder() -> EventPayloadContent {
+            EventPayloadContent::new()
+        }
+    }
+    impl<N> EventPayloadContent<N> {
+        fn with_state<NNext>(self) -> EventPayloadContent<NNext> {
+            EventPayloadContent {
+                n: self.n,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl EventPayloadContent<::honig::Unset> {
+        pub fn n(
+            mut self,
+            value: impl Into<i64>,
+        ) -> EventPayloadContent<::honig::Set<i64>> {
+            self.n = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl EventPayloadContent<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::EventPayloadContent {
+            super::EventPayloadContent {
+                n: __private::set_value(self.n),
+            }
+        }
     }
 }

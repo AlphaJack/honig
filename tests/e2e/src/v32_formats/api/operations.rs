@@ -47,28 +47,145 @@ pub mod get_event {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            Params => super::Params;
-            required {
-                id: R0: ::honig::UuidStr = "id",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id = ::honig::Unset> {
+            id: Option<::honig::UuidStr>,
+            on: Option<::honig::DateStr>,
+            above: Option<::honig::Decimal>,
+            below: Option<::honig::Decimal128>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<(Id,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    on: None,
+                    above: None,
+                    below: None,
+                    __error: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {
-                on: ::honig::DateStr = "on",
-                above: ::honig::Decimal = "above",
-                below: ::honig::Decimal128 = "below",
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            fixed {}
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Id> Params<Id> {
+            fn with_state<IdNext>(self) -> Params<IdNext> {
+                Params {
+                    id: self.id,
+                    on: self.on,
+                    above: self.above,
+                    below: self.below,
+                    __error: self.__error,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn id(
+                mut self,
+                value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
+            ) -> Params<::honig::Checked<::honig::UuidStr>> {
+                let (value, error) = __private::parse_unless_failed(
+                    "id",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                self.id = value.or(self.id);
+                self.with_state()
+            }
+        }
+        impl<Id> Params<Id> {
+            pub fn on(
+                mut self,
+                value: impl TryInto<::honig::DateStr, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = __private::parse_unless_failed(
+                    "on",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                self.on = value.or(self.on);
+                self
+            }
+            pub fn above(
+                mut self,
+                value: impl TryInto<::honig::Decimal, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = __private::parse_unless_failed(
+                    "above",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                self.above = value.or(self.above);
+                self
+            }
+            pub fn below(
+                mut self,
+                value: impl TryInto<::honig::Decimal128, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = __private::parse_unless_failed(
+                    "below",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                self.below = value.or(self.below);
+                self
+            }
+        }
+        impl Params<::honig::Checked<::honig::UuidStr>> {
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let Some(id) = self.id else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let value = super::Params {
+                    id,
+                    on: self.on,
+                    above: self.above,
+                    below: self.below,
+                };
+                Ok(value)
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The event.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Event),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The event.
+        Ok(types::Event),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

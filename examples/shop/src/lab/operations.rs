@@ -34,49 +34,134 @@ pub mod get_certificate {
         }
     }
     pub mod builders {
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {
-                batch: R0: String = "batch",
+        use ::honig::__private;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Batch = ::honig::Unset> {
+            batch: Option<String>,
+            range: Option<String>,
+            __state: ::core::marker::PhantomData<(Batch,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    batch: None,
+                    range: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            optional {
-                range: String = "Range",
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
             }
-            fixed {}
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Batch> Params<Batch> {
+            fn with_state<BatchNext>(self) -> Params<BatchNext> {
+                Params {
+                    batch: self.batch,
+                    range: self.range,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn batch(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.batch = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Batch> Params<Batch> {
+            pub fn range(mut self, value: impl Into<String>) -> Self {
+                self.range = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    batch: __private::set_value(self.batch),
+                    range: self.range,
+                }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The whole certificate
-            #[status(http::StatusCode::OK)]
-            Ok(::honig::Blob),
-            /// The bytes of the requested range
-            #[status(http::StatusCode::PARTIAL_CONTENT)]
-            PartialContent { body: ::honig::Blob, content_range: String },
-        }
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum ErrorResponse {
-            /// No certificate for this batch
-            #[status(http::StatusCode::NOT_FOUND)]
-            NotFound,
-        }
-        impl Response {
-            pub fn into_result(self) -> Result<Self, ErrorResponse> {
-                match self {
-                    success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
-                }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The whole certificate
+        Ok(::honig::Blob),
+        /// The bytes of the requested range
+        PartialContent { body: ::honig::Blob, content_range: String },
+        /// No certificate for this batch
+        NotFound,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+                Self::PartialContent { .. } => f.write_str("status 206 (PartialContent)"),
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
             }
-            #[must_use]
-            pub const fn ok(body: ::honig::Blob) -> Self {
-                Self::Ok(body)
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// No certificate for this batch
+        NotFound,
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound => f.write_str("status 404 (NotFound)"),
             }
-            #[must_use]
-            pub const fn partial_content(body: ::honig::Blob, content_range: String) -> Self {
-                Self::PartialContent {
-                    body,
-                    content_range,
-                }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound => http::StatusCode::NOT_FOUND,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Self, ErrorResponse> {
+            match self {
+                success @ (Self::Ok(..) | Self::PartialContent { .. }) => Ok(success),
+                Self::NotFound => Err(ErrorResponse::NotFound),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: ::honig::Blob) -> Self {
+            Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn partial_content(
+            body: ::honig::Blob,
+            content_range: String,
+        ) -> Self {
+            Self::PartialContent {
+                body,
+                content_range,
             }
         }
     }

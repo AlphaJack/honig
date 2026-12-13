@@ -59,32 +59,213 @@ impl SubscribeBody {
     }
 }
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        plain Product => super::Product;
-        required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
-        }
-        optional {}
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Product<Id = ::honig::Unset, Name = ::honig::Unset> {
+        id: Option<i64>,
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<(Id, Name)>,
     }
-    ::honig::typestate_builder! {
-        Event => super::Event;
-        required {
-            kind: R0: types::EventKind = "kind",
+    impl Product {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            at: ::honig::DateTimeStr = "at",
-        }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        SubscribeBody => super::SubscribeBody;
-        required {
-            callback_url: R0: ::honig::url::Url = "callbackUrl",
+    impl Default for Product {
+        fn default() -> Self {
+            Self::new()
         }
-        optional {}
-        fixed {}
+    }
+    impl super::Product {
+        pub fn builder() -> Product {
+            Product::new()
+        }
+    }
+    impl<Id, Name> Product<Id, Name> {
+        fn with_state<IdNext, NameNext>(self) -> Product<IdNext, NameNext> {
+            Product {
+                id: self.id,
+                name: self.name,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Name> Product<::honig::Unset, Name> {
+        pub fn id(mut self, value: impl Into<i64>) -> Product<::honig::Set<i64>, Name> {
+            self.id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Id> Product<Id, ::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl Into<String>,
+        ) -> Product<Id, ::honig::Set<String>> {
+            self.name = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Product<::honig::Set<i64>, ::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Product {
+            super::Product {
+                id: __private::set_value(self.id),
+                name: __private::set_value(self.name),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Event<Kind = ::honig::Unset> {
+        kind: Option<types::EventKind>,
+        at: Option<::honig::DateTimeStr>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Kind,)>,
+    }
+    impl Event {
+        pub const fn new() -> Self {
+            Self {
+                kind: None,
+                at: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Event {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Event {
+        pub fn builder() -> Event {
+            Event::new()
+        }
+    }
+    impl<Kind> Event<Kind> {
+        fn with_state<KindNext>(self) -> Event<KindNext> {
+            Event {
+                kind: self.kind,
+                at: self.at,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Event<::honig::Unset> {
+        pub fn kind(
+            mut self,
+            value: impl TryInto<types::EventKind, Error: ::core::fmt::Display>,
+        ) -> Event<::honig::Checked<types::EventKind>> {
+            let (value, error) = __private::parse_unless_failed(
+                "kind",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.kind = value.or(self.kind);
+            self.with_state()
+        }
+    }
+    impl<Kind> Event<Kind> {
+        pub fn at(
+            mut self,
+            value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "at",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.at = value.or(self.at);
+            self
+        }
+    }
+    impl Event<::honig::Checked<types::EventKind>> {
+        pub fn build(self) -> Result<super::Event, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(kind) = self.kind else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Event { kind, at: self.at };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct SubscribeBody<CallbackUrl = ::honig::Unset> {
+        callback_url: Option<::honig::url::Url>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(CallbackUrl,)>,
+    }
+    impl SubscribeBody {
+        pub const fn new() -> Self {
+            Self {
+                callback_url: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for SubscribeBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::SubscribeBody {
+        pub fn builder() -> SubscribeBody {
+            SubscribeBody::new()
+        }
+    }
+    impl<CallbackUrl> SubscribeBody<CallbackUrl> {
+        fn with_state<CallbackUrlNext>(self) -> SubscribeBody<CallbackUrlNext> {
+            SubscribeBody {
+                callback_url: self.callback_url,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl SubscribeBody<::honig::Unset> {
+        pub fn callback_url(
+            mut self,
+            value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
+        ) -> SubscribeBody<::honig::Checked<::honig::url::Url>> {
+            let (value, error) = __private::parse_unless_failed(
+                "callbackUrl",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.callback_url = value.or(self.callback_url);
+            self.with_state()
+        }
+    }
+    impl SubscribeBody<::honig::Checked<::honig::url::Url>> {
+        pub fn build(self) -> Result<super::SubscribeBody, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(callback_url) = self.callback_url else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::SubscribeBody {
+                callback_url,
+            };
+            Ok(value)
+        }
     }
 }

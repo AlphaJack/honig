@@ -8,13 +8,67 @@
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain PutFileOk => super::PutFileOk;
-        required {
-            bytes: R0: i64 = "bytes",
-            chunks: R1: i64 = "chunks",
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PutFileOk<Bytes = ::honig::Unset, Chunks = ::honig::Unset> {
+        bytes: Option<i64>,
+        chunks: Option<i64>,
+        __state: ::core::marker::PhantomData<(Bytes, Chunks)>,
+    }
+    impl PutFileOk {
+        pub const fn new() -> Self {
+            Self {
+                bytes: None,
+                chunks: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
+    }
+    impl Default for PutFileOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PutFileOk {
+        pub fn builder() -> PutFileOk {
+            PutFileOk::new()
+        }
+    }
+    impl<Bytes, Chunks> PutFileOk<Bytes, Chunks> {
+        fn with_state<BytesNext, ChunksNext>(self) -> PutFileOk<BytesNext, ChunksNext> {
+            PutFileOk {
+                bytes: self.bytes,
+                chunks: self.chunks,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Chunks> PutFileOk<::honig::Unset, Chunks> {
+        pub fn bytes(
+            mut self,
+            value: impl Into<i64>,
+        ) -> PutFileOk<::honig::Set<i64>, Chunks> {
+            self.bytes = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Bytes> PutFileOk<Bytes, ::honig::Unset> {
+        pub fn chunks(
+            mut self,
+            value: impl Into<i64>,
+        ) -> PutFileOk<Bytes, ::honig::Set<i64>> {
+            self.chunks = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl PutFileOk<::honig::Set<i64>, ::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::PutFileOk {
+            super::PutFileOk {
+                bytes: __private::set_value(self.bytes),
+                chunks: __private::set_value(self.chunks),
+            }
+        }
     }
 }

@@ -23,15 +23,21 @@ pub mod no_xml_object {
     pub const NAME: &str = "no_xml_object";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Basic string property without an XML Object.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::NoXmlObjectOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Basic string property without an XML Object.
+        Ok(types::NoXmlObjectOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -97,15 +103,21 @@ pub mod no_xml_object_array {
     pub const NAME: &str = "no_xml_object_array";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/no-xml-object/array";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Basic string array property (`nodeType` is `none` by default).
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::NoXmlObjectArrayOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Basic string array property (`nodeType` is `none` by default).
+        Ok(types::NoXmlObjectArrayOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -189,23 +201,54 @@ pub mod xml_attribute_prefix_and_namespace {
     ::honig::default_from_new!(Params);
     pub mod builders {
         use super::types;
-        ::honig::typestate_builder! {
-            plain Params => super::Params;
-            required {}
-            optional {
-                body: types::Person = "body",
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            body: Option<types::Person>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
-            fixed {}
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn body(mut self, value: impl Into<types::Person>) -> Self {
+                self.body = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { body: self.body }
+            }
         }
     }
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// ok
-            #[status(http::StatusCode::NO_CONTENT)]
-            NoContent,
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// ok
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -284,15 +327,21 @@ pub mod xml_array_item_names {
     pub const NAME: &str = "xml_array_item_names";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/item-names";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Items named `product`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlArrayItemNamesOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Items named `product`.
+        Ok(types::XmlArrayItemNamesOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -358,15 +407,21 @@ pub mod xml_array_name_without_wrapper {
     pub const NAME: &str = "xml_array_name_without_wrapper";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/unwrapped-name";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// The array's `name` has no effect while its `nodeType` is `none`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlArrayNameWithoutWrapperOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The array's `name` has no effect while its `nodeType` is `none`.
+        Ok(types::XmlArrayNameWithoutWrapperOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -434,15 +489,21 @@ pub mod xml_array_wrapped {
     pub const NAME: &str = "xml_array_wrapped";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A wrapper element named after the property, items too.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlArrayWrappedOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A wrapper element named after the property, items too.
+        Ok(types::XmlArrayWrappedOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -508,15 +569,21 @@ pub mod xml_array_wrapped_item_names {
     pub const NAME: &str = "xml_array_wrapped_item_names";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-item-names";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A wrapper element, items named `product`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlArrayWrappedItemNamesOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A wrapper element, items named `product`.
+        Ok(types::XmlArrayWrappedItemNamesOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -584,15 +651,21 @@ pub mod xml_array_wrapped_renamed {
     pub const NAME: &str = "xml_array_wrapped_renamed";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/arrays/wrapped-renamed";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A wrapper element named `aliens`, items named `product`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlArrayWrappedRenamedOk),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A wrapper element named `aliens`, items named `product`.
+        Ok(types::XmlArrayWrappedRenamedOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -659,15 +732,21 @@ pub mod elements_with_attributes_and_text {
     pub const NAME: &str = "elements_with_attributes_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Each item an element with an attribute and text.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(String),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Each item an element with an attribute and text.
+        Ok(String),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -733,15 +812,21 @@ pub mod referenced_element_with_cdata {
     pub const NAME: &str = "referenced_element_with_cdata";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/docs";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Documentation.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::Documentation),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Documentation.
+        Ok(types::Documentation),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -806,15 +891,21 @@ pub mod ordered_elements {
     pub const NAME: &str = "ordered_elements";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/one-two-three";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// A sequence of elements, and `null` as `xsi:nil`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(String),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A sequence of elements, and `null` as `xsi:nil`.
+        Ok(String),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -879,15 +970,21 @@ pub mod ordered_elements_and_text {
     pub const NAME: &str = "ordered_elements_and_text";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/report";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Response {
-            /// Text and elements interleaved.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(String),
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Text and elements interleaved.
+        Ok(String),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
@@ -953,15 +1050,21 @@ pub mod xml_with_null_values {
     pub const NAME: &str = "xml_with_null_values";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/product";
-    ::honig::responses! {
-        #[derive(Debug, Clone, PartialEq)]
-        pub enum Response {
-            /// Empty objects and `null`.
-            #[status(http::StatusCode::OK)]
-            #[show_body]
-            Ok(types::XmlWithNullValuesOk),
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Response {
+        /// Empty objects and `null`.
+        Ok(types::XmlWithNullValuesOk),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => {
+                    write!(f, "status 200 (Ok): {}", __private::JsonText(body))
+                }
+            }
         }
     }
+    impl std::error::Error for Response {}
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]

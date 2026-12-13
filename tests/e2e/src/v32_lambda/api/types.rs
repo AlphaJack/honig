@@ -39,17 +39,93 @@ impl GetItemOk {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain GetItemOk => super::GetItemOk;
-        required {
-            id: R0: String = "id",
-            tags: R1: Vec<String> = "tags",
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetItemOk<Id = ::honig::Unset, Tags = ::honig::Unset> {
+        id: Option<String>,
+        tags: Option<Vec<String>>,
+        trace: Option<String>,
+        session: Option<String>,
+        source_ip: Option<String>,
+        __state: ::core::marker::PhantomData<(Id, Tags)>,
+    }
+    impl GetItemOk {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                tags: None,
+                trace: None,
+                session: None,
+                source_ip: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            trace: String = "trace",
-            session: String = "session",
-            source_ip: String = "sourceIp",
+    }
+    impl Default for GetItemOk {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
+    }
+    impl super::GetItemOk {
+        pub fn builder() -> GetItemOk {
+            GetItemOk::new()
+        }
+    }
+    impl<Id, Tags> GetItemOk<Id, Tags> {
+        fn with_state<IdNext, TagsNext>(self) -> GetItemOk<IdNext, TagsNext> {
+            GetItemOk {
+                id: self.id,
+                tags: self.tags,
+                trace: self.trace,
+                session: self.session,
+                source_ip: self.source_ip,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Tags> GetItemOk<::honig::Unset, Tags> {
+        pub fn id(
+            mut self,
+            value: impl Into<String>,
+        ) -> GetItemOk<::honig::Set<String>, Tags> {
+            self.id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Id> GetItemOk<Id, ::honig::Unset> {
+        pub fn tags(
+            mut self,
+            value: impl Into<Vec<String>>,
+        ) -> GetItemOk<Id, ::honig::Set<Vec<String>>> {
+            self.tags = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Id, Tags> GetItemOk<Id, Tags> {
+        pub fn trace(mut self, value: impl Into<String>) -> Self {
+            self.trace = Some(value.into());
+            self
+        }
+        pub fn session(mut self, value: impl Into<String>) -> Self {
+            self.session = Some(value.into());
+            self
+        }
+        pub fn source_ip(mut self, value: impl Into<String>) -> Self {
+            self.source_ip = Some(value.into());
+            self
+        }
+    }
+    impl GetItemOk<::honig::Set<String>, ::honig::Set<Vec<String>>> {
+        #[must_use]
+        pub fn build(self) -> super::GetItemOk {
+            super::GetItemOk {
+                id: __private::set_value(self.id),
+                tags: __private::set_value(self.tags),
+                trace: self.trace,
+                session: self.session,
+                source_ip: self.source_ip,
+            }
+        }
     }
 }

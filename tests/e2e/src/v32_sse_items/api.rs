@@ -28,8 +28,8 @@
 )]
 pub use ::honig::{
     ApiError, Body, Bytes, ClientError, Framing, HandlerRequest, ItemStream, Items,
-    Operation, Pending, Rejection, Request, Response, SatisfiedSecurity, ServerUrl,
-    Streamed, Transport, http, send,
+    Operation, Pending, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Set,
+    Streamed, Transport, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

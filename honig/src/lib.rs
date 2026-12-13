@@ -154,7 +154,7 @@ pub mod __private {
     pub use crate::base64::*;
     pub use crate::binary::*;
     pub use crate::builder::{Builder, parse_field};
-    pub use crate::builder_typestate::parse_unless_failed;
+    pub use crate::builder_typestate::{parse_unless_failed, set_value};
     /// Library types of formats, decoded with their text checked.
     pub mod formats {
         pub use crate::formats::*;

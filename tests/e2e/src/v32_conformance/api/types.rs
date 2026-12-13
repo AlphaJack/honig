@@ -24,8 +24,19 @@ pub enum Product {
     Jar(ProductJar),
     Candle(ProductCandle),
 }
-::honig::union_serialize!(Product { Candle, Jar });
-::honig::tagged_deserialize!(Product);
+impl serde::Serialize for Product {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Jar(v) => serde::Serialize::serialize(v, s),
+            Self::Candle(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for Product {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        __private::tagged::<D, Self>(d)
+    }
+}
 impl<'de> __private::TaggedUnion<'de> for Product {
     const TAG: &'static str = "kind";
     fn knows(tag: &str) -> bool {
@@ -41,14 +52,9 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("Jar") => 0,
-            Some("Candle") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Candle),
+        match v.tag("kind").as_deref() {
+            Some("Jar") => v.decode_into(Self::Jar),
+            Some("Candle") => v.decode_into(Self::Candle),
             _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
@@ -235,67 +241,284 @@ impl UploadBodyMeta {
 }
 pub mod builders {
     use super::super::types;
-    ::honig::typestate_builder! {
-        plain Closed => super::Closed; required {} optional { a : String = "a" } fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Closed {
+        a: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
     }
-    ::honig::typestate_builder! {
-        plain Jar => super::Jar;
-        required {}
-        optional {
-            raw: bool = "raw",
-        }
-        fixed {
-            kind: types::JarKind {},
-        }
-    }
-    ::honig::typestate_builder! {
-        plain Candle => super::Candle;
-        required {}
-        optional {
-            scented: bool = "scented",
-        }
-        fixed {
-            kind: types::CandleKind {},
+    impl Closed {
+        pub const fn new() -> Self {
+            Self {
+                a: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
     }
-    ::honig::typestate_builder! {
-        plain ProductJar => super::ProductJar;
-        required {}
-        optional {
-            raw: bool = "raw",
-        }
-        fixed {
-            kind: types::ProductJarKind {},
+    impl Default for Closed {
+        fn default() -> Self {
+            Self::new()
         }
     }
-    ::honig::typestate_builder! {
-        plain ProductCandle => super::ProductCandle;
-        required {}
-        optional {
-            scented: bool = "scented",
-        }
-        fixed {
-            kind: types::ProductCandleKind {},
+    impl super::Closed {
+        pub fn builder() -> Closed {
+            Closed::new()
         }
     }
-    ::honig::typestate_builder! {
-        plain UploadBody => super::UploadBody;
-        required {}
-        optional {
-            name: String = "name",
-            count: i64 = "count",
-            meta: types::UploadBodyMeta = "meta",
-            file: ::honig::Binary = "file",
-            tags: Vec<String> = "tags",
+    impl Closed {
+        pub fn a(mut self, value: impl Into<String>) -> Self {
+            self.a = Some(value.into());
+            self
         }
-        fixed {}
+        #[must_use]
+        pub fn build(self) -> super::Closed {
+            super::Closed { a: self.a }
+        }
     }
-    ::honig::typestate_builder! {
-        plain UploadBodyMeta => super::UploadBodyMeta;
-        required {}
-        optional {
-            x: i64 = "x",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Jar {
+        raw: Option<bool>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl Jar {
+        pub const fn new() -> Self {
+            Self {
+                raw: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
+    }
+    impl Default for Jar {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Jar {
+        pub fn builder() -> Jar {
+            Jar::new()
+        }
+    }
+    impl Jar {
+        pub fn raw(mut self, value: impl Into<bool>) -> Self {
+            self.raw = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Jar {
+            super::Jar {
+                raw: self.raw,
+                kind: types::JarKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Candle {
+        scented: Option<bool>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl Candle {
+        pub const fn new() -> Self {
+            Self {
+                scented: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Candle {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Candle {
+        pub fn builder() -> Candle {
+            Candle::new()
+        }
+    }
+    impl Candle {
+        pub fn scented(mut self, value: impl Into<bool>) -> Self {
+            self.scented = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Candle {
+            super::Candle {
+                scented: self.scented,
+                kind: types::CandleKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductJar {
+        raw: Option<bool>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ProductJar {
+        pub const fn new() -> Self {
+            Self {
+                raw: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductJar {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductJar {
+        pub fn builder() -> ProductJar {
+            ProductJar::new()
+        }
+    }
+    impl ProductJar {
+        pub fn raw(mut self, value: impl Into<bool>) -> Self {
+            self.raw = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ProductJar {
+            super::ProductJar {
+                raw: self.raw,
+                kind: types::ProductJarKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductCandle {
+        scented: Option<bool>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ProductCandle {
+        pub const fn new() -> Self {
+            Self {
+                scented: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductCandle {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductCandle {
+        pub fn builder() -> ProductCandle {
+            ProductCandle::new()
+        }
+    }
+    impl ProductCandle {
+        pub fn scented(mut self, value: impl Into<bool>) -> Self {
+            self.scented = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ProductCandle {
+            super::ProductCandle {
+                scented: self.scented,
+                kind: types::ProductCandleKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBody {
+        name: Option<String>,
+        count: Option<i64>,
+        meta: Option<types::UploadBodyMeta>,
+        file: Option<::honig::Binary>,
+        tags: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl UploadBody {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                count: None,
+                meta: None,
+                file: None,
+                tags: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadBody {
+        pub fn builder() -> UploadBody {
+            UploadBody::new()
+        }
+    }
+    impl UploadBody {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.name = Some(value.into());
+            self
+        }
+        pub fn count(mut self, value: impl Into<i64>) -> Self {
+            self.count = Some(value.into());
+            self
+        }
+        pub fn meta(mut self, value: impl Into<types::UploadBodyMeta>) -> Self {
+            self.meta = Some(value.into());
+            self
+        }
+        pub fn file(mut self, value: impl Into<::honig::Binary>) -> Self {
+            self.file = Some(value.into());
+            self
+        }
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.tags = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            super::UploadBody {
+                name: self.name,
+                count: self.count,
+                meta: self.meta,
+                file: self.file,
+                tags: self.tags,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyMeta {
+        x: Option<i64>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl UploadBodyMeta {
+        pub const fn new() -> Self {
+            Self {
+                x: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for UploadBodyMeta {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::UploadBodyMeta {
+        pub fn builder() -> UploadBodyMeta {
+            UploadBodyMeta::new()
+        }
+    }
+    impl UploadBodyMeta {
+        pub fn x(mut self, value: impl Into<i64>) -> Self {
+            self.x = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyMeta {
+            super::UploadBodyMeta { x: self.x }
+        }
     }
 }

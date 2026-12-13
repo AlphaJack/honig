@@ -323,13 +323,28 @@ pub enum ElementsWithAttributesAndTextOkItem {
     Object(ElementsWithAttributesAndTextOkItemObject),
     Other(serde_json::Value),
 }
-::honig::union_serialize!(ElementsWithAttributesAndTextOkItem { Object, Other });
-::honig::by_kind_deserialize!(
-    ElementsWithAttributesAndTextOkItem AnyOf {
-        Object => Object,
-    };
-    Null | Bool | Integer | Number | String | Array => Other
-);
+impl serde::Serialize for ElementsWithAttributesAndTextOkItem {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Object(v) => serde::Serialize::serialize(v, s),
+            Self::Other(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ElementsWithAttributesAndTextOkItem {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <__private::Content<'de> as serde::Deserialize>::deserialize(d)?;
+        match v.kind() {
+            __private::Kind::Object => v.decode_into(Self::Object),
+            __private::Kind::Null
+            | __private::Kind::Bool
+            | __private::Kind::Integer
+            | __private::Kind::Number
+            | __private::Kind::String
+            | __private::Kind::Array => Ok(Self::Other(v.into_value())),
+        }
+    }
+}
 impl From<ElementsWithAttributesAndTextOkItemObject>
 for ElementsWithAttributesAndTextOkItem {
     fn from(branch: ElementsWithAttributesAndTextOkItemObject) -> Self {
@@ -445,98 +460,483 @@ impl __private::XmlShape for XmlWithNullValuesOk {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain Person => super::Person;
-        required {}
-        optional {
-            id: i32 = "id",
-            name: String = "name",
-        }
-        fixed {}
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Person {
+        id: Option<i32>,
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
     }
-    ::honig::typestate_builder! {
-        plain Documentation => super::Documentation;
-        required {}
-        optional {
-            content: String = "content",
+    impl Person {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain NoXmlObjectOk => super::NoXmlObjectOk;
-        required {}
-        optional {
-            products: String = "products",
+    impl Default for Person {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain NoXmlObjectArrayOk => super::NoXmlObjectArrayOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
+    impl super::Person {
+        pub fn builder() -> Person {
+            Person::new()
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain XmlArrayItemNamesOk => super::XmlArrayItemNamesOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
+    impl Person {
+        pub fn id(mut self, value: impl Into<i32>) -> Self {
+            self.id = Some(value.into());
+            self
         }
-        fixed {}
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.name = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Person {
+            super::Person {
+                id: self.id,
+                name: self.name,
+            }
+        }
     }
-    ::honig::typestate_builder! {
-        plain XmlArrayNameWithoutWrapperOk => super::XmlArrayNameWithoutWrapperOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
-        }
-        fixed {}
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Documentation {
+        content: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
     }
-    ::honig::typestate_builder! {
-        plain XmlArrayWrappedOk => super::XmlArrayWrappedOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
+    impl Documentation {
+        pub const fn new() -> Self {
+            Self {
+                content: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain XmlArrayWrappedItemNamesOk => super::XmlArrayWrappedItemNamesOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
+    impl Default for Documentation {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain XmlArrayWrappedRenamedOk => super::XmlArrayWrappedRenamedOk;
-        required {}
-        optional {
-            products: Vec<String> = "products",
+    impl super::Documentation {
+        pub fn builder() -> Documentation {
+            Documentation::new()
         }
-        fixed {}
     }
-    ::honig::typestate_builder! {
-        plain ElementsWithAttributesAndTextOkItemObject => super::ElementsWithAttributesAndTextOkItemObject;
-        required {}
-        optional {
-            kind: String = "kind",
-            name: String = "name",
+    impl Documentation {
+        pub fn content(mut self, value: impl Into<String>) -> Self {
+            self.content = Some(value.into());
+            self
         }
-        fixed {}
+        #[must_use]
+        pub fn build(self) -> super::Documentation {
+            super::Documentation {
+                content: self.content,
+            }
+        }
     }
-    ::honig::typestate_builder! {
-        plain XmlWithNullValuesOk => super::XmlWithNullValuesOk;
-        required {
-            count: R0: Option<f64> = "count",
-            description: R1: String = "description",
-            related: R2: Option<std::collections::BTreeMap<String, serde_json::Value>> = "related",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct NoXmlObjectOk {
+        products: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl NoXmlObjectOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {
-            rating: String = "rating",
+    }
+    impl Default for NoXmlObjectOk {
+        fn default() -> Self {
+            Self::new()
         }
-        fixed {}
+    }
+    impl super::NoXmlObjectOk {
+        pub fn builder() -> NoXmlObjectOk {
+            NoXmlObjectOk::new()
+        }
+    }
+    impl NoXmlObjectOk {
+        pub fn products(mut self, value: impl Into<String>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::NoXmlObjectOk {
+            super::NoXmlObjectOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct NoXmlObjectArrayOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl NoXmlObjectArrayOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for NoXmlObjectArrayOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::NoXmlObjectArrayOk {
+        pub fn builder() -> NoXmlObjectArrayOk {
+            NoXmlObjectArrayOk::new()
+        }
+    }
+    impl NoXmlObjectArrayOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::NoXmlObjectArrayOk {
+            super::NoXmlObjectArrayOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlArrayItemNamesOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl XmlArrayItemNamesOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlArrayItemNamesOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlArrayItemNamesOk {
+        pub fn builder() -> XmlArrayItemNamesOk {
+            XmlArrayItemNamesOk::new()
+        }
+    }
+    impl XmlArrayItemNamesOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::XmlArrayItemNamesOk {
+            super::XmlArrayItemNamesOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlArrayNameWithoutWrapperOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl XmlArrayNameWithoutWrapperOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlArrayNameWithoutWrapperOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlArrayNameWithoutWrapperOk {
+        pub fn builder() -> XmlArrayNameWithoutWrapperOk {
+            XmlArrayNameWithoutWrapperOk::new()
+        }
+    }
+    impl XmlArrayNameWithoutWrapperOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::XmlArrayNameWithoutWrapperOk {
+            super::XmlArrayNameWithoutWrapperOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlArrayWrappedOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl XmlArrayWrappedOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlArrayWrappedOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlArrayWrappedOk {
+        pub fn builder() -> XmlArrayWrappedOk {
+            XmlArrayWrappedOk::new()
+        }
+    }
+    impl XmlArrayWrappedOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::XmlArrayWrappedOk {
+            super::XmlArrayWrappedOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlArrayWrappedItemNamesOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl XmlArrayWrappedItemNamesOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlArrayWrappedItemNamesOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlArrayWrappedItemNamesOk {
+        pub fn builder() -> XmlArrayWrappedItemNamesOk {
+            XmlArrayWrappedItemNamesOk::new()
+        }
+    }
+    impl XmlArrayWrappedItemNamesOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::XmlArrayWrappedItemNamesOk {
+            super::XmlArrayWrappedItemNamesOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlArrayWrappedRenamedOk {
+        products: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl XmlArrayWrappedRenamedOk {
+        pub const fn new() -> Self {
+            Self {
+                products: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlArrayWrappedRenamedOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlArrayWrappedRenamedOk {
+        pub fn builder() -> XmlArrayWrappedRenamedOk {
+            XmlArrayWrappedRenamedOk::new()
+        }
+    }
+    impl XmlArrayWrappedRenamedOk {
+        pub fn products(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.products = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::XmlArrayWrappedRenamedOk {
+            super::XmlArrayWrappedRenamedOk {
+                products: self.products,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ElementsWithAttributesAndTextOkItemObject {
+        kind: Option<String>,
+        name: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ElementsWithAttributesAndTextOkItemObject {
+        pub const fn new() -> Self {
+            Self {
+                kind: None,
+                name: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ElementsWithAttributesAndTextOkItemObject {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ElementsWithAttributesAndTextOkItemObject {
+        pub fn builder() -> ElementsWithAttributesAndTextOkItemObject {
+            ElementsWithAttributesAndTextOkItemObject::new()
+        }
+    }
+    impl ElementsWithAttributesAndTextOkItemObject {
+        pub fn kind(mut self, value: impl Into<String>) -> Self {
+            self.kind = Some(value.into());
+            self
+        }
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.name = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ElementsWithAttributesAndTextOkItemObject {
+            super::ElementsWithAttributesAndTextOkItemObject {
+                kind: self.kind,
+                name: self.name,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct XmlWithNullValuesOk<
+        Count = ::honig::Unset,
+        Description = ::honig::Unset,
+        Related = ::honig::Unset,
+    > {
+        count: Option<Option<f64>>,
+        description: Option<String>,
+        related: Option<Option<std::collections::BTreeMap<String, serde_json::Value>>>,
+        rating: Option<String>,
+        __state: ::core::marker::PhantomData<(Count, Description, Related)>,
+    }
+    impl XmlWithNullValuesOk {
+        pub const fn new() -> Self {
+            Self {
+                count: None,
+                description: None,
+                related: None,
+                rating: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for XmlWithNullValuesOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::XmlWithNullValuesOk {
+        pub fn builder() -> XmlWithNullValuesOk {
+            XmlWithNullValuesOk::new()
+        }
+    }
+    impl<Count, Description, Related> XmlWithNullValuesOk<Count, Description, Related> {
+        fn with_state<CountNext, DescriptionNext, RelatedNext>(
+            self,
+        ) -> XmlWithNullValuesOk<CountNext, DescriptionNext, RelatedNext> {
+            XmlWithNullValuesOk {
+                count: self.count,
+                description: self.description,
+                related: self.related,
+                rating: self.rating,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<
+        Description,
+        Related,
+    > XmlWithNullValuesOk<::honig::Unset, Description, Related> {
+        pub fn count(
+            mut self,
+            value: impl Into<Option<f64>>,
+        ) -> XmlWithNullValuesOk<::honig::Set<Option<f64>>, Description, Related> {
+            self.count = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Count, Related> XmlWithNullValuesOk<Count, ::honig::Unset, Related> {
+        pub fn description(
+            mut self,
+            value: impl Into<String>,
+        ) -> XmlWithNullValuesOk<Count, ::honig::Set<String>, Related> {
+            self.description = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Count, Description> XmlWithNullValuesOk<Count, Description, ::honig::Unset> {
+        pub fn related(
+            mut self,
+            value: impl Into<
+                Option<std::collections::BTreeMap<String, serde_json::Value>>,
+            >,
+        ) -> XmlWithNullValuesOk<
+            Count,
+            Description,
+            ::honig::Set<Option<std::collections::BTreeMap<String, serde_json::Value>>>,
+        > {
+            self.related = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Count, Description, Related> XmlWithNullValuesOk<Count, Description, Related> {
+        pub fn rating(mut self, value: impl Into<String>) -> Self {
+            self.rating = Some(value.into());
+            self
+        }
+    }
+    impl XmlWithNullValuesOk<
+        ::honig::Set<Option<f64>>,
+        ::honig::Set<String>,
+        ::honig::Set<Option<std::collections::BTreeMap<String, serde_json::Value>>>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::XmlWithNullValuesOk {
+            super::XmlWithNullValuesOk {
+                count: __private::set_value(self.count),
+                description: __private::set_value(self.description),
+                related: __private::set_value(self.related),
+                rating: self.rating,
+            }
+        }
     }
 }

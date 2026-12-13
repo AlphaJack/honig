@@ -232,12 +232,6 @@ pub(super) fn union_deserialize_impl(
     // A buffered number is an `f64`. So a union that contains a `Decimal` decodes from the JSON text instead. An
     // untagged one pays one parse per branch that it tries. A tagged one parses its tag and then parses the one branch.
     let exact = u.variants.iter().any(|v| space.has_decimal(&v.ty));
-    if !exact
-        && u.mode == UnionMode::ByKind
-        && let Some(m) = by_kind_macro(space, n, u)
-    {
-        return m;
-    }
     let property = match &u.mode {
         UnionMode::Tagged { property, .. } if !exact => property,
         UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => {
@@ -275,7 +269,11 @@ pub(super) fn union_deserialize_impl(
     let tag_arg = if all.is_empty() { quote!(_tag) } else { quote!(tag) };
     let d_arg = if all.is_empty() { quote!(_d) } else { quote!(d) };
     quote! {
-        ::honig::tagged_deserialize!(#n);
+        impl<'de> serde::Deserialize<'de> for #n {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                ::honig::__private::tagged::<D, Self>(d)
+            }
+        }
         impl<'de> ::honig::__private::TaggedUnion<'de> for #n {
             const TAG: &'static str = #property;
             fn knows(#tag_arg: &str) -> bool {
@@ -353,29 +351,30 @@ pub(super) fn declares_tag(space: &Space<'_>, t: &Ty, property: &str, tag: &str)
     matches!(&space.types.get(*id).kind, Kind::Struct(s) if s.fields.iter().any(|f| f.wire == property && f.required && holds(&f.ty)))
 }
 
-/// Returns `Serialize` of the union `n` through `::honig::union_serialize!`: each variant as its value, and a variant
+/// Returns `Serialize` of the union `n`: each variant as its value, and a variant
 /// whose struct does not carry its tag with the tag put in.
 pub(super) fn union_serialize(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union, other: bool) -> TokenStream {
-    let (mut direct, mut tagged) = (vec![], vec![]);
-    for v in &u.variants {
+    let arms = u.variants.iter().map(|v| {
         let name = pascal_ident(&v.name);
         match (&u.mode, v.tags.first()) {
             // The struct carries the tag: its value is the caller's to keep right.
             (UnionMode::Tagged { property, .. }, Some(tag)) if !declares_tag(space, &v.ty, property, tag) => {
-                tagged.push(quote!(#name => #tag));
+                quote!(Self::#name(v) => ::honig::__private::serialize_tagged(v, #property, #tag, s),)
             }
-            _ => direct.push(name),
+            _ => quote!(Self::#name(v) => serde::Serialize::serialize(v, s),),
+        }
+    });
+    let other = other.then(|| quote!(Self::Other(v) => serde::Serialize::serialize(v, s),));
+    quote! {
+        impl serde::Serialize for #n {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                match self {
+                    #(#arms)*
+                    #other
+                }
+            }
         }
     }
-    // Sorted: the impls do not depend on the order of the variants, and a reorder of the description changes nothing.
-    direct.sort_by_key(ToString::to_string);
-    tagged.sort_by_key(ToString::to_string);
-    direct.extend(other.then(|| ident("Other")));
-    let tagged = match &u.mode {
-        UnionMode::Tagged { property, .. } if !tagged.is_empty() => quote!(#property { #(#tagged),* }),
-        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => TokenStream::new(),
-    };
-    quote!(::honig::union_serialize!(#n { #(#direct),* } #tagged);)
 }
 
 /// Returns the buffered value `v` decoded into variant `name` of type `t`. A library type has its text checked first.
@@ -421,37 +420,24 @@ pub(super) fn union_deserialize(space: &Space<'_>, def: &TypeDef, u: &Union, mem
                 .filter(|(i, v)| !v.tags.is_empty() && *default != Some(*i))
                 .map(|(_, v)| v)
                 .collect();
-            let picks = tagged.iter().enumerate().map(|(i, v)| {
+            let arms = tagged.iter().map(|v| {
                 let tags = v.tags.iter().map(|t| lit(t));
-                let i = proc_macro2::Literal::usize_unsuffixed(i);
-                quote!(Some(#(#tags)|*) => #i,)
+                let c = conv(space, &pascal(&v.name), &v.ty);
+                quote!(Some(#(#tags)|*) => #c,)
             });
-            let arms = tagged.iter().enumerate().map(|(i, v)| {
-                let (i, c) = (proc_macro2::Literal::usize_unsuffixed(i), conv(space, &pascal(&v.name), &v.ty));
-                quote!(#i => #c,)
-            });
+            // The tag borrows `v`: `Other` keeps a copy of it.
             let fallback = match default {
                 Some(i) => conv(space, &pascal(&u.variants[*i].name), &u.variants[*i].ty),
+                None if has_other(u) => quote!(Ok(Self::Other(v.clone().into_value()))),
                 None => no_variant(u),
             };
-            let none = proc_macro2::Literal::usize_unsuffixed(tagged.len());
             // A lenient client decodes a tag that matches no variant as `Other`: the server added the member. A value
             // without a tag still fails.
-            let (added_pick, added_arm) = if reads_added(def, u) {
-                let added = proc_macro2::Literal::usize_unsuffixed(tagged.len() + 1);
-                (quote!(Some(_) => #added,), quote!(#added => Ok(Self::Other(v.into_value())),))
-            } else {
-                (TokenStream::new(), TokenStream::new())
-            };
+            let added = reads_added(def, u).then(|| quote!(Some(_) => Ok(Self::Other(v.clone().into_value())),));
             quote! {
-                let which = match v.tag(#property).as_deref() {
-                    #(#picks)*
-                    #added_pick
-                    _ => #none,
-                };
-                match which {
+                match v.tag(#property).as_deref() {
                     #(#arms)*
-                    #added_arm
+                    #added
                     _ => #fallback,
                 }
             }
@@ -755,26 +741,6 @@ fn kind_arms<'u>(space: &Space<'_>, u: &'u Union) -> (Vec<KindArm<'u>>, Vec<Json
     }
     let rest = JsonKind::VALUES.iter().copied().filter(|k| !covered.contains(k)).collect();
     (arms, rest)
-}
-
-/// Returns `::honig::by_kind_deserialize!` of the union `n`: each JSON kind decodes as its variant. `None` where a
-/// variant checks its text through a library format or the union is open: [`by_kind`] writes those.
-fn by_kind_macro(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> Option<TokenStream> {
-    let (arms, rest) = kind_arms(space, u);
-    if u.open || arms.iter().any(|(_, _, t)| holds(space, t).is_some()) {
-        return None;
-    }
-    let arms = arms.iter().map(|(ks, name, _)| {
-        let (ks, v) = (ks.iter().map(|k| kind_name(*k)), ident(name));
-        quote!(#(#ks)|* => #v)
-    });
-    let rest = (!rest.is_empty()).then(|| {
-        let ks = rest.iter().map(|k| kind_name(*k));
-        let fallback = if has_other(u) { quote!(Other) } else { quote!(none) };
-        quote!(; #(#ks)|* => #fallback)
-    });
-    let keyword = if u.exclusive { quote!(OneOf) } else { quote!(AnyOf) };
-    Some(quote!(::honig::by_kind_deserialize!(#n #keyword { #(#arms),* } #rest);))
 }
 
 /// Returns `match v.kind()`: every kind is named and there is no wildcard.

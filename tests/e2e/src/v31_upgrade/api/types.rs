@@ -24,13 +24,47 @@ impl GetFileOk {
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain GetFileOk => super::GetFileOk;
-        required {}
-        optional {
-            path: String = "path",
-            filter: String = "filter",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetFileOk {
+        path: Option<String>,
+        filter: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl GetFileOk {
+        pub const fn new() -> Self {
+            Self {
+                path: None,
+                filter: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        fixed {}
+    }
+    impl Default for GetFileOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::GetFileOk {
+        pub fn builder() -> GetFileOk {
+            GetFileOk::new()
+        }
+    }
+    impl GetFileOk {
+        pub fn path(mut self, value: impl Into<String>) -> Self {
+            self.path = Some(value.into());
+            self
+        }
+        pub fn filter(mut self, value: impl Into<String>) -> Self {
+            self.filter = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::GetFileOk {
+            super::GetFileOk {
+                path: self.path,
+                filter: self.filter,
+            }
+        }
     }
 }

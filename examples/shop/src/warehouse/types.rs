@@ -36,14 +36,93 @@ impl StockJars {
 }
 ::honig::checked_num_impls!(StockJars, i32);
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        Stock => super::Stock;
-        required {
-            sku: R0: String = "sku",
-            jars: R1: types::StockJars = "jars",
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Stock<Sku = ::honig::Unset, Jars = ::honig::Unset> {
+        sku: Option<String>,
+        jars: Option<types::StockJars>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Sku, Jars)>,
+    }
+    impl Stock {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                jars: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
+    }
+    impl Default for Stock {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Stock {
+        pub fn builder() -> Stock {
+            Stock::new()
+        }
+    }
+    impl<Sku, Jars> Stock<Sku, Jars> {
+        fn with_state<SkuNext, JarsNext>(self) -> Stock<SkuNext, JarsNext> {
+            Stock {
+                sku: self.sku,
+                jars: self.jars,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Jars> Stock<::honig::Unset, Jars> {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Stock<::honig::Checked<String>, Jars> {
+            let (value, error) = __private::parse_unless_failed(
+                "sku",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.sku = value.or(self.sku);
+            self.with_state()
+        }
+    }
+    impl<Sku> Stock<Sku, ::honig::Unset> {
+        pub fn jars(
+            mut self,
+            value: impl TryInto<types::StockJars, Error: ::core::fmt::Display>,
+        ) -> Stock<Sku, ::honig::Checked<types::StockJars>> {
+            let (value, error) = __private::parse_unless_failed(
+                "jars",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.jars = value.or(self.jars);
+            self.with_state()
+        }
+    }
+    impl Stock<::honig::Checked<String>, ::honig::Checked<types::StockJars>> {
+        pub fn build(self) -> Result<super::Stock, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(sku) = self.sku else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(jars) = self.jars else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Stock { sku, jars };
+            Ok(value)
+        }
     }
 }

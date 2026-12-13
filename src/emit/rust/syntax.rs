@@ -31,60 +31,11 @@ pub(crate) fn snake_ident(n: &Name) -> Ident {
     ident(&snake(n))
 }
 
-/// One member of a generated builder: a field of a struct or a parameter of an operation, as `typestate_builder!`
-/// lists it.
-pub(crate) struct Member {
-    name: Ident,
-    setter: Ident,
-    ty: TokenStream,
-    wire: Literal,
-    deprecated: bool,
-}
-
-impl Member {
-    /// Returns the member `name` of type `ty`, which the wire spells `wire`.
-    pub(crate) fn new(name: &Name, ty: TokenStream, wire: &str) -> Self {
-        Self { name: snake_ident(name), setter: builder_setter(name), ty, wire: lit(wire), deprecated: false }
-    }
-
-    /// Marks the setter of an optional member `#[deprecated]` when `deprecated`.
-    pub(crate) const fn deprecated(mut self, deprecated: bool) -> Self {
-        self.deprecated = deprecated;
-        self
-    }
-
-    /// Returns the name of the member and, when it differs, of its setter: `kind` or `new (new_)`.
-    fn named(&self) -> TokenStream {
-        let Self { name, setter, deprecated, .. } = self;
-        let deprecated = deprecated.then(|| quote!(#[deprecated]));
-        if name == setter { quote!(#deprecated #name) } else { quote!(#deprecated #name (#setter)) }
-    }
-
-    /// Returns the entry of the `i`-th required member: the builder's type changes once it is set.
-    pub(crate) fn required(&self, i: usize) -> TokenStream {
-        let (named, Self { ty, wire, .. }) = (self.named(), self);
-        let generic = format_ident!("R{i}");
-        quote!(#named: #generic: #ty = #wire)
-    }
-
-    /// Returns the entry of an optional member that is `None` until it is set.
-    pub(crate) fn option(&self) -> TokenStream {
-        let (named, Self { ty, wire, .. }) = (self.named(), self);
-        quote!(#named: #ty = #wire)
-    }
-
-    /// Returns the entry of an optional member: `wrap` turns the value set into the field, which is `start` until then.
-    pub(crate) fn optional(&self, wrap: &TokenStream, start: &TokenStream) -> TokenStream {
-        let (named, Self { ty, wire, .. }) = (self.named(), self);
-        quote!(#named: #ty = #wire => #wrap, #start)
-    }
-}
-
 /// Returns the setter of a builder for `n`: its snake name, with `_` when that is the name of a method of the builder or
 /// one that clippy reserves for an iterator.
 pub(crate) fn builder_setter(n: &Name) -> Ident {
     let mut setter = snake(n);
-    if ["build", "builder", "iter", "new"].contains(&setter.as_str()) {
+    if ["build", "builder", "iter", "new", "with_state"].contains(&setter.as_str()) {
         setter.push('_');
     }
     ident(&setter)

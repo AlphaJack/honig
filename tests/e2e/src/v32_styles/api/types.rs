@@ -14,14 +14,71 @@ pub type Arr = Vec<String>;
     }
 }
 pub mod builders {
-    ::honig::typestate_builder! {
-        plain Obj => super::Obj;
-        required {
-            r: R0: i64 = "R",
-            g: R1: i64 = "G",
-            b: R2: i64 = "B",
+    use ::honig::__private;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Obj<R = ::honig::Unset, G = ::honig::Unset, B = ::honig::Unset> {
+        r: Option<i64>,
+        g: Option<i64>,
+        b: Option<i64>,
+        __state: ::core::marker::PhantomData<(R, G, B)>,
+    }
+    impl Obj {
+        pub const fn new() -> Self {
+            Self {
+                r: None,
+                g: None,
+                b: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
-        optional {}
-        fixed {}
+    }
+    impl Default for Obj {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Obj {
+        pub fn builder() -> Obj {
+            Obj::new()
+        }
+    }
+    impl<R, G, B> Obj<R, G, B> {
+        fn with_state<RNext, GNext, BNext>(self) -> Obj<RNext, GNext, BNext> {
+            Obj {
+                r: self.r,
+                g: self.g,
+                b: self.b,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<G, B> Obj<::honig::Unset, G, B> {
+        pub fn r(mut self, value: impl Into<i64>) -> Obj<::honig::Set<i64>, G, B> {
+            self.r = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<R, B> Obj<R, ::honig::Unset, B> {
+        pub fn g(mut self, value: impl Into<i64>) -> Obj<R, ::honig::Set<i64>, B> {
+            self.g = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<R, G> Obj<R, G, ::honig::Unset> {
+        pub fn b(mut self, value: impl Into<i64>) -> Obj<R, G, ::honig::Set<i64>> {
+            self.b = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Obj<::honig::Set<i64>, ::honig::Set<i64>, ::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::Obj {
+            super::Obj {
+                r: __private::set_value(self.r),
+                g: __private::set_value(self.g),
+                b: __private::set_value(self.b),
+            }
+        }
     }
 }

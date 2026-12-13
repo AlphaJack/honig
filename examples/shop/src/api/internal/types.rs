@@ -5,8 +5,19 @@ pub enum Product {
     Jar(Jar),
     Course(Course),
 }
-::honig::union_serialize!(Product { Course, Jar });
-::honig::tagged_deserialize!(Product);
+impl serde::Serialize for Product {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Jar(v) => serde::Serialize::serialize(v, s),
+            Self::Course(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for Product {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        __private::tagged::<D, Self>(d)
+    }
+}
 impl<'de> __private::TaggedUnion<'de> for Product {
     const TAG: &'static str = "kind";
     fn knows(tag: &str) -> bool {
@@ -20,14 +31,9 @@ impl<'de> __private::TaggedUnion<'de> for Product {
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("jar") => 0,
-            Some("course") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Course),
+        match v.tag("kind").as_deref() {
+            Some("jar") => v.decode_into(Self::Jar),
+            Some("course") => v.decode_into(Self::Course),
             _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
@@ -346,8 +352,19 @@ pub enum ProductRequest {
     Jar(JarRequest),
     Course(CourseRequest),
 }
-::honig::union_serialize!(ProductRequest { Course, Jar });
-::honig::tagged_deserialize!(ProductRequest);
+impl serde::Serialize for ProductRequest {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Jar(v) => serde::Serialize::serialize(v, s),
+            Self::Course(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ProductRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        __private::tagged::<D, Self>(d)
+    }
+}
 impl<'de> __private::TaggedUnion<'de> for ProductRequest {
     const TAG: &'static str = "kind";
     fn knows(tag: &str) -> bool {
@@ -363,14 +380,9 @@ impl<'de> __private::TaggedUnion<'de> for ProductRequest {
         }
     }
     fn from_content(v: __private::Content<'de>) -> Result<Self, serde_json::Error> {
-        let which = match v.tag("kind").as_deref() {
-            Some("jar") => 0,
-            Some("course") => 1,
-            _ => 2,
-        };
-        match which {
-            0 => v.decode_into(Self::Jar),
-            1 => v.decode_into(Self::Course),
+        match v.tag("kind").as_deref() {
+            Some("jar") => v.decode_into(Self::Jar),
+            Some("course") => v.decode_into(Self::Course),
             _ => Err(__private::fail(__private::Keyword::OneOf, "matches no variant")),
         }
     }
@@ -463,127 +475,879 @@ impl ProductEventRequest {
     }
 }
 pub mod builders {
+    use ::honig::__private;
     use super::super::types;
-    ::honig::typestate_builder! {
-        Jar => super::Jar;
-        required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
-        }
-        optional {
-            raw: bool = "raw",
-            sku: types::JarSku = "sku",
-        }
-        fixed {
-            kind: types::JarKind {},
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Jar<Id = ::honig::Unset, Name = ::honig::Unset> {
+        id: Option<i64>,
+        name: Option<String>,
+        raw: Option<bool>,
+        sku: Option<types::JarSku>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Id, Name)>,
+    }
+    impl Jar {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                name: None,
+                raw: None,
+                sku: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
         }
     }
-    ::honig::typestate_builder! {
-        plain Course => super::Course;
-        required {
-            id: R0: i64 = "id",
-            name: R1: String = "name",
-        }
-        optional {
-            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
-        }
-        fixed {
-            kind: types::CourseKind {},
+    impl Default for Jar {
+        fn default() -> Self {
+            Self::new()
         }
     }
-    ::honig::typestate_builder! {
-        plain ProductEvent => super::ProductEvent;
-        required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::Product = "product",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        plain Error => super::Error;
-        required {
-            message: R0: String = "message",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        StockLine => super::StockLine;
-        required {
-            sku: R0: types::StockLineSku = "sku",
-            jars: R1: types::StockLineJars = "jars",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        plain ExportStarted => super::ExportStarted;
-        required {
-            id: R0: i64 = "id",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        ExportReady => super::ExportReady;
-        required {
-            id: R0: i64 = "id",
-            download: R1: ::honig::UriStr = "download",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        plain Imported => super::Imported;
-        required {
-            lines: R0: i32 = "lines",
-        }
-        optional {}
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        plain PutLabelBody => super::PutLabelBody;
-        required {
-            image: R0: ::honig::Binary = "image",
-        }
-        optional {
-            title: String = "title",
-        }
-        fixed {}
-    }
-    ::honig::typestate_builder! {
-        JarRequest => super::JarRequest;
-        required {
-            name: R0: String = "name",
-        }
-        optional {
-            raw: bool = "raw",
-            sku: types::JarSku = "sku",
-        }
-        fixed {
-            kind: types::JarKind {},
+    impl super::Jar {
+        pub fn builder() -> Jar {
+            Jar::new()
         }
     }
-    ::honig::typestate_builder! {
-        plain CourseRequest => super::CourseRequest;
-        required {
-            name: R0: String = "name",
-        }
-        optional {
-            seats: i32 = "seats" => nullable, ::honig::Nullable::Absent,
-        }
-        fixed {
-            kind: types::CourseKind {},
+    impl<Id, Name> Jar<Id, Name> {
+        fn with_state<IdNext, NameNext>(self) -> Jar<IdNext, NameNext> {
+            Jar {
+                id: self.id,
+                name: self.name,
+                raw: self.raw,
+                sku: self.sku,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
         }
     }
-    ::honig::typestate_builder! {
-        plain ProductEventRequest => super::ProductEventRequest;
-        required {
-            event: R0: types::ProductEventEvent = "event",
-            product: R1: types::ProductRequest = "product",
+    impl<Name> Jar<::honig::Unset, Name> {
+        pub fn id(
+            mut self,
+            value: impl TryInto<i64, Error: ::core::fmt::Display>,
+        ) -> Jar<::honig::Checked<i64>, Name> {
+            let (value, error) = __private::parse_unless_failed(
+                "id",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.id = value.or(self.id);
+            self.with_state()
         }
-        optional {}
-        fixed {}
+    }
+    impl<Id> Jar<Id, ::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Jar<Id, ::honig::Checked<String>> {
+            let (value, error) = __private::parse_unless_failed(
+                "name",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.name = value.or(self.name);
+            self.with_state()
+        }
+    }
+    impl<Id, Name> Jar<Id, Name> {
+        pub fn raw(
+            mut self,
+            value: impl TryInto<bool, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "raw",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.raw = value.or(self.raw);
+            self
+        }
+        pub fn sku(
+            mut self,
+            value: impl TryInto<types::JarSku, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "sku",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.sku = value.or(self.sku);
+            self
+        }
+    }
+    impl Jar<::honig::Checked<i64>, ::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::Jar, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(id) = self.id else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(name) = self.name else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Jar {
+                id,
+                name,
+                raw: self.raw,
+                sku: self.sku,
+                kind: types::JarKind {},
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Course<Id = ::honig::Unset, Name = ::honig::Unset> {
+        id: Option<i64>,
+        name: Option<String>,
+        seats: Option<i32>,
+        __state: ::core::marker::PhantomData<(Id, Name)>,
+    }
+    impl Course {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                name: None,
+                seats: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Course {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Course {
+        pub fn builder() -> Course {
+            Course::new()
+        }
+    }
+    impl<Id, Name> Course<Id, Name> {
+        fn with_state<IdNext, NameNext>(self) -> Course<IdNext, NameNext> {
+            Course {
+                id: self.id,
+                name: self.name,
+                seats: self.seats,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Name> Course<::honig::Unset, Name> {
+        pub fn id(mut self, value: impl Into<i64>) -> Course<::honig::Set<i64>, Name> {
+            self.id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Id> Course<Id, ::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl Into<String>,
+        ) -> Course<Id, ::honig::Set<String>> {
+            self.name = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Id, Name> Course<Id, Name> {
+        pub fn seats(mut self, value: impl Into<i32>) -> Self {
+            self.seats = Some(value.into());
+            self
+        }
+    }
+    impl Course<::honig::Set<i64>, ::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Course {
+            super::Course {
+                id: __private::set_value(self.id),
+                name: __private::set_value(self.name),
+                seats: self
+                    .seats
+                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
+                kind: types::CourseKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductEvent<Event = ::honig::Unset, R1 = ::honig::Unset> {
+        event: Option<types::ProductEventEvent>,
+        product: Option<types::Product>,
+        __state: ::core::marker::PhantomData<(Event, R1)>,
+    }
+    impl ProductEvent {
+        pub const fn new() -> Self {
+            Self {
+                event: None,
+                product: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductEvent {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductEvent {
+        pub fn builder() -> ProductEvent {
+            ProductEvent::new()
+        }
+    }
+    impl<Event, R1> ProductEvent<Event, R1> {
+        fn with_state<EventNext, R1Next>(self) -> ProductEvent<EventNext, R1Next> {
+            ProductEvent {
+                event: self.event,
+                product: self.product,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<R1> ProductEvent<::honig::Unset, R1> {
+        pub fn event(
+            mut self,
+            value: impl Into<types::ProductEventEvent>,
+        ) -> ProductEvent<::honig::Set<types::ProductEventEvent>, R1> {
+            self.event = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Event> ProductEvent<Event, ::honig::Unset> {
+        pub fn product(
+            mut self,
+            value: impl Into<types::Product>,
+        ) -> ProductEvent<Event, ::honig::Set<types::Product>> {
+            self.product = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ProductEvent<
+        ::honig::Set<types::ProductEventEvent>,
+        ::honig::Set<types::Product>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ProductEvent {
+            super::ProductEvent {
+                event: __private::set_value(self.event),
+                product: __private::set_value(self.product),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Error<Message = ::honig::Unset> {
+        message: Option<String>,
+        __state: ::core::marker::PhantomData<(Message,)>,
+    }
+    impl Error {
+        pub const fn new() -> Self {
+            Self {
+                message: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Error {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Error {
+        pub fn builder() -> Error {
+            Error::new()
+        }
+    }
+    impl<Message> Error<Message> {
+        fn with_state<MessageNext>(self) -> Error<MessageNext> {
+            Error {
+                message: self.message,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Error<::honig::Unset> {
+        pub fn message(
+            mut self,
+            value: impl Into<String>,
+        ) -> Error<::honig::Set<String>> {
+            self.message = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Error<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Error {
+            super::Error {
+                message: __private::set_value(self.message),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StockLine<Sku = ::honig::Unset, Jars = ::honig::Unset> {
+        sku: Option<types::StockLineSku>,
+        jars: Option<types::StockLineJars>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Sku, Jars)>,
+    }
+    impl StockLine {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                jars: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for StockLine {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::StockLine {
+        pub fn builder() -> StockLine {
+            StockLine::new()
+        }
+    }
+    impl<Sku, Jars> StockLine<Sku, Jars> {
+        fn with_state<SkuNext, JarsNext>(self) -> StockLine<SkuNext, JarsNext> {
+            StockLine {
+                sku: self.sku,
+                jars: self.jars,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Jars> StockLine<::honig::Unset, Jars> {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<types::StockLineSku, Error: ::core::fmt::Display>,
+        ) -> StockLine<::honig::Checked<types::StockLineSku>, Jars> {
+            let (value, error) = __private::parse_unless_failed(
+                "sku",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.sku = value.or(self.sku);
+            self.with_state()
+        }
+    }
+    impl<Sku> StockLine<Sku, ::honig::Unset> {
+        pub fn jars(
+            mut self,
+            value: impl TryInto<types::StockLineJars, Error: ::core::fmt::Display>,
+        ) -> StockLine<Sku, ::honig::Checked<types::StockLineJars>> {
+            let (value, error) = __private::parse_unless_failed(
+                "jars",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.jars = value.or(self.jars);
+            self.with_state()
+        }
+    }
+    impl StockLine<
+        ::honig::Checked<types::StockLineSku>,
+        ::honig::Checked<types::StockLineJars>,
+    > {
+        pub fn build(self) -> Result<super::StockLine, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(sku) = self.sku else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(jars) = self.jars else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::StockLine { sku, jars };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ExportStarted<Id = ::honig::Unset> {
+        id: Option<i64>,
+        __state: ::core::marker::PhantomData<(Id,)>,
+    }
+    impl ExportStarted {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ExportStarted {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ExportStarted {
+        pub fn builder() -> ExportStarted {
+            ExportStarted::new()
+        }
+    }
+    impl<Id> ExportStarted<Id> {
+        fn with_state<IdNext>(self) -> ExportStarted<IdNext> {
+            ExportStarted {
+                id: self.id,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ExportStarted<::honig::Unset> {
+        pub fn id(mut self, value: impl Into<i64>) -> ExportStarted<::honig::Set<i64>> {
+            self.id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ExportStarted<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::ExportStarted {
+            super::ExportStarted {
+                id: __private::set_value(self.id),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ExportReady<Id = ::honig::Unset, Download = ::honig::Unset> {
+        id: Option<i64>,
+        download: Option<::honig::UriStr>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Id, Download)>,
+    }
+    impl ExportReady {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                download: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ExportReady {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ExportReady {
+        pub fn builder() -> ExportReady {
+            ExportReady::new()
+        }
+    }
+    impl<Id, Download> ExportReady<Id, Download> {
+        fn with_state<IdNext, DownloadNext>(self) -> ExportReady<IdNext, DownloadNext> {
+            ExportReady {
+                id: self.id,
+                download: self.download,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Download> ExportReady<::honig::Unset, Download> {
+        pub fn id(
+            mut self,
+            value: impl TryInto<i64, Error: ::core::fmt::Display>,
+        ) -> ExportReady<::honig::Checked<i64>, Download> {
+            let (value, error) = __private::parse_unless_failed(
+                "id",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.id = value.or(self.id);
+            self.with_state()
+        }
+    }
+    impl<Id> ExportReady<Id, ::honig::Unset> {
+        pub fn download(
+            mut self,
+            value: impl TryInto<::honig::UriStr, Error: ::core::fmt::Display>,
+        ) -> ExportReady<Id, ::honig::Checked<::honig::UriStr>> {
+            let (value, error) = __private::parse_unless_failed(
+                "download",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.download = value.or(self.download);
+            self.with_state()
+        }
+    }
+    impl ExportReady<::honig::Checked<i64>, ::honig::Checked<::honig::UriStr>> {
+        pub fn build(self) -> Result<super::ExportReady, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(id) = self.id else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(download) = self.download else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::ExportReady { id, download };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Imported<Lines = ::honig::Unset> {
+        lines: Option<i32>,
+        __state: ::core::marker::PhantomData<(Lines,)>,
+    }
+    impl Imported {
+        pub const fn new() -> Self {
+            Self {
+                lines: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Imported {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Imported {
+        pub fn builder() -> Imported {
+            Imported::new()
+        }
+    }
+    impl<Lines> Imported<Lines> {
+        fn with_state<LinesNext>(self) -> Imported<LinesNext> {
+            Imported {
+                lines: self.lines,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Imported<::honig::Unset> {
+        pub fn lines(mut self, value: impl Into<i32>) -> Imported<::honig::Set<i32>> {
+            self.lines = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Imported<::honig::Set<i32>> {
+        #[must_use]
+        pub fn build(self) -> super::Imported {
+            super::Imported {
+                lines: __private::set_value(self.lines),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PutLabelBody<Image = ::honig::Unset> {
+        image: Option<::honig::Binary>,
+        title: Option<String>,
+        __state: ::core::marker::PhantomData<(Image,)>,
+    }
+    impl PutLabelBody {
+        pub const fn new() -> Self {
+            Self {
+                image: None,
+                title: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PutLabelBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PutLabelBody {
+        pub fn builder() -> PutLabelBody {
+            PutLabelBody::new()
+        }
+    }
+    impl<Image> PutLabelBody<Image> {
+        fn with_state<ImageNext>(self) -> PutLabelBody<ImageNext> {
+            PutLabelBody {
+                image: self.image,
+                title: self.title,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl PutLabelBody<::honig::Unset> {
+        pub fn image(
+            mut self,
+            value: impl Into<::honig::Binary>,
+        ) -> PutLabelBody<::honig::Set<::honig::Binary>> {
+            self.image = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Image> PutLabelBody<Image> {
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.title = Some(value.into());
+            self
+        }
+    }
+    impl PutLabelBody<::honig::Set<::honig::Binary>> {
+        #[must_use]
+        pub fn build(self) -> super::PutLabelBody {
+            super::PutLabelBody {
+                image: __private::set_value(self.image),
+                title: self.title,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct JarRequest<Name = ::honig::Unset> {
+        name: Option<String>,
+        raw: Option<bool>,
+        sku: Option<types::JarSku>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Name,)>,
+    }
+    impl JarRequest {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                raw: None,
+                sku: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for JarRequest {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::JarRequest {
+        pub fn builder() -> JarRequest {
+            JarRequest::new()
+        }
+    }
+    impl<Name> JarRequest<Name> {
+        fn with_state<NameNext>(self) -> JarRequest<NameNext> {
+            JarRequest {
+                name: self.name,
+                raw: self.raw,
+                sku: self.sku,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl JarRequest<::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> JarRequest<::honig::Checked<String>> {
+            let (value, error) = __private::parse_unless_failed(
+                "name",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.name = value.or(self.name);
+            self.with_state()
+        }
+    }
+    impl<Name> JarRequest<Name> {
+        pub fn raw(
+            mut self,
+            value: impl TryInto<bool, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "raw",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.raw = value.or(self.raw);
+            self
+        }
+        pub fn sku(
+            mut self,
+            value: impl TryInto<types::JarSku, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = __private::parse_unless_failed(
+                "sku",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            self.sku = value.or(self.sku);
+            self
+        }
+    }
+    impl JarRequest<::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::JarRequest, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(name) = self.name else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::JarRequest {
+                name,
+                raw: self.raw,
+                sku: self.sku,
+                kind: types::JarKind {},
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CourseRequest<Name = ::honig::Unset> {
+        name: Option<String>,
+        seats: Option<i32>,
+        __state: ::core::marker::PhantomData<(Name,)>,
+    }
+    impl CourseRequest {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                seats: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for CourseRequest {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::CourseRequest {
+        pub fn builder() -> CourseRequest {
+            CourseRequest::new()
+        }
+    }
+    impl<Name> CourseRequest<Name> {
+        fn with_state<NameNext>(self) -> CourseRequest<NameNext> {
+            CourseRequest {
+                name: self.name,
+                seats: self.seats,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl CourseRequest<::honig::Unset> {
+        pub fn name(
+            mut self,
+            value: impl Into<String>,
+        ) -> CourseRequest<::honig::Set<String>> {
+            self.name = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Name> CourseRequest<Name> {
+        pub fn seats(mut self, value: impl Into<i32>) -> Self {
+            self.seats = Some(value.into());
+            self
+        }
+    }
+    impl CourseRequest<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::CourseRequest {
+            super::CourseRequest {
+                name: __private::set_value(self.name),
+                seats: self
+                    .seats
+                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
+                kind: types::CourseKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductEventRequest<Event = ::honig::Unset, Product = ::honig::Unset> {
+        event: Option<types::ProductEventEvent>,
+        product: Option<types::ProductRequest>,
+        __state: ::core::marker::PhantomData<(Event, Product)>,
+    }
+    impl ProductEventRequest {
+        pub const fn new() -> Self {
+            Self {
+                event: None,
+                product: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductEventRequest {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductEventRequest {
+        pub fn builder() -> ProductEventRequest {
+            ProductEventRequest::new()
+        }
+    }
+    impl<Event, Product> ProductEventRequest<Event, Product> {
+        fn with_state<EventNext, ProductNext>(
+            self,
+        ) -> ProductEventRequest<EventNext, ProductNext> {
+            ProductEventRequest {
+                event: self.event,
+                product: self.product,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Product> ProductEventRequest<::honig::Unset, Product> {
+        pub fn event(
+            mut self,
+            value: impl Into<types::ProductEventEvent>,
+        ) -> ProductEventRequest<::honig::Set<types::ProductEventEvent>, Product> {
+            self.event = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Event> ProductEventRequest<Event, ::honig::Unset> {
+        pub fn product(
+            mut self,
+            value: impl Into<types::ProductRequest>,
+        ) -> ProductEventRequest<Event, ::honig::Set<types::ProductRequest>> {
+            self.product = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ProductEventRequest<
+        ::honig::Set<types::ProductEventEvent>,
+        ::honig::Set<types::ProductRequest>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ProductEventRequest {
+            super::ProductEventRequest {
+                event: __private::set_value(self.event),
+                product: __private::set_value(self.product),
+            }
+        }
     }
 }
