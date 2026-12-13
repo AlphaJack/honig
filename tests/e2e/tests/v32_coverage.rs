@@ -865,19 +865,83 @@ impl hyper::body::Body for Counted {
 /// A declared `Content-Length` past the limit is read on before the 413 too, so the client still sending reads it.
 #[tokio::test]
 async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
-    use tower::ServiceExt as _;
     let service = api::Server::new(Products::default()).max_body_bytes(1 << 20).into_service();
-    let read = Arc::new(AtomicUsize::new(0));
-    let request = Request::post("/v1/products")
+    assert_eq!(read_of_a_refused_body(service).await, 3 << 20);
+}
+
+/// A body that sends one frame past any small limit and then never more. It counts itself in `stalled` once the server
+/// waits for its next frame.
+struct Stalled {
+    sent: bool,
+    stalled: Arc<AtomicUsize>,
+}
+
+impl hyper::body::Body for Stalled {
+    type Data = bytes::Bytes;
+    type Error = Infallible;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        _: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<bytes::Bytes>, Self::Error>>> {
+        if self.sent {
+            self.stalled.fetch_add(1, Ordering::Relaxed);
+            return Poll::Pending;
+        }
+        self.sent = true;
+        Poll::Ready(Some(Ok(Frame::data(bytes::Bytes::from(vec![b' '; 1 << 16])))))
+    }
+}
+
+/// Returns a `createProduct` request with `body` and a declared length of `length` bytes.
+fn create_product<B>(body: B, length: Option<usize>) -> Request<B> {
+    let mut request = Request::post("/v1/products")
         .header("host", "localhost")
         .header(header::AUTHORIZATION, "Bearer t")
-        .header(header::CONTENT_TYPE, "application/json")
-        .header(header::CONTENT_LENGTH, 3 << 20)
-        .body(Counted { left: 3 << 20, read: Arc::clone(&read) })
-        .unwrap();
-    let response = service.oneshot(request).await.unwrap();
+        .header(header::CONTENT_TYPE, "application/json");
+    if let Some(length) = length {
+        request = request.header(header::CONTENT_LENGTH, length);
+    }
+    request.body(body).unwrap()
+}
+
+/// Returns how much of a 3 MiB body past the limit the service reads before its 413.
+async fn read_of_a_refused_body<S>(service: S) -> usize
+where
+    S: tower::Service<Request<Counted>, Response = honig::Response, Error = Infallible>,
+{
+    use tower::ServiceExt as _;
+    let read = Arc::new(AtomicUsize::new(0));
+    let counted = Counted { left: 3 << 20, read: Arc::clone(&read) };
+    let response = service.oneshot(create_product(counted, Some(3 << 20))).await.unwrap();
     assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
-    assert_eq!(read.load(Ordering::Relaxed), 3 << 20);
+    read.load(Ordering::Relaxed)
+}
+
+/// One server reads on 1024 refused bodies at a time. The next one is not read on, until one of them ends.
+#[tokio::test]
+async fn a_server_reads_on_at_most_1024_refused_bodies_at_once() {
+    use tower::ServiceExt as _;
+    const DRAINS: usize = 1024;
+    let service = api::Server::new(Products::default()).max_body_bytes(1 << 10).into_service();
+    let stalled = Arc::new(AtomicUsize::new(0));
+    let draining: Vec<_> = (0..DRAINS)
+        .map(|_| {
+            let body = Stalled { sent: false, stalled: Arc::clone(&stalled) };
+            tokio::spawn(service.clone().oneshot(create_product(body, None)))
+        })
+        .collect();
+    while stalled.load(Ordering::Relaxed) < DRAINS {
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(read_of_a_refused_body(service.clone()).await, 1 << 16, "the first frame only");
+    for task in &draining {
+        task.abort();
+    }
+    for task in draining {
+        assert!(task.await.is_err_and(|e| e.is_cancelled()));
+    }
+    assert_eq!(read_of_a_refused_body(service).await, 2 << 16, "the first frame and one more, past four limits");
 }
 
 /// `max_body_bytes_for` sets the limit of one operation, lower or higher than the limit of the server.

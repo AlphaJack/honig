@@ -29,7 +29,7 @@ use std::task::Poll;
 use tower_layer::{Identity, Layer, Stack};
 use tower_service::Service;
 
-use crate::server::adapter::unread;
+use crate::server::adapter::{Drains, unread};
 use crate::server::conditional::Conditions;
 use crate::server::event::Event;
 use crate::server::operation_request::OperationRequest;
@@ -134,6 +134,7 @@ pub async fn read_body<Id, V>(req: &mut OperationRequest<Id, V>) -> Result<&[u8]
 struct Shared<O: Operations> {
     ops: Arc<O>,
     config: Arc<Config<O::Operation>>,
+    drains: Drains,
 }
 
 /// The server of an API: its operations with the tower layers between routing and each operation.
@@ -250,7 +251,8 @@ impl<O: Operations, L> Server<O, L> {
             Into<Box<dyn std::error::Error + Send + Sync>>,
         <L::Service as Service<OperationRequest<O::Operation, O::Value>>>::Future: Send + 'static,
     {
-        let shared = Arc::new(Shared { ops: Arc::new(self.ops), config: Arc::new(self.config) });
+        let shared =
+            Arc::new(Shared { ops: Arc::new(self.ops), config: Arc::new(self.config), drains: Drains::default() });
         let stack = self.layer.layer(Endpoint { shared: Arc::clone(&shared) });
         ApiService { shared, stack }
     }
@@ -411,7 +413,7 @@ where
             let body = if http_body::Body::is_end_stream(&body) {
                 Body::default()
             } else {
-                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes, http1))
+                Body::stream(unread(body, &head.headers, shared.config.max_body_bytes, http1.then_some(&shared.drains)))
             };
             let mut resp = respond(shared, stack, head, body).await;
             if http1 && resp.status() == http::StatusCode::PAYLOAD_TOO_LARGE {

@@ -1,6 +1,8 @@
 //! The server's one adapter: the `http` crate's types. hyper and axum speak them.
 
 use std::pin::Pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll, ready};
 
 use crate::{ClientError, source::BodyError, source::BodySource, source::CollectFuture};
@@ -17,21 +19,75 @@ const DRAIN_TIME: std::time::Duration = std::time::Duration::from_secs(2);
 /// How much of a body past the limit is read on and dropped, in limits.
 const DRAIN_LIMITS: usize = 4;
 
+/// How many bodies past the limit one server reads on at the same time. Each holds its connection and its buffers while
+/// it is read on, so past this many a refused body is not read on: its connection closes after the answer.
+const DRAINS: usize = 1024;
+
+/// The bodies past the limit that one server reads on now.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Drains(Arc<AtomicUsize>);
+
+impl Drains {
+    /// Returns a place to read on one more body, or `None` when [`DRAINS`] bodies are read on already.
+    fn take(&self) -> Option<Place> {
+        let place = Place(Arc::clone(&self.0));
+        (self.0.fetch_add(1, Ordering::AcqRel) < DRAINS).then_some(place)
+    }
+}
+
+/// One body read on past the limit. Dropping it frees its place.
+struct Place(Arc<AtomicUsize>);
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// What is read of a body after it went past the limit, before the refusal (RFC 9112 section 9.6). Over HTTP/1.1 a
 /// server that stops reading closes the connection, and a client that still sends gets a broken pipe instead of the
-/// answer. Bounded by bytes and by [`DRAIN_TIME`]: a refused body is never received whole.
+/// answer. Bounded by bytes, by [`DRAIN_TIME`] and by [`DRAINS`]: a refused body is never received whole.
 struct Drain {
     left: usize,
     deadline: Option<crate::transport::Pending<'static, ()>>,
+    drains: Option<Drains>,
+    place: Option<Place>,
 }
 
 impl Drain {
-    const fn new(bytes: usize) -> Self {
-        Self { left: bytes, deadline: None }
+    /// Reads on nothing: HTTP/2 refuses the stream and keeps the connection.
+    const fn none() -> Self {
+        Self { left: 0, deadline: None, drains: None, place: None }
+    }
+
+    /// Reads on up to `bytes` while one of the `drains` is free.
+    const fn new(bytes: usize, drains: Drains) -> Self {
+        Self { left: bytes, deadline: None, drains: Some(drains), place: None }
+    }
+
+    /// Reads and drops frames of `body` until the body ends, or the bytes or the time of the drain run out. Reads
+    /// nothing when [`DRAINS`] other bodies are read on already.
+    fn poll<B: http_body::Body<Data = bytes::Bytes> + Unpin>(
+        &mut self,
+        body: &mut B,
+        cx: &mut Context<'_>,
+    ) -> Poll<()> {
+        if self.place.is_none() {
+            self.place = self.drains.take().and_then(|drains| drains.take());
+        }
+        if self.place.is_none() {
+            self.left = 0;
+        }
+        let done = self.read_on(body, cx);
+        if done.is_ready() {
+            self.left = 0;
+            self.place = None;
+        }
+        done
     }
 
     /// Reads and drops frames of `body` until the body ends or the bytes or the time of the drain run out.
-    fn poll<B: http_body::Body<Data = bytes::Bytes> + Unpin>(
+    fn read_on<B: http_body::Body<Data = bytes::Bytes> + Unpin>(
         &mut self,
         body: &mut B,
         cx: &mut Context<'_>,
@@ -69,13 +125,14 @@ pub(crate) struct Unread<B> {
 }
 
 /// Returns `body` left unread for [`Body::stream`](crate::Body::stream). Over HTTP/1 (`http1`) a body past `limit` is
-/// read on and dropped for a while before the refusal. HTTP/2 refuses the stream and keeps the connection.
-pub(crate) fn unread<B>(body: B, headers: &http::HeaderMap, limit: usize, http1: bool) -> crate::ByteStream
+/// read on and dropped for a while before the refusal, while one of the `drains` is free. HTTP/2 refuses the stream and
+/// keeps the connection.
+pub(crate) fn unread<B>(body: B, headers: &http::HeaderMap, limit: usize, drains: Option<&Drains>) -> crate::ByteStream
 where
     B: http_body::Body<Data = bytes::Bytes> + Send + Unpin + 'static,
     B::Error: fmt::Display,
 {
-    let drain = Drain::new(if http1 { limit.saturating_mul(DRAIN_LIMITS) } else { 0 });
+    let drain = drains.map_or(Drain::none(), |drains| Drain::new(limit.saturating_mul(DRAIN_LIMITS), drains.clone()));
     crate::ByteStream::new(Unread { body, hint: content_length(headers), limit, seen: 0, drain })
 }
 
@@ -184,12 +241,12 @@ mod tests {
     fn a_body_of_one_frame_is_not_copied() {
         let frame = bytes::Bytes::from(vec![7; 1 << 10]);
         let read =
-            crate::block_on(read_body(crate::Body::new(frame.clone()), Some(frame.len()), 1 << 20, Drain::new(0)))
+            crate::block_on(read_body(crate::Body::new(frame.clone()), Some(frame.len()), 1 << 20, Drain::none()))
                 .ok()
                 .unwrap_or_default();
         assert_eq!(read.as_ptr(), frame.as_ptr());
         assert!(matches!(
-            crate::block_on(read_body(crate::Body::new(frame), None, 10, Drain::new(0))),
+            crate::block_on(read_body(crate::Body::new(frame), None, 10, Drain::none())),
             Err(BodyError::TooLarge)
         ));
     }
