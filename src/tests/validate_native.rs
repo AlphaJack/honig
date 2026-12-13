@@ -459,3 +459,32 @@ fn query_parameter_names_are_case_sensitive_and_header_names_are_not() {
     assert!(!doc("marker", "Marker", "query"));
     assert!(doc("X-Trace", "x-trace", "header"));
 }
+
+/// A path with a character that a URL path cannot contain is an error at its pointer, in 2.0 and in 3.x. A template
+/// name, a `pchar` and a percent-encoded octet are fine.
+#[test]
+fn a_path_character_outside_a_url_path_is_an_error() {
+    let ok = json!({"get": {"responses": {"200": {"description": "ok"}}}});
+    let paths = json!({
+        "/rooms/{room id}/invite ": ok, "/events#name": ok, "/products?v=2": ok, "/a%2": ok,
+        "/orders/{id}/items;color=red:a@b%2F": ok
+    });
+    for doc in [common::spec("3.1.0", &paths, &json!({})), swagger(&paths, &json!({}))] {
+        let out = check(&doc);
+        let at: Vec<&str> = out
+            .iter()
+            .filter(|m| m.contains("a URL path cannot contain"))
+            .filter_map(|m| m.split(':').next())
+            .collect();
+        assert_eq!(
+            at,
+            [
+                "Error /paths/~1rooms~1{room id}~1invite ",
+                "Error /paths/~1events#name",
+                "Error /paths/~1products?v=2",
+                "Error /paths/~1a%2"
+            ],
+            "{out:#?}"
+        );
+    }
+}

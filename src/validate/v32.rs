@@ -124,6 +124,9 @@ impl V<'_> {
                 if !path.starts_with('/') {
                     self.diags.error(&ptr, "path must start with `/`");
                 }
+                if let Some(message) = super::path_template::path_character(path) {
+                    self.diags.error(&ptr, message);
+                }
                 self.path_item(item, &ptr, Some(path), &schemes);
             }
         }
