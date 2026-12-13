@@ -15,7 +15,7 @@ use super::shared::{
     body_ty, boxed, boxing, content_ty, eq_derive, is_const, param_init, server_url, spec_default, status_code,
     status_value, variant_shape,
 };
-use crate::emit::rust::builder::{Builder, Member};
+use crate::emit::rust::builder::{Builder, Member, Start};
 use crate::emit::rust::names::{off_prelude, pascal_with, snake};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{builder_setter, converts};
@@ -932,7 +932,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         } else {
             Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
                 .deprecated(p.deprecated)
-                .optional(param_start(space, p))
+                .optional(Start::Value(param_start(space, p)))
         });
     }
     if let Some((false, t)) = &body {

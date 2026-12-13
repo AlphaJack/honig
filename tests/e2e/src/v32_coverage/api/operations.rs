@@ -1573,7 +1573,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.limit = value.or(self.limit);
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
                 self
             }
             pub fn tags(
@@ -1586,7 +1588,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.tags = value.or(self.tags);
+                if let Some(value) = value {
+                    self.tags = Some(value);
+                }
                 self
             }
             pub fn filter(
@@ -1602,7 +1606,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.filter = value.or(self.filter);
+                if let Some(value) = value {
+                    self.filter = Some(value);
+                }
                 self
             }
             pub fn expand(
@@ -1615,7 +1621,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.expand = value.or(self.expand);
+                if let Some(value) = value {
+                    self.expand = Some(value);
+                }
                 self
             }
             pub fn session(
@@ -1628,7 +1636,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.session = value.or(self.session);
+                if let Some(value) = value {
+                    self.session = Some(value);
+                }
                 self
             }
             #[deprecated]
@@ -1642,7 +1652,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_rate = value.or(self.x_rate);
+                if let Some(value) = value {
+                    self.x_rate = Some(value);
+                }
                 self
             }
             pub fn empty(
@@ -1655,7 +1667,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.empty = value.or(self.empty);
+                if let Some(value) = value {
+                    self.empty = Some(value);
+                }
                 self
             }
             pub fn x_trace(
@@ -1668,7 +1682,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_trace = value.or(self.x_trace);
+                if let Some(value) = value {
+                    self.x_trace = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -2303,7 +2319,9 @@ pub mod create_product {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -2318,7 +2336,9 @@ pub mod create_product {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_trace = value.or(self.x_trace);
+                if let Some(value) = value {
+                    self.x_trace = Some(value);
+                }
                 self
             }
             pub fn meta_x_part(
@@ -2331,7 +2351,9 @@ pub mod create_product {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.meta_x_part = value.or(self.meta_x_part);
+                if let Some(value) = value {
+                    self.meta_x_part = Some(value);
+                }
                 self
             }
         }
@@ -2663,7 +2685,9 @@ pub mod search_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_trace = value.or(self.x_trace);
+                if let Some(value) = value {
+                    self.x_trace = Some(value);
+                }
                 self
             }
             pub fn body(
@@ -2679,7 +2703,9 @@ pub mod search_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -2930,7 +2956,9 @@ pub mod copy_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_trace = value.or(self.x_trace);
+                if let Some(value) = value {
+                    self.x_trace = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -5655,6 +5683,7 @@ pub mod list_beta_orders {
         impl Params {
             #[must_use]
             pub fn build(self) -> super::Params {
+                let Self { __state: _ } = self;
                 super::Params {
                     channel: types::ListBetaOrdersChannel,
                 }
@@ -9325,7 +9354,9 @@ pub mod new_product {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -9503,7 +9534,9 @@ pub mod on_sold {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {

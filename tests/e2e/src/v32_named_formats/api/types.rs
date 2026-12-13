@@ -63,7 +63,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.at = value.or(self.at);
+            if let Some(value) = value {
+                self.at = Some(value);
+            }
             self.with_state()
         }
     }

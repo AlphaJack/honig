@@ -1358,7 +1358,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.code = value.or(self.code);
+            if let Some(value) = value {
+                self.code = Some(value);
+            }
             self
         }
         pub fn count(
@@ -1371,7 +1373,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.count = value.or(self.count);
+            if let Some(value) = value {
+                self.count = Some(value);
+            }
             self
         }
         pub fn extra(
@@ -1384,7 +1388,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.extra = value.or(self.extra);
+            if let Some(value) = value {
+                self.extra = Some(value);
+            }
             self
         }
         pub fn build(self) -> Result<super::FormData, ::honig::BuildError> {
@@ -1504,7 +1510,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.timestamp = value.or(self.timestamp);
+            if let Some(value) = value {
+                self.timestamp = Some(value);
+            }
             self
         }
         pub fn level(
@@ -1517,7 +1525,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.level = value.or(self.level);
+            if let Some(value) = value {
+                self.level = Some(value);
+            }
             self
         }
         pub fn message(
@@ -1530,7 +1540,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.message = value.or(self.message);
+            if let Some(value) = value {
+                self.message = Some(value);
+            }
             self
         }
         pub fn build(self) -> Result<super::LogEntry, ::honig::BuildError> {
@@ -1600,7 +1612,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self.with_state()
         }
     }
@@ -1615,7 +1629,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.event = value.or(self.event);
+            if let Some(value) = value {
+                self.event = Some(value);
+            }
             self
         }
         pub fn id(
@@ -1628,7 +1644,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn retry(
@@ -1641,7 +1659,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.retry = value.or(self.retry);
+            if let Some(value) = value {
+                self.retry = Some(value);
+            }
             self
         }
     }
@@ -1795,7 +1815,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.href = value.or(self.href);
+            if let Some(value) = value {
+                self.href = Some(value);
+            }
             self.with_state()
         }
     }
@@ -1852,7 +1874,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.anchor = value.or(self.anchor);
+            if let Some(value) = value {
+                self.anchor = Some(value);
+            }
             self
         }
         pub fn build(
@@ -1907,7 +1931,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.greeting = value.or(self.greeting);
+            if let Some(value) = value {
+                self.greeting = Some(value);
+            }
             self
         }
         pub fn code(
@@ -1923,7 +1949,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.code = value.or(self.code);
+            if let Some(value) = value {
+                self.code = Some(value);
+            }
             self
         }
         pub fn build(
@@ -2135,7 +2163,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn profile_image(
@@ -2148,7 +2178,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.profile_image = value.or(self.profile_image);
+            if let Some(value) = value {
+                self.profile_image = Some(value);
+            }
             self
         }
         pub fn addresses(
@@ -2161,7 +2193,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.addresses = value.or(self.addresses);
+            if let Some(value) = value {
+                self.addresses = Some(value);
+            }
             self
         }
         pub fn build(
@@ -2221,7 +2255,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn alias(
@@ -2237,7 +2273,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.alias = value.or(self.alias);
+            if let Some(value) = value {
+                self.alias = Some(value);
+            }
             self
         }
         pub fn addresses(
@@ -2250,7 +2288,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.addresses = value.or(self.addresses);
+            if let Some(value) = value {
+                self.addresses = Some(value);
+            }
             self
         }
         pub fn profile_image(
@@ -2263,7 +2303,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.profile_image = value.or(self.profile_image);
+            if let Some(value) = value {
+                self.profile_image = Some(value);
+            }
             self
         }
         pub fn build(
@@ -2372,7 +2414,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2390,7 +2434,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.event = value.or(self.event);
+            if let Some(value) = value {
+                self.event = Some(value);
+            }
             self
         }
         pub fn id(
@@ -2403,7 +2449,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn retry(
@@ -2419,7 +2467,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.retry = value.or(self.retry);
+            if let Some(value) = value {
+                self.retry = Some(value);
+            }
             self
         }
     }
@@ -2506,7 +2556,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2524,7 +2576,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.event = value.or(self.event);
+            if let Some(value) = value {
+                self.event = Some(value);
+            }
             self
         }
         pub fn id(
@@ -2537,7 +2591,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn retry(
@@ -2553,7 +2609,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.retry = value.or(self.retry);
+            if let Some(value) = value {
+                self.retry = Some(value);
+            }
             self
         }
     }
@@ -2642,7 +2700,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2660,7 +2720,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.event = value.or(self.event);
+            if let Some(value) = value {
+                self.event = Some(value);
+            }
             self
         }
         pub fn id(
@@ -2673,7 +2735,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self
         }
         pub fn retry(
@@ -2689,7 +2753,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.retry = value.or(self.retry);
+            if let Some(value) = value {
+                self.retry = Some(value);
+            }
             self
         }
     }
@@ -2851,7 +2917,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.event = value.or(self.event);
+            if let Some(value) = value {
+                self.event = Some(value);
+            }
             self
         }
         pub fn data(
@@ -2867,7 +2935,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self
         }
         pub fn build(

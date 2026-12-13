@@ -101,7 +101,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.name = value.or(self.name);
+            if let Some(value) = value {
+                self.name = Some(value);
+            }
             self.with_state()
         }
     }
@@ -116,7 +118,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.grams = value.or(self.grams);
+            if let Some(value) = value {
+                self.grams = Some(value);
+            }
             self
         }
     }

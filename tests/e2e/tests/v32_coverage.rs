@@ -1532,6 +1532,18 @@ fn a_union_writes_the_tag_its_branch_leaves_out() {
     assert!(matches!(read, types::Note::TextNote(_)), "{read:?}");
 }
 
+/// A nullable property with a default (`public`, default `false`) is the default until it is set, and `None` once it
+/// is set to `None`.
+#[test]
+fn a_builder_tells_an_unset_default_from_a_null() {
+    let unset = types::ImageNote::builder().url("https://x").build().unwrap();
+    assert_eq!(unset.public, Some(false));
+    let null = types::ImageNote::builder().url("https://x").public(None).build().unwrap();
+    assert_eq!(null.public, None);
+    let set = types::ImageNote::builder().url("https://x").public(Some(true)).build().unwrap();
+    assert_eq!(set.public, Some(true));
+}
+
 /// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
 #[test]
 fn a_twin_checks_as_its_first_type() {

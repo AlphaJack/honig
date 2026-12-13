@@ -124,7 +124,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self.with_state()
         }
     }
@@ -139,7 +141,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.last_seen = value.or(self.last_seen);
+            if let Some(value) = value {
+                self.last_seen = Some(value);
+            }
             self
         }
         pub fn owner(
@@ -152,7 +156,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.owner = value.or(self.owner);
+            if let Some(value) = value {
+                self.owner = Some(value);
+            }
             self
         }
     }

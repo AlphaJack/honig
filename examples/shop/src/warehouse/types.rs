@@ -87,7 +87,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.sku = value.or(self.sku);
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
             self.with_state()
         }
     }
@@ -102,7 +104,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.jars = value.or(self.jars);
+            if let Some(value) = value {
+                self.jars = Some(value);
+            }
             self.with_state()
         }
     }

@@ -80,7 +80,9 @@ pub mod upload {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.image_x_checksum = value.or(self.image_x_checksum);
+                if let Some(value) = value {
+                    self.image_x_checksum = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -95,7 +97,9 @@ pub mod upload {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -110,7 +114,9 @@ pub mod upload {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.meta_x_revision = value.or(self.meta_x_revision);
+                if let Some(value) = value {
+                    self.meta_x_revision = Some(value);
+                }
                 self
             }
         }

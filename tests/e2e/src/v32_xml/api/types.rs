@@ -613,7 +613,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.amount = value.or(self.amount);
+            if let Some(value) = value {
+                self.amount = Some(value);
+            }
             self.with_state()
         }
     }
@@ -628,7 +630,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.currency = value.or(self.currency);
+            if let Some(value) = value {
+                self.currency = Some(value);
+            }
             self
         }
     }

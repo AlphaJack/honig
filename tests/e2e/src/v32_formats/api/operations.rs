@@ -103,7 +103,9 @@ pub mod get_event {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.id = value.or(self.id);
+                if let Some(value) = value {
+                    self.id = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -118,7 +120,9 @@ pub mod get_event {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.on = value.or(self.on);
+                if let Some(value) = value {
+                    self.on = Some(value);
+                }
                 self
             }
             pub fn above(
@@ -131,7 +135,9 @@ pub mod get_event {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.above = value.or(self.above);
+                if let Some(value) = value {
+                    self.above = Some(value);
+                }
                 self
             }
             pub fn below(
@@ -144,7 +150,9 @@ pub mod get_event {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.below = value.or(self.below);
+                if let Some(value) = value {
+                    self.below = Some(value);
+                }
                 self
             }
         }

@@ -104,7 +104,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.start = value.or(self.start);
+            if let Some(value) = value {
+                self.start = Some(value);
+            }
             self.with_state()
         }
     }
@@ -119,7 +121,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.stops = value.or(self.stops);
+            if let Some(value) = value {
+                self.stops = Some(value);
+            }
             self.with_state()
         }
     }
@@ -134,7 +138,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.tags = value.or(self.tags);
+            if let Some(value) = value {
+                self.tags = Some(value);
+            }
             self
         }
     }

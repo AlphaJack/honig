@@ -754,7 +754,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.email = value.or(self.email);
+            if let Some(value) = value {
+                self.email = Some(value);
+            }
             self.with_state()
         }
     }
@@ -920,7 +922,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.email = value.or(self.email);
+            if let Some(value) = value {
+                self.email = Some(value);
+            }
             self.with_state()
         }
     }

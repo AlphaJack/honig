@@ -241,7 +241,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.cursor = value.or(self.cursor);
+                if let Some(value) = value {
+                    self.cursor = Some(value);
+                }
                 self
             }
             pub fn limit(
@@ -257,7 +259,9 @@ pub mod list_products {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.limit = value.or(self.limit);
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -266,7 +270,7 @@ pub mod list_products {
                 }
                 let value = super::Params {
                     cursor: self.cursor,
-                    limit: self.limit.unwrap_or_else(|| types::ListProductsLimit(20i32)),
+                    limit: self.limit.unwrap_or(types::ListProductsLimit(20i32)),
                 };
                 Ok(value)
             }
@@ -880,7 +884,9 @@ pub mod create_export {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.notify = value.or(self.notify);
+                if let Some(value) = value {
+                    self.notify = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -2633,7 +2639,9 @@ pub mod put_label {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.sku = value.or(self.sku);
+                if let Some(value) = value {
+                    self.sku = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -2648,7 +2656,9 @@ pub mod put_label {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }

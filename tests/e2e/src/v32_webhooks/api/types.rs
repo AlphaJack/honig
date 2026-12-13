@@ -169,7 +169,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.kind = value.or(self.kind);
+            if let Some(value) = value {
+                self.kind = Some(value);
+            }
             self.with_state()
         }
     }
@@ -184,7 +186,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.at = value.or(self.at);
+            if let Some(value) = value {
+                self.at = Some(value);
+            }
             self
         }
     }
@@ -248,7 +252,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.callback_url = value.or(self.callback_url);
+            if let Some(value) = value {
+                self.callback_url = Some(value);
+            }
             self.with_state()
         }
     }

@@ -342,7 +342,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.email = value.or(self.email);
+            if let Some(value) = value {
+                self.email = Some(value);
+            }
             self.with_state()
         }
     }
@@ -357,7 +359,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.password = value.or(self.password);
+            if let Some(value) = value {
+                self.password = Some(value);
+            }
             self.with_state()
         }
     }
@@ -435,7 +439,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.items = value.or(self.items);
+            if let Some(value) = value {
+                self.items = Some(value);
+            }
             self.with_state()
         }
     }
@@ -450,7 +456,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.promo_code = value.or(self.promo_code);
+            if let Some(value) = value {
+                self.promo_code = Some(value);
+            }
             self
         }
     }
@@ -520,7 +528,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.sku = value.or(self.sku);
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
             self.with_state()
         }
     }
@@ -535,7 +545,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.quantity = value.or(self.quantity);
+            if let Some(value) = value {
+                self.quantity = Some(value);
+            }
             self.with_state()
         }
     }
@@ -623,7 +635,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self.with_state()
         }
     }
@@ -638,7 +652,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.status = value.or(self.status);
+            if let Some(value) = value {
+                self.status = Some(value);
+            }
             self.with_state()
         }
     }
@@ -653,7 +669,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.jars = value.or(self.jars);
+            if let Some(value) = value {
+                self.jars = Some(value);
+            }
             self.with_state()
         }
     }
@@ -668,7 +686,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.total = value.or(self.total);
+            if let Some(value) = value {
+                self.total = Some(value);
+            }
             self.with_state()
         }
     }

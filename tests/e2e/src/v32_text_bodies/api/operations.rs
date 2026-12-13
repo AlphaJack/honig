@@ -71,7 +71,9 @@ pub mod add_note {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }

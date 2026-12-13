@@ -1403,7 +1403,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.uuid = value.or(self.uuid);
+            if let Some(value) = value {
+                self.uuid = Some(value);
+            }
             self
         }
         pub fn date_time(
@@ -1419,7 +1421,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.date_time = value.or(self.date_time);
+            if let Some(value) = value {
+                self.date_time = Some(value);
+            }
             self
         }
         pub fn date(
@@ -1432,7 +1436,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.date = value.or(self.date);
+            if let Some(value) = value {
+                self.date = Some(value);
+            }
             self
         }
         pub fn ipv4(
@@ -1445,7 +1451,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ipv4 = value.or(self.ipv4);
+            if let Some(value) = value {
+                self.ipv4 = Some(value);
+            }
             self
         }
         pub fn ipv6(
@@ -1458,7 +1466,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ipv6 = value.or(self.ipv6);
+            if let Some(value) = value {
+                self.ipv6 = Some(value);
+            }
             self
         }
         pub fn time(
@@ -1471,7 +1481,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.time = value.or(self.time);
+            if let Some(value) = value {
+                self.time = Some(value);
+            }
             self
         }
         pub fn base64url(
@@ -1487,7 +1499,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.base64url = value.or(self.base64url);
+            if let Some(value) = value {
+                self.base64url = Some(value);
+            }
             self
         }
         pub fn decimal(
@@ -1503,7 +1517,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.decimal = value.or(self.decimal);
+            if let Some(value) = value {
+                self.decimal = Some(value);
+            }
             self
         }
         pub fn decimal128(
@@ -1519,7 +1535,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.decimal128 = value.or(self.decimal128);
+            if let Some(value) = value {
+                self.decimal128 = Some(value);
+            }
             self
         }
         pub fn char(
@@ -1532,7 +1550,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.char = value.or(self.char);
+            if let Some(value) = value {
+                self.char = Some(value);
+            }
             self
         }
         pub fn date_time_local(
@@ -1548,7 +1568,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.date_time_local = value.or(self.date_time_local);
+            if let Some(value) = value {
+                self.date_time_local = Some(value);
+            }
             self
         }
         pub fn time_local(
@@ -1564,7 +1586,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.time_local = value.or(self.time_local);
+            if let Some(value) = value {
+                self.time_local = Some(value);
+            }
             self
         }
         pub fn uri(
@@ -1577,7 +1601,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.uri = value.or(self.uri);
+            if let Some(value) = value {
+                self.uri = Some(value);
+            }
             self
         }
         pub fn ipv4_cidr(
@@ -1593,7 +1619,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ipv4_cidr = value.or(self.ipv4_cidr);
+            if let Some(value) = value {
+                self.ipv4_cidr = Some(value);
+            }
             self
         }
         pub fn ipv6_cidr(
@@ -1609,7 +1637,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ipv6_cidr = value.or(self.ipv6_cidr);
+            if let Some(value) = value {
+                self.ipv6_cidr = Some(value);
+            }
             self
         }
         pub fn email(
@@ -1622,7 +1652,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.email = value.or(self.email);
+            if let Some(value) = value {
+                self.email = Some(value);
+            }
             self
         }
         pub fn idn_email(
@@ -1638,7 +1670,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.idn_email = value.or(self.idn_email);
+            if let Some(value) = value {
+                self.idn_email = Some(value);
+            }
             self
         }
         pub fn hostname(
@@ -1654,7 +1688,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.hostname = value.or(self.hostname);
+            if let Some(value) = value {
+                self.hostname = Some(value);
+            }
             self
         }
         pub fn idn_hostname(
@@ -1670,7 +1706,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.idn_hostname = value.or(self.idn_hostname);
+            if let Some(value) = value {
+                self.idn_hostname = Some(value);
+            }
             self
         }
         pub fn http_date(
@@ -1686,7 +1724,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.http_date = value.or(self.http_date);
+            if let Some(value) = value {
+                self.http_date = Some(value);
+            }
             self
         }
         pub fn duration(
@@ -1702,7 +1742,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.duration = value.or(self.duration);
+            if let Some(value) = value {
+                self.duration = Some(value);
+            }
             self
         }
         pub fn uri_reference(
@@ -1718,7 +1760,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.uri_reference = value.or(self.uri_reference);
+            if let Some(value) = value {
+                self.uri_reference = Some(value);
+            }
             self
         }
         pub fn iri(
@@ -1731,7 +1775,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.iri = value.or(self.iri);
+            if let Some(value) = value {
+                self.iri = Some(value);
+            }
             self
         }
         pub fn iri_reference(
@@ -1747,7 +1793,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.iri_reference = value.or(self.iri_reference);
+            if let Some(value) = value {
+                self.iri_reference = Some(value);
+            }
             self
         }
         pub fn json_pointer(
@@ -1763,7 +1811,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.json_pointer = value.or(self.json_pointer);
+            if let Some(value) = value {
+                self.json_pointer = Some(value);
+            }
             self
         }
         pub fn relative_json_pointer(
@@ -1779,7 +1829,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.relative_json_pointer = value.or(self.relative_json_pointer);
+            if let Some(value) = value {
+                self.relative_json_pointer = Some(value);
+            }
             self
         }
         pub fn regex(
@@ -1792,7 +1844,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.regex = value.or(self.regex);
+            if let Some(value) = value {
+                self.regex = Some(value);
+            }
             self
         }
         pub fn uri_template(
@@ -1808,7 +1862,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.uri_template = value.or(self.uri_template);
+            if let Some(value) = value {
+                self.uri_template = Some(value);
+            }
             self
         }
         pub fn build(self) -> Result<super::LimitedFormats, ::honig::BuildError> {
@@ -1897,7 +1953,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.first = value.or(self.first);
+            if let Some(value) = value {
+                self.first = Some(value);
+            }
             self.with_state()
         }
     }
@@ -1912,7 +1970,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.last = value.or(self.last);
+            if let Some(value) = value {
+                self.last = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2077,7 +2137,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2092,7 +2154,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.at = value.or(self.at);
+            if let Some(value) = value {
+                self.at = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2107,7 +2171,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ip4 = value.or(self.ip4);
+            if let Some(value) = value {
+                self.ip4 = Some(value);
+            }
             self
         }
         pub fn ip6(
@@ -2120,7 +2186,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.ip6 = value.or(self.ip6);
+            if let Some(value) = value {
+                self.ip6 = Some(value);
+            }
             self
         }
         pub fn day(
@@ -2133,7 +2201,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.day = value.or(self.day);
+            if let Some(value) = value {
+                self.day = Some(value);
+            }
             self
         }
         pub fn seen(
@@ -2146,7 +2216,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.seen = value.or(self.seen);
+            if let Some(value) = value {
+                self.seen = Some(value);
+            }
             self
         }
         pub fn token(
@@ -2159,7 +2231,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.token = value.or(self.token);
+            if let Some(value) = value {
+                self.token = Some(value);
+            }
             self
         }
         pub fn level(
@@ -2172,7 +2246,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.level = value.or(self.level);
+            if let Some(value) = value {
+                self.level = Some(value);
+            }
             self
         }
         pub fn port(
@@ -2185,7 +2261,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.port = value.or(self.port);
+            if let Some(value) = value {
+                self.port = Some(value);
+            }
             self
         }
         pub fn amount(
@@ -2198,7 +2276,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.amount = value.or(self.amount);
+            if let Some(value) = value {
+                self.amount = Some(value);
+            }
             self
         }
         pub fn sum(
@@ -2211,7 +2291,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.sum = value.or(self.sum);
+            if let Some(value) = value {
+                self.sum = Some(value);
+            }
             self
         }
         pub fn initial(
@@ -2224,7 +2306,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.initial = value.or(self.initial);
+            if let Some(value) = value {
+                self.initial = Some(value);
+            }
             self
         }
         pub fn home(
@@ -2237,7 +2321,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.home = value.or(self.home);
+            if let Some(value) = value {
+                self.home = Some(value);
+            }
             self
         }
         pub fn net4(
@@ -2250,7 +2336,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.net4 = value.or(self.net4);
+            if let Some(value) = value {
+                self.net4 = Some(value);
+            }
             self
         }
         pub fn net6(
@@ -2263,7 +2351,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.net6 = value.or(self.net6);
+            if let Some(value) = value {
+                self.net6 = Some(value);
+            }
             self
         }
         pub fn local(
@@ -2276,7 +2366,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.local = value.or(self.local);
+            if let Some(value) = value {
+                self.local = Some(value);
+            }
             self
         }
         pub fn clock(
@@ -2289,7 +2381,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.clock = value.or(self.clock);
+            if let Some(value) = value {
+                self.clock = Some(value);
+            }
             self
         }
         pub fn price(
@@ -2302,7 +2396,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.price = value.or(self.price);
+            if let Some(value) = value {
+                self.price = Some(value);
+            }
             self
         }
         pub fn total(
@@ -2315,7 +2411,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.total = value.or(self.total);
+            if let Some(value) = value {
+                self.total = Some(value);
+            }
             self
         }
         pub fn opens(
@@ -2328,7 +2426,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.opens = value.or(self.opens);
+            if let Some(value) = value {
+                self.opens = Some(value);
+            }
             self
         }
         pub fn expires(
@@ -2341,7 +2441,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.expires = value.or(self.expires);
+            if let Some(value) = value {
+                self.expires = Some(value);
+            }
             self
         }
         pub fn lasts(
@@ -2354,7 +2456,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.lasts = value.or(self.lasts);
+            if let Some(value) = value {
+                self.lasts = Some(value);
+            }
             self
         }
         pub fn link(
@@ -2367,7 +2471,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.link = value.or(self.link);
+            if let Some(value) = value {
+                self.link = Some(value);
+            }
             self
         }
         pub fn page(
@@ -2380,7 +2486,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.page = value.or(self.page);
+            if let Some(value) = value {
+                self.page = Some(value);
+            }
             self
         }
         pub fn rel(
@@ -2393,7 +2501,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.rel = value.or(self.rel);
+            if let Some(value) = value {
+                self.rel = Some(value);
+            }
             self
         }
         pub fn at_path(
@@ -2406,7 +2516,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.at_path = value.or(self.at_path);
+            if let Some(value) = value {
+                self.at_path = Some(value);
+            }
             self
         }
         pub fn up(
@@ -2422,7 +2534,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.up = value.or(self.up);
+            if let Some(value) = value {
+                self.up = Some(value);
+            }
             self
         }
         pub fn filter(
@@ -2435,7 +2549,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.filter = value.or(self.filter);
+            if let Some(value) = value {
+                self.filter = Some(value);
+            }
             self
         }
         pub fn search(
@@ -2448,7 +2564,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.search = value.or(self.search);
+            if let Some(value) = value {
+                self.search = Some(value);
+            }
             self
         }
         pub fn charge(
@@ -2461,7 +2579,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.charge = value.or(self.charge);
+            if let Some(value) = value {
+                self.charge = Some(value);
+            }
             self
         }
         pub fn payment(
@@ -2474,7 +2594,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.payment = value.or(self.payment);
+            if let Some(value) = value {
+                self.payment = Some(value);
+            }
             self
         }
         pub fn payload(
@@ -2487,7 +2609,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.payload = value.or(self.payload);
+            if let Some(value) = value {
+                self.payload = Some(value);
+            }
             self
         }
     }
@@ -2585,7 +2709,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.total = value.or(self.total);
+            if let Some(value) = value {
+                self.total = Some(value);
+            }
             self
         }
         pub fn floor(
@@ -2598,7 +2724,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.floor = value.or(self.floor);
+            if let Some(value) = value {
+                self.floor = Some(value);
+            }
             self
         }
         pub fn build(self) -> Result<super::Invoice, ::honig::BuildError> {
@@ -2658,7 +2786,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.amount = value.or(self.amount);
+            if let Some(value) = value {
+                self.amount = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2725,7 +2855,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.amount = value.or(self.amount);
+            if let Some(value) = value {
+                self.amount = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2792,7 +2924,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.refund = value.or(self.refund);
+            if let Some(value) = value {
+                self.refund = Some(value);
+            }
             self.with_state()
         }
     }
@@ -2856,7 +2990,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.fee = value.or(self.fee);
+            if let Some(value) = value {
+                self.fee = Some(value);
+            }
             self.with_state()
         }
     }

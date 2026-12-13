@@ -1,7 +1,7 @@
 //! Builders that accept each value by name. Each required value is a type parameter that its setter moves from
 //! `Unset` to `Set` (or `Checked`, when the value parses), and `build` exists only once every one is set.
 
-use proc_macro2::{Delimiter, Ident, Literal, TokenStream, TokenTree};
+use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use super::names::pascal;
@@ -25,8 +25,22 @@ enum Slot {
     Required,
     /// An `Option` field that stays `None` until it is set.
     Option,
-    /// A field that is `start` until it is set; `nullable` wraps a set value in `Nullable::Value`.
-    Optional { start: TokenStream, nullable: bool },
+    /// A field that is `start` until it is set.
+    Optional(Start),
+    /// A field of type `Option<inner>` that is `start` until it is set, to a value or to `None`.
+    OptionalOption { inner: TokenStream, start: TokenStream },
+    /// A field that is `Nullable::Absent` until it is set, and `Nullable::Value` after.
+    Nullable,
+}
+
+/// What an optional member is when it was not set.
+pub(crate) enum Start {
+    /// A constant expression.
+    Value(TokenStream),
+    /// The value that a function without arguments returns: the path of the function.
+    Call(TokenStream),
+    /// `Default::default()`.
+    Default,
 }
 
 impl Member {
@@ -56,14 +70,20 @@ impl Member {
     }
 
     /// Makes the member optional: `start` until it is set.
-    pub(crate) fn optional(mut self, start: TokenStream) -> Self {
-        self.slot = Slot::Optional { start, nullable: false };
+    pub(crate) fn optional(mut self, start: Start) -> Self {
+        self.slot = Slot::Optional(start);
+        self
+    }
+
+    /// Makes the member, of type `Option<inner>`, optional: `start` until it is set, to a value or to `None`.
+    pub(crate) fn optional_option(mut self, inner: TokenStream, start: TokenStream) -> Self {
+        self.slot = Slot::OptionalOption { inner, start };
         self
     }
 
     /// Makes the member optional and nullable: `Nullable::Absent` until it is set, `Nullable::Value` after.
     pub(crate) fn nullable(mut self) -> Self {
-        self.slot = Slot::Optional { start: quote!(::honig::Nullable::Absent), nullable: true };
+        self.slot = Slot::Nullable;
         self
     }
 
@@ -77,29 +97,58 @@ impl Member {
         match &self.slot {
             Slot::Required => quote!(::honig::__private::set_value(self.#f)),
             Slot::Option => quote!(self.#f),
-            Slot::Optional { nullable: true, .. } => {
-                quote!(self.#f.map_or(::honig::Nullable::Absent, ::honig::Nullable::Value))
-            }
-            Slot::Optional { start, .. } => unwrap_or(&quote!(self.#f), start),
+            Slot::Nullable => quote!(self.#f.map_or(::honig::Nullable::Absent, ::honig::Nullable::Value)),
+            Slot::Optional(Start::Value(start)) => quote!(self.#f.unwrap_or(#start)),
+            Slot::Optional(Start::Call(start)) => quote!(self.#f.unwrap_or_else(#start)),
+            Slot::Optional(Start::Default) => quote!(self.#f.unwrap_or_default()),
+            Slot::OptionalOption { start, .. } => quote! {
+                match self.#f {
+                    ::honig::Nullable::Absent => #start,
+                    ::honig::Nullable::Null => None,
+                    ::honig::Nullable::Value(value) => Some(value),
+                }
+            },
         }
     }
-}
 
-/// Returns `option` unwrapped, or `start`: computed only when needed when it calls a function.
-fn unwrap_or(option: &TokenStream, start: &TokenStream) -> TokenStream {
-    let tokens: Vec<TokenTree> = start.clone().into_iter().collect();
-    match tokens.split_last() {
-        Some((TokenTree::Group(g), path)) if g.delimiter() == Delimiter::Parenthesis => {
-            let path: TokenStream = path.iter().cloned().collect();
-            if path.to_string() == "Default :: default" {
-                quote!(#option.unwrap_or_default())
-            } else if g.stream().is_empty() {
-                quote!(#option.unwrap_or_else(#path))
-            } else {
-                quote!(#option.unwrap_or_else(|| #start))
+    /// Returns the type of the builder's field: `Option` of the member, or `Nullable` of the value when the member is
+    /// itself an `Option`.
+    fn storage(&self) -> TokenStream {
+        match &self.slot {
+            Slot::OptionalOption { inner, .. } => quote!(::honig::Nullable<#inner>),
+            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => {
+                let t = &self.ty;
+                quote!(Option<#t>)
             }
         }
-        _ => quote!(#option.unwrap_or(#start)),
+    }
+
+    /// Returns the field of a builder that has not set the member.
+    fn empty(&self) -> TokenStream {
+        match &self.slot {
+            Slot::OptionalOption { .. } => quote!(::honig::Nullable::Absent),
+            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(None),
+        }
+    }
+
+    /// Returns the type that the setter accepts and the statements that store it. A setter of a `plain` builder accepts
+    /// `impl Into`; any other parses its value and keeps the first error.
+    fn setter_input(&self, plain: bool) -> (TokenStream, TokenStream) {
+        let t = &self.ty;
+        if plain {
+            (quote!(impl Into<#t>), self.store(&quote!(value.into())))
+        } else {
+            (quote!(impl TryInto<#t, Error: ::core::fmt::Display>), store_parsed(&self.wire, self))
+        }
+    }
+
+    /// Returns the statement that stores `value`, of the member's type, in the builder's field.
+    fn store(&self, value: &TokenStream) -> TokenStream {
+        let f = &self.name;
+        match &self.slot {
+            Slot::OptionalOption { inner, .. } => quote!(self.#f = ::honig::Nullable::<#inner>::from(#value);),
+            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(self.#f = Some(#value);),
+        }
     }
 }
 
@@ -124,7 +173,9 @@ impl Builder {
         let required: Vec<&Member> = self.members.iter().filter(|m| m.required()).collect();
         let states = self.states(&required);
         let name = &self.name;
-        let (fields, tys): (Vec<&Ident>, Vec<&TokenStream>) = self.members.iter().map(|m| (&m.name, &m.ty)).unzip();
+        let fields: Vec<&Ident> = self.members.iter().map(|m| &m.name).collect();
+        let storages = self.members.iter().map(Member::storage);
+        let empties: Vec<TokenStream> = self.members.iter().map(Member::empty).collect();
         let error = (!self.plain).then(|| quote!(__error: Option<::honig::BuildError>,));
         let error_start = (!self.plain).then(|| quote!(__error: None,));
         let error_move = (!self.plain).then(|| quote!(__error: self.__error,));
@@ -148,14 +199,14 @@ impl Builder {
             #[derive(Debug)]
             #[must_use = "a builder does nothing until `build`"]
             pub struct #name<#(#states = ::honig::Unset),*> {
-                #(#fields: Option<#tys>,)*
+                #(#fields: #storages,)*
                 #error
                 __state: ::core::marker::PhantomData<(#(#states,)*)>,
             }
 
             impl #name {
                 pub const fn new() -> Self {
-                    Self { #(#fields: None,)* #error_start __state: ::core::marker::PhantomData }
+                    Self { #(#fields: #empties,)* #error_start __state: ::core::marker::PhantomData }
                 }
             }
 
@@ -202,7 +253,7 @@ impl Builder {
 
     /// Returns the setter of the `i`-th required member: it moves its state from `Unset` to set.
     fn set_required(&self, states: &[Ident], i: usize, m: &Member) -> TokenStream {
-        let (name, setter, f, t, wire) = (&self.name, &m.setter, &m.name, &m.ty, &m.wire);
+        let (name, setter, t) = (&self.name, &m.setter, &m.ty);
         let others: Vec<&Ident> = states.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
         let with = |state: TokenStream| {
             let each = states.iter().enumerate().map(|(j, s)| if j == i { state.clone() } else { quote!(#s) });
@@ -210,11 +261,7 @@ impl Builder {
         };
         let (from, to) = (with(quote!(::honig::Unset)), with(self.filled(t)));
         let generics = (!others.is_empty()).then(|| quote!(<#(#others),*>));
-        let (input, store) = if self.plain {
-            (quote!(impl Into<#t>), quote!(self.#f = Some(value.into());))
-        } else {
-            (quote!(impl TryInto<#t, Error: ::core::fmt::Display>), store_parsed(wire, f))
-        };
+        let (input, store) = m.setter_input(self.plain);
         quote! {
             impl #generics #from {
                 pub fn #setter(mut self, value: #input) -> #to {
@@ -231,13 +278,9 @@ impl Builder {
             return None;
         }
         let setters = optional.iter().map(|m| {
-            let (setter, f, t, wire) = (&m.setter, &m.name, &m.ty, &m.wire);
+            let setter = &m.setter;
             let deprecated = m.deprecated.then(|| quote!(#[deprecated]));
-            let (input, store) = if self.plain {
-                (quote!(impl Into<#t>), quote!(self.#f = Some(value.into());))
-            } else {
-                (quote!(impl TryInto<#t, Error: ::core::fmt::Display>), store_parsed(wire, f))
-            };
+            let (input, store) = m.setter_input(self.plain);
             quote! {
                 #deprecated
                 pub fn #setter(mut self, value: #input) -> Self {
@@ -266,10 +309,13 @@ impl Builder {
                 let (f, value) = (&m.name, m.finish());
                 quote!(#f: #value,)
             });
+            // A builder without members stores nothing: `build` consumes it all the same.
+            let consume = self.members.is_empty().then(|| quote!(let Self { __state: _ } = self;));
             return quote! {
                 impl #name #full {
                     #[must_use]
                     pub fn build(self) -> #target {
+                        #consume
                         #target { #(#fields)* #fixed }
                     }
                 }
@@ -311,10 +357,13 @@ impl Builder {
 
 /// Returns the statements that store `value` in field `f` unless an earlier value failed to parse: the first error
 /// is the one that `build` returns.
-fn store_parsed(wire: &Literal, f: &Ident) -> TokenStream {
+fn store_parsed(wire: &Literal, m: &Member) -> TokenStream {
+    let store = m.store(&quote!(value));
     quote! {
         let (value, error) = ::honig::__private::parse_unless_failed(#wire, value, self.__error.take());
         self.__error = error;
-        self.#f = value.or(self.#f);
+        if let Some(value) = value {
+            #store
+        }
     }
 }

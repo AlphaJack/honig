@@ -178,7 +178,9 @@ pub mod list_orders {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.status = value.or(self.status);
+                if let Some(value) = value {
+                    self.status = Some(value);
+                }
                 self
             }
             pub fn created_after(
@@ -191,7 +193,9 @@ pub mod list_orders {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.created_after = value.or(self.created_after);
+                if let Some(value) = value {
+                    self.created_after = Some(value);
+                }
                 self
             }
             pub fn limit(
@@ -204,7 +208,9 @@ pub mod list_orders {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.limit = value.or(self.limit);
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
                 self
             }
             pub fn sort(
@@ -217,7 +223,9 @@ pub mod list_orders {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.sort = value.or(self.sort);
+                if let Some(value) = value {
+                    self.sort = Some(value);
+                }
                 self
             }
             pub fn cursor(
@@ -230,7 +238,9 @@ pub mod list_orders {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.cursor = value.or(self.cursor);
+                if let Some(value) = value {
+                    self.cursor = Some(value);
+                }
                 self
             }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
@@ -240,7 +250,7 @@ pub mod list_orders {
                 let value = super::Params {
                     status: self.status,
                     created_after: self.created_after,
-                    limit: self.limit.unwrap_or_else(|| types::ListOrdersLimit(20i32)),
+                    limit: self.limit.unwrap_or(types::ListOrdersLimit(20i32)),
                     sort: self.sort.unwrap_or(types::ListOrdersSort::Newest),
                     cursor: self.cursor,
                 };
@@ -984,7 +994,9 @@ pub mod get_order {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.order_id = value.or(self.order_id);
+                if let Some(value) = value {
+                    self.order_id = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -1383,7 +1395,9 @@ pub mod upload_document {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.order_id = value.or(self.order_id);
+                if let Some(value) = value {
+                    self.order_id = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -1401,7 +1415,9 @@ pub mod upload_document {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }

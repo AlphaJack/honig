@@ -3465,7 +3465,9 @@ pub mod set_gift_note {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.order_id = value.or(self.order_id);
+                if let Some(value) = value {
+                    self.order_id = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -3480,7 +3482,9 @@ pub mod set_gift_note {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }

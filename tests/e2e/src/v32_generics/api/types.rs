@@ -197,7 +197,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.data = value.or(self.data);
+            if let Some(value) = value {
+                self.data = Some(value);
+            }
             self
         }
         pub fn build(self) -> Result<super::Resource, ::honig::BuildError> {

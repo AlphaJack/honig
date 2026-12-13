@@ -419,7 +419,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self.with_state()
         }
     }
@@ -434,7 +436,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.status = value.or(self.status);
+            if let Some(value) = value {
+                self.status = Some(value);
+            }
             self.with_state()
         }
     }
@@ -449,7 +453,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.priority = value.or(self.priority);
+            if let Some(value) = value {
+                self.priority = Some(value);
+            }
             self
         }
         pub fn delivery(
@@ -462,7 +468,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.delivery = value.or(self.delivery);
+            if let Some(value) = value {
+                self.delivery = Some(value);
+            }
             self
         }
     }
@@ -669,7 +677,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.id = value.or(self.id);
+            if let Some(value) = value {
+                self.id = Some(value);
+            }
             self.with_state()
         }
     }
@@ -684,7 +694,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.status = value.or(self.status);
+            if let Some(value) = value {
+                self.status = Some(value);
+            }
             self.with_state()
         }
     }
@@ -699,7 +711,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.priority = value.or(self.priority);
+            if let Some(value) = value {
+                self.priority = Some(value);
+            }
             self
         }
         pub fn delivery(
@@ -712,7 +726,9 @@ pub mod builders {
                 self.__error.take(),
             );
             self.__error = error;
-            self.delivery = value.or(self.delivery);
+            if let Some(value) = value {
+                self.delivery = Some(value);
+            }
             self
         }
     }

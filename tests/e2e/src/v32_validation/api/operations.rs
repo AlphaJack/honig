@@ -179,7 +179,9 @@ pub mod create_customer {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }
@@ -197,7 +199,9 @@ pub mod create_customer {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.limit = value.or(self.limit);
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
                 self
             }
             pub fn x_team(
@@ -213,7 +217,9 @@ pub mod create_customer {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.x_team = value.or(self.x_team);
+                if let Some(value) = value {
+                    self.x_team = Some(value);
+                }
                 self
             }
         }
@@ -508,7 +514,9 @@ pub mod create_shipment {
                     self.__error.take(),
                 );
                 self.__error = error;
-                self.body = value.or(self.body);
+                if let Some(value) = value {
+                    self.body = Some(value);
+                }
                 self.with_state()
             }
         }
