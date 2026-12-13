@@ -40,6 +40,10 @@ pub trait BodySource: MaybeSend + 'static {
     /// [`BodySource::seekable`] gave the length and the range lies inside it.
     fn cut(self: Pin<&mut Self>, _first: u64, _last: u64) {}
 
+    /// Sets the most bytes that the body may have from now on. A server adapter calls it once the operation of the
+    /// request is known. Every other source ignores it.
+    fn limit(self: Pin<&mut Self>, _bytes: usize) {}
+
     /// Returns the rest of the body in one buffer or why not. The cause is more than `limit` bytes or a piece that
     /// failed. A source that can load its body at once overrides this, such as a server adapter that loads into a
     /// buffer sized from `Content-Length`. This default joins the pieces. It keeps a lone piece as it is.
@@ -181,10 +185,22 @@ impl ByteStream {
     /// Makes the source send only bytes `first` to `last`. See [`BodySource::cut`].
     #[cfg(feature = "server")]
     pub(crate) fn cut(&self, first: u64, last: u64) {
+        self.with_source(|source| source.cut(first, last));
+    }
+
+    /// Sets the most bytes that the body may have from now on. See [`BodySource::limit`].
+    #[cfg(feature = "server")]
+    pub(crate) fn limit(&self, bytes: usize) {
+        self.with_source(|source| source.limit(bytes));
+    }
+
+    /// Calls `f` with the source when nothing has moved it out.
+    #[cfg(feature = "server")]
+    fn with_source(&self, f: impl FnOnce(Pin<&mut dyn BodySource>)) {
         if let Some(Ok(mut held)) = self.0.as_ref().map(|m| m.lock())
             && let Some(source) = held.as_mut()
         {
-            source.as_mut().cut(first, last);
+            f(source.as_mut());
         }
     }
 
@@ -658,6 +674,12 @@ impl Body {
     /// Does part of the body still have to come?
     pub fn is_streamed(&self) -> bool {
         self.stream.is_some()
+    }
+
+    /// Sets the most bytes that the chunks still to come may have. See [`BodySource::limit`].
+    #[cfg(feature = "server")]
+    pub(crate) fn limit(&self, bytes: usize) {
+        self.stream.limit(bytes);
     }
 
     /// Reads the chunks still to come into memory, up to `limit` bytes.

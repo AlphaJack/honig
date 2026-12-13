@@ -880,6 +880,37 @@ async fn a_declared_length_past_the_limit_is_read_on_before_its_413() {
     assert_eq!(read.load(Ordering::Relaxed), 3 << 20);
 }
 
+/// `max_body_bytes_for` sets the limit of one operation, lower or higher than the limit of the server.
+#[tokio::test]
+async fn one_operation_takes_a_body_limit_of_its_own() {
+    use tower::ServiceExt as _;
+    let service = api::Server::new(Products::default())
+        .max_body_bytes(1 << 10)
+        .max_body_bytes_for(ops::Operation::CreateProduct, 16)
+        .max_body_bytes_for(ops::Operation::AppendBlob, 1 << 20)
+        .into_service();
+    let product = r#"{"name": "jar", "kind": "jar"}"#;
+    let request = Request::post("/v1/products")
+        .header("host", "localhost")
+        .header(header::AUTHORIZATION, "Bearer t")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::CONTENT_LENGTH, product.len())
+        .body(http_body_util::Full::new(bytes::Bytes::from_static(product.as_bytes())))
+        .unwrap();
+    assert_eq!(service.clone().oneshot(request).await.unwrap().status(), StatusCode::PAYLOAD_TOO_LARGE);
+    let frames = [vec![b'a'; 1 << 10], vec![b'b'; 1 << 10]].map(|f| Ok::<_, Infallible>(Frame::data(f.into())));
+    let request = Request::post("/blobs/1")
+        .header("host", "localhost")
+        .header(header::AUTHORIZATION, "Bearer t")
+        .header(header::CONTENT_TYPE, "application/octet-stream")
+        .body(http_body_util::StreamBody::new(futures_util::stream::iter(frames)))
+        .unwrap();
+    let response = service.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = http_body_util::BodyExt::collect(response.into_body()).await.unwrap().to_bytes();
+    assert_eq!(body, r#"{"bytes":2048}"#);
+}
+
 /// Returns the status and body of the answer to `appendBlob` sent `frames` of `content_type` one at a time.
 async fn append_in_frames(products: &Arc<Products>, content_type: &str, frames: [&'static [u8]; 2]) -> (u16, String) {
     use tower::ServiceExt as _;

@@ -108,6 +108,14 @@ where
         }
     }
 
+    fn limit(self: Pin<&mut Self>, bytes: usize) {
+        let this = self.get_mut();
+        this.limit = bytes;
+        if this.drain.left > 0 {
+            this.drain.left = bytes.saturating_mul(DRAIN_LIMITS);
+        }
+    }
+
     fn collect(self: Pin<Box<Self>>, limit: usize) -> CollectFuture {
         let Self { body, hint, limit: own, drain, .. } = *Pin::into_inner(self);
         Box::pin(read_body(body, hint, limit.min(own), drain))

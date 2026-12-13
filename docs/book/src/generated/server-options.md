@@ -29,6 +29,13 @@ answer then has its own body. Map that answer to the error schema with `Server::
 A body without `Content-Length` that such a layer cuts off fails while the server receives it. The server sees
 a broken body and answers `400`, not `413`.
 
+### `max_body_bytes_for`
+
+Sets the largest request body in bytes of `operation`, in place of `Server::max_body_bytes`.
+
+An upload takes megabytes where the rest of the API takes kilobytes. A small limit on each small body bounds
+what the server buffers while it receives many at once: a body past it gets `413` and is never buffered past it.
+
 ### `errors`
 
 Returns the error responses of the description for a layer outside the server, such as a timeout, a body limit
