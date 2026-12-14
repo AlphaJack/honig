@@ -1,6 +1,7 @@
 import "./style.css";
 import { divider } from "./divider.ts";
-import { createEditor, languageOf, monaco } from "./editor.ts";
+import { panes } from "./panes.ts";
+import { createEditor, languageOf, monaco, selectAll } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
@@ -216,6 +217,8 @@ const origins = new Map<string, string>();
 
 const spec = createEditor($("spec"));
 const code = createEditor($("code"), { readOnly: true, language: "rust" });
+selectAll($("spec").querySelector(".select-all")!, spec);
+selectAll($("code").querySelector(".select-all")!, code);
 const codeModel = code.getModel()!;
 
 function newDoc(name: string, text: string) {
@@ -1151,6 +1154,7 @@ left.addEventListener(
 );
 listbox($("items"));
 divider($("split"), document.querySelector("main")!);
+panes($("panes"));
 startWorker();
 const fragment = location.hash.slice(1);
 if (fragment) void restore(fragment);
