@@ -21,6 +21,10 @@
         <span class="build" title="The version and the commit this page was built from"></span>
       </div>
       <div id="stats">Loading generator…</div>
+      <nav id="panes" aria-label="Panes">
+        <button data-pane="spec" aria-pressed="true">Description</button
+        ><button data-pane="code" aria-pressed="false">Code</button>
+      </nav>
     </header>
     <main>
       <div class="pane">
@@ -35,7 +39,9 @@
           <button id="fetch" title="Replace the files with this description">Open</button>
         </div>
         <nav class="sources" id="sources" aria-label="Files of the crate"></nav>
-        <div class="editor" id="spec"></div>
+        <div class="editor" id="spec">
+          <button class="select-all" title="Select the whole text">Select all</button>
+        </div>
         <div id="problems" hidden>
           <button
             class="level error"
@@ -82,6 +88,7 @@
             <div class="empty" id="empty">
               Paste an OpenAPI description on the left, Honig will generate rust code from it.
             </div>
+            <button class="select-all" title="Select the whole text">Select all</button>
           </div>
         </div>
       </div>

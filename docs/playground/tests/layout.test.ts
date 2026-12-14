@@ -2,7 +2,8 @@ import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import "../web/style.css";
 import markup from "../index.html?raw";
-import { createEditor } from "../web/editor.ts";
+import { createEditor, selectAll } from "../web/editor.ts";
+import { panes } from "../web/panes.ts";
 
 test("an editor does not widen its pane before it lays out at the new width", async () => {
   const view = Object.assign(document.createElement("div"), {
@@ -30,4 +31,41 @@ test("the code starts at the height of the description", async () => {
   const top = (id: string) => Math.round(main.querySelector(id)!.getBoundingClientRect().top);
   expect(top("#code")).toBe(top("#spec"));
   main.remove();
+});
+
+test("a narrow screen shows the description or the code, each as tall as the screen allows", async () => {
+  await page.viewport(390, 700);
+  const body = new DOMParser().parseFromString(markup, "text/html").body;
+  const main = document.importNode(body.querySelector("main")!, true);
+  const header = document.importNode(body.querySelector("header")!, true);
+  const nav = header.querySelector<HTMLElement>("#panes")!;
+  main.style.height = "500px";
+  document.body.append(header, main);
+  panes(nav);
+  const height = (id: string) => Math.round(main.querySelector(id)!.getBoundingClientRect().height);
+  expect(height("#spec")).toBeGreaterThan(300);
+  expect(height("#code")).toBe(0);
+  nav.querySelector<HTMLElement>('[data-pane="code"]')!.click();
+  expect(height("#spec")).toBe(0);
+  expect(height("#code")).toBeGreaterThan(300);
+  nav.querySelector<HTMLElement>('[data-pane="spec"]')!.click();
+  expect(height("#spec")).toBeGreaterThan(300);
+  header.remove();
+  main.remove();
+  document.body.classList.remove("code");
+});
+
+test("the select all button selects the whole text of its editor", () => {
+  const box = Object.assign(document.createElement("div"), {
+    style: "width: 360px; height: 200px",
+  });
+  const button = document.createElement("button");
+  document.body.append(box, button);
+  const editor = createEditor(box, { value: "openapi: 3.2.0\ninfo:\n  title: Shop" });
+  selectAll(button, editor);
+  button.click();
+  expect(editor.getModel()!.getValueInRange(editor.getSelection()!)).toBe(editor.getValue());
+  editor.dispose();
+  box.remove();
+  button.remove();
 });

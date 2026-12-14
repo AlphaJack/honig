@@ -127,3 +127,11 @@ export function languageOf(name: string, text = ""): string {
   if (name.endsWith(".toml")) return "ini";
   return /^\s*[{[]/.test(text) || name.endsWith(".json") ? "javascript" : "yaml";
 }
+
+/** Lets `button` select the whole text of `editor`. */
+export function selectAll(button: HTMLElement, editor: monaco.editor.IStandaloneCodeEditor) {
+  button.addEventListener("click", () => {
+    editor.focus();
+    editor.setSelection(editor.getModel()!.getFullModelRange());
+  });
+}

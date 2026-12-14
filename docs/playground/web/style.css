@@ -577,6 +577,32 @@ body.busy #diags {
 #copy-file[hidden] {
   display: none;
 }
+/* A touch screen has no Ctrl+A: the editors get a button. */
+.select-all {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 20px;
+  z-index: 6;
+  font-size: 12px;
+  padding: 2px 8px;
+  opacity: 0.85;
+}
+#code .select-all {
+  right: 84px;
+}
+@media (pointer: coarse) {
+  .select-all {
+    display: block;
+  }
+}
+#empty:not([hidden]) ~ .select-all {
+  display: none;
+}
+/* A narrow screen shows one pane at a time: the buttons of the header switch between them. */
+#panes {
+  display: none;
+}
 @media (max-width: 800px) {
   .bar {
     height: auto;
@@ -587,15 +613,26 @@ body.busy #diags {
     flex-wrap: wrap;
     gap: 8px 16px;
   }
+  #panes {
+    display: flex;
+    flex-basis: 100%;
+    gap: 8px;
+  }
+  #panes button {
+    flex: 1;
+    height: 36px;
+  }
+  #panes button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
   main {
     grid-template-columns: 1fr;
-    grid-template-rows: 45vh 1fr;
   }
-  #split {
+  #split,
+  body:not(.code) main > .pane:last-child,
+  body.code main > .pane:first-child {
     display: none;
-  }
-  .pane + .pane {
-    border-top: 1px solid var(--line);
   }
   .view {
     grid-template-columns: 1fr;
