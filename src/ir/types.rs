@@ -808,13 +808,17 @@ impl TypeSpace {
     /// past the description.
     ///
     /// Every struct with such a property and every type that reaches one
-    /// gets a `<Name>Request` copy. The original keeps what responses carry.
+    /// gets a `<Name>Request` copy when a type in `requests` reaches it. The original keeps what responses carry.
     /// `writeOnly` properties are dropped and required `readOnly` ones stay
     /// required. The copy is the reverse. Returns the request type of each type.
     ///
     /// With `lenient` (`client = { allow_unknown_values = true }`) every enum, closed struct and tagged union splits too, and every
     /// original is [`TypeDef::lenient`]: a response accepts a value that the server added, and a request stays strict.
-    pub(crate) fn split_directions(&mut self, lenient: bool) -> Vec<Option<TypeId>> {
+    pub(crate) fn split_directions<'t>(
+        &mut self,
+        lenient: bool,
+        requests: impl IntoIterator<Item = &'t Ty>,
+    ) -> Vec<Option<TypeId>> {
         let n = self.defs.len();
         let mut split = vec![false; n];
         for (i, d) in self.defs.iter().enumerate() {
@@ -851,25 +855,44 @@ impl TypeSpace {
                 break;
             }
         }
+        let requested = self.reached(requests);
         let mut names = self.name_keys();
         let mut request_of: Vec<Option<TypeId>> = vec![None; n];
-        for i in (0..n).filter(|i| split[*i]) {
+        for i in (0..n).filter(|i| split[*i] && requested[*i]) {
             let name = unique(self.defs[i].name.and(&Name::new("Request")), &mut names);
             request_of[i] = Some(TypeId(self.defs.len()));
             let base = &self.defs[i];
             self.defs.push(TypeDef { name, examples: vec![], ..base.clone() });
         }
-        for i in 0..n {
-            let Some(req) = request_of[i] else { continue };
-            let mut kind = self.defs[req.0].kind.clone();
-            map_kind(&mut kind, &|t| map_named(t, &request_of));
-            self.defs[req.0].kind = direction(kind, Access::WriteOnly);
+        for i in (0..n).filter(|i| split[*i]) {
+            if let Some(req) = request_of[i] {
+                let mut kind = self.defs[req.0].kind.clone();
+                map_kind(&mut kind, &|t| map_named(t, &request_of));
+                self.defs[req.0].kind = direction(kind, Access::WriteOnly);
+            }
             let base = std::mem::replace(&mut self.defs[i].kind, Kind::Pending);
             self.defs[i].kind = direction(base, Access::ReadOnly);
             self.defs[i].lenient = lenient;
         }
         self.request_of.clone_from(&request_of);
         request_of
+    }
+
+    /// Returns which definitions `roots` reach through the types that each one refers to.
+    fn reached<'t>(&self, roots: impl IntoIterator<Item = &'t Ty>) -> Vec<bool> {
+        let mut reached = vec![false; self.defs.len()];
+        let mut stack = vec![];
+        for t in roots {
+            all_refs(t, &mut stack);
+        }
+        while let Some(id) = stack.pop() {
+            if !std::mem::replace(&mut reached[id.0], true) {
+                for t in def_types(&self.defs[id.0].kind) {
+                    all_refs(t, &mut stack);
+                }
+            }
+        }
+        reached
     }
     /// Writes each plain alias whose name is in `reserved` as the type it aliases, and keeps no type for it: a schema
     /// `String: {type: string}` is `String`. Returns that type by `TypeId`, for the references outside the types.

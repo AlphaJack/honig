@@ -388,6 +388,12 @@ impl Http {
         }
     }
 
+    /// Returns the types that requests carry: each parameter and each body.
+    pub(crate) fn request_types(&self) -> impl Iterator<Item = &Ty> {
+        let params = self.operations.iter().flat_map(|op| &op.params).map(|p| &p.ty);
+        params.chain(self.operations.iter().flat_map(|op| op.body.iter().flat_map(|b| &b.contents)).map(|c| &c.ty))
+    }
+
     /// Requests carry the request types of `readOnly` / `writeOnly` schemas. `request_of` maps each type to its
     /// request type if it has one.
     pub(crate) fn use_request_types(&mut self, request_of: &[Option<TypeId>]) {

@@ -596,25 +596,6 @@ pub enum UploadDocumentBodyKind {
         pub discount: Option<OrderDiscount>,
     }
 }
-::honig::object! {
-    #[impls(Serialize, Deserialize)]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct OrderPageRequest {
-        pub items: Vec<OrderRequest>,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub total: Option<i64>,
-    }
-}
-impl OrderPageRequest {
-    #[must_use]
-    pub const fn new(items: Vec<OrderRequest>) -> Self {
-        Self { items, total: None }
-    }
-}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VehicleVariants {
     Car(Car),
@@ -2004,65 +1985,6 @@ pub mod builders {
                 discount: self.discount,
             };
             Ok(value)
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct OrderPageRequest<Items = ::honig::Unset> {
-        items: Option<Vec<types::OrderRequest>>,
-        total: Option<i64>,
-        __state: ::core::marker::PhantomData<(Items,)>,
-    }
-    impl OrderPageRequest {
-        pub const fn new() -> Self {
-            Self {
-                items: None,
-                total: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for OrderPageRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::OrderPageRequest {
-        pub fn builder() -> OrderPageRequest {
-            OrderPageRequest::new()
-        }
-    }
-    impl<Items> OrderPageRequest<Items> {
-        fn with_state<ItemsNext>(self) -> OrderPageRequest<ItemsNext> {
-            OrderPageRequest {
-                items: self.items,
-                total: self.total,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl OrderPageRequest<::honig::Unset> {
-        pub fn items(
-            mut self,
-            value: impl Into<Vec<types::OrderRequest>>,
-        ) -> OrderPageRequest<::honig::Set<Vec<types::OrderRequest>>> {
-            self.items = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Items> OrderPageRequest<Items> {
-        pub fn total(mut self, value: impl Into<i64>) -> Self {
-            self.total = Some(value.into());
-            self
-        }
-    }
-    impl OrderPageRequest<::honig::Set<Vec<types::OrderRequest>>> {
-        #[must_use]
-        pub fn build(self) -> super::OrderPageRequest {
-            super::OrderPageRequest {
-                items: set_value(self.items),
-                total: self.total,
-            }
         }
     }
 }

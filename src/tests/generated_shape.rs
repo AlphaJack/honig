@@ -2234,13 +2234,19 @@ fn every_example_is_decoded_from_its_text() {
     assert!(examples.contains("serde_json::from_str") && !examples.contains("serde_json::Value"), "{examples}");
 }
 
+/// The paths of one operation whose request body is the schema `name`: a request reaches it, so it has a request copy.
+fn posting(name: &str) -> serde_json::Value {
+    let body = json!({"content": {"application/json": {"schema": {"$ref": format!("#/components/schemas/{name}")}}}});
+    json!({"/items": {"post": {"requestBody": body, "responses": {"204": {"description": "none"}}}}})
+}
+
 /// The request copy of a type with `readOnly` fields lacks them: the examples, which may contain them, are checked
 /// against the type that decodes responses only.
 #[test]
 fn a_request_copy_takes_no_examples() {
     let s =
         json!({"type": "object", "properties": {"id": {"type": "string", "readOnly": true}}, "example": {"id": "x"}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": s}}));
+    let doc = common::spec("3.2.0", &posting("S"), &json!({"schemas": {"S": s}}));
     let opts = crate::emit::Options { tests: true, ..crate::emit::Options::default() };
     let files = common::generate(&doc, &[], &opts).unwrap().files;
     assert!(common::file(&files, "types.rs").contains("pub struct SRequest"));
@@ -2257,7 +2263,7 @@ fn request_copies_of_different_roles_keep_their_names() {
         "judges": {"type": "object", "additionalProperties": only("signedAt")},
         "lot": only("bottledAt"),
     }});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tasting": s}}));
+    let doc = common::spec("3.2.0", &posting("Tasting"), &json!({"schemas": {"Tasting": s}}));
     let types = common::generated(&doc, "types.rs");
     for name in ["TastingJudgesValueRequest", "TastingLotRequest"] {
         assert!(types.contains(&format!("pub struct {name} {{}}")), "{name}: {types}");
@@ -3029,7 +3035,7 @@ fn a_union_returns_a_shared_copy_property_by_value() {
 fn a_response_type_moves_out_of_its_request_type() {
     let types = |properties: serde_json::Value, required: &[&str]| {
         let item = json!({"type": "object", "required": required, "properties": properties});
-        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item}}));
+        let doc = common::spec("3.2.0", &posting("Item"), &json!({"schemas": {"Item": item}}));
         common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
             .to_owned()
     };
