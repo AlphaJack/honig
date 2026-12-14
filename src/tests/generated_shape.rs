@@ -1289,14 +1289,14 @@ fn params_new_and_one_name_per_type() {
     assert!(op_module(ops, "sorted").contains("    pub fn new() -> Self"), "{ops}");
     assert!(!ops.contains("Params as "), "no short aliases: {ops}");
     let server = common::file(&files, "server.rs");
-    assert!(server.contains("req: ops::get_repo::HandlerRequest"), "{server}");
+    assert!(server.contains("req: ops::get_repo::Request"), "{server}");
     // One import keeps each signature short enough to stay on one line.
     assert!(
         server.contains(") -> impl Future<Output = Result<ops::get_repo::Response, ApiError>> + Send;"),
         "{server}"
     );
     // `list` has no parameter and no body: its handler gets `()` as `req.params`.
-    assert!(ops.contains("pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;"), "{ops}");
+    assert!(ops.contains("pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;"), "{ops}");
 }
 
 /// `new` accepts exactly the required properties without a spec default; the rest start empty or at that default.

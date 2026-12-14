@@ -363,11 +363,7 @@ pub mod list_products {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         #[must_use]
         pub fn next(
@@ -676,11 +672,7 @@ pub mod create_product {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::ProductRequest; types::JarRequest, types::CourseRequest);
     ::honig::built_arg!(types::ProductRequest);
     pub fn encode_request<'p>(
@@ -907,11 +899,7 @@ pub mod create_export {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod callbacks {
         use ::honig::__private::{template, value_text};
         #[must_use]
@@ -1082,11 +1070,7 @@ pub mod export_products {
         Csv(String),
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1261,11 +1245,7 @@ pub mod stream_product_events {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -1464,11 +1444,7 @@ pub mod get_product {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub mod links {
@@ -1707,11 +1683,7 @@ pub mod delete_product {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -1969,11 +1941,7 @@ pub mod get_product_photo {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -2272,11 +2240,7 @@ pub mod put_product_photo {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!(i64, ::honig::Blob);
     #[must_use]
     pub fn security<A: super::Schemes>(
@@ -2423,11 +2387,7 @@ pub mod import_products {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Staff;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(::honig::Items<types::StockLine>; Vec<types::StockLine>);
     ::honig::built_arg!(::honig::Items<types::StockLine>);
     #[must_use]
@@ -2636,11 +2596,7 @@ pub mod put_label {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Staff;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2807,11 +2763,7 @@ pub mod report_stock {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Warehouse;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::StockLine;);
     ::honig::built_arg!(types::StockLine);
     pub fn encode_request<'p>(
@@ -2971,7 +2923,7 @@ pub mod export_ready {
         }
     }
     pub type Security<A> = <A as super::WebhookSchemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+    pub type Request<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
         super::WebhookOperation,

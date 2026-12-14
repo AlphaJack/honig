@@ -13,19 +13,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn upload(
         &self,
-        req: ops::upload::HandlerRequest,
+        req: ops::upload::Request,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn put_icon(
         &self,
-        req: ops::put_icon::HandlerRequest,
+        req: ops::put_icon::Request,
     ) -> impl Future<Output = Result<ops::put_icon::Response, ApiError>> + Send;
     fn upload_scan(
         &self,
-        req: ops::upload_scan::HandlerRequest,
+        req: ops::upload_scan::Request,
     ) -> impl Future<Output = Result<ops::upload_scan::Response, ApiError>> + Send;
     fn deploy(
         &self,
-        req: ops::deploy::HandlerRequest,
+        req: ops::deploy::Request,
     ) -> impl Future<Output = Result<ops::deploy::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

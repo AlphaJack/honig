@@ -13,11 +13,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_order(
         &self,
-        req: ops::get_order::HandlerRequest,
+        req: ops::get_order::Request,
     ) -> impl Future<Output = Result<ops::get_order::Response, ApiError>> + Send;
     fn put_order(
         &self,
-        req: ops::put_order::HandlerRequest,
+        req: ops::put_order::Request,
     ) -> impl Future<Output = Result<ops::put_order::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

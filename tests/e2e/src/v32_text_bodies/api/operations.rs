@@ -136,7 +136,7 @@ pub mod add_note {
             Self::Ok { body, x_count }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AddNoteBody;);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -299,7 +299,7 @@ pub mod set_grade {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::SetGradeBody;);
     ::honig::built_arg!(types::SetGradeBody);
     pub fn encode_request<'p>(

@@ -210,7 +210,7 @@ pub mod get_event {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(::honig::UuidStr;);
     pub fn encode_request<'p>(
         base_url: &str,

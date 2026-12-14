@@ -48,7 +48,7 @@ pub mod get_mode {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -339,7 +339,7 @@ pub mod create_customer {
         const DECLARED: &'static [u16] = &[];
     }
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Customer;);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -588,7 +588,7 @@ pub mod create_shipment {
             Self::BadRequest(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Shipment;);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -757,7 +757,7 @@ pub mod login {
             Self::Created(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::LoginRequest;);
     ::honig::built_arg!(types::LoginRequest);
     pub fn encode_request<'p>(
@@ -919,7 +919,7 @@ pub mod add_customer {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
     ::honig::built_arg!(Body);
     pub fn encode_request<'p>(
@@ -1092,7 +1092,7 @@ pub mod add_closed {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
     ::honig::built_arg!(Body);
     pub fn encode_request<'p>(
@@ -1267,7 +1267,7 @@ pub mod add_badge {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1450,7 +1450,7 @@ pub mod place_order {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Order;);
     ::honig::built_arg!(types::Order);
     pub fn encode_request<'p>(

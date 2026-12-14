@@ -156,7 +156,7 @@ pub mod get_item {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -350,7 +350,7 @@ pub mod put_blob {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, ::honig::Blob);
     impl DecodeRequest for Params {
         fn decode_request(

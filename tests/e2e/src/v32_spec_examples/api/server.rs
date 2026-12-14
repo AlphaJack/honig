@@ -13,107 +13,107 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn form_with_xml(
         &self,
-        req: ops::form_with_xml::HandlerRequest,
+        req: ops::form_with_xml::Request,
     ) -> impl Future<Output = Result<ops::form_with_xml::Response, ApiError>> + Send;
     fn parameter_examples(
         &self,
-        req: ops::parameter_examples::HandlerRequest,
+        req: ops::parameter_examples::Request,
     ) -> impl Future<
         Output = Result<ops::parameter_examples::Response, ApiError>,
     > + Send;
     fn querystring_form(
         &self,
-        req: ops::querystring_form::HandlerRequest,
+        req: ops::querystring_form::Request,
     ) -> impl Future<Output = Result<ops::querystring_form::Response, ApiError>> + Send;
     fn querystring_json(
         &self,
-        req: ops::querystring_json::HandlerRequest,
+        req: ops::querystring_json::Request,
     ) -> impl Future<Output = Result<ops::querystring_json::Response, ApiError>> + Send;
     fn basic_multipart_form(
         &self,
-        req: ops::basic_multipart_form::HandlerRequest,
+        req: ops::basic_multipart_form::Request,
     ) -> impl Future<
         Output = Result<ops::basic_multipart_form::Response, ApiError>,
     > + Send;
     fn multipart_form_with_encoding_objects(
         &self,
-        req: ops::multipart_form_with_encoding_objects::HandlerRequest,
+        req: ops::multipart_form_with_encoding_objects::Request,
     ) -> impl Future<
         Output = Result<ops::multipart_form_with_encoding_objects::Response, ApiError>,
     > + Send;
     fn multipart_form_with_multiple_files(
         &self,
-        req: ops::multipart_form_with_multiple_files::HandlerRequest,
+        req: ops::multipart_form_with_multiple_files::Request,
     ) -> impl Future<
         Output = Result<ops::multipart_form_with_multiple_files::Response, ApiError>,
     > + Send;
     fn ordered_unnamed_multipart(
         &self,
-        req: ops::ordered_unnamed_multipart::HandlerRequest,
+        req: ops::ordered_unnamed_multipart::Request,
     ) -> impl Future<
         Output = Result<ops::ordered_unnamed_multipart::Response, ApiError>,
     > + Send;
     fn ordered_multipart_with_required_header(
         &self,
-        req: ops::ordered_multipart_with_required_header::HandlerRequest,
+        req: ops::ordered_multipart_with_required_header::Request,
     ) -> impl Future<
         Output = Result<ops::ordered_multipart_with_required_header::Response, ApiError>,
     > + Send;
     fn nested_multipart_mixed(
         &self,
-        req: ops::nested_multipart_mixed::HandlerRequest,
+        req: ops::nested_multipart_mixed::Request,
     ) -> impl Future<
         Output = Result<ops::nested_multipart_mixed::Response, ApiError>,
     > + Send;
     fn streaming_multipart(
         &self,
-        req: ops::streaming_multipart::HandlerRequest,
+        req: ops::streaming_multipart::Request,
     ) -> impl Future<
         Output = Result<ops::streaming_multipart::Response, ApiError>,
     > + Send;
     fn streaming_byte_ranges(
         &self,
-        req: ops::streaming_byte_ranges::HandlerRequest,
+        req: ops::streaming_byte_ranges::Request,
     ) -> impl Future<
         Output = Result<ops::streaming_byte_ranges::Response, ApiError>,
     > + Send;
     fn querystring_jsonpath(
         &self,
-        req: ops::querystring_jsonpath::HandlerRequest,
+        req: ops::querystring_jsonpath::Request,
     ) -> impl Future<
         Output = Result<ops::querystring_jsonpath::Response, ApiError>,
     > + Send;
     fn collection_with_links(
         &self,
-        req: ops::collection_with_links::HandlerRequest,
+        req: ops::collection_with_links::Request,
     ) -> impl Future<
         Output = Result<ops::collection_with_links::Response, ApiError>,
     > + Send;
     fn standalone_json_linkset(
         &self,
-        req: ops::standalone_json_linkset::HandlerRequest,
+        req: ops::standalone_json_linkset::Request,
     ) -> impl Future<
         Output = Result<ops::standalone_json_linkset::Response, ApiError>,
     > + Send;
     fn linkset_body(
         &self,
-        req: ops::linkset_body::HandlerRequest,
+        req: ops::linkset_body::Request,
     ) -> impl Future<Output = Result<ops::linkset_body::Response, ApiError>> + Send;
     fn media_type_json(
         &self,
-        req: ops::media_type_json::HandlerRequest,
+        req: ops::media_type_json::Request,
     ) -> impl Future<Output = Result<ops::media_type_json::Response, ApiError>> + Send;
     fn log_stream(
         &self,
-        req: ops::log_stream::HandlerRequest,
+        req: ops::log_stream::Request,
     ) -> impl Future<Output = Result<ops::log_stream::Response, ApiError>> + Send;
     fn log_excerpt(
         &self,
-        req: ops::log_excerpt::HandlerRequest,
+        req: ops::log_excerpt::Request,
     ) -> impl Future<Output = Result<ops::log_excerpt::Response, ApiError>> + Send;
     fn server_sent_event_streams(
         &self,
-        req: ops::server_sent_event_streams::HandlerRequest,
+        req: ops::server_sent_event_streams::Request,
     ) -> impl Future<
         Output = Result<ops::server_sent_event_streams::Response, ApiError>,
     > + Send;

@@ -64,39 +64,39 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Mtls>, ApiError>> + Send;
     fn public(
         &self,
-        req: ops::public::HandlerRequest,
+        req: ops::public::Request,
     ) -> impl Future<Output = Result<ops::public::Response, ApiError>> + Send;
     fn me(
         &self,
-        req: ops::me::HandlerRequest<Self>,
+        req: ops::me::Request<Self>,
     ) -> impl Future<Output = Result<ops::me::Response, ApiError>> + Send;
     fn list_deals(
         &self,
-        req: ops::list_deals::HandlerRequest<Self>,
+        req: ops::list_deals::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_deals::Response, ApiError>> + Send;
     fn read(
         &self,
-        req: ops::read::HandlerRequest<Self>,
+        req: ops::read::Request<Self>,
     ) -> impl Future<Output = Result<ops::read::Response, ApiError>> + Send;
     fn write(
         &self,
-        req: ops::write::HandlerRequest<Self>,
+        req: ops::write::Request<Self>,
     ) -> impl Future<Output = Result<ops::write::Response, ApiError>> + Send;
     fn checkout(
         &self,
-        req: ops::checkout::HandlerRequest<Self>,
+        req: ops::checkout::Request<Self>,
     ) -> impl Future<Output = Result<ops::checkout::Response, ApiError>> + Send;
     fn login(
         &self,
-        req: ops::login::HandlerRequest<Self>,
+        req: ops::login::Request<Self>,
     ) -> impl Future<Output = Result<ops::login::Response, ApiError>> + Send;
     fn cert(
         &self,
-        req: ops::cert::HandlerRequest<Self>,
+        req: ops::cert::Request<Self>,
     ) -> impl Future<Output = Result<ops::cert::Response, ApiError>> + Send;
     fn oidc(
         &self,
-        req: ops::oidc::HandlerRequest<Self>,
+        req: ops::oidc::Request<Self>,
     ) -> impl Future<Output = Result<ops::oidc::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

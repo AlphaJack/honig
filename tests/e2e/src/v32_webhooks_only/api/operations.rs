@@ -99,11 +99,7 @@ pub mod order_shipped {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<
-        Params,
-        (),
-        super::WebhookOperation,
-    >;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
     ::honig::value_arg!(types::Shipment;);
     ::honig::built_arg!(types::Shipment);
     impl DecodeRequest for Params {

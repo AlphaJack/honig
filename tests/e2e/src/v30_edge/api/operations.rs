@@ -375,11 +375,7 @@ pub mod list_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -751,11 +747,7 @@ pub mod create_order {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::OrderRequest;);
     ::honig::built_arg!(types::OrderRequest);
     pub fn encode_request<'p>(
@@ -1092,11 +1084,7 @@ pub mod get_order {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(::honig::UuidStr;);
     pub mod links {
         use ::honig::__private::link_value;
@@ -1427,11 +1415,7 @@ pub mod upload_document {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1594,7 +1578,7 @@ pub mod cookie_form_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1752,7 +1736,7 @@ pub mod cookie_form_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::CookieFormFoColor);
     pub fn encode_request<'p>(
         base_url: &str,

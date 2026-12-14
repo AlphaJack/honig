@@ -51,7 +51,7 @@ pub mod search_orders {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -177,7 +177,7 @@ pub mod update_order {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -255,7 +255,7 @@ pub mod status_at {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -386,7 +386,7 @@ pub mod status_by_key {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -477,7 +477,7 @@ pub mod latest_meta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -608,7 +608,7 @@ pub mod file_raw {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -776,7 +776,7 @@ pub mod file_ext {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, String);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -932,7 +932,7 @@ pub mod mix_literal_tail {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -1101,7 +1101,7 @@ pub mod mix_mixed_tail {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, String, String);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1268,7 +1268,7 @@ pub mod mix_var_tail {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, String);
     pub fn encode_request<'p>(
         base_url: &str,

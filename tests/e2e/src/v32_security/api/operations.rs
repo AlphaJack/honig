@@ -273,7 +273,7 @@ pub mod public {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -337,11 +337,7 @@ pub mod me {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -442,11 +438,7 @@ pub mod list_deals {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -547,11 +539,7 @@ pub mod read {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -632,11 +620,7 @@ pub mod write {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Oauth2;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -736,11 +720,7 @@ pub mod checkout {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -848,11 +828,7 @@ pub mod login {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -933,11 +909,7 @@ pub mod cert {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Mtls;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -1017,11 +989,7 @@ pub mod oidc {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Oidc;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,

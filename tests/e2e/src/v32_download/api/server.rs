@@ -13,23 +13,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_export(
         &self,
-        req: ops::get_export::HandlerRequest,
+        req: ops::get_export::Request,
     ) -> impl Future<Output = Result<ops::get_export::Response, ApiError>> + Send;
     fn get_thumbnail(
         &self,
-        req: ops::get_thumbnail::HandlerRequest,
+        req: ops::get_thumbnail::Request,
     ) -> impl Future<Output = Result<ops::get_thumbnail::Response, ApiError>> + Send;
     fn count_sections(
         &self,
-        req: ops::count_sections::HandlerRequest,
+        req: ops::count_sections::Request,
     ) -> impl Future<Output = Result<ops::count_sections::Response, ApiError>> + Send;
     fn get_manifest(
         &self,
-        req: ops::get_manifest::HandlerRequest,
+        req: ops::get_manifest::Request,
     ) -> impl Future<Output = Result<ops::get_manifest::Response, ApiError>> + Send;
     fn replace_manifest(
         &self,
-        req: ops::replace_manifest::HandlerRequest,
+        req: ops::replace_manifest::Request,
     ) -> impl Future<Output = Result<ops::replace_manifest::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

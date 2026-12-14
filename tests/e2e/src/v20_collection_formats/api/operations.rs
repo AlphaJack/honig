@@ -233,7 +233,7 @@ pub mod list_items {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec<i64>;);
     ::honig::built_arg!(Vec<i64>);
     pub fn encode_request<'p>(
@@ -503,7 +503,7 @@ pub mod upload {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::UploadBody;);
     ::honig::built_arg!(types::UploadBody);
     pub fn encode_request<'p>(
@@ -639,7 +639,7 @@ pub mod tag {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -886,7 +886,7 @@ pub mod rows {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(Vec<String>, Vec<String>, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1101,7 +1101,7 @@ pub mod list_keys {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,

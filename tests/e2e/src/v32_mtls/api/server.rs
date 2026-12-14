@@ -36,15 +36,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::BasicAuth>, ApiError>> + Send;
     fn private(
         &self,
-        req: ops::private::HandlerRequest<Self>,
+        req: ops::private::Request<Self>,
     ) -> impl Future<Output = Result<ops::private::Response, ApiError>> + Send;
     fn token(
         &self,
-        req: ops::token::HandlerRequest<Self>,
+        req: ops::token::Request<Self>,
     ) -> impl Future<Output = Result<ops::token::Response, ApiError>> + Send;
     fn keyed(
         &self,
-        req: ops::keyed::HandlerRequest<Self>,
+        req: ops::keyed::Request<Self>,
     ) -> impl Future<Output = Result<ops::keyed::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

@@ -13,11 +13,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_file(
         &self,
-        req: ops::get_file::HandlerRequest,
+        req: ops::get_file::Request,
     ) -> impl Future<Output = Result<ops::get_file::Response, ApiError>> + Send;
     fn admin(
         &self,
-        req: ops::admin::HandlerRequest,
+        req: ops::admin::Request,
     ) -> impl Future<Output = Result<ops::admin::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

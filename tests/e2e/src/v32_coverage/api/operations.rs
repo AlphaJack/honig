@@ -324,11 +324,7 @@ pub mod submit_form {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::SubmitFormBody;);
     ::honig::built_arg!(types::SubmitFormBody);
     pub fn encode_request<'p>(
@@ -666,11 +662,7 @@ pub mod get_blob {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -1024,11 +1016,7 @@ pub mod put_blob {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!(String, ::honig::Blob);
     #[must_use]
     pub fn security<A: super::Schemes>(
@@ -1268,11 +1256,7 @@ pub mod append_blob {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     #[must_use]
@@ -1797,11 +1781,7 @@ pub mod list_products {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub mod links {
         use ::honig::__private::link_value;
         pub const FIRST_SERVER: &str = "https://products.example.com";
@@ -2331,11 +2311,7 @@ pub mod create_product {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Oauth2;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(Body;);
     pub mod callbacks {
         use ::honig::__private::{template, value_text};
@@ -2665,11 +2641,7 @@ pub mod search_products {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2909,11 +2881,7 @@ pub mod copy_products {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3117,11 +3085,7 @@ pub mod get_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -3334,11 +3298,7 @@ pub mod put_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub mod links {
@@ -3564,11 +3524,7 @@ pub mod delete_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -3762,11 +3718,7 @@ pub mod options_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -3960,11 +3912,7 @@ pub mod head_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -4158,11 +4106,7 @@ pub mod patch_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -4356,11 +4300,7 @@ pub mod trace_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -4542,11 +4482,7 @@ pub mod lookup_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4730,11 +4666,7 @@ pub mod select_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4926,11 +4858,7 @@ pub mod search {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -5194,11 +5122,7 @@ pub mod search_jars {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!(bool, bool, bool, bool);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -5366,11 +5290,7 @@ pub mod export_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -5537,11 +5457,7 @@ pub mod list_beta_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -5733,11 +5649,7 @@ pub mod create_receipt {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -6022,11 +5934,7 @@ pub mod get_reservation_cancellation {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -6248,11 +6156,7 @@ pub mod create_tasting {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -6473,11 +6377,7 @@ pub mod move_ {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -6686,11 +6586,7 @@ pub mod match_ {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -6877,11 +6773,7 @@ pub mod get_stock {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -7178,11 +7070,7 @@ pub mod get_report {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -7441,11 +7329,7 @@ pub mod get_catalog {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -7643,11 +7527,7 @@ pub mod get_catalog_params {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -7780,11 +7660,7 @@ pub mod ping {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -7941,11 +7817,7 @@ pub mod archive {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -8119,11 +7991,7 @@ pub mod unarchive {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -8358,11 +8226,7 @@ pub mod add_note {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::Note; types::NoteTextNote, types::NoteImageNote);
     ::honig::built_arg!(types::Note);
     pub fn encode_request<'p>(
@@ -8888,11 +8752,7 @@ pub mod find_box {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!(i64, i64, i64, i64, i64, i64, i64, i64);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -9126,7 +8986,7 @@ pub mod new_product {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+    pub type Request<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
         super::WebhookOperation,
@@ -9306,7 +9166,7 @@ pub mod on_sold {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+    pub type Request<A> = ::honig::HandlerRequest<
         Params,
         Security<A>,
         super::WebhookOperation,
@@ -9412,7 +9272,7 @@ pub mod shared {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
+    pub type Request<A> = ::honig::HandlerRequest<
         (),
         Security<A>,
         super::WebhookOperation,

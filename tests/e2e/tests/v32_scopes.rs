@@ -47,7 +47,7 @@ impl api::Api for Server {
 
     fn list_orders(
         &self,
-        req: ops::list_orders::HandlerRequest<Self>,
+        req: ops::list_orders::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
         // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
         std::future::ready(if req.security == "revoked" {
@@ -58,26 +58,23 @@ impl api::Api for Server {
     }
     fn create_order(
         &self,
-        _: ops::create_order::HandlerRequest<Self>,
+        _: ops::create_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
         ok(ops::create_order::Response::NoContent)
     }
     fn list_refunds(
         &self,
-        _: ops::list_refunds::HandlerRequest<Self>,
+        _: ops::list_refunds::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_refunds::Response, api::ApiError>> + Send {
         ok(ops::list_refunds::Response::NoContent)
     }
     fn create_refund(
         &self,
-        _: ops::create_refund::HandlerRequest<Self>,
+        _: ops::create_refund::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_refund::Response, api::ApiError>> + Send {
         ok(ops::create_refund::Response::NoContent)
     }
-    fn open(
-        &self,
-        _: ops::open::HandlerRequest,
-    ) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    fn open(&self, _: ops::open::Request) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
         // An operation without `security` sees no sender.
         ok(ops::open::Response::NoContent)
     }

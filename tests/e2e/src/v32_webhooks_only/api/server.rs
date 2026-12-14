@@ -30,7 +30,7 @@ pub mod webhooks {
         }
         fn order_shipped(
             &self,
-            req: ops::order_shipped::HandlerRequest,
+            req: ops::order_shipped::Request,
         ) -> impl Future<Output = Result<ops::order_shipped::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

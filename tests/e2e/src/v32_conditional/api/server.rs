@@ -13,15 +13,15 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn a(
         &self,
-        req: ops::a::HandlerRequest,
+        req: ops::a::Request,
     ) -> impl Future<Output = Result<ops::a::Response, ApiError>> + Send;
     fn b(
         &self,
-        req: ops::b::HandlerRequest,
+        req: ops::b::Request,
     ) -> impl Future<Output = Result<ops::b::Response, ApiError>> + Send;
     fn c(
         &self,
-        req: ops::c::HandlerRequest,
+        req: ops::c::Request,
     ) -> impl Future<Output = Result<ops::c::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

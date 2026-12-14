@@ -128,7 +128,7 @@ pub mod matrix_fs {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Str;);
     ::honig::built_arg!(types::Str);
     pub fn encode_request<'p>(
@@ -281,7 +281,7 @@ pub mod matrix_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -446,7 +446,7 @@ pub mod matrix_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -611,7 +611,7 @@ pub mod matrix_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -776,7 +776,7 @@ pub mod matrix_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -941,7 +941,7 @@ pub mod label_fs {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Str;);
     ::honig::built_arg!(types::Str);
     pub fn encode_request<'p>(
@@ -1094,7 +1094,7 @@ pub mod label_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -1259,7 +1259,7 @@ pub mod label_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -1424,7 +1424,7 @@ pub mod label_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -1589,7 +1589,7 @@ pub mod label_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -1754,7 +1754,7 @@ pub mod simple_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -1909,7 +1909,7 @@ pub mod simple_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -2064,7 +2064,7 @@ pub mod simple_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
@@ -2229,7 +2229,7 @@ pub mod simple_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
@@ -2388,7 +2388,7 @@ pub mod form_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -2534,7 +2534,7 @@ pub mod form_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -2689,7 +2689,7 @@ pub mod form_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -2826,7 +2826,7 @@ pub mod form_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -2975,7 +2975,7 @@ pub mod space_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3127,7 +3127,7 @@ pub mod space_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3282,7 +3282,7 @@ pub mod pipe_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3434,7 +3434,7 @@ pub mod pipe_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3589,7 +3589,7 @@ pub mod deep_o {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3745,7 +3745,7 @@ pub mod header_fa {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -3893,7 +3893,7 @@ pub mod header_fo {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4041,7 +4041,7 @@ pub mod header_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4196,7 +4196,7 @@ pub mod header_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4351,7 +4351,7 @@ pub mod cookie_ta {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -4509,7 +4509,7 @@ pub mod cookie_to {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,

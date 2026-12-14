@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_subscription(
         &self,
-        req: ops::get_subscription::HandlerRequest,
+        req: ops::get_subscription::Request,
     ) -> impl Future<Output = Result<ops::get_subscription::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

@@ -13,11 +13,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_item(
         &self,
-        req: ops::get_item::HandlerRequest,
+        req: ops::get_item::Request,
     ) -> impl Future<Output = Result<ops::get_item::Response, ApiError>> + Send;
     fn put_blob(
         &self,
-        req: ops::put_blob::HandlerRequest,
+        req: ops::put_blob::Request,
     ) -> impl Future<Output = Result<ops::put_blob::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

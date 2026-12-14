@@ -13,11 +13,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn add_note(
         &self,
-        req: ops::add_note::HandlerRequest,
+        req: ops::add_note::Request,
     ) -> impl Future<Output = Result<ops::add_note::Response, ApiError>> + Send;
     fn set_grade(
         &self,
-        req: ops::set_grade::HandlerRequest,
+        req: ops::set_grade::Request,
     ) -> impl Future<Output = Result<ops::set_grade::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

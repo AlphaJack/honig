@@ -87,7 +87,7 @@ impl api::Api for Seen {
 
     fn list_orders(
         &self,
-        req: ops::list_orders::HandlerRequest<Self>,
+        req: ops::list_orders::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(req.params.limit.get());
@@ -99,7 +99,7 @@ impl api::Api for Seen {
     }
     fn create_order(
         &self,
-        _: ops::create_order::HandlerRequest<Self>,
+        _: ops::create_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
         std::future::ready(Err(api::ApiError::new(
             StatusCode::IM_A_TEAPOT,
@@ -108,7 +108,7 @@ impl api::Api for Seen {
     }
     fn get_order(
         &self,
-        _: ops::get_order::HandlerRequest<Self>,
+        _: ops::get_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
         std::future::ready(Err(api::ApiError::new(
             StatusCode::NOT_IMPLEMENTED,
@@ -117,7 +117,7 @@ impl api::Api for Seen {
     }
     fn upload_document(
         &self,
-        _: ops::upload_document::HandlerRequest<Self>,
+        _: ops::upload_document::Request<Self>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
         std::future::ready(Err(api::ApiError::new(
             StatusCode::NOT_IMPLEMENTED,
@@ -126,14 +126,14 @@ impl api::Api for Seen {
     }
     fn cookie_form_fa(
         &self,
-        req: ops::cookie_form_fa::HandlerRequest,
+        req: ops::cookie_form_fa::Request,
     ) -> impl Future<Output = Result<ops::cookie_form_fa::Response, api::ApiError>> + Send {
         COOKIE.with(|c| *c.borrow_mut() = Some(format!("{:?}", req.params.color)));
         std::future::ready(Ok(ops::cookie_form_fa::Response::NoContent))
     }
     fn cookie_form_fo(
         &self,
-        req: ops::cookie_form_fo::HandlerRequest,
+        req: ops::cookie_form_fo::Request,
     ) -> impl Future<Output = Result<ops::cookie_form_fo::Response, api::ApiError>> + Send {
         COOKIE.with(|c| *c.borrow_mut() = Some(format!("{:?}", req.params.color)));
         std::future::ready(Ok(ops::cookie_form_fo::Response::NoContent))

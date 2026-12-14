@@ -22,43 +22,43 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::CookieKey>, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::HandlerRequest,
+        req: ops::open::Request,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
     fn inherits(
         &self,
-        req: ops::inherits::HandlerRequest<Self>,
+        req: ops::inherits::Request<Self>,
     ) -> impl Future<Output = Result<ops::inherits::Response, ApiError>> + Send;
     fn ping(
         &self,
-        req: ops::ping::HandlerRequest,
+        req: ops::ping::Request,
     ) -> impl Future<Output = Result<ops::ping::Response, ApiError>> + Send;
     fn get_item(
         &self,
-        req: ops::get_item::HandlerRequest<Self>,
+        req: ops::get_item::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, ApiError>> + Send;
     fn post_closed(
         &self,
-        req: ops::post_closed::HandlerRequest<Self>,
+        req: ops::post_closed::Request<Self>,
     ) -> impl Future<Output = Result<ops::post_closed::Response, ApiError>> + Send;
     fn optional_body(
         &self,
-        req: ops::optional_body::HandlerRequest<Self>,
+        req: ops::optional_body::Request<Self>,
     ) -> impl Future<Output = Result<ops::optional_body::Response, ApiError>> + Send;
     fn post_product(
         &self,
-        req: ops::post_product::HandlerRequest<Self>,
+        req: ops::post_product::Request<Self>,
     ) -> impl Future<Output = Result<ops::post_product::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::HandlerRequest<Self>,
+        req: ops::upload::Request<Self>,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn cookies(
         &self,
-        req: ops::cookies::HandlerRequest<Self>,
+        req: ops::cookies::Request<Self>,
     ) -> impl Future<Output = Result<ops::cookies::Response, ApiError>> + Send;
     fn filter(
         &self,
-        req: ops::filter::HandlerRequest<Self>,
+        req: ops::filter::Request<Self>,
     ) -> impl Future<Output = Result<ops::filter::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
