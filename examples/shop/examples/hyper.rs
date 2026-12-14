@@ -69,7 +69,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let requests = b"GET /api/v1/products HTTP/1.1\r\nHost: shop\r\n\r\n".repeat(1024);
         let reset =
             tokio::time::timeout(WRITE_TIMEOUT * 4, async { while stalled.write_all(&requests).await.is_ok() {} });
-        reset.await.map_err(|_| "a client that never reads stayed connected")?;
+        reset.await.map_err(|elapsed| format!("a client that never reads stayed connected: {elapsed}"))?;
         println!("closed:   a client that never reads");
         Ok::<_, Box<dyn std::error::Error>>(())
     })?;
