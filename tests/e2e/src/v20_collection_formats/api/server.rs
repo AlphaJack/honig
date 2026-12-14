@@ -13,23 +13,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_items(
         &self,
-        req: ops::list_items::HandlerRequest,
+        req: ops::list_items::Request,
     ) -> impl Future<Output = Result<ops::list_items::Response, ApiError>> + Send;
     fn upload(
         &self,
-        req: ops::upload::HandlerRequest,
+        req: ops::upload::Request,
     ) -> impl Future<Output = Result<ops::upload::Response, ApiError>> + Send;
     fn tag(
         &self,
-        req: ops::tag::HandlerRequest,
+        req: ops::tag::Request,
     ) -> impl Future<Output = Result<ops::tag::Response, ApiError>> + Send;
     fn rows(
         &self,
-        req: ops::rows::HandlerRequest,
+        req: ops::rows::Request,
     ) -> impl Future<Output = Result<ops::rows::Response, ApiError>> + Send;
     fn list_keys(
         &self,
-        req: ops::list_keys::HandlerRequest,
+        req: ops::list_keys::Request,
     ) -> impl Future<Output = Result<ops::list_keys::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

@@ -373,7 +373,7 @@ impl Api for MyApi {
     }
     async fn retrieve(
         &self,
-        req: ops::retrieve::HandlerRequest,
+        req: ops::retrieve::Request,
     ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }
@@ -399,7 +399,7 @@ impl Api for MyApi {
 
     async fn retrieve(
         &self,
-        req: ops::retrieve::HandlerRequest,
+        req: ops::retrieve::Request,
     ) -> Result<ops::retrieve::Response, api::ApiError> {
         todo!()
     }

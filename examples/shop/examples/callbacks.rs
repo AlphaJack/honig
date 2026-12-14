@@ -30,7 +30,7 @@ impl api::webhooks::Api for Inbox {
 
     async fn export_ready(
         &self,
-        req: ops::export_ready::HandlerRequest<Self>,
+        req: ops::export_ready::Request<Self>,
     ) -> Result<ops::export_ready::Response, api::ApiError> {
         let ready = req.params.body;
         println!("partner receives:           export {} is ready at {}", ready.id, ready.download);

@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn put_file(
         &self,
-        req: ops::put_file::HandlerRequest,
+        req: ops::put_file::Request,
     ) -> impl Future<Output = Result<ops::put_file::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

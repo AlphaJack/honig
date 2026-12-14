@@ -27,29 +27,29 @@ impl api::Api for Shop {
     }
     async fn list_orders(
         &self,
-        _: ops::list_orders::HandlerRequest<Self>,
+        _: ops::list_orders::Request<Self>,
     ) -> Result<ops::list_orders::Response, api::ApiError> {
         Ok(ops::list_orders::Response::NoContent)
     }
     async fn create_order(
         &self,
-        _: ops::create_order::HandlerRequest<Self>,
+        _: ops::create_order::Request<Self>,
     ) -> Result<ops::create_order::Response, api::ApiError> {
         Ok(ops::create_order::Response::NoContent)
     }
     async fn list_refunds(
         &self,
-        _: ops::list_refunds::HandlerRequest<Self>,
+        _: ops::list_refunds::Request<Self>,
     ) -> Result<ops::list_refunds::Response, api::ApiError> {
         Ok(ops::list_refunds::Response::NoContent)
     }
     async fn create_refund(
         &self,
-        _: ops::create_refund::HandlerRequest<Self>,
+        _: ops::create_refund::Request<Self>,
     ) -> Result<ops::create_refund::Response, api::ApiError> {
         Ok(ops::create_refund::Response::NoContent)
     }
-    async fn open(&self, _: ops::open::HandlerRequest) -> Result<ops::open::Response, api::ApiError> {
+    async fn open(&self, _: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
         Ok(ops::open::Response::NoContent)
     }
 }

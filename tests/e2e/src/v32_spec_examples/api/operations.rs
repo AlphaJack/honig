@@ -109,7 +109,7 @@ pub mod form_with_xml {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -345,7 +345,7 @@ pub mod parameter_examples {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, Vec<i64>);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -561,7 +561,7 @@ pub mod querystring_form {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -696,7 +696,7 @@ pub mod querystring_json {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -834,7 +834,7 @@ pub mod basic_multipart_form {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1018,7 +1018,7 @@ pub mod multipart_form_with_encoding_objects {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1202,7 +1202,7 @@ pub mod multipart_form_with_multiple_files {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1342,7 +1342,7 @@ pub mod ordered_unnamed_multipart {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1514,7 +1514,7 @@ pub mod ordered_multipart_with_required_header {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1677,7 +1677,7 @@ pub mod nested_multipart_mixed {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1772,7 +1772,7 @@ pub mod streaming_multipart {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -1843,7 +1843,7 @@ pub mod streaming_byte_ranges {
             Self::PartialContent(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -1965,7 +1965,7 @@ pub mod querystring_jsonpath {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -2060,7 +2060,7 @@ pub mod collection_with_links {
             Self::Ok { body, link }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2154,7 +2154,7 @@ pub mod standalone_json_linkset {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2236,7 +2236,7 @@ pub mod linkset_body {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2319,7 +2319,7 @@ pub mod media_type_json {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2441,7 +2441,7 @@ pub mod log_stream {
         }
     }
     pub type OkBody = super::responses::LogStream;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2602,7 +2602,7 @@ pub mod log_excerpt {
         }
     }
     pub type OkBody = super::responses::LogExcerpt;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2787,7 +2787,7 @@ pub mod server_sent_event_streams {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>; Vec<types::ServerSentEventStreamsBodyItem>);
     ::honig::built_arg!(::honig::Items<types::ServerSentEventStreamsBodyItem>);
     impl DecodeRequest for Params {

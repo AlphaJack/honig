@@ -100,7 +100,7 @@ pub mod put_stamp {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Stamp;);
     ::honig::built_arg!(types::Stamp);
     pub fn encode_request<'p>(

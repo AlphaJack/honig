@@ -120,7 +120,7 @@ pub mod put_file {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, ::honig::Blob);
     impl DecodeRequest for Params {
         fn decode_request(

@@ -30,27 +30,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<Output = Result<Option<Self::Tenant>, ApiError>> + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::HandlerRequest<Self>,
+        req: ops::list_orders::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn create_order(
         &self,
-        req: ops::create_order::HandlerRequest<Self>,
+        req: ops::create_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, ApiError>> + Send;
     fn get_order(
         &self,
-        req: ops::get_order::HandlerRequest<Self>,
+        req: ops::get_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_order::Response, ApiError>> + Send;
     fn upload_document(
         &self,
-        req: ops::upload_document::HandlerRequest<Self>,
+        req: ops::upload_document::Request<Self>,
     ) -> impl Future<Output = Result<ops::upload_document::Response, ApiError>> + Send;
     fn cookie_form_fa(
         &self,
-        req: ops::cookie_form_fa::HandlerRequest,
+        req: ops::cookie_form_fa::Request,
     ) -> impl Future<Output = Result<ops::cookie_form_fa::Response, ApiError>> + Send;
     fn cookie_form_fo(
         &self,
-        req: ops::cookie_form_fo::HandlerRequest,
+        req: ops::cookie_form_fo::Request,
     ) -> impl Future<Output = Result<ops::cookie_form_fo::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

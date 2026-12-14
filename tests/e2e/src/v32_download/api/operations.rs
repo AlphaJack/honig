@@ -137,7 +137,7 @@ pub mod get_export {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -299,7 +299,7 @@ pub mod get_thumbnail {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -462,7 +462,7 @@ pub mod count_sections {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -660,7 +660,7 @@ pub mod get_manifest {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -929,7 +929,7 @@ pub mod replace_manifest {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,

@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn put_stamp(
         &self,
-        req: ops::put_stamp::HandlerRequest,
+        req: ops::put_stamp::Request,
     ) -> impl Future<Output = Result<ops::put_stamp::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

@@ -211,7 +211,7 @@ pub mod list_products {
         }
     }
     pub use super::authorize::DefaultStatus;
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -443,7 +443,7 @@ pub mod get_product {
         const DECLARED: &'static [u16] = &[200, 404];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -763,7 +763,7 @@ pub mod authorize {
         const DECLARED: &'static [u16] = &[200];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!(String, String, String);
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1048,7 +1048,7 @@ pub mod token {
         const DECLARED: &'static [u16] = &[200, 400];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::TokenRequest;);
     ::honig::built_arg!(types::TokenRequest);
     pub fn encode_request<'p>(
@@ -1295,7 +1295,7 @@ pub mod authorize_device {
         }
     }
     pub use super::authorize::DefaultStatus;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AuthorizeDeviceBody;);
     ::honig::built_arg!(types::AuthorizeDeviceBody);
     pub fn encode_request<'p>(
@@ -1543,7 +1543,7 @@ pub mod create_account {
         const DECLARED: &'static [u16] = &[201, 409];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AccountRequest;);
     ::honig::built_arg!(types::AccountRequest);
     pub fn encode_request<'p>(
@@ -1799,7 +1799,7 @@ pub mod sign_in {
         const DECLARED: &'static [u16] = &[204, 401];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Credentials;);
     ::honig::built_arg!(types::Credentials);
     pub fn encode_request<'p>(
@@ -2015,11 +2015,7 @@ pub mod sign_out {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2214,11 +2210,7 @@ pub mod list_deals {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2490,11 +2482,7 @@ pub mod checkout {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::Cart;);
     ::honig::built_arg!(types::Cart);
     pub fn encode_request<'p>(
@@ -2715,11 +2703,7 @@ pub mod list_orders {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -2905,11 +2889,7 @@ pub mod order_events {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -3152,11 +3132,7 @@ pub mod cancel_order {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
@@ -3480,11 +3456,7 @@ pub mod set_gift_note {
             )
         }
     }
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

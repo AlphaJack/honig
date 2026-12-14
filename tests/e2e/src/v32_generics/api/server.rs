@@ -13,19 +13,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn list_products(
         &self,
-        req: ops::list_products::HandlerRequest,
+        req: ops::list_products::Request,
     ) -> impl Future<Output = Result<ops::list_products::Response, ApiError>> + Send;
     fn tag_tree(
         &self,
-        req: ops::tag_tree::HandlerRequest,
+        req: ops::tag_tree::Request,
     ) -> impl Future<Output = Result<ops::tag_tree::Response, ApiError>> + Send;
     fn order_page(
         &self,
-        req: ops::order_page::HandlerRequest,
+        req: ops::order_page::Request,
     ) -> impl Future<Output = Result<ops::order_page::Response, ApiError>> + Send;
     fn any_page(
         &self,
-        req: ops::any_page::HandlerRequest,
+        req: ops::any_page::Request,
     ) -> impl Future<Output = Result<ops::any_page::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

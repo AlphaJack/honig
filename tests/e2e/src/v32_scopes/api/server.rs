@@ -21,23 +21,23 @@ pub trait Api: Send + Sync + Sized + 'static {
     > + Send;
     fn list_orders(
         &self,
-        req: ops::list_orders::HandlerRequest<Self>,
+        req: ops::list_orders::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_orders::Response, ApiError>> + Send;
     fn create_order(
         &self,
-        req: ops::create_order::HandlerRequest<Self>,
+        req: ops::create_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_order::Response, ApiError>> + Send;
     fn list_refunds(
         &self,
-        req: ops::list_refunds::HandlerRequest<Self>,
+        req: ops::list_refunds::Request<Self>,
     ) -> impl Future<Output = Result<ops::list_refunds::Response, ApiError>> + Send;
     fn create_refund(
         &self,
-        req: ops::create_refund::HandlerRequest<Self>,
+        req: ops::create_refund::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_refund::Response, ApiError>> + Send;
     fn open(
         &self,
-        req: ops::open::HandlerRequest,
+        req: ops::open::Request,
     ) -> impl Future<Output = Result<ops::open::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

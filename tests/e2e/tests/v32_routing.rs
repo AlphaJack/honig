@@ -21,7 +21,7 @@ struct Server {
 impl api::Api for Server {
     fn search_orders(
         &self,
-        _: ops::search_orders::HandlerRequest,
+        _: ops::search_orders::Request,
     ) -> impl Future<Output = Result<ops::search_orders::Response, api::ApiError>> + Send {
         let heavy = self.heavy;
         async move {
@@ -36,55 +36,55 @@ impl api::Api for Server {
     }
     fn update_order(
         &self,
-        _: ops::update_order::HandlerRequest,
+        _: ops::update_order::Request,
     ) -> impl Future<Output = Result<ops::update_order::Response, api::ApiError>> + Send {
         ok(ops::update_order::Response::NoContent)
     }
     fn status_at(
         &self,
-        _: ops::status_at::HandlerRequest,
+        _: ops::status_at::Request,
     ) -> impl Future<Output = Result<ops::status_at::Response, api::ApiError>> + Send {
         ok(ops::status_at::Response::NoContent)
     }
     fn status_by_key(
         &self,
-        req: ops::status_by_key::HandlerRequest,
+        req: ops::status_by_key::Request,
     ) -> impl Future<Output = Result<ops::status_by_key::Response, api::ApiError>> + Send {
         ok(ops::status_by_key::Response::Ok(req.params.key))
     }
     fn latest_meta(
         &self,
-        _: ops::latest_meta::HandlerRequest,
+        _: ops::latest_meta::Request,
     ) -> impl Future<Output = Result<ops::latest_meta::Response, api::ApiError>> + Send {
         ok(ops::latest_meta::Response::NoContent)
     }
     fn file_raw(
         &self,
-        req: ops::file_raw::HandlerRequest,
+        req: ops::file_raw::Request,
     ) -> impl Future<Output = Result<ops::file_raw::Response, api::ApiError>> + Send {
         ok(ops::file_raw::Response::Ok(req.params.dir))
     }
     fn file_ext(
         &self,
-        req: ops::file_ext::HandlerRequest,
+        req: ops::file_ext::Request,
     ) -> impl Future<Output = Result<ops::file_ext::Response, api::ApiError>> + Send {
         ok(ops::file_ext::Response::Ok(format!("{}|{}", req.params.name, req.params.ext)))
     }
     fn mix_literal_tail(
         &self,
-        _: ops::mix_literal_tail::HandlerRequest,
+        _: ops::mix_literal_tail::Request,
     ) -> impl Future<Output = Result<ops::mix_literal_tail::Response, api::ApiError>> + Send {
         ok(ops::mix_literal_tail::Response::NoContent)
     }
     fn mix_mixed_tail(
         &self,
-        req: ops::mix_mixed_tail::HandlerRequest,
+        req: ops::mix_mixed_tail::Request,
     ) -> impl Future<Output = Result<ops::mix_mixed_tail::Response, api::ApiError>> + Send {
         ok(ops::mix_mixed_tail::Response::Ok(format!("{}|{}|{}", req.params.a, req.params.b, req.params.c)))
     }
     fn mix_var_tail(
         &self,
-        _: ops::mix_var_tail::HandlerRequest,
+        _: ops::mix_var_tail::Request,
     ) -> impl Future<Output = Result<ops::mix_var_tail::Response, api::ApiError>> + Send {
         ok(ops::mix_var_tail::Response::Accepted)
     }

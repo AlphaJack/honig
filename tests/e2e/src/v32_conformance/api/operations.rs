@@ -94,7 +94,7 @@ pub mod open {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -158,11 +158,7 @@ pub mod inherits {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -248,7 +244,7 @@ pub mod ping {
         }
     }
     pub use super::get_item::SuccessfulStatus;
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -474,11 +470,7 @@ pub mod get_item {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(String;);
     ::honig::built_arg!(String);
     pub fn encode_request<'p>(
@@ -677,11 +669,7 @@ pub mod post_closed {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::Closed;);
     ::honig::built_arg!(types::Closed);
     pub fn encode_request<'p>(
@@ -836,11 +824,7 @@ pub mod optional_body {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,
@@ -1012,11 +996,7 @@ pub mod post_product {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::Product; types::ProductJar, types::ProductCandle);
     ::honig::built_arg!(types::Product);
     pub fn encode_request<'p>(
@@ -1177,11 +1157,7 @@ pub mod upload {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::value_arg!(types::UploadBody;);
     ::honig::built_arg!(types::UploadBody);
     pub fn encode_request<'p>(
@@ -1282,11 +1258,7 @@ pub mod cookies {
         }
     }
     pub type Security<A> = <A as super::Schemes>::CookieKey;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -1445,11 +1417,7 @@ pub mod filter {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
-    pub type HandlerRequest<A> = ::honig::HandlerRequest<
-        Params,
-        Security<A>,
-        super::Operation,
-    >;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
     pub fn encode_request<'p>(
         base_url: &str,

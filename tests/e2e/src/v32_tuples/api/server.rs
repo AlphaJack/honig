@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn plan(
         &self,
-        req: ops::plan::HandlerRequest,
+        req: ops::plan::Request,
     ) -> impl Future<Output = Result<ops::plan::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn get_event(
         &self,
-        req: ops::get_event::HandlerRequest,
+        req: ops::get_event::Request,
     ) -> impl Future<Output = Result<ops::get_event::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

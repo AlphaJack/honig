@@ -105,7 +105,7 @@ pub mod subscribe {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::SubscribeBody;);
     ::honig::built_arg!(types::SubscribeBody);
     pub mod callbacks {
@@ -290,11 +290,7 @@ pub mod new_product {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<
-        Params,
-        (),
-        super::WebhookOperation,
-    >;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
     ::honig::value_arg!(types::Product;);
     ::honig::built_arg!(types::Product);
     impl DecodeRequest for Params {
@@ -417,11 +413,7 @@ pub mod on_event {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<
-        Params,
-        (),
-        super::WebhookOperation,
-    >;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::WebhookOperation>;
     ::honig::value_arg!(types::Event;);
     ::honig::built_arg!(types::Event);
     impl DecodeRequest for Params {

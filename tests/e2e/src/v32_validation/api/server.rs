@@ -10,35 +10,35 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response;
     fn get_mode(
         &self,
-        req: ops::get_mode::HandlerRequest,
+        req: ops::get_mode::Request,
     ) -> impl Future<Output = Result<ops::get_mode::Response, ApiError>> + Send;
     fn create_customer(
         &self,
-        req: ops::create_customer::HandlerRequest,
+        req: ops::create_customer::Request,
     ) -> impl Future<Output = Result<ops::create_customer::Response, ApiError>> + Send;
     fn create_shipment(
         &self,
-        req: ops::create_shipment::HandlerRequest,
+        req: ops::create_shipment::Request,
     ) -> impl Future<Output = Result<ops::create_shipment::Response, ApiError>> + Send;
     fn login(
         &self,
-        req: ops::login::HandlerRequest,
+        req: ops::login::Request,
     ) -> impl Future<Output = Result<ops::login::Response, ApiError>> + Send;
     fn add_customer(
         &self,
-        req: ops::add_customer::HandlerRequest,
+        req: ops::add_customer::Request,
     ) -> impl Future<Output = Result<ops::add_customer::Response, ApiError>> + Send;
     fn add_closed(
         &self,
-        req: ops::add_closed::HandlerRequest,
+        req: ops::add_closed::Request,
     ) -> impl Future<Output = Result<ops::add_closed::Response, ApiError>> + Send;
     fn add_badge(
         &self,
-        req: ops::add_badge::HandlerRequest,
+        req: ops::add_badge::Request,
     ) -> impl Future<Output = Result<ops::add_badge::Response, ApiError>> + Send;
     fn place_order(
         &self,
-        req: ops::place_order::HandlerRequest,
+        req: ops::place_order::Request,
     ) -> impl Future<Output = Result<ops::place_order::Response, ApiError>> + Send;
 }
 use super::operations::Operation;

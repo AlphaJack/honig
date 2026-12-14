@@ -102,7 +102,7 @@ pub mod a {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Discriminated; types::EmailRequest, types::SmsRequest);
     ::honig::built_arg!(types::Discriminated);
     pub fn encode_request<'p>(
@@ -246,7 +246,7 @@ pub mod b {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Notify; types::NotifyEmail, types::NotifySms, types::NotifyElse);
     ::honig::built_arg!(types::Notify);
     pub fn encode_request<'p>(
@@ -390,7 +390,7 @@ pub mod c {
             }
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::ConstOneOf; types::ConstOneOfEmail, types::ConstOneOfSms);
     ::honig::built_arg!(types::ConstOneOf);
     pub fn encode_request<'p>(

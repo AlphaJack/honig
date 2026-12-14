@@ -105,7 +105,7 @@ pub mod plan {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Route;);
     ::honig::built_arg!(types::Route);
     pub fn encode_request<'p>(

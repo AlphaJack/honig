@@ -138,7 +138,7 @@ pub mod create_shipment {
             Self::Created(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Shipment;);
     ::honig::built_arg!(types::Shipment);
     pub fn encode_request<'p>(
@@ -268,7 +268,7 @@ pub mod list_parcels {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
     pub fn encode_request(
         base_url: &str,
         credentials: &impl ClientCredentials,
@@ -456,7 +456,7 @@ pub mod label_parcels {
             Self::Ok(body)
         }
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec<String>;);
     ::honig::built_arg!(Vec<String>);
     pub fn encode_request<'p>(
@@ -770,7 +770,7 @@ pub mod get_shipment {
         Xml(types::Shipment),
         Plain(String),
     }
-    pub type HandlerRequest = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
     ::honig::built_arg!(i64);
     pub fn encode_request<'p>(

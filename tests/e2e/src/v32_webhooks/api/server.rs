@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn subscribe(
         &self,
-        req: ops::subscribe::HandlerRequest,
+        req: ops::subscribe::Request,
     ) -> impl Future<Output = Result<ops::subscribe::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
@@ -56,11 +56,11 @@ pub mod webhooks {
         }
         fn new_product(
             &self,
-            req: ops::new_product::HandlerRequest,
+            req: ops::new_product::Request,
         ) -> impl Future<Output = Result<ops::new_product::Response, ApiError>> + Send;
         fn on_event(
             &self,
-            req: ops::on_event::HandlerRequest,
+            req: ops::on_event::Request,
         ) -> impl Future<Output = Result<ops::on_event::Response, ApiError>> + Send;
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

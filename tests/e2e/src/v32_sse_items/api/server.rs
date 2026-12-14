@@ -13,27 +13,27 @@ pub trait Api: Send + Sync + Sized + 'static {
     }
     fn hive_stream(
         &self,
-        req: ops::hive_stream::HandlerRequest,
+        req: ops::hive_stream::Request,
     ) -> impl Future<Output = Result<ops::hive_stream::Response, ApiError>> + Send;
     fn hive_lines(
         &self,
-        req: ops::hive_lines::HandlerRequest,
+        req: ops::hive_lines::Request,
     ) -> impl Future<Output = Result<ops::hive_lines::Response, ApiError>> + Send;
     fn hive_updates(
         &self,
-        req: ops::hive_updates::HandlerRequest,
+        req: ops::hive_updates::Request,
     ) -> impl Future<Output = Result<ops::hive_updates::Response, ApiError>> + Send;
     fn support_stream(
         &self,
-        req: ops::support_stream::HandlerRequest,
+        req: ops::support_stream::Request,
     ) -> impl Future<Output = Result<ops::support_stream::Response, ApiError>> + Send;
     fn hive_batch(
         &self,
-        req: ops::hive_batch::HandlerRequest,
+        req: ops::hive_batch::Request,
     ) -> impl Future<Output = Result<ops::hive_batch::Response, ApiError>> + Send;
     fn hive_top(
         &self,
-        req: ops::hive_top::HandlerRequest,
+        req: ops::hive_top::Request,
     ) -> impl Future<Output = Result<ops::hive_top::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
