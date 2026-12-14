@@ -1019,7 +1019,6 @@ async function addUrl(url: string, keep: boolean) {
   }
 }
 
-$<HTMLSelectElement>("example").add(Object.assign(new Option("Examples", ""), { hidden: true }));
 for (const [i, e] of EXAMPLES.entries())
   $<HTMLSelectElement>("example").add(new Option(e.label, String(i)));
 spec.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
