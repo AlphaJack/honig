@@ -124,6 +124,13 @@ header nav a:hover {
   white-space: nowrap;
   padding-left: 12px;
 }
+#cancel {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-color: var(--err);
+  color: var(--err);
+  font-weight: 700;
+}
 main {
   flex: 1;
   display: grid;

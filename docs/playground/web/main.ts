@@ -1,4 +1,5 @@
 import "./style.css";
+import { busyView } from "./busy.ts";
 import { divider } from "./divider.ts";
 import { panes } from "./panes.ts";
 import { createEditor, languageOf, monaco, selectAll } from "./editor.ts";
@@ -812,23 +813,31 @@ function renderDiags() {
 // One run at a time: a change during a run queues one more, with the files as they are when that run starts.
 let busy = false;
 let queued = false;
-let ticker = 0;
+let stopCount = () => {};
 
-function busyFor(label: string) {
-  const t0 = performance.now();
+function busyFor(label: string, cancel?: () => void) {
   document.body.classList.add("busy");
-  clearInterval(ticker);
-  $("stats").innerHTML = '<span class="spinner"></span><span></span>';
-  const text = $("stats").lastChild!;
-  const tick = () => {
-    text.textContent = `${label} ${((performance.now() - t0) / 1000).toFixed(1)} s`;
-  };
-  tick();
-  ticker = window.setInterval(tick, 100);
+  stopCount();
+  stopCount = busyView($("stats"), label, cancel);
+}
+
+// Ends the run now: the generator stops where it is and the next run starts a fresh one. A run that a change queued
+// starts at once.
+function cancelRun() {
+  worker.terminate();
+  startWorker();
+  busy = false;
+  idle();
+  if (queued) {
+    queued = false;
+    run();
+  } else {
+    $("stats").textContent = "Cancelled";
+  }
 }
 
 function idle() {
-  clearInterval(ticker);
+  stopCount();
   document.body.classList.remove("busy");
 }
 
@@ -846,7 +855,7 @@ function run() {
   addFailure = null;
   const files = Object.fromEntries([...docs].map(([name, model]) => [name, model.getValue()]));
   const size = Object.values(files).reduce((n, t) => n + t.length, 0);
-  busyFor(`Generating from ${(size / 1e6).toFixed(1)} MB…`);
+  busyFor(`Generating from ${(size / 1e6).toFixed(1)} MB…`, cancelRun);
   worker.postMessage({ files: JSON.stringify(files) });
   void link(files);
 }
