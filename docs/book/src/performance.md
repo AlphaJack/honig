@@ -28,10 +28,11 @@ A layer on the service costs less than the same layer through `Router::layer`. A
 
 This example serves both APIs of the shop with hyper alone. A `tower::service_fn` picks one by the prefix of the path and returns `futures_util::future::Either` of their `oneshot` calls. Each server accepts the path with its base path. Each core runs a `current_thread` runtime with a listener of its own on the same port (`SO_REUSEPORT`). A connection then stays on the thread that accepted it. No other thread takes over its work: a handler that runs long on the CPU delays every connection of its core. Keep the default multi-thread runtime when your handlers vary that much. Each runtime runs the accept loop of [Serve with hyper](adapters.md#serve-with-hyper-and-other-servers). That loop sets `TCP_NODELAY` on each connection, so the kernel sends a small response at once. Each listener keeps up to 4096 connections waiting for `accept`, so a burst of new connections waits instead of being refused; Linux lowers that number to `net.core.somaxconn`.
 
-Two more settings bound the memory of each core:
+Three more settings bound the memory of each core:
 
 - `max_blocking_threads(4)` caps the threads that `tokio::fs` and `spawn_blocking` start. Each runtime has its own pool of up to 512, and each thread keeps its own allocator cache, so under load the memory of the process climbs far above what it uses.
 - `max_buf_size(16 * 1024)` caps the read buffer of each HTTP/1.1 connection, which hyper lets grow to about 400 KiB by default. A request whose head does not fit gets `431`.
+- `set_write_timeout(Some(WRITE_TIMEOUT))` closes a connection whose write waits longer than `WRITE_TIMEOUT`, in HTTP/1.1 and HTTP/2. A client that stops reading would otherwise keep its unsent answers and unread requests in memory for as long as it stays connected. `TimeoutStream` of the `tokio-io-timeout` crate sets it in the accept loop.
 
 ```rust
 {{#include ../../../examples/shop/examples/hyper.rs:main}}

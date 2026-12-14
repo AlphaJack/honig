@@ -14,7 +14,12 @@ use hyper_util::server::graceful::GracefulShutdown;
 use hyper_util::service::TowerToHyperService;
 use shop::Shop;
 use shop::api::{internal, public};
+use tokio::io::AsyncWriteExt as _;
+use tokio_io_timeout::TimeoutStream;
 use tower::ServiceExt as _;
+
+/// How long a write may wait before its connection closes.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = Arc::new(Shop::default());
@@ -59,6 +64,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
+        // A client that sends requests and never reads the answers: once the server's writes wait, it closes.
+        let mut stalled = tokio::net::TcpStream::connect(addr).await?;
+        let requests = b"GET /api/v1/products HTTP/1.1\r\nHost: shop\r\n\r\n".repeat(1024);
+        let reset =
+            tokio::time::timeout(WRITE_TIMEOUT * 4, async { while stalled.write_all(&requests).await.is_ok() {} });
+        reset.await.map_err(|elapsed| format!("a client that never reads stayed connected: {elapsed}"))?;
+        println!("closed:   a client that never reads");
         Ok::<_, Box<dyn std::error::Error>>(())
     })?;
     drop(stop);
@@ -116,6 +128,10 @@ where
         if let Err(error) = stream.set_nodelay(true) {
             tracing::warn!(%error, "TCP_NODELAY failed");
         }
+        // A client that stops reading would otherwise keep its unsent answers and unread requests in memory.
+        let mut stream = TimeoutStream::new(stream);
+        stream.set_write_timeout(Some(WRITE_TIMEOUT));
+        let stream = Box::pin(stream);
         let service = service.clone().map_request(move |mut request: honig::http::Request<Incoming>| {
             request.extensions_mut().insert(addr);
             request
