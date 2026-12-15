@@ -786,6 +786,9 @@ components:
     OptionalSku: {type: [string, "null"]}
     # A keyword beside a `$ref` to a nullable text checks the text.
     ShelfLabel: {type: object, properties: {sku: {$ref: '#/components/schemas/OptionalSku', minLength: 2}}}
+    # A bound at an end of the type: one value is left.
+    TopRank: {type: integer, format: int32, minimum: 2147483647}
+    BottomRank: {type: integer, format: int32, maximum: -2147483648}
     Crate: {anyOf: [{type: array, prefixItems: [{type: string}]}, {type: string}], unevaluatedItems: false}
     Pallet: {anyOf: [{type: array, items: {type: integer}}, {type: string}], contains: {const: 0}}
     # A store code of 1,100 values: the list of them is a static, not an array on the stack.
