@@ -3,55 +3,93 @@
 //! could have written, so the default is not applied. Before 3.1 a `default` MUST conform to the `type` of its schema:
 //! one of another type is an error there.
 
+use std::collections::BTreeSet;
+
 use honig::__private::json_equal;
 use serde_json::Value;
 
 use super::unsatisfiable::{HIGHS, LOWS};
 use crate::diag::Diagnostics;
+use crate::json::{Doc, pointer};
 use crate::version::Version;
 use crate::walk::{Obj, Visit};
 
 /// Leaves out each `default` of `doc` that its schema refuses, with a warning at its pointer. `source` is the version
-/// that the description was written in: before 3.1 a `default` of another `type` is an error.
+/// that the description was written in: before 3.1 a `default` of another `type` is an error. A `default` beside a
+/// `$ref` is also checked against the schema that the `$ref` refers to.
 pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnostics) {
     struct Defaults<'a> {
         source: Version,
         diags: &'a mut Diagnostics,
+        beside_ref: Vec<String>,
     }
     impl Visit for Defaults<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &str) {
             let Some(default) = s.get("default") else { return };
-            let at = crate::json::join(ptr, "default");
-            if let Some(why) = super::enum_type::type_refuses(s, "default", default) {
-                if matches!(self.source, Version::V20 | Version::V30) {
-                    self.diags.error(at, why);
-                    return;
-                }
-                self.diags.warning(
-                    at,
-                    format!(
-                        "the default `{default}` is not applied: its `type` does not allow it. Change the default or \
-                         the `type`"
-                    ),
-                );
+            if refused(s, default, self.source, ptr, self.diags) {
                 s.remove("default");
-                return;
+            } else if s.contains_key("$ref") {
+                self.beside_ref.push(ptr.to_owned());
             }
-            let mut whys = vec![];
-            refusals(s, default, &mut |why| whys.push(why));
-            if !whys.is_empty() {
-                self.diags.warning(
-                    at,
-                    format!(
-                        "the default `{default}` is not applied: it {}. Change the default or the schema",
-                        whys.join(" and ")
-                    ),
-                );
+        }
+    }
+    struct Drop(BTreeSet<String>);
+    impl Visit for Drop {
+        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+            if self.0.contains(ptr) {
                 s.remove("default");
             }
         }
     }
-    crate::walk::walk(doc, &mut Defaults { source, diags });
+    let mut defaults = Defaults { source, diags, beside_ref: vec![] };
+    crate::walk::walk(doc, &mut defaults);
+    if defaults.beside_ref.is_empty() {
+        return;
+    }
+    let refs = Doc::new(std::mem::take(doc));
+    let dropped = defaults
+        .beside_ref
+        .into_iter()
+        .filter(|ptr| {
+            let Some(s) = pointer(&refs.root, ptr) else { return false };
+            let target = refs.follow_refs(s.clone(), ptr.clone(), |_, _| {}).map(|(target, _)| target);
+            match (target, s.get("default")) {
+                (Some(Value::Object(target)), Some(default)) => refused(&target, default, source, ptr, diags),
+                _ => false,
+            }
+        })
+        .collect();
+    *doc = refs.root;
+    crate::walk::walk(doc, &mut Drop(dropped));
+}
+
+/// Whether the keywords of `s`, the schema at `ptr`, refuse `default`: a warning, or before 3.1 an error for one of
+/// another `type`.
+fn refused(s: &Obj, default: &Value, source: Version, ptr: &str, diags: &mut Diagnostics) -> bool {
+    let at = crate::json::join(ptr, "default");
+    if let Some(why) = super::enum_type::type_refuses(s, "default", default) {
+        if matches!(source, Version::V20 | Version::V30) {
+            diags.error(at, why);
+            return false;
+        }
+        diags.warning(
+            at,
+            format!(
+                "the default `{default}` is not applied: its `type` does not allow it. Change the default or the `type`"
+            ),
+        );
+        return true;
+    }
+    let mut whys = vec![];
+    refusals(s, default, &mut |why| whys.push(why));
+    if whys.is_empty() {
+        return false;
+    }
+    diags.warning(
+        at,
+        format!("the default `{default}` is not applied: it {}. Change the default or the schema", whys.join(" and ")),
+    );
+    true
 }
 
 /// Calls `refuse` with why each keyword of `s` beside `type` refuses `default`.
@@ -121,6 +159,28 @@ mod tests {
         drop_refused(&mut doc, source, &mut diags);
         let messages = diags.iter().map(|d| format!("{:?} {}", d.level, d.message)).collect();
         (messages, doc["components"]["schemas"]["S"].get("default").is_some())
+    }
+
+    /// A `default` beside a `$ref` is checked against the schema that the `$ref` refers to too.
+    #[test]
+    fn a_default_beside_a_ref_outside_its_target_is_not_applied() {
+        let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {
+            "PageSize": {"type": "integer", "enum": [10, 50]},
+            "Refused": {"$ref": "#/components/schemas/PageSize", "default": 20},
+            "Kept": {"$ref": "#/components/schemas/PageSize", "default": 50},
+        }}});
+        let mut diags = Diagnostics::default();
+        drop_refused(&mut doc, Version::V32, &mut diags);
+        let messages: Vec<String> = diags.iter().map(|d| format!("{} {}", d.pointer, d.message)).collect();
+        assert_eq!(
+            messages,
+            [
+                "/components/schemas/Refused/default the default `20` is not applied: it is not one of the `enum` values. \
+              Change the default or the schema"
+            ]
+        );
+        let schemas = &doc["components"]["schemas"];
+        assert_eq!((schemas["Refused"].get("default"), schemas["Kept"].get("default")), (None, Some(&json!(50))));
     }
 
     /// JSON Schema only recommends a valid default: one that its keywords refuse is left out with a warning.
