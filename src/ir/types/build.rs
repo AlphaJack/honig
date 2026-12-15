@@ -25,9 +25,9 @@ mod union;
 use keywords::{
     Evaluation, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS, annotation, asserts_nothing,
     beside_union, checked_items, checked_scalar, count_of, fixed_len, inferred_kind, int_enum, int_enum_values,
-    int_format, json_string_schema, kind_scoped, may_be, mixed, references, required_only, scoped_keywords,
-    struct_patterns, type_set, typed_conditional, typed_const, typed_dependent_schemas, typed_object_keywords,
-    typed_patterns, typeless_assertions, untyped, untyped_value_checks, values_union,
+    int_format, json_string_schema, may_be, references, required_only, scoped_keywords, struct_patterns, type_set,
+    typed_conditional, typed_const, typed_dependent_schemas, typed_object_keywords, typed_patterns,
+    typeless_assertions, untyped, untyped_value_checks, values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 pub(crate) use union::{Kinds, doc_of, is_annotation_only, kind_in, text_of, with_external_docs};
@@ -593,13 +593,11 @@ impl<'a> Builder<'a> {
         let dynamic = self.dynamic_refs_vary(s);
         // A tuple (`prefixItems`, maybe closed by `items: false`) is checked item by item ([`Constraints::tuple`]).
         let typed_tuple = !dynamic && checked_items(s);
-        let mixed = mixed(s);
-        let scoped = typeless_assertions(s) && kind_scoped(s);
         // Without `type`, a value of any kind or of the union of an implied shape: `required` and `format` by kind.
-        if scoped || s.as_object().is_some_and(|o| inferred_kind(o).is_some()) {
+        if typeless_assertions(s) || s.as_object().is_some_and(|o| inferred_kind(o).is_some()) {
             scoped_keywords(s, &mut c);
         }
-        let untyped = untyped(s, scoped, [dynamic, mixed], &conditional_key);
+        let untyped = untyped(s, dynamic, &conditional_key);
         if untyped.is_empty() {
             self.queue_not_and_if(s, at, typed_conditional, &mut c);
             if let Some(sub) = s.get("contains").filter(|_| typed_contains) {
