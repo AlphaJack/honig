@@ -68,4 +68,10 @@ mod tests {
     fn a_json_sequence_starts_each_record_with_rs() {
         assert_eq!(super::json_seq_encode(&[1, 2]).unwrap(), b"\x1e1\n\x1e2\n");
     }
+
+    /// A line of spaces carries no item.
+    #[test]
+    fn a_line_of_spaces_is_skipped() {
+        assert_eq!(super::jsonl_decode::<i32, _>(Some(200), b"1\n  \n2\n").unwrap(), [1, 2]);
+    }
 }

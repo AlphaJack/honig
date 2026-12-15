@@ -81,7 +81,7 @@ exclude_re = [
   # One text field per shape: the text is written in order or not streamed, with the same bytes.
   'honig/src/xml_tree/encode\.rs:421:42: delete ! in ',
   # An inline object writes neither its attributes nor the properties that its shape does not list.
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace match guard self\.inline( && f\.attribute)? with false in ',
+  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace match guard ordered\.inline( && f\.attribute\(\))? with false in ',
   # `Ok(())` already, and a stop that no caller writes out.
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl SerializeSeq for Items<.*>::end -> Result with Ok\(Default',
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl fmt::Display for Stop>::fmt ',
@@ -92,4 +92,25 @@ exclude_re = [
   # Members of an object start with a quoted key: without commas the text still tells them apart.
   'honig/src/checks\.rs:447:\d+: replace > with (<|==) in canonical$',
   'honig/src/checks\.rs:513:\d+: replace > with (<|==|>=) in canonical_content$',
+  # `Value::Null` is the default `Value`.
+  'honig/src/codec/json\.rs:\d+:\d+: replace <impl serde::de::Visitor<.*> for Arrived>::visit_unit -> ',
+  # Integers have exact canonical text: the arms of `same_value` that compare them only save the text.
+  'honig/src/codec/json\.rs:\d+:\d+: delete match arm \((Some\(x\), Some\(y\), _, _|_, _, Some\(x\), Some\(y\))\) in same_value$',
+  # The capacity of a multipart body is a hint.
+  'honig/src/codec/multipart\.rs:15[45]:\d+: replace \+ with [-*] in assemble$',
+  # An earlier position only scans the same bytes again: a last byte that ends no line starts no blank line, and the
+  # loop ends at the end of the buffer either way.
+  'honig/src/codec/sse\.rs:\d+:\d+: replace (&& with \|\||< with <=) in sse_boundary$',
+  # Never shown: the callers of `FieldNames` only look at what it holds.
+  'honig/src/codec/sse\.rs:\d+:\d+: replace <impl fmt::Display for FieldsError>::fmt ',
+  # Never shown: `members` returns the reason it holds and `key_order` drops it.
+  'honig/src/params/keys\.rs:\d+:\d+: replace <impl fmt::Display for NoObject>::fmt ',
+  # Text without an escape decodes to itself: the guards only save the decode.
+  'honig/src/params/decode\.rs:\d+:\d+: replace (&& with \|\||match guard o\.keys\(\)\.any\(.*\) with true) in decode_escapes$',
+  # The split of one string is that string: the arm only saves the split.
+  'honig/src/params/decode\.rs:\d+:\d+: delete match arm \(Shape::Primitive, _\) in decode_cookie$',
+  # A style without a delimiter separates header items with the comma that `simple` writes.
+  'honig/src/params/encode\.rs:\d+:\d+: replace match guard enc\.style\.delimiter\(\)\.is_some\(\) with true in encode_header_value$',
+  # `next` only orders the search for a field: a field comes once, so it is found either way.
+  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace \+ with \* in Fields<.*>::field$',
 ]

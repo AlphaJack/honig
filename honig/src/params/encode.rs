@@ -454,4 +454,25 @@ mod tests {
         let holder = Holder { b: Unwritable, rest: [("a".to_owned(), 1)].into() };
         assert_eq!(super::key_order(&holder), ["b", "a"]);
     }
+
+    /// A struct writes its members in the order it declares them, not sorted.
+    #[test]
+    fn a_struct_header_keeps_its_field_order() {
+        use super::{Serialization, encode_header};
+        assert_eq!(encode_header(&Pair { b: 1, a: 2 }, Serialization::SIMPLE).unwrap().as_deref(), Some("b,1,a,2"));
+    }
+
+    /// `style: cookie` sends the items of a list as they are. `form` percent-encodes them.
+    #[test]
+    fn only_a_form_cookie_is_percent_encoded() {
+        use super::{Serialization, Style, encode_cookie};
+        let cookie = |style| {
+            let mut out = vec![];
+            encode_cookie(&mut out, "c", &["a/b"], Serialization { style, explode: true, allow_reserved: false })
+                .unwrap();
+            out
+        };
+        assert_eq!(cookie(Style::Cookie), ["c=a/b"]);
+        assert_eq!(cookie(Style::Form), ["c=a%2Fb"]);
+    }
 }

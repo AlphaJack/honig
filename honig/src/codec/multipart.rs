@@ -462,4 +462,58 @@ mod tests {
         // Each nested body is a part whose content type gives its boundary.
         assert_eq!(deep.matches("; boundary=").count(), 4, "{deep}");
     }
+
+    /// A list that no `multipart/*` type declares is one part per item, each named after the property.
+    #[test]
+    fn an_undeclared_list_repeats_its_part() {
+        let (_, body) = multipart_encode(&serde_json::json!({"tags": ["a", "b"]}), &[]).unwrap();
+        let body = String::from_utf8(body).unwrap();
+        assert_eq!(body.matches("name=\"tags\"").count(), 2, "{body}");
+    }
+
+    /// Only `Content-Transfer-Encoding: base64` sends the part as base64. Another header with the value `base64` does
+    /// not.
+    #[test]
+    fn only_a_base64_transfer_encoding_encodes_the_part() {
+        let text = |header: &str| {
+            let headers = [("note", header, "base64".to_owned())];
+            String::from_utf8(multipart_encode_with(&serde_json::json!({"note": "hi"}), &[], &headers).unwrap().1)
+                .unwrap()
+        };
+        assert!(text("Content-Transfer-Encoding").contains("\r\naGk=\r\n"));
+        assert!(text("X-Note").contains("\r\nhi\r\n"));
+    }
+
+    /// An XML item of a nested list has the name of the property as its root: not its index and not `item`.
+    #[cfg(feature = "xml")]
+    #[test]
+    fn an_xml_item_is_named_after_its_property() {
+        let types = [("docs", "multipart/mixed"), ("docs/*", "application/xml")];
+        let (_, body) = multipart_encode(&serde_json::json!({"docs": [{"a": 1}]}), &types).unwrap();
+        let body = String::from_utf8(body).unwrap();
+        assert!(body.contains("<docs>"), "{body}");
+    }
+
+    /// A body nested deeper than `MAX_NESTING` levels keeps its innermost `multipart/*` part as bytes.
+    #[test]
+    fn a_body_too_deep_keeps_its_innermost_part() {
+        let (mut ct, mut body) = ("text/plain".to_owned(), "x".to_owned());
+        for level in 0..=MAX_NESTING {
+            body = format!("--b{level}\r\nContent-Type: {ct}\r\n\r\n{body}\r\n--b{level}--\r\n");
+            ct = format!("multipart/mixed; boundary=b{level}");
+        }
+        let body = format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"f\"\r\nContent-Type: {ct}\r\n\r\n{body}\r\n--{BOUNDARY}--\r\n"
+        );
+        let back: Value = multipart_decode(None, &format!("multipart/form-data; boundary={BOUNDARY}"), body).unwrap();
+        assert!(back["f"][0][0][0][0].as_str().is_some_and(|s| s.starts_with('\0')), "{back}");
+    }
+
+    /// A body without parts is an empty object, not an empty list.
+    #[test]
+    fn a_body_without_parts_is_an_empty_object() {
+        let ct = format!("multipart/form-data; boundary={BOUNDARY}");
+        let back: Value = multipart_decode(None, &ct, format!("--{BOUNDARY}--\r\n").into_bytes()).unwrap();
+        assert_eq!(back, serde_json::json!({}));
+    }
 }

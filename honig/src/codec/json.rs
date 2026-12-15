@@ -213,5 +213,39 @@ mod tests {
         assert!(super::expect_const(json!(3), &json!(3.5)).is_err());
         assert!(super::expect_const(json!({"b": 1, "a": 2}), &json!({"a": 2, "b": 1})).is_ok());
         assert!(super::expect_const(json!("a"), &json!(["a"])).is_err());
+        assert!(super::expect_const(Value::Null, &Value::Null).is_ok());
+        assert!(super::expect_const(json!(u64::MAX), &json!(u64::MAX)).is_ok());
+        assert!(super::expect_const(json!(u64::MAX), &json!(u64::MAX - 1)).is_err());
+    }
+
+    /// A deserializer that ignores the newtype hands a scalar straight to the visitor. It is still that scalar.
+    #[test]
+    fn a_const_takes_a_scalar_without_its_newtype() {
+        use serde::de::IntoDeserializer;
+        type E = serde::de::value::Error;
+        assert!(super::expect_const(IntoDeserializer::<E>::into_deserializer(true), &json!(true)).is_ok());
+        assert!(super::expect_const(IntoDeserializer::<E>::into_deserializer(-3_i64), &json!(-3)).is_ok());
+        assert!(super::expect_const(IntoDeserializer::<E>::into_deserializer(7_u64), &json!(7)).is_ok());
+        assert!(super::expect_const(IntoDeserializer::<E>::into_deserializer(1.5_f64), &json!(1.5)).is_ok());
+    }
+
+    /// The error of a value that is not its `const` names both.
+    #[test]
+    fn a_const_error_names_the_values() {
+        let e = super::expect_const(json!(3), &json!(5)).unwrap_err();
+        assert_eq!(e.to_string(), "expected 5, found 3");
+    }
+
+    /// A body larger than `KEEP_BUFFER` leaves with the buffer of the thread. A body of that size or smaller is copied
+    /// out and leaves the buffer warm.
+    #[test]
+    fn only_a_large_body_takes_the_buffer() {
+        let capacity_after = |len: usize| {
+            let body = super::json_encode_unchecked(&"a".repeat(len - 2)).unwrap();
+            assert_eq!(body.len(), len);
+            super::JSON_BUF.with(|b| b.borrow().capacity())
+        };
+        assert_ne!(capacity_after(super::KEEP_BUFFER), 0);
+        assert_eq!(capacity_after(super::KEEP_BUFFER + 1), 0);
     }
 }
