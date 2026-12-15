@@ -162,12 +162,6 @@ pub(crate) fn sse_boundary(buf: &[u8], from: usize, done: bool) -> Result<(usize
     Err(i)
 }
 
-/// Returns a block that dispatches no event as WHATWG says. It has no `data` field. It has
-/// only comments such as heartbeats or only `id` / `event` / `retry`.
-pub(crate) fn sse_comment_only(block: &str) -> bool {
-    !sse_lines(block).any(|l| l.split_once(':').map_or(l, |(k, _)| k) == "data")
-}
-
 /// Returns the lines of an event block split at `\r\n`, `\n` or `\r`, in one pass over the bytes. Empty lines are left
 /// out.
 fn sse_lines(block: &str) -> impl Iterator<Item = &str> {
@@ -688,14 +682,6 @@ mod tests {
         assert_eq!(text(Some(Ping { data: "a" })), "data: a\n\n");
         assert_eq!(text(Wrapped(Ping { data: "a" })), "data: a\n\n");
         assert_eq!(text(Named::Data("a")), "data: a\n\n");
-    }
-
-    /// A block of comments or of fields other than `data` dispatches no event.
-    #[test]
-    fn a_block_without_data_is_comment_only() {
-        assert!(sse_comment_only(": ping\nid: 1"));
-        assert!(!sse_comment_only(": ping\ndata"));
-        assert!(!sse_comment_only("data: x"));
     }
 
     /// Without a declared struct, `data` that holds an object with other keys than the event fields is the item.
