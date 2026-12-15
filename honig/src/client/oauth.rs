@@ -483,6 +483,7 @@ mod tests {
         #[cfg(feature = "pkce")]
         assert!(!format!("{:?}", Pkce::from_verifier(&"v".repeat(43))).contains(&"v".repeat(43)));
         let app = OAuthClient::new("web-shop").with_secret("cs-secret");
+        assert_eq!(app.id(), "web-shop");
         let shown = format!("{token:?} {device:?} {app:?}");
         assert!(!shown.contains("-secret") && shown.contains("Bearer") && shown.contains("WDJB"), "{shown}");
     }
@@ -684,5 +685,33 @@ mod tests {
             poll(400, r#"{"error": "expired_token"}"#),
             Err(ClientError::UnexpectedStatus { status: http::StatusCode::BAD_REQUEST, .. })
         );
+    }
+
+    /// After a `slow_down` the device flow waits 5 seconds more before it polls again (RFC 8628 section 3.5).
+    #[test]
+    fn a_slow_down_waits_five_seconds_more() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let polls = std::sync::Arc::new(AtomicUsize::new(0));
+        let seen = std::sync::Arc::clone(&polls);
+        let transport = tower::service_fn(move |_: Request| {
+            let (status, body) = if seen.fetch_add(1, Ordering::Relaxed) == 0 {
+                (400, r#"{"error":"slow_down"}"#)
+            } else {
+                (200, r#"{"access_token":"at","token_type":"Bearer"}"#)
+            };
+            let resp = crate::message::body_response(crate::status::status_of(status), "application/json", body);
+            std::future::ready(Ok::<_, std::convert::Infallible>(resp))
+        });
+        let code: DeviceCode = serde_json::from_str(
+            r#"{"device_code": "dc", "user_code": "U", "verification_uri": "https://x", "expires_in": 9, "interval": 0}"#,
+        )
+        .unwrap();
+        let started = std::time::Instant::now();
+        let app = OAuthClient::new("app");
+        assert!(
+            crate::block_on(exchange_device_access_token(&transport, "https://id.example/token", &app, &code)).is_ok()
+        );
+        assert_eq!(polls.load(Ordering::Relaxed), 2);
+        assert!(started.elapsed() >= SLOW_DOWN);
     }
 }

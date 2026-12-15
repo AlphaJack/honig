@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 
 use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
+use honig::http::Version;
 use hyper::body::Frame;
 use serde_json::json;
 
@@ -968,6 +969,26 @@ async fn a_server_reads_on_at_most_1024_refused_bodies_at_once() {
     assert_eq!(read_of_a_refused_body(service).await, 2 << 16, "the first frame and one more, past four limits");
 }
 
+/// A 413 over HTTP/1 closes the connection. Over HTTP/2 it does not: `Connection` is a header of HTTP/1.
+#[tokio::test]
+async fn only_an_http1_413_closes_the_connection() {
+    use tower::ServiceExt as _;
+    let service = api::Server::new(Products::default()).max_body_bytes(16).into_service();
+    for (version, close) in [(Version::HTTP_11, true), (Version::HTTP_2, false)] {
+        let request = Request::post("/v1/products")
+            .version(version)
+            .header("host", "localhost")
+            .header(header::AUTHORIZATION, "Bearer t")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::CONTENT_LENGTH, 32)
+            .body(http_body_util::Full::new(bytes::Bytes::from(vec![b'a'; 32])))
+            .unwrap();
+        let response = service.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(response.headers().contains_key(header::CONNECTION), close, "{version:?}");
+    }
+}
+
 /// `max_body_bytes_for` sets the limit of one operation, lower or higher than the limit of the server.
 #[tokio::test]
 async fn one_operation_takes_a_body_limit_of_its_own() {
@@ -986,6 +1007,17 @@ async fn one_operation_takes_a_body_limit_of_its_own() {
         .body(http_body_util::Full::new(bytes::Bytes::from_static(product.as_bytes())))
         .unwrap();
     assert_eq!(service.clone().oneshot(request).await.unwrap().status(), StatusCode::PAYLOAD_TOO_LARGE);
+    let exact = api::Server::new(Products::default())
+        .max_body_bytes_for(ops::Operation::CreateProduct, product.len())
+        .into_service();
+    let request = Request::post("/v1/products")
+        .header("host", "localhost")
+        .header(header::AUTHORIZATION, "Bearer t")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::CONTENT_LENGTH, product.len())
+        .body(http_body_util::Full::new(bytes::Bytes::from_static(product.as_bytes())))
+        .unwrap();
+    assert_ne!(exact.oneshot(request).await.unwrap().status(), StatusCode::PAYLOAD_TOO_LARGE, "a body of the limit");
     let frames = [vec![b'a'; 1 << 10], vec![b'b'; 1 << 10]].map(|f| Ok::<_, Infallible>(Frame::data(f.into())));
     let request = Request::post("/blobs/1")
         .header("host", "localhost")

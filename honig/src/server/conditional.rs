@@ -376,9 +376,29 @@ mod tests {
         );
         let older = [("if-unmodified-since", "Sat, 05 Nov 1994 08:49:37 GMT")];
         assert_eq!(check("DELETE", &older, v1).as_deref(), Some("412 precondition failed: If-Unmodified-Since"));
+        let same = [("if-unmodified-since", "Sun, 06 Nov 1994 08:49:37 GMT")];
+        assert_eq!(check("DELETE", &same, v1), None, "not modified since that instant");
         let with_match = [("if-match", r#""v1""#), ("if-unmodified-since", "Sat, 05 Nov 1994 08:49:37 GMT")];
         assert_eq!(check("DELETE", &with_match, v1), None, "If-Unmodified-Since is ignored beside If-Match");
         assert_eq!(check("GET", &[("if-none-match", r#""v1""#)], v1), None, "the server answers a GET's 304");
         assert_eq!(check("PUT", &[], v1), None);
+    }
+
+    #[test]
+    fn a_date_may_be_added_to_an_etag() {
+        let date = "Sun, 06 Nov 1994 08:49:37 GMT";
+        let both = CacheValidators::etag("\"v1\"").with_last_modified(date);
+        assert_eq!(both, CacheValidators { etag: Some("\"v1\""), last_modified: Some(date) });
+    }
+
+    /// An hour is below 24 and a minute below 60. A second may be 60, the leap second, but not 61.
+    #[test]
+    fn a_time_of_day_is_in_range() {
+        assert_eq!(http_date("Sun, 06 Nov 1994 23:59:60 GMT"), Some(784_166_400));
+        for invalid in
+            ["Sun, 06 Nov 1994 24:49:37 GMT", "Sun, 06 Nov 1994 08:60:37 GMT", "Sun, 06 Nov 1994 08:49:61 GMT"]
+        {
+            assert_eq!(http_date(invalid), None, "{invalid}");
+        }
     }
 }

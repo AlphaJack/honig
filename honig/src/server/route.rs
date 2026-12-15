@@ -338,4 +338,22 @@ mod tests {
             assert_eq!(got, *want, "{parts:?} on {seg:?}");
         }
     }
+
+    /// `/a/b` and `/{x}/c`: `/a/c` takes the literal `a`, finds no `c` under it and goes back to the variable.
+    #[test]
+    fn a_literal_that_ends_dead_gives_way_to_the_variable() {
+        let nodes = [
+            node(&[("a", 1)], &[], 2, Node::NONE),
+            node(&[("b", 3)], &[], Node::NONE, Node::NONE),
+            node(&[("c", 4)], &[], Node::NONE, Node::NONE),
+            node(&[], &[], Node::NONE, 0),
+            node(&[], &[], Node::NONE, 1),
+        ];
+        let routed = |path| {
+            route(&nodes, path)
+                .map(|(leaf, captures)| (leaf, captures.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>()))
+        };
+        assert_eq!(routed("/a/b"), Some((0, vec![])));
+        assert_eq!(routed("/a/c"), Some((1, vec!["a".to_owned()])));
+    }
 }

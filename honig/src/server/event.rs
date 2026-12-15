@@ -221,4 +221,63 @@ mod tests {
         assert_eq!(named("POST"), "POST");
         assert_eq!(named("PROPFIND"), "_OTHER");
     }
+
+    fn context() -> super::Context {
+        let mut request = crate::message::new_request("PUT", "/a?b=1".to_owned(), vec![]).unwrap();
+        let addr: std::net::SocketAddr = "127.0.0.1:9".parse().unwrap();
+        request.extensions_mut().insert(super::ClientAddr(addr));
+        super::Context { request, auth: vec![], operation: () }
+    }
+
+    #[test]
+    fn a_context_gives_the_method_path_and_client_of_its_request() {
+        let ctx = context();
+        assert_eq!((ctx.method(), ctx.path()), ("PUT", "/a?b=1"));
+        assert_eq!(ctx.client_addr(), Some("127.0.0.1:9".parse().unwrap()));
+    }
+
+    /// Collects the fields recorded into the span of a request.
+    #[derive(Clone, Default)]
+    struct Recorded(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl tracing::field::Visit for Recorded {
+        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            self.0.lock().unwrap().push(format!("{}={value:?}", field.name()));
+        }
+    }
+
+    impl tracing::Subscriber for Recorded {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, values: &tracing::span::Record<'_>) {
+            values.record(&mut self.clone());
+        }
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, _: &tracing::Event<'_>) {}
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    /// Returns the fields that `record` recorded into the span of a request.
+    fn recorded(record: impl FnOnce(&super::Event)) -> Vec<String> {
+        let fields = Recorded::default();
+        tracing::subscriber::with_default(fields.clone(), || record(&super::Event::new(None, &http::Method::GET)));
+        fields.0.lock().unwrap().clone()
+    }
+
+    /// A refusal without violations records none. The schemes and scopes that passed are recorded, and only those.
+    #[test]
+    fn the_span_records_what_the_request_has() {
+        assert_eq!(recorded(|e| e.fail(&crate::Rejection::InvalidHost)), ["error.type=\"bad_request\""]);
+        let passed = crate::server::auth::PresentedCredentials {
+            auth: vec![(crate::auth::Scheme::Bearer("pat"), "t".to_owned())],
+            alternative: &[(crate::auth::Scheme::Bearer("pat"), &["read"])],
+        };
+        assert_eq!(recorded(|e| e.security(&passed)), ["schemes=\"pat\"", "scopes=\"read\""]);
+        assert!(recorded(|e| e.security(&crate::server::auth::PresentedCredentials::default())).is_empty());
+    }
 }

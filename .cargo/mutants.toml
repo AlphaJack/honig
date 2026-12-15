@@ -122,4 +122,15 @@ exclude_re = [
   'honig/src/xml_tree\.rs:\d+:\d+: replace && with \|\| in Claims::of$',
   # Without a `nodeType: none` field no element is inlined: the guard only saves the search for one.
   'honig/src/xml_tree\.rs:\d+:\d+: replace Elements::inlined_none -> bool with false$',
+  # `poll_ready` is always ready: `Poll::from(Ok(()))` is `Poll::Ready(Ok(()))`.
+  'honig/src/(server/service|client/adapters/tower)\.rs:\d+:\d+: replace <impl Service<.*>::poll_ready -> .* with Poll::from\(Ok\(\(\)\)\)$',
+  # `Ok(Default::default())` is `Ok(())`.
+  'honig/src/server/serve\.rs:\d+:\d+: replace <impl DecodeRequest for \(\)>::decode_request -> .* with Ok\(Default::default\(\)\)$',
+  # The declared length only sizes the buffer that the frames are joined into. The bytes are the same.
+  'honig/src/server/adapter\.rs:\d+:\d+: replace content_length -> Option<usize> with (None|Some\(0\))$',
+  'honig/src/server/adapter\.rs:\d+:\d+: replace match guard !frames\.is_empty\(\) with false in read_body$',
+  # The generator sorts the literals of every node by length and then bytes: a scan and a binary search find the same.
+  'honig/src/server/route\.rs:\d+:\d+: replace <= with > in find_lit$',
+  # Two mixed children never reach the same leaf: each leaf is one template, under one child.
+  'honig/src/server/route\.rs:\d+:\d+: replace < with <= in walk$',
 ]

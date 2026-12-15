@@ -285,4 +285,17 @@ mod tests {
         let ctx = Context::new(req, crate::server::serve::TestOp, PresentedCredentials::default());
         assert_eq!(ctx.headers().get("X-Trace").map(http::HeaderValue::as_bytes), Some(&b"abc"[..]));
     }
+
+    /// An empty credential is no credential: `Bearer ` with nothing after it presents none.
+    #[test]
+    fn an_empty_credential_presents_nothing() {
+        let alts: &[&[Requirement]] = &[&[(KEY, &[])]];
+        assert_eq!(check(&[("X-Key", " ")], alts), None);
+        assert!(check(&[("X-Key", "k")], alts).is_some());
+    }
+
+    #[test]
+    fn the_schemes_of_credentials_are_their_names() {
+        assert_eq!(schemes(&[(READ, "t".to_owned()), (KEY, "k".to_owned())]), ["pat", "key"]);
+    }
 }

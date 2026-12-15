@@ -127,8 +127,7 @@ fn byte_range(range: &str, len: u64) -> Asked {
     let within =
         |first: u64, last: u64| if first < len { Asked::Bytes(first, last.min(len - 1)) } else { Asked::Unsatisfiable };
     match (first.trim().is_empty(), digits(first), digits(last)) {
-        // `-n`: the last `n` bytes.
-        (true, _, Some(0)) => Asked::Unsatisfiable,
+        // `-n`: the last `n` bytes. `-0` asks for none of them.
         (true, _, Some(n)) => within(len.saturating_sub(n), u64::MAX),
         (false, Some(first), None) if last.trim().is_empty() => within(first, u64::MAX),
         (false, Some(first), Some(last)) if first <= last => within(first, last),
@@ -276,5 +275,32 @@ mod tests {
             http::Request::get("/").header(http::header::RANGE, "bytes=0-1").body(()).unwrap().into_parts();
         let resp = Ranges::of(&head, false).answer(Response::new(Body::new(BODY)));
         assert_eq!((resp.status().as_u16(), resp.header("accept-ranges")), (OK, None));
+    }
+
+    /// Only a `GET` that serves ranges reads `Range` and `If-Range`. A `HEAD` does not.
+    #[test]
+    fn only_a_ranged_get_reads_the_range() {
+        let of = |method: &str, on: bool| {
+            let req = http::Request::builder().method(method).uri("/files/1");
+            let (head, ()) = req
+                .header(http::header::RANGE, "bytes=0-1")
+                .header(http::header::IF_RANGE, "\"v1\"")
+                .body(())
+                .unwrap()
+                .into_parts();
+            let ranges = Ranges::of(&head, on);
+            (ranges.range.is_some(), ranges.if_range.is_some())
+        };
+        assert_eq!(of("GET", true), (true, true));
+        assert_eq!(of("GET", false), (false, false));
+        assert_eq!(of("HEAD", true), (false, false));
+    }
+
+    /// A last byte that is no number makes the range one that is ignored, not one to the end.
+    #[test]
+    fn a_range_with_a_last_byte_that_is_no_number_is_ignored() {
+        assert!(matches!(byte_range("bytes=5-x", 10), Asked::Ignored));
+        assert!(matches!(byte_range("bytes=5-", 10), Asked::Bytes(5, 9)));
+        assert!(matches!(byte_range("bytes=-0", 10), Asked::Unsatisfiable));
     }
 }

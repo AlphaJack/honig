@@ -250,4 +250,56 @@ mod tests {
             Err(BodyError::TooLarge)
         ));
     }
+
+    fn unread_of(frames: &[&'static str], limit: usize) -> Unread<crate::Body> {
+        let frames: Vec<_> = frames.iter().map(|f| Ok(bytes::Bytes::from_static(f.as_bytes()))).collect();
+        let body = crate::Body::from(crate::ByteStream::chunks(futures_util::stream::iter(frames), None));
+        Unread { body, hint: None, limit, seen: 0, drain: Drain::none() }
+    }
+
+    fn pieces(mut unread: Unread<crate::Body>, polls: usize) -> Vec<Option<Result<bytes::Bytes, ClientError>>> {
+        let mut cx = Context::from_waker(std::task::Waker::noop());
+        (0..polls)
+            .map(|_| match Pin::new(&mut unread).poll_piece(&mut cx) {
+                Poll::Ready(piece) => piece,
+                Poll::Pending => panic!("pending"),
+            })
+            .collect()
+    }
+
+    /// A body of exactly `limit` bytes is read whole. A body past it is too large, and stays too large. An empty
+    /// frame is no piece.
+    #[test]
+    fn an_unread_body_stops_only_past_its_limit() {
+        let read = pieces(unread_of(&["", "abcd", "e"], 5), 3);
+        assert!(matches!(read.as_slice(), [Some(Ok(a)), Some(Ok(b)), None] if a == "abcd" && b == "e"), "{read:?}");
+        let past = pieces(unread_of(&["abcd", "efgh"], 5), 3);
+        assert!(
+            matches!(
+                past.as_slice(),
+                [Some(Ok(_)), Some(Err(ClientError::TooLarge(5))), Some(Err(ClientError::TooLarge(5)))]
+            ),
+            "{past:?}"
+        );
+    }
+
+    /// A new limit moves the bytes read on past it, and only for a body that reads on at all.
+    #[test]
+    fn a_new_limit_moves_only_a_drain_that_reads_on() {
+        let mut reads_on = unread_of(&[], 10);
+        reads_on.drain = Drain::new(40, Drains::default());
+        Pin::new(&mut reads_on).limit(3);
+        assert_eq!(reads_on.drain.left, 3 * DRAIN_LIMITS);
+        let mut refuses = unread_of(&[], 10);
+        Pin::new(&mut refuses).limit(3);
+        assert_eq!(refuses.drain.left, 0);
+    }
+
+    /// A body of exactly `limit` bytes is buffered.
+    #[test]
+    fn a_body_of_its_limit_is_buffered() {
+        let read =
+            crate::block_on(read_body(crate::Body::new(bytes::Bytes::from_static(b"abc")), None, 3, Drain::none()));
+        assert_eq!(read.ok().as_deref(), Some(&b"abc"[..]));
+    }
 }
