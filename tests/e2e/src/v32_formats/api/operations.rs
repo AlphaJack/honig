@@ -8,8 +8,9 @@ pub mod get_event {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
         JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
-        encode_path, encode_query, from_text, json_decode, json_encode_unchecked,
-        new_request, path_param, query_text, response_parts, unexpected_status,
+        encode_path, encode_query, formats, from_text, json_decode,
+        json_encode_unchecked, new_request, path_param, query_text, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -20,6 +21,8 @@ pub mod get_event {
     pub struct Params {
         pub id: ::honig::UuidStr,
         pub on: Option<::honig::DateStr>,
+        /// Checked as a URI before the URL library parses it.
+        pub home: Option<::honig::url::Url>,
         /// A decimal travels as its digits in the URL too.
         pub above: Option<::honig::Decimal>,
         /// A decimal128 number in the URL.
@@ -31,6 +34,7 @@ pub mod get_event {
             Self {
                 id,
                 on: None,
+                home: None,
                 above: None,
                 below: None,
             }
@@ -38,6 +42,11 @@ pub mod get_event {
         #[must_use]
         pub fn on(mut self, value: ::honig::DateStr) -> Self {
             self.on = Some(value);
+            self
+        }
+        #[must_use]
+        pub fn home(mut self, value: ::honig::url::Url) -> Self {
+            self.home = Some(value);
             self
         }
         #[must_use]
@@ -58,6 +67,7 @@ pub mod get_event {
         pub struct Params<Id = ::honig::Unset> {
             id: Option<::honig::UuidStr>,
             on: Option<::honig::DateStr>,
+            home: Option<::honig::url::Url>,
             above: Option<::honig::Decimal>,
             below: Option<::honig::Decimal128>,
             __error: Option<::honig::BuildError>,
@@ -68,6 +78,7 @@ pub mod get_event {
                 Self {
                     id: None,
                     on: None,
+                    home: None,
                     above: None,
                     below: None,
                     __error: None,
@@ -90,6 +101,7 @@ pub mod get_event {
                 Params {
                     id: self.id,
                     on: self.on,
+                    home: self.home,
                     above: self.above,
                     below: self.below,
                     __error: self.__error,
@@ -127,6 +139,21 @@ pub mod get_event {
                 self.__error = error;
                 if let Some(value) = value {
                     self.on = Some(value);
+                }
+                self
+            }
+            pub fn home(
+                mut self,
+                value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "home",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.home = Some(value);
                 }
                 self
             }
@@ -177,6 +204,7 @@ pub mod get_event {
                 let value = super::Params {
                     id,
                     on: self.on,
+                    home: self.home,
                     above: self.above,
                     below: self.below,
                 };
@@ -223,6 +251,7 @@ pub mod get_event {
         path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
         let mut query: Vec<String> = Vec::new();
         encode_query(&mut query, "on", &p.on, Serialization::FORM)?;
+        encode_query(&mut query, "home", &p.home, Serialization::FORM)?;
         encode_query(&mut query, "above", &p.above, Serialization::FORM)?;
         encode_query(&mut query, "below", &p.below, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
@@ -255,6 +284,14 @@ pub mod get_event {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
                 on: query_text(query, "on", "/query/on")
                     .and_then(|text| from_text(text, "/query/on"))?,
+                home: query_text(query, "home", "/query/home")
+                    .and_then(|text| from_text(text, "/query/home"))
+                    .map(
+                        formats::Validated::<
+                            Option<::honig::url::Url>,
+                            formats::NullAsNone<formats::Text<formats::format::Uri>>,
+                        >::into_inner,
+                    )?,
                 above: query_text(query, "above", "/query/above")
                     .and_then(|text| from_text(text, "/query/above"))?,
                 below: query_text(query, "below", "/query/below")

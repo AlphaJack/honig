@@ -36,6 +36,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::get_item::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_item::Response, ApiError>> + Send;
+    fn delete_archive(
+        &self,
+        req: ops::delete_archive::Request<Self>,
+    ) -> impl Future<Output = Result<ops::delete_archive::Response, ApiError>> + Send;
     fn post_closed(
         &self,
         req: ops::post_closed::Request<Self>,
@@ -70,6 +74,7 @@ impl ::honig::Operation for Operation {
             Self::Inherits => &INHERITS_OP,
             Self::Ping => &PING_OP,
             Self::GetItem => &GET_ITEM_OP,
+            Self::DeleteArchive => &DELETE_ARCHIVE_OP,
             Self::PostClosed => &POST_CLOSED_OP,
             Self::OptionalBody => &OPTIONAL_BODY_OP,
             Self::PostProduct => &POST_PRODUCT_OP,
@@ -115,6 +120,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::Open)],
     &[("GET", Operation::Inherits)],
     &[("GET", Operation::Ping)],
+    &[("DELETE", Operation::DeleteArchive)],
     &[("POST", Operation::PostClosed)],
     &[("POST", Operation::OptionalBody)],
     &[("POST", Operation::PostProduct)],
@@ -127,15 +133,16 @@ static ROUTES: &[Node] = &[
     node(
         &[
             ("ping", 3),
-            ("items", 10),
-            ("closed", 4),
-            ("filter", 9),
+            ("items", 11),
+            ("closed", 5),
+            ("filter", 10),
             ("public", 1),
-            ("upload", 7),
-            ("cookies", 8),
+            ("upload", 8),
+            ("archive", 4),
+            ("cookies", 9),
             ("inherits", 2),
-            ("products", 6),
-            ("optional-body", 5),
+            ("products", 7),
+            ("optional-body", 6),
         ],
         &[],
         Node::NONE,
@@ -150,8 +157,9 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 6),
     node(&[], &[], Node::NONE, 7),
     node(&[], &[], Node::NONE, 8),
-    node(&[], &[], 11, Node::NONE),
     node(&[], &[], Node::NONE, 9),
+    node(&[], &[], 12, Node::NONE),
+    node(&[], &[], Node::NONE, 10),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -250,6 +258,9 @@ fn dispatch<A: Api>(
         Operation::Inherits => Box::pin(call.serve(routes, Routes::api, req, inherits)),
         Operation::Ping => Box::pin(call.serve(routes, Routes::api, req, ping)),
         Operation::GetItem => Box::pin(call.serve(routes, Routes::api, req, get_item)),
+        Operation::DeleteArchive => {
+            Box::pin(call.serve(routes, Routes::api, req, delete_archive))
+        }
         Operation::PostClosed => {
             Box::pin(call.serve(routes, Routes::api, req, post_closed))
         }
@@ -322,6 +333,21 @@ async fn get_item<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_item).await?;
+    done.encode()
+}
+static DELETE_ARCHIVE_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::delete_archive)
+};
+async fn delete_archive<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::delete_archive::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::delete_archive).await?;
     done.encode()
 }
 static POST_CLOSED_OP: OperationSpec = OperationSpec {

@@ -92,7 +92,8 @@ fn branch_args(space: &Space<'_>, t: &Ty) -> Option<(Ident, Args)> {
 /// from the request `req`. `None` when a shared field has another type, an argument is optional, two arguments have
 /// one type, or a map of undeclared properties would be lost.
 fn struct_parts(space: &Space<'_>, s: &Struct, req: &Struct) -> Option<(Args, Vec<Ident>)> {
-    if s.additional.is_some() || !s.patterns.is_empty() || req.additional.is_some() || !req.patterns.is_empty() {
+    // The request type is a copy of `s` with other fields: it has the same map of undeclared properties.
+    if s.additional.is_some() || !s.patterns.is_empty() {
         return None;
     }
     let shape = |f: &Field| (ty(space, &f.ty, false).to_string(), f.required, field_default(space, f).is_some());

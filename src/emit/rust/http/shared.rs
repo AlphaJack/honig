@@ -247,9 +247,6 @@ pub(crate) struct Boxing {
 }
 
 pub(crate) fn content_plan(space: &Space<'_>, contents: &[Content]) -> Vec<bool> {
-    if contents.len() < 2 {
-        return vec![false; contents.len()];
-    }
     box_plan(
         &contents
             .iter()
@@ -287,7 +284,7 @@ pub(crate) fn boxing(space: &Space<'_>, op: &Operation) -> Boxing {
 
 /// Is `c` a binary body typed `::honig::Blob`? It is in memory, streamed out or (for a request) still arriving.
 pub(crate) fn blob(c: &Content) -> bool {
-    c.kind == MediaKind::Bytes && c.ty == Ty::Leaf(Leaf::Bytes)
+    c.kind == MediaKind::Bytes
 }
 
 /// Returns the Rust type of one content: `::honig::Items<T>` for sequential bodies, `::honig::Blob` for binary bodies.
@@ -526,4 +523,30 @@ pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader)
     h.wire.eq_ignore_ascii_case("set-cookie")
         && (matches!(t, Ty::Leaf(Leaf::String))
             || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::Leaf(Leaf::String))))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::emit::rust::space::{Space, WORD};
+    use crate::settings::FormatLibs;
+
+    /// A body of two media types is an enum: its larger content and a word for the tag.
+    #[test]
+    fn a_body_of_two_media_types_adds_a_tag() {
+        let doc = crate::json::Doc::new(serde_json::json!({
+            "openapi": "3.2.0",
+            "paths": {"/receipts": {"get": {"operationId": "getReceipt", "responses": {"200": {"description": "Ok.",
+                "content": {
+                    "application/json": {"schema": {"type": "string"}},
+                    "text/plain": {"schema": {"type": "string"}}
+                }}}}}},
+        }));
+        let mut d = crate::diag::Diagnostics::default();
+        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let libs = FormatLibs::default();
+        let space = Space::new(&api.types, &libs);
+        let contents = &api.http.operations[0].responses[0].contents;
+        let largest = contents.iter().map(|c| space.approx_size(&c.ty)).max().unwrap();
+        assert_eq!(super::body_size(&space, contents, &[false, false]), largest + WORD);
+    }
 }

@@ -43,9 +43,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
     let fn_name = format_ident!("encode_response");
     let carries = carries_data(op);
     let produces = produces(op);
-    // (bindings + types + body, patterns). Variants that bind the same types
-    // and encode alike share one arm (clippy `match_same_arms`).
-    let mut groups: Vec<(String, Vec<TokenStream>, TokenStream)> = vec![];
+    let mut arms: Vec<(TokenStream, TokenStream)> = vec![];
     for (i, r) in op.responses.iter().enumerate() {
         let variant = pascal_ident(&r.variant);
         let mut fields = vec![];
@@ -62,8 +60,6 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             VariantShape::Struct => quote!(Self::#variant { #(#fields),* }),
         };
         let code = status_code(r).map_or_else(|| quote!(status.status_code()), status_value);
-        let tys: Vec<&Ty> = r.contents.iter().map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty)).collect();
-        let shape = format!("{fields:?} {tys:?} {} {:?}", bx.resp[i], r.status);
         let headers = r.headers.iter().map(|h| {
             let (n, wire) = (snake_ident(&h.name), lit(&h.wire));
             if h.wire.eq_ignore_ascii_case("set-cookie") {
@@ -107,13 +103,9 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
                 r
             }}
         };
-        let key = format!("{shape} {arm}");
-        match groups.iter_mut().find(|(k, ..)| *k == key) {
-            Some((_, pats, _)) => pats.push(pat),
-            None => groups.push((key, vec![pat], arm)),
-        }
+        arms.push((pat, arm));
     }
-    encode_fn(&fn_name, op_mod, &groups, carries, encodes_by_media(space, op))
+    encode_fn(&fn_name, op_mod, &arms, carries, encodes_by_media(space, op))
 }
 
 /// Returns how the encoder reaches the body of a response variant that is `boxed` or not. A borrowed body encodes from
@@ -148,25 +140,22 @@ fn in_chosen_media(
     if arms.is_empty() { first } else { quote!(match media { #(#arms)* _ => { #first } }) }
 }
 
-/// Returns the encoder over `groups` (key, patterns, arm). It borrows the response when no variant carries anything
-/// to move out. A response with one variant destructures it with no match.
+/// Returns the encoder over `arms` (pattern, arm). It borrows the response when no variant carries anything to move
+/// out. A response with one variant destructures it with no match.
 fn encode_fn(
     name: &proc_macro2::Ident,
     op_mod: &TokenStream,
-    groups: &[(String, Vec<TokenStream>, TokenStream)],
+    arms: &[(TokenStream, TokenStream)],
     carries: bool,
     by_media: bool,
 ) -> TokenStream {
     // A response that carries nothing to move out is encoded from a borrow.
     let resp = if carries { quote!(self) } else { quote!(&self) };
-    let (bind, expr) = match groups {
-        [(_, pats, arm)] if pats.len() == 1 => {
-            let pat = &pats[0];
-            (Some(quote!(let #pat = #resp;)), arm.clone())
-        }
+    let (bind, expr) = match arms {
+        [(pat, arm)] => (Some(quote!(let #pat = #resp;)), arm.clone()),
         _ => {
-            let arms = groups.iter().map(|(_, pats, arm)| crate::emit::rust::syntax::match_arm(pats, arm));
-            (None, quote!(match #resp { #(#arms)* }))
+            let (pats, arms) = arms.iter().cloned().unzip::<_, _, Vec<_>, Vec<_>>();
+            (None, quote!(match #resp { #(#pats => #arms,)* }))
         }
     };
     let media = if by_media { quote!(media) } else { quote!(_) };

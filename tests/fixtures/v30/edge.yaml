@@ -139,6 +139,16 @@ paths:
             required: [R, G, B]
       responses:
         '204': {description: Seen.}
+        # A closed problem that declares each member the default problem sends, and an optional `instance`: the default
+        # fits, as no `404` sends `errors`.
+        '404':
+          description: No such order.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties: {type: {type: string}, title: {type: string}, status: {type: integer}, detail: {type: string}, instance: {type: string}}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer}

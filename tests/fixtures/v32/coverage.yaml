@@ -88,6 +88,7 @@ paths:
             X-Size: {schema: {type: integer}}
             X-Quota:
               required: true
+              example: {limit: 5, scope: blobs}
               content:
                 application/json:
                   schema: {type: object, required: [limit], properties: {limit: {type: integer}, scope: {type: string}}}
@@ -279,6 +280,13 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
+  # A receipt with undeclared properties: no `from_request`, which would lose them.
+  /receipt-drafts:
+    post:
+      operationId: createReceiptDraft
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/ReceiptDraft'}}}}
+      responses:
+        "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/ReceiptDraft'}}}}
   # A success type whose name wraps the signature of `into_result` over lines, with a comma after `ErrorResponse`, and
   # an error type whose name wraps its variant over lines, with a comma after the type.
   /reservations/{id}/cancellation:
@@ -515,6 +523,12 @@ components:
     BoxSize: {type: integer, enum: [10, 20, 30]}
     StockShelf: {type: object, required: [row, kind], properties: {row: {type: integer}, bin: {type: integer, default: 1}, kind: {const: shelf}}}
     PackingLimits: {type: object, properties: {weight: {type: integer}}, maxProperties: 1}
+    # Required properties named like the builder and like a prelude type: their type parameters take other names.
+    Voucher:
+      type: object
+      required: [voucher, default]
+      properties: {voucher: {type: string}, default: {type: string}}
+      maxProperties: 2
     LabelSet: {type: object, properties: {gift: {type: string}}, additionalProperties: {type: string}}
     # `null` alone, required and optional, in a builder whose setters cannot fail.
     ProductRetirement:
@@ -661,6 +675,20 @@ components:
       if: {properties: {kind: {const: jar}}}
       then: {required: [name]}
       else: false
+    # Seven required properties of seven types: `new` takes seven arguments, as many as clippy allows.
+    ShippingLabel:
+      type: object
+      required: [recipient, weight, parcels, fragile, zone, notes, codes]
+      properties:
+        recipient: {type: string}
+        weight: {type: number}
+        parcels: {type: integer}
+        fragile: {type: boolean}
+        zone: {type: integer, format: int32}
+        notes: {type: array, items: {type: string}}
+        codes: {type: object, additionalProperties: {type: string}}
+    # A constant with an empty text and an empty object.
+    BlankNote: {const: {text: '', extra: {}}}
     Owner:
       $anchor: owner
       xml: {attribute: false, wrapped: false}
@@ -759,6 +787,11 @@ components:
       type: object
       required: [number]
       properties: {number: {type: string, readOnly: true}}
+    ReceiptDraft:
+      type: object
+      required: [number]
+      properties: {number: {type: string, readOnly: true}}
+      additionalProperties: {type: string}
     # Two members declare `next`: the check of evaluated names lists it once.
     Page:
       allOf:
@@ -1134,7 +1167,11 @@ components:
   responses:
     Error:
       description: Error
-      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Error'}}}
+      # Media types that the success does not offer: `Accept` never chooses them. The two JSON ones share a decoder.
+      content:
+        application/x-www-form-urlencoded: {schema: {$ref: '#/components/schemas/Error'}}
+        application/problem+json: {schema: {$ref: '#/components/schemas/Error'}}
+        application/vnd.shop.error+json: {schema: {$ref: '#/components/schemas/Error'}}
     ProductList:
       description: Products
       content: {application/json: {$ref: '#/components/mediaTypes/ProductArray'}}

@@ -1647,9 +1647,10 @@ pub mod cookie_form_fa {
 }
 pub mod cookie_form_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
-        from_param, new_request, new_response, response_parts, set_cookies,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Message, Serialization, Shape, Style, apply_auth, body_response,
+        check_media_of, decode_cookie, encode_cookie, from_param, json_decode,
+        json_encode_unchecked, new_request, new_response, response_parts, set_cookies,
         unexpected_status,
     };
     use ::honig::http;
@@ -1718,22 +1719,61 @@ pub mod cookie_form_fo {
     pub enum Response {
         /// Seen.
         NoContent,
+        /// No such order.
+        NotFound(types::CookieFormFoNotFound),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
             }
         }
     }
     impl std::error::Error for Response {}
-    pub type ErrorResponse = std::convert::Infallible;
-    impl Response {
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// No such order.
+        NotFound(types::CookieFormFoNotFound),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
         #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound(..) => http::StatusCode::NOT_FOUND,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
+                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
             }
+        }
+        #[must_use]
+        pub const fn not_found(body: types::CookieFormFoNotFound) -> Self {
+            Self::NotFound(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -1748,6 +1788,11 @@ pub mod cookie_form_fo {
         path.push_str("/cookie-form-f-o");
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/problem+json"),
+            );
         let mut cookies: Vec<String> = Vec::new();
         encode_cookie(
             &mut cookies,
@@ -1767,10 +1812,14 @@ pub mod cookie_form_fo {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
-        } else {
-            unexpected_status(head, body)
+        let status = head.status.as_u16();
+        match head.status {
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::NOT_FOUND => {
+                check_media_of(&head, &body, &["application/problem+json"])?;
+                json_decode(Some(status), &body).map(Response::NotFound)
+            }
+            _ => unexpected_status(head, body),
         }
     }
     impl DecodeRequest for Params {
@@ -1798,8 +1847,18 @@ pub mod cookie_form_fo {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            Ok(
+                match &self {
+                    Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::NotFound(body) => {
+                        body_response(
+                            http::StatusCode::NOT_FOUND,
+                            "application/problem+json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
         }
     }
 }

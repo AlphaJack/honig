@@ -131,6 +131,21 @@ impl Client {
             )
             .await
     }
+    pub async fn delete_archive(
+        &self,
+    ) -> Result<ops::delete_archive::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::delete_archive::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::DeleteArchive,
+                encode,
+                ops::delete_archive::decode_response,
+            )
+            .await
+    }
     pub async fn post_closed(
         &self,
         p: impl IntoArg<'_, ops::post_closed::Params>,

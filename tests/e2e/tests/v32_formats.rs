@@ -1,6 +1,7 @@
 //! Hand-written checks for the `formats` fixture.
 
 use assert_matches::assert_matches;
+use honig::__private::new_request;
 use honig::ipnet::Ipv4Net;
 use honig::ipnet::Ipv6Net;
 use honig::url::Url;
@@ -205,6 +206,17 @@ async fn every_format_round_trips_through_client_and_server() {
     let got = client.get_event(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::get_event::Response::Ok(full_event())));
     assert_eq!(events.0.lock().expect("lock").take(), Some(sent));
+}
+
+/// A URI is checked as text before the URL library parses it: the library takes a space, the format refuses it.
+#[tokio::test]
+async fn a_uri_parameter_is_checked_before_its_library_parses_it() {
+    let get = async |home: &str| {
+        let req = new_request("GET", format!("/events/{ID}?home={home}"), vec![]).unwrap();
+        api::Server::new(Arc::new(Events::default())).into_service().handle(req).await.status().as_u16()
+    };
+    assert_eq!(get("https%3A%2F%2Fexample.com%2Fa").await, 200);
+    assert_eq!(get("https%3A%2F%2Fexample.com%2Fa%20b").await, 400);
 }
 
 /// An operation that declares no failure answers with an `Err` that cannot exist: `Infallible`, so code generic over

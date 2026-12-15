@@ -9,6 +9,7 @@ pub const SECURITY_1: &[&[Requirement]] = &[&[], &[(Scheme::Bearer("bearer"), &[
 pub const SECURITY_2: &[&[Requirement]] = &[
     &[(Scheme::Bearer("oauth2"), &["read"])],
     &[(Scheme::ApiKey("api_key", KeyIn::Header, "X-Key"), &[])],
+    &[(Scheme::Bearer("oauth2"), &["write"])],
 ];
 #[doc(hidden)]
 pub const SECURITY_3: &[&[Requirement]] = &[
@@ -573,7 +574,7 @@ pub mod read {
         let passed = passed?;
         let mut values = passed.values.into_iter();
         match passed.alternative {
-            0 => Some(Security::Oauth2(values.next()?.oauth2()?)),
+            0 | 2 => Some(Security::Oauth2(values.next()?.oauth2()?)),
             1 => Some(Security::ApiKey(values.next()?.api_key()?)),
             _ => None,
         }

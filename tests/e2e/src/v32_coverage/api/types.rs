@@ -477,6 +477,27 @@ impl TryFrom<PackingLimitsProperties> for PackingLimits {
     }
 }
 ::honig::checked_impls!(PackingLimits, PackingLimitsProperties);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Voucher(pub(super) VoucherProperties);
+::honig::checked_deserialize!(Voucher, VoucherProperties);
+impl TryFrom<VoucherProperties> for Voucher {
+    type Error = ::honig::BuildError;
+    fn try_from(value: VoucherProperties) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    2,
+                    None,
+                    Some(2),
+                    Counted::Properties,
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(Voucher, VoucherProperties);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[unique_keys]
@@ -805,6 +826,60 @@ impl Jar {
 }
 ::honig::checked_json!(Jar, Product);
 ::honig::checked_impls!(Jar, Product);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct ShippingLabel {
+        pub recipient: String,
+        pub weight: f64,
+        pub parcels: i64,
+        pub fragile: bool,
+        pub zone: i32,
+        pub notes: Vec<String>,
+        pub codes: std::collections::BTreeMap<String, String>,
+    }
+}
+impl ShippingLabel {
+    #[must_use]
+    pub fn new(
+        recipient: impl Into<String>,
+        weight: impl Into<f64>,
+        parcels: impl Into<i64>,
+        fragile: bool,
+        zone: impl Into<i32>,
+        notes: Vec<String>,
+        codes: std::collections::BTreeMap<String, String>,
+    ) -> Self {
+        Self {
+            recipient: recipient.into(),
+            weight: weight.into(),
+            parcels: parcels.into(),
+            fragile,
+            zone: zone.into(),
+            notes,
+            codes,
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct BlankNote;
+impl BlankNote {
+    #[must_use]
+    pub fn value() -> &'static serde_json::Value {
+        static VALUE: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+        VALUE
+            .get_or_init(|| serde_json::Value::Object(
+                serde_json::Map::from_iter([
+                    ("text".to_owned(), serde_json::Value::String(String::new())),
+                    (
+                        "extra".to_owned(),
+                        serde_json::Value::Object(serde_json::Map::new()),
+                    ),
+                ]),
+            ))
+    }
+}
+::honig::const_impls!(BlankNote);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Owner(pub(super) OwnerProperties);
@@ -1553,6 +1628,25 @@ impl Receipt {
     #[must_use]
     pub fn from_request(_: ReceiptRequest, number: String) -> Self {
         Self { number }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReceiptDraft {
+        pub number: String,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, String>,
+    }
+}
+impl ReceiptDraft {
+    #[must_use]
+    pub fn new(number: impl Into<String>) -> Self {
+        Self {
+            number: number.into(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -10308,6 +10402,23 @@ impl ReceiptRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ReceiptDraftRequest {
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, String>,
+    }
+}
+impl ReceiptDraftRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct TastingRequest {
         #[serde(
@@ -10414,6 +10525,14 @@ impl PackingLimitsProperties {
     #[must_use]
     pub const fn new() -> Self {
         Self { weight: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct VoucherProperties {
+        pub voucher: String,
+        pub default: String,
     }
 }
 ::honig::object! {
@@ -14334,6 +14453,100 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct Voucher<R0 = ::honig::Unset, R1 = ::honig::Unset> {
+        voucher: Option<String>,
+        default: Option<String>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(R0, R1)>,
+    }
+    impl Voucher {
+        pub const fn new() -> Self {
+            Self {
+                voucher: None,
+                default: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Voucher {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Voucher {
+        pub fn builder() -> Voucher {
+            Voucher::new()
+        }
+    }
+    impl<R0, R1> Voucher<R0, R1> {
+        fn with_state<R0Next, R1Next>(self) -> Voucher<R0Next, R1Next> {
+            Voucher {
+                voucher: self.voucher,
+                default: self.default,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<R1> Voucher<::honig::Unset, R1> {
+        pub fn voucher(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Voucher<::honig::Checked<String>, R1> {
+            let (value, error) = parse_unless_failed(
+                "voucher",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.voucher = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<R0> Voucher<R0, ::honig::Unset> {
+        pub fn default(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Voucher<R0, ::honig::Checked<String>> {
+            let (value, error) = parse_unless_failed(
+                "default",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.default = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl Voucher<::honig::Checked<String>, ::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::Voucher, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(voucher) = self.voucher else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(default) = self.default else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::VoucherProperties {
+                voucher,
+                default,
+            };
+            super::Voucher::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct LabelSet {
         gift: Option<String>,
         __state: ::core::marker::PhantomData<()>,
@@ -15103,6 +15316,282 @@ pub mod builders {
                 scented: self.scented,
             };
             super::Candle::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShippingLabel<
+        Recipient = ::honig::Unset,
+        Weight = ::honig::Unset,
+        Parcels = ::honig::Unset,
+        Fragile = ::honig::Unset,
+        Zone = ::honig::Unset,
+        Notes = ::honig::Unset,
+        Codes = ::honig::Unset,
+    > {
+        recipient: Option<String>,
+        weight: Option<f64>,
+        parcels: Option<i64>,
+        fragile: Option<bool>,
+        zone: Option<i32>,
+        notes: Option<Vec<String>>,
+        codes: Option<std::collections::BTreeMap<String, String>>,
+        __state: ::core::marker::PhantomData<
+            (Recipient, Weight, Parcels, Fragile, Zone, Notes, Codes),
+        >,
+    }
+    impl ShippingLabel {
+        pub const fn new() -> Self {
+            Self {
+                recipient: None,
+                weight: None,
+                parcels: None,
+                fragile: None,
+                zone: None,
+                notes: None,
+                codes: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ShippingLabel {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ShippingLabel {
+        pub fn builder() -> ShippingLabel {
+            ShippingLabel::new()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Parcels,
+        Fragile,
+        Zone,
+        Notes,
+        Codes,
+    > ShippingLabel<Recipient, Weight, Parcels, Fragile, Zone, Notes, Codes> {
+        fn with_state<
+            RecipientNext,
+            WeightNext,
+            ParcelsNext,
+            FragileNext,
+            ZoneNext,
+            NotesNext,
+            CodesNext,
+        >(
+            self,
+        ) -> ShippingLabel<
+            RecipientNext,
+            WeightNext,
+            ParcelsNext,
+            FragileNext,
+            ZoneNext,
+            NotesNext,
+            CodesNext,
+        > {
+            ShippingLabel {
+                recipient: self.recipient,
+                weight: self.weight,
+                parcels: self.parcels,
+                fragile: self.fragile,
+                zone: self.zone,
+                notes: self.notes,
+                codes: self.codes,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<
+        Weight,
+        Parcels,
+        Fragile,
+        Zone,
+        Notes,
+        Codes,
+    > ShippingLabel<::honig::Unset, Weight, Parcels, Fragile, Zone, Notes, Codes> {
+        pub fn recipient(
+            mut self,
+            value: impl Into<String>,
+        ) -> ShippingLabel<
+            ::honig::Set<String>,
+            Weight,
+            Parcels,
+            Fragile,
+            Zone,
+            Notes,
+            Codes,
+        > {
+            self.recipient = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Parcels,
+        Fragile,
+        Zone,
+        Notes,
+        Codes,
+    > ShippingLabel<Recipient, ::honig::Unset, Parcels, Fragile, Zone, Notes, Codes> {
+        pub fn weight(
+            mut self,
+            value: impl Into<f64>,
+        ) -> ShippingLabel<
+            Recipient,
+            ::honig::Set<f64>,
+            Parcels,
+            Fragile,
+            Zone,
+            Notes,
+            Codes,
+        > {
+            self.weight = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Fragile,
+        Zone,
+        Notes,
+        Codes,
+    > ShippingLabel<Recipient, Weight, ::honig::Unset, Fragile, Zone, Notes, Codes> {
+        pub fn parcels(
+            mut self,
+            value: impl Into<i64>,
+        ) -> ShippingLabel<
+            Recipient,
+            Weight,
+            ::honig::Set<i64>,
+            Fragile,
+            Zone,
+            Notes,
+            Codes,
+        > {
+            self.parcels = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Parcels,
+        Zone,
+        Notes,
+        Codes,
+    > ShippingLabel<Recipient, Weight, Parcels, ::honig::Unset, Zone, Notes, Codes> {
+        pub fn fragile(
+            mut self,
+            value: impl Into<bool>,
+        ) -> ShippingLabel<
+            Recipient,
+            Weight,
+            Parcels,
+            ::honig::Set<bool>,
+            Zone,
+            Notes,
+            Codes,
+        > {
+            self.fragile = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Parcels,
+        Fragile,
+        Notes,
+        Codes,
+    > ShippingLabel<Recipient, Weight, Parcels, Fragile, ::honig::Unset, Notes, Codes> {
+        pub fn zone(
+            mut self,
+            value: impl Into<i32>,
+        ) -> ShippingLabel<
+            Recipient,
+            Weight,
+            Parcels,
+            Fragile,
+            ::honig::Set<i32>,
+            Notes,
+            Codes,
+        > {
+            self.zone = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Parcels,
+        Fragile,
+        Zone,
+        Codes,
+    > ShippingLabel<Recipient, Weight, Parcels, Fragile, Zone, ::honig::Unset, Codes> {
+        pub fn notes(
+            mut self,
+            value: impl Into<Vec<String>>,
+        ) -> ShippingLabel<
+            Recipient,
+            Weight,
+            Parcels,
+            Fragile,
+            Zone,
+            ::honig::Set<Vec<String>>,
+            Codes,
+        > {
+            self.notes = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Recipient,
+        Weight,
+        Parcels,
+        Fragile,
+        Zone,
+        Notes,
+    > ShippingLabel<Recipient, Weight, Parcels, Fragile, Zone, Notes, ::honig::Unset> {
+        pub fn codes(
+            mut self,
+            value: impl Into<std::collections::BTreeMap<String, String>>,
+        ) -> ShippingLabel<
+            Recipient,
+            Weight,
+            Parcels,
+            Fragile,
+            Zone,
+            Notes,
+            ::honig::Set<std::collections::BTreeMap<String, String>>,
+        > {
+            self.codes = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ShippingLabel<
+        ::honig::Set<String>,
+        ::honig::Set<f64>,
+        ::honig::Set<i64>,
+        ::honig::Set<bool>,
+        ::honig::Set<i32>,
+        ::honig::Set<Vec<String>>,
+        ::honig::Set<std::collections::BTreeMap<String, String>>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ShippingLabel {
+            super::ShippingLabel {
+                recipient: set_value(self.recipient),
+                weight: set_value(self.weight),
+                parcels: set_value(self.parcels),
+                fragile: set_value(self.fragile),
+                zone: set_value(self.zone),
+                notes: set_value(self.notes),
+                codes: set_value(self.codes),
+            }
         }
     }
     #[derive(Debug)]
@@ -15969,6 +16458,56 @@ pub mod builders {
         pub fn build(self) -> super::Receipt {
             super::Receipt {
                 number: set_value(self.number),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReceiptDraft<Number = ::honig::Unset> {
+        number: Option<String>,
+        __state: ::core::marker::PhantomData<(Number,)>,
+    }
+    impl ReceiptDraft {
+        pub const fn new() -> Self {
+            Self {
+                number: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReceiptDraft {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReceiptDraft {
+        pub fn builder() -> ReceiptDraft {
+            ReceiptDraft::new()
+        }
+    }
+    impl<Number> ReceiptDraft<Number> {
+        fn with_state<NumberNext>(self) -> ReceiptDraft<NumberNext> {
+            ReceiptDraft {
+                number: self.number,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ReceiptDraft<::honig::Unset> {
+        pub fn number(
+            mut self,
+            value: impl Into<String>,
+        ) -> ReceiptDraft<::honig::Set<String>> {
+            self.number = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ReceiptDraft<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::ReceiptDraft {
+            super::ReceiptDraft {
+                number: set_value(self.number),
+                additional_properties: std::collections::BTreeMap::new(),
             }
         }
     }
@@ -77081,6 +77620,37 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ReceiptDraftRequest {
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ReceiptDraftRequest {
+        pub const fn new() -> Self {
+            Self {
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReceiptDraftRequest {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReceiptDraftRequest {
+        pub fn builder() -> ReceiptDraftRequest {
+            ReceiptDraftRequest::new()
+        }
+    }
+    impl ReceiptDraftRequest {
+        #[must_use]
+        pub fn build(self) -> super::ReceiptDraftRequest {
+            let Self { __state: _ } = self;
+            super::ReceiptDraftRequest {
+                additional_properties: std::collections::BTreeMap::new(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct TastingRequest {
         judges: Option<
             std::collections::BTreeMap<String, types::TastingJudgesValueRequest>,
@@ -77348,6 +77918,70 @@ pub mod builders {
         pub fn build(self) -> super::PackingLimitsProperties {
             super::PackingLimitsProperties {
                 weight: self.weight,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct VoucherProperties<Voucher = ::honig::Unset, R1 = ::honig::Unset> {
+        voucher: Option<String>,
+        default: Option<String>,
+        __state: ::core::marker::PhantomData<(Voucher, R1)>,
+    }
+    impl VoucherProperties {
+        pub const fn new() -> Self {
+            Self {
+                voucher: None,
+                default: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for VoucherProperties {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::VoucherProperties {
+        pub fn builder() -> VoucherProperties {
+            VoucherProperties::new()
+        }
+    }
+    impl<Voucher, R1> VoucherProperties<Voucher, R1> {
+        fn with_state<VoucherNext, R1Next>(
+            self,
+        ) -> VoucherProperties<VoucherNext, R1Next> {
+            VoucherProperties {
+                voucher: self.voucher,
+                default: self.default,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<R1> VoucherProperties<::honig::Unset, R1> {
+        pub fn voucher(
+            mut self,
+            value: impl Into<String>,
+        ) -> VoucherProperties<::honig::Set<String>, R1> {
+            self.voucher = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Voucher> VoucherProperties<Voucher, ::honig::Unset> {
+        pub fn default(
+            mut self,
+            value: impl Into<String>,
+        ) -> VoucherProperties<Voucher, ::honig::Set<String>> {
+            self.default = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl VoucherProperties<::honig::Set<String>, ::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::VoucherProperties {
+            super::VoucherProperties {
+                voucher: set_value(self.voucher),
+                default: set_value(self.default),
             }
         }
     }

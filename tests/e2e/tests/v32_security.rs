@@ -8,8 +8,10 @@
 
 use e2e::v32_security::api::Problem;
 use honig::__private::Requirement;
+use honig::__private::body_response;
 use honig::__private::new_request;
 use honig::__private::unbase64;
+use honig::OAuthClient;
 use honig::http::{HeaderValue, StatusCode};
 use std::sync::{Arc, Mutex};
 
@@ -308,6 +310,7 @@ fn shown(credential: &api::server::Credential<'_>) -> String {
         Credential::Bearer(v) => format!("Bearer({v})"),
         Credential::Oauth2(v) => format!("Oauth2({v})"),
         Credential::Oidc(v) => format!("Oidc({v})"),
+        Credential::Staff(v) => format!("Staff({v})"),
         Credential::ApiKey(v) => format!("ApiKey({v})"),
         Credential::QueryKey(v) => format!("QueryKey({v})"),
         Credential::CookieKey(v) => format!("CookieKey({v})"),
@@ -403,7 +406,7 @@ async fn each_rule_answers_as_stated() {
         ("GET", "/deals", bearer("b-ann"), sender("bearer:ann")),
         ("GET", "/deals", bearer("forged"), Outcome::Refused(401)),
         ("GET", "/read", bearer("o-read"), sender("oauth2:app")),
-        ("GET", "/read", bearer("o-write"), Outcome::Refused(403)),
+        ("GET", "/read", bearer("o-write"), sender("oauth2:app")),
         ("GET", "/read", Creds { key: Some("k-bob"), ..bearer("o-write") }, sender("api_key:bob")),
         ("POST", "/write", bearer("o-read"), Outcome::Refused(403)),
         ("POST", "/write", bearer("o-read+write"), sender("oauth2:app")),
@@ -499,4 +502,29 @@ async fn a_handler_gets_only_the_credentials_that_passed() {
     assert_eq!(valid_oauth, (204, vec!["Oauth2(o-read)".to_owned()]));
     let valid_key = read(Creds { auth: Auth::Bearer("forged"), key: Some("k-bob"), ..NONE }).await;
     assert_eq!(valid_key, (204, vec!["ApiKey(k-bob)".to_owned()]));
+}
+
+/// A scheme with only the password flow signs in and refreshes at its token URL.
+#[tokio::test]
+async fn a_password_flow_refreshes_at_its_token_url() {
+    let transport = tower::service_fn(|req: api::Request| {
+        let form = String::from_utf8_lossy(req.body().bytes()).into_owned();
+        let access = if form.contains("grant_type=refresh_token") { "renewed" } else { "first" };
+        let token = serde_json::json!({"access_token": access, "token_type": "Bearer", "refresh_token": "r-1"});
+        let at = req.uri().to_string();
+        async move {
+            assert_eq!(at, "https://auth.example.com/staff/token");
+            Ok::<_, std::convert::Infallible>(body_response(
+                StatusCode::OK,
+                "application/json",
+                token.to_string().into_bytes(),
+            ))
+        }
+    });
+    let client = api::Client::new("", transport).unwrap();
+    let app = OAuthClient::new("back-office");
+    let token = api::oauth::staff::exchange_password(&client, &app, "clerk", "secret").await.unwrap();
+    assert_eq!(token.access_token, "first");
+    let renewed = api::oauth::staff::exchange_refresh_token(&client, &app, "r-1").await.unwrap();
+    assert_eq!(renewed.access_token, "renewed");
 }
