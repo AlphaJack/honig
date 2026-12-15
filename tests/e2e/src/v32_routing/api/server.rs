@@ -51,6 +51,22 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::mix_var_tail::Request,
     ) -> impl Future<Output = Result<ops::mix_var_tail::Response, ApiError>> + Send;
+    fn receipt_in_two_media(
+        &self,
+        req: ops::receipt_in_two_media::Request,
+    ) -> impl Future<
+        Output = Result<ops::receipt_in_two_media::Response, ApiError>,
+    > + Send;
+    fn receipt_in_one_media(
+        &self,
+        req: ops::receipt_in_one_media::Request,
+    ) -> impl Future<
+        Output = Result<ops::receipt_in_one_media::Response, ApiError>,
+    > + Send;
+    fn own_receipt(
+        &self,
+        req: ops::own_receipt::Request,
+    ) -> impl Future<Output = Result<ops::own_receipt::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
 impl Sealed for Operation {}
@@ -67,6 +83,9 @@ impl ::honig::Operation for Operation {
             Self::MixLiteralTail => &MIX_LITERAL_TAIL_OP,
             Self::MixMixedTail => &MIX_MIXED_TAIL_OP,
             Self::MixVarTail => &MIX_VAR_TAIL_OP,
+            Self::ReceiptInTwoMedia => &RECEIPT_IN_TWO_MEDIA_OP,
+            Self::ReceiptInOneMedia => &RECEIPT_IN_ONE_MEDIA_OP,
+            Self::OwnReceipt => &OWN_RECEIPT_OP,
         }
     }
 }
@@ -88,6 +107,9 @@ impl From<Problem> for ::honig::ApiError {
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::SearchOrders)],
     &[("GET", Operation::StatusAt)],
+    &[("GET", Operation::ReceiptInTwoMedia)],
+    &[("GET", Operation::ReceiptInOneMedia)],
+    &[("GET", Operation::OwnReceipt)],
     &[("GET", Operation::LatestMeta)],
     &[("GET", Operation::FileExt)],
     &[("GET", Operation::MixLiteralTail)],
@@ -99,42 +121,46 @@ static METHODS: &[&[(&str, Operation)]] = &[
 ];
 static ROUTES: &[Node] = &[
     node(
-        &[("m", 9), ("files", 5), ("orders", 1), ("status", 3)],
+        &[("m", 13), ("files", 9), ("orders", 1), ("status", 3), ("receipts", 5)],
         &[],
         Node::NONE,
         Node::NONE,
     ),
-    node(&[("search", 2)], &[], 15, Node::NONE),
+    node(&[("search", 2)], &[], 19, Node::NONE),
     node(&[], &[], Node::NONE, 0),
-    node(&[("@", 4)], &[], 16, Node::NONE),
+    node(&[("@", 4)], &[], 20, Node::NONE),
     node(&[], &[], Node::NONE, 1),
-    node(
-        &[("latest", 6)],
-        &[(&[Part::Var, Part::Lit("."), Part::Var], 8)],
-        17,
-        Node::NONE,
-    ),
-    node(&[("meta", 7)], &[], Node::NONE, Node::NONE),
+    node(&[("one", 7), ("own", 8), ("both", 6)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
+    node(&[], &[], Node::NONE, 4),
+    node(
+        &[("latest", 10)],
+        &[(&[Part::Var, Part::Lit("."), Part::Var], 12)],
+        21,
+        Node::NONE,
+    ),
+    node(&[("meta", 11)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], Node::NONE, 5),
+    node(&[], &[], Node::NONE, 6),
     node(
         &[],
         &[
-            (&[Part::Var, Part::Lit(".json")], 10),
-            (&[Part::Var, Part::Lit("."), Part::Var], 12),
+            (&[Part::Var, Part::Lit(".json")], 14),
+            (&[Part::Var, Part::Lit("."), Part::Var], 16),
         ],
         Node::NONE,
         Node::NONE,
     ),
-    node(&[("x", 11)], &[], 14, Node::NONE),
-    node(&[], &[], Node::NONE, 4),
-    node(&[], &[(&[Part::Lit("y-"), Part::Var], 13)], Node::NONE, Node::NONE),
-    node(&[], &[], Node::NONE, 5),
-    node(&[], &[], Node::NONE, 6),
+    node(&[("x", 15)], &[], 18, Node::NONE),
     node(&[], &[], Node::NONE, 7),
+    node(&[], &[(&[Part::Lit("y-"), Part::Var], 17)], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 8),
-    node(&[("raw", 18)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 9),
+    node(&[], &[], Node::NONE, 10),
+    node(&[], &[], Node::NONE, 11),
+    node(&[("raw", 22)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], Node::NONE, 12),
 ];
 static BASE_PATHS: &[&str] = &["/api/v1", "/api/v2", "/orders"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -241,6 +267,15 @@ fn dispatch<A: Api>(
         }
         Operation::MixVarTail => {
             Box::pin(call.serve(routes, Routes::api, req, mix_var_tail))
+        }
+        Operation::ReceiptInTwoMedia => {
+            Box::pin(call.serve(routes, Routes::api, req, receipt_in_two_media))
+        }
+        Operation::ReceiptInOneMedia => {
+            Box::pin(call.serve(routes, Routes::api, req, receipt_in_one_media))
+        }
+        Operation::OwnReceipt => {
+            Box::pin(call.serve(routes, Routes::api, req, own_receipt))
         }
     }
 }
@@ -378,5 +413,50 @@ async fn mix_var_tail<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::mix_var_tail).await?;
+    done.encode()
+}
+static RECEIPT_IN_TWO_MEDIA_OP: OperationSpec = OperationSpec {
+    produces: &["application/json", "text/plain"],
+    ..::honig::op!(ops::receipt_in_two_media)
+};
+async fn receipt_in_two_media<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::receipt_in_two_media).await?;
+    done.encode()
+}
+static RECEIPT_IN_ONE_MEDIA_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::receipt_in_one_media)
+};
+async fn receipt_in_one_media<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::receipt_in_one_media).await?;
+    done.encode()
+}
+static OWN_RECEIPT_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::own_receipt)
+};
+async fn own_receipt<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::own_receipt).await?;
     done.encode()
 }

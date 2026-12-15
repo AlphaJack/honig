@@ -82,7 +82,8 @@ pub fn e2e_files(e2e: &Path, root: &Path) -> Result<Vec<(PathBuf, String)>, Erro
         let mut libs = opts.rust.libs.clone();
         libs.named.extend(named_formats(sidecar.as_ref())?);
         let opts = crate::emit::Options {
-            client: opts.client.map(|_| ClientSettings { allow_unknown_values: allows_unknown(sidecar.as_ref()) }),
+            client: (opts.client.is_some() && calls(sidecar.as_ref()))
+                .then(|| ClientSettings { allow_unknown_values: allows_unknown(sidecar.as_ref()) }),
             rust: crate::emit::rust::Options { libs, ..opts.rust.clone() },
             ..opts.clone()
         };
@@ -115,6 +116,11 @@ fn sidecar(spec: &Path) -> Result<Option<toml_edit::DocumentMut>, Error> {
         return Ok(None);
     }
     Ok(Some(crate::disk::read(&path)?.parse()?))
+}
+
+/// Returns whether a fixture generates a client: not with `client = false`, as in a manifest.
+fn calls(sidecar: Option<&toml_edit::DocumentMut>) -> bool {
+    sidecar.and_then(|t| t.get("client")?.as_bool()) != Some(false)
 }
 
 /// Returns whether the `client` table of a fixture sets `allow_unknown_values = true`.
