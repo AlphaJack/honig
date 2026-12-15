@@ -127,11 +127,6 @@ fn documented_examples_decode() {
             value::<types::ProductName>,
         ),
         (
-            "/components/schemas/Candle/properties/name/examples/0",
-            r#""Honey""#,
-            value::<types::CandleName>,
-        ),
-        (
             "/paths/~1products/get/parameters/0/example",
             "10",
             param::<types::ListProductsLimit>,

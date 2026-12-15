@@ -67,15 +67,6 @@ impl Product {
             Self::Course(branch) => &branch.name,
         }
     }
-    #[must_use]
-    pub fn from_request(request: ProductRequest, id: i64) -> Self {
-        match request {
-            ProductRequest::Jar(branch) => Self::Jar(Jar::from_request(branch, id)),
-            ProductRequest::Course(branch) => {
-                Self::Course(Course::from_request(branch, id))
-            }
-        }
-    }
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
@@ -112,16 +103,6 @@ impl Jar {
             sku: None,
         }
     }
-    #[must_use]
-    pub fn from_request(request: JarRequest, id: i64) -> Self {
-        Self {
-            id,
-            kind: request.kind,
-            name: request.name,
-            raw: request.raw,
-            sku: request.sku,
-        }
-    }
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
@@ -144,15 +125,6 @@ impl Course {
             kind: CourseKind {},
             name: name.into(),
             seats: ::honig::Nullable::Absent,
-        }
-    }
-    #[must_use]
-    pub fn from_request(request: CourseRequest, id: i64) -> Self {
-        Self {
-            id,
-            kind: request.kind,
-            name: request.name,
-            seats: request.seats,
         }
     }
 }
@@ -619,119 +591,6 @@ impl SetGiftNoteBody {
     }
 }
 ::honig::checked_str_impls!(SetGiftNoteBody);
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProductRequest {
-    Jar(JarRequest),
-    Course(CourseRequest),
-}
-impl serde::Serialize for ProductRequest {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::Jar(v) => serde::Serialize::serialize(v, s),
-            Self::Course(v) => serde::Serialize::serialize(v, s),
-        }
-    }
-}
-impl<'de> serde::Deserialize<'de> for ProductRequest {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        tagged::<D, Self>(d)
-    }
-}
-impl<'de> TaggedUnion<'de> for ProductRequest {
-    const TAG: &'static str = "kind";
-    fn knows(tag: &str) -> bool {
-        matches!(tag, "jar" | "course")
-    }
-    fn from_tag<D: serde::Deserializer<'de>>(tag: &str, d: D) -> Result<Self, D::Error> {
-        match tag {
-            "jar" => <JarRequest as serde::Deserialize>::deserialize(d).map(Self::Jar),
-            "course" => {
-                <CourseRequest as serde::Deserialize>::deserialize(d).map(Self::Course)
-            }
-            _ => Err(fail(Keyword::OneOf, "unknown discriminator")),
-        }
-    }
-    fn from_content(v: Content<'de>) -> Result<Self, serde_json::Error> {
-        match v.tag("kind").as_deref() {
-            Some("jar") => v.decode_into(Self::Jar),
-            Some("course") => v.decode_into(Self::Course),
-            _ => Err(fail(Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
-impl From<JarRequest> for ProductRequest {
-    fn from(branch: JarRequest) -> Self {
-        Self::Jar(branch)
-    }
-}
-impl From<CourseRequest> for ProductRequest {
-    fn from(branch: CourseRequest) -> Self {
-        Self::Course(branch)
-    }
-}
-impl ProductRequest {
-    #[must_use]
-    pub const fn name(&self) -> &String {
-        match self {
-            Self::Jar(branch) => &branch.name,
-            Self::Course(branch) => &branch.name,
-        }
-    }
-}
-::honig::object! {
-    #[impls(Serialize, Deserialize)]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct JarRequest {
-        pub kind: JarKind,
-        pub name: String,
-        /// Not heated and not filtered
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub raw: Option<bool>,
-        /// Stock keeping unit
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
-        )]
-        pub sku: Option<JarSku>,
-    }
-}
-impl JarRequest {
-    #[must_use]
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            kind: JarKind {},
-            name: name.into(),
-            raw: None,
-            sku: None,
-        }
-    }
-}
-::honig::object! {
-    #[impls(Serialize, Deserialize)]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct CourseRequest {
-        pub kind: CourseKind,
-        pub name: String,
-        /// The seats that are left. `null` means no limit
-        #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
-        pub seats: ::honig::Nullable<i32>,
-    }
-}
-impl CourseRequest {
-    #[must_use]
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            kind: CourseKind {},
-            name: name.into(),
-            seats: ::honig::Nullable::Absent,
-        }
-    }
-}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -2369,165 +2228,6 @@ pub mod builders {
         pub fn build(self) -> super::OrderEventsOkItem {
             super::OrderEventsOkItem {
                 data: set_value(self.data),
-            }
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct JarRequest<Name = ::honig::Unset> {
-        name: Option<String>,
-        raw: Option<bool>,
-        sku: Option<types::JarSku>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Name,)>,
-    }
-    impl JarRequest {
-        pub const fn new() -> Self {
-            Self {
-                name: None,
-                raw: None,
-                sku: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for JarRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::JarRequest {
-        pub fn builder() -> JarRequest {
-            JarRequest::new()
-        }
-    }
-    impl<Name> JarRequest<Name> {
-        fn with_state<NameNext>(self) -> JarRequest<NameNext> {
-            JarRequest {
-                name: self.name,
-                raw: self.raw,
-                sku: self.sku,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl JarRequest<::honig::Unset> {
-        pub fn name(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> JarRequest<::honig::Checked<String>> {
-            let (value, error) = parse_unless_failed("name", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.name = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Name> JarRequest<Name> {
-        pub fn raw(
-            mut self,
-            value: impl TryInto<bool, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("raw", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.raw = Some(value);
-            }
-            self
-        }
-        pub fn sku(
-            mut self,
-            value: impl TryInto<types::JarSku, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.sku = Some(value);
-            }
-            self
-        }
-    }
-    impl JarRequest<::honig::Checked<String>> {
-        pub fn build(self) -> Result<super::JarRequest, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(name) = self.name else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::JarRequest {
-                name,
-                raw: self.raw,
-                sku: self.sku,
-                kind: types::JarKind {},
-            };
-            Ok(value)
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct CourseRequest<Name = ::honig::Unset> {
-        name: Option<String>,
-        seats: Option<i32>,
-        __state: ::core::marker::PhantomData<(Name,)>,
-    }
-    impl CourseRequest {
-        pub const fn new() -> Self {
-            Self {
-                name: None,
-                seats: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CourseRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CourseRequest {
-        pub fn builder() -> CourseRequest {
-            CourseRequest::new()
-        }
-    }
-    impl<Name> CourseRequest<Name> {
-        fn with_state<NameNext>(self) -> CourseRequest<NameNext> {
-            CourseRequest {
-                name: self.name,
-                seats: self.seats,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl CourseRequest<::honig::Unset> {
-        pub fn name(
-            mut self,
-            value: impl Into<String>,
-        ) -> CourseRequest<::honig::Set<String>> {
-            self.name = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Name> CourseRequest<Name> {
-        pub fn seats(mut self, value: impl Into<i32>) -> Self {
-            self.seats = Some(value.into());
-            self
-        }
-    }
-    impl CourseRequest<::honig::Set<String>> {
-        #[must_use]
-        pub fn build(self) -> super::CourseRequest {
-            super::CourseRequest {
-                name: set_value(self.name),
-                seats: self
-                    .seats
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                kind: types::CourseKind {},
             }
         }
     }

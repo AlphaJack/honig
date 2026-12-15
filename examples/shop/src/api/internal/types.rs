@@ -461,20 +461,6 @@ impl CourseRequest {
         }
     }
 }
-::honig::object! {
-    #[impls(Serialize, Deserialize)]
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-    pub struct ProductEventRequest {
-        pub event: ProductEventEvent,
-        pub product: ProductRequest,
-    }
-}
-impl ProductEventRequest {
-    #[must_use]
-    pub const fn new(event: ProductEventEvent, product: ProductRequest) -> Self {
-        Self { event, product }
-    }
-}
 pub mod builders {
     use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
@@ -1263,73 +1249,6 @@ pub mod builders {
                     .seats
                     .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
                 kind: types::CourseKind {},
-            }
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct ProductEventRequest<Event = ::honig::Unset, Product = ::honig::Unset> {
-        event: Option<types::ProductEventEvent>,
-        product: Option<types::ProductRequest>,
-        __state: ::core::marker::PhantomData<(Event, Product)>,
-    }
-    impl ProductEventRequest {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                product: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ProductEventRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ProductEventRequest {
-        pub fn builder() -> ProductEventRequest {
-            ProductEventRequest::new()
-        }
-    }
-    impl<Event, Product> ProductEventRequest<Event, Product> {
-        fn with_state<EventNext, ProductNext>(
-            self,
-        ) -> ProductEventRequest<EventNext, ProductNext> {
-            ProductEventRequest {
-                event: self.event,
-                product: self.product,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Product> ProductEventRequest<::honig::Unset, Product> {
-        pub fn event(
-            mut self,
-            value: impl Into<types::ProductEventEvent>,
-        ) -> ProductEventRequest<::honig::Set<types::ProductEventEvent>, Product> {
-            self.event = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Event> ProductEventRequest<Event, ::honig::Unset> {
-        pub fn product(
-            mut self,
-            value: impl Into<types::ProductRequest>,
-        ) -> ProductEventRequest<Event, ::honig::Set<types::ProductRequest>> {
-            self.product = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ProductEventRequest<
-        ::honig::Set<types::ProductEventEvent>,
-        ::honig::Set<types::ProductRequest>,
-    > {
-        #[must_use]
-        pub fn build(self) -> super::ProductEventRequest {
-            super::ProductEventRequest {
-                event: set_value(self.event),
-                product: set_value(self.product),
             }
         }
     }

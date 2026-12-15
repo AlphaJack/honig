@@ -51,6 +51,29 @@ fn each_direction_gets_its_own_type() {
     assert_eq!(op.responses[0].contents[0].ty, Ty::Named(crate::ir::types::TypeId(response)));
 }
 
+/// A type that only responses reach gets no request type: nothing could send it. It keeps what responses carry.
+#[test]
+fn a_type_that_no_request_reaches_has_no_request_type() {
+    let doc = common::spec(
+        "3.1.0",
+        &json!({"/receipts/{id}": {"get": {
+            "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+            "responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Receipt"}}}}},
+        }}}),
+        &json!({"schemas": {
+            "Receipt": {"type": "object", "required": ["total", "number"], "properties": {
+                "total": {"type": "integer"},
+                "number": {"type": "string", "readOnly": true},
+                "coupon": {"type": "string", "writeOnly": true},
+            }},
+        }}),
+    );
+    let (api, _) = common::build(&doc, &[]);
+    let request = crate::ir::names::Name::new("ReceiptRequest");
+    assert!(api.types.defs.iter().all(|d| d.name != request), "no request carries a Receipt");
+    assert_eq!(fields(&api, "Receipt"), [("total".to_owned(), true), ("number".to_owned(), true)]);
+}
+
 /// `common::build` builds the IR that `generate` builds: an operation named like a module of the generated module
 /// gets another name.
 #[test]

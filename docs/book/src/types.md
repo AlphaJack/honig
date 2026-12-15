@@ -30,7 +30,7 @@ A struct literal and `serde_json` also build a value. Keep them for tests: a lit
 
 ## Tell request and response types apart
 
-A property marked `readOnly`, such as the `id` of a product, is set by the server. One marked `writeOnly`, such as a password, is sent by a client and never returned. Honig turns such a schema into two types: `Jar` for responses and `JarRequest` for request bodies. A client can't send an `id`, and a response can't leak a password.
+A property marked `readOnly`, such as the `id` of a product, is set by the server. One marked `writeOnly`, such as a password, is sent by a client and never returned. Honig turns such a schema into two types: `Jar` for responses and `JarRequest` for request bodies. A client can't send an `id`, and a response can't leak a password. A schema that no request carries gets only the response type.
 
 `Product::from_request` turns a request into its response, with the `id` that the server chose.
 
