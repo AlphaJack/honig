@@ -113,4 +113,9 @@ exclude_re = [
   'honig/src/params/encode\.rs:\d+:\d+: replace match guard enc\.style\.delimiter\(\)\.is_some\(\) with true in encode_header_value$',
   # `next` only orders the search for a field: a field comes once, so it is found either way.
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace \+ with \* in Fields<.*>::field$',
+  # The index finds the field that the scan finds: it and the claims that it gives only save the scan.
+  'honig/src/xml_tree\.rs:\d+:\d+: replace Elements::indexed -> .* with None$',
+  'honig/src/xml_tree\.rs:\d+:\d+: replace && with \|\| in Claims::of$',
+  # Without a `nodeType: none` field no element is inlined: the guard only saves the search for one.
+  'honig/src/xml_tree\.rs:\d+:\d+: replace Elements::inlined_none -> bool with false$',
 ]
