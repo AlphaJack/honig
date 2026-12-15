@@ -326,4 +326,50 @@ mod tests {
             assert_eq!(rustdoc(prose), doc, "{prose}");
         }
     }
+
+    /// Code blocks keep their blank lines, `~~~` fences and `edition` tags, and close at the end of the text.
+    #[test]
+    fn code_blocks_stay_whole() {
+        let cases = [
+            ("text\n\n    one\n\n    two\n\nmore", "text\n\n```text\none\n\ntwo\n```\n\nmore"),
+            ("text\n\n    open", "text\n\n```text\nopen\n```"),
+            ("```\nlet x = 1;", "```text\nlet x = 1;\n```"),
+            ("~~~\nlet x = 1;\n~~~", "~~~text\nlet x = 1;\n~~~"),
+            ("```edition2021\nlet x = 1;\n```", "```text\nlet x = 1;\n```"),
+            ("a\n---\nb", "a\n---\nb"),
+        ];
+        for (prose, doc) in cases {
+            assert_eq!(rustdoc(prose), doc, "{prose}");
+        }
+    }
+
+    /// Each list marker indents its lazy continuation by its own width. A nested quote is no glued `>`, and an odd
+    /// backtick is a quote.
+    #[test]
+    fn lists_quotes_and_backticks_read_as_written() {
+        let cases = [
+            ("* item\ncontinued", "* item\n  continued"),
+            ("+ item\ncontinued", "+ item\n  continued"),
+            ("1. item\ncontinued", "1. item\n   continued"),
+            (">> nested", ">> nested"),
+            ("a `b", "a 'b"),
+        ];
+        for (prose, doc) in cases {
+            assert_eq!(rustdoc(prose), doc, "{prose}");
+        }
+    }
+
+    /// HTML inside a fence or a code span stays as it is; after them it becomes Markdown. A single-quoted `href` is a
+    /// link too.
+    #[test]
+    fn html_in_code_stays() {
+        let cases = [
+            ("```\n<b>x</b>\n```\n<b>y</b>", "```text\n<b>x</b>\n```\n**y**"),
+            ("`<b>` and <b>x</b> `c`", "`<b>` and **x** `c`"),
+            ("<a href='https://a.b'>docs</a>", "[docs](https://a.b)"),
+        ];
+        for (prose, doc) in cases {
+            assert_eq!(rustdoc(prose), doc, "{prose}");
+        }
+    }
 }
