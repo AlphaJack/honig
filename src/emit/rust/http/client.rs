@@ -645,7 +645,7 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
                 declared
             )),
             // An `itemSchema` part list (3.2 "Streaming Multipart" and byte ranges). Its boundary is in `media`.
-            MediaKind::MultipartMixed if c.positional_prefix.is_none() => {
+            MediaKind::MultipartMixed => {
                 quote!(::honig::ItemStream::multipart(Some(status), body, &media))
             }
             MediaKind::Json
@@ -654,7 +654,6 @@ pub(crate) fn stream_target(op: &Operation) -> Option<StreamTarget<'_>> {
             | MediaKind::Bytes
             | MediaKind::Form
             | MediaKind::Multipart
-            | MediaKind::MultipartMixed
             | MediaKind::Xml => continue,
         };
         let Ty::Vec(t) = &c.ty else { continue };
@@ -959,7 +958,7 @@ pub(crate) fn client_response(
     let arms: Vec<(&Resp, TokenStream, TokenStream)> = kept
         .iter()
         .map(|&(i, r)| {
-            let (pat, e) = response_arm(space, op_mod, bx, i, r, streams);
+            let (pat, e) = response_arm(space, op_mod, bx, i, r);
             (r, pat, e)
         })
         .collect();
@@ -986,7 +985,6 @@ fn response_arm(
     bx: &Boxing,
     i: usize,
     r: &Resp,
-    streams: bool,
 ) -> (TokenStream, TokenStream) {
     let pat = status_pattern(r.status);
     let variant = pascal_ident(&r.variant);
@@ -1000,7 +998,7 @@ fn response_arm(
         body: quote!(body),
         q: quote!(?),
         held: if r.headers.is_empty() { Held::Moved } else { Held::Borrowed },
-        stream: (streams && r.contents.iter().any(blob)).then(|| quote!(stream)),
+        stream: r.contents.iter().any(blob).then(|| quote!(stream)),
     };
     // A body of one type in every media type decodes into it whichever arrived.
     let collapsed = collapses(space, r);
@@ -1159,5 +1157,24 @@ fn dispatch(
             #(#arms)*
             #unexpected
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use quote::quote;
+
+    use super::reads_status;
+
+    /// The local `status` is read as a word or a path, in a group too, but not as a field or a field name.
+    #[test]
+    fn status_is_read_as_a_word_and_not_as_a_field() {
+        assert!(reads_status(&quote!(check(status))));
+        assert!(reads_status(&quote!(total + status)));
+        assert!(reads_status(&quote!(status::OK)));
+        assert!(!reads_status(&quote!(head.status)));
+        assert!(!reads_status(&quote!(Head { status: 1 })));
+        assert!(!reads_status(&quote!(code status: 1)));
+        assert!(!reads_status(&quote!(a::status: 1)));
     }
 }

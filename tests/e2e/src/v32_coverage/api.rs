@@ -43,6 +43,7 @@ pub use ::honig::{
     HandlerRequest, ItemStream, Items, Keyword, Nullable, OAuthClient, Operation,
     Pending, Pkce, Presents, Refreshing, Rejection, Request, Response, SatisfiedSecurity,
     ServerUrl, Set, Streamed, Token, Transport, Undeclared, Unset, UuidStr, http, send,
+    url,
 };
 pub mod types;
 pub mod operations;

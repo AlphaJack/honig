@@ -1,8 +1,9 @@
 openapi: 3.2.0
-info: {title: Webhooks only, version: "1", description: An API that only sends webhooks; it has no paths and no security.}
+info: {title: Webhooks only, version: "1", description: An API that only sends webhooks; it has no paths.}
 webhooks:
   orderShipped:
     post:
+      security: [{api_key: []}]
       requestBody:
         required: true
         content:
@@ -11,6 +12,8 @@ webhooks:
       responses:
         "204": {description: Received.}
 components:
+  securitySchemes:
+    api_key: {type: apiKey, in: header, name: X-Signature}
   schemas:
     Shipment:
       type: object

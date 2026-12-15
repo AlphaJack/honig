@@ -368,6 +368,13 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn stream_product_links(
+        &self,
+        _: ops::stream_product_links::Request<Self>,
+    ) -> Answer<ops::stream_product_links::Response> {
+        Err(not_implemented())
+    }
+
     async fn create_receipt(&self, _: ops::create_receipt::Request<Self>) -> Answer<ops::create_receipt::Response> {
         Err(not_implemented())
     }
@@ -1586,4 +1593,23 @@ fn an_integer_tries_the_number_branch() {
     }
     let err = json_decode::<types::Lease, _>(None, br#"{"ttl": 5}"#).unwrap_err();
     assert!(matches!(&err, api::ClientError::Decode { pointer, .. } if pointer == "/ttl"), "{err:?}");
+}
+
+/// Each streamed item has its `uri` text checked before the library parses it: a space is no URI, though `url` would
+/// encode it.
+#[tokio::test]
+async fn a_streamed_item_has_its_format_checked() {
+    let client = api::Client::new(
+        "",
+        support::loopback(|_req: api::Request| async move {
+            let mut resp = new_response(StatusCode::OK);
+            resp.headers_mut().insert("content-type", HeaderValue::from_static("application/jsonl"));
+            *resp.body_mut() = Body::from(b"\"https://example.com/a\"\n\"https://example.com/a b\"\n".to_vec());
+            resp
+        }),
+    );
+    let streamed = client.unwrap().stream_product_links().await.unwrap();
+    let Streamed::Stream(mut links) = streamed else { panic!("the answer is the stream") };
+    assert_eq!(links.recv().await.unwrap().unwrap().as_str(), "https://example.com/a");
+    assert!(links.recv().await.unwrap().is_err());
 }
