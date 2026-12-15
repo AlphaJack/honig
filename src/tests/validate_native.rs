@@ -15,23 +15,33 @@ fn check(doc: &Value) -> Vec<String> {
 fn newer_fields_are_errors_at_their_own_pointer() {
     let mut doc = common::spec(
         "3.1.0",
-        &json!({"/x": {"query": {"responses": {"200": {"description": "ok"}}}}}),
+        &json!({"/x": {"query": {"responses": {"200": {"description": "ok"}}}},
+            "/y": {"get": {"parameters": [{"name": "q", "in": "querystring", "content": {}}], "responses": {"200": {
+                "description": "ok", "content": {"application/json": {"itemSchema": {}, "examples": {"one": {"dataValue": 1}}}}}}}}}),
         &json!({"examples": {"e": {"dataValue": 1}},
-            "schemas": {"U": {"oneOf": [{}], "discriminator": {"propertyName": "k", "defaultMapping": "U"}}}}),
+            "schemas": {"U": {"oneOf": [{}], "discriminator": {"propertyName": "k", "defaultMapping": "U"}},
+                "Sku": {"type": "string", "xml": {"nodeType": "attribute"}}}}),
     );
     doc["tags"] = json!([{"name": "a", "parent": "b"}]);
+    doc["servers"] = json!([{"url": "https://shop.example.com", "name": "shop"}]);
     let out = check(&doc);
     let at: Vec<&str> = out.iter().filter(|m| m.contains("OpenAPI 3.2")).filter_map(|m| m.split(':').next()).collect();
     assert_eq!(
         at,
         [
             "Error /tags/0/parent",
+            "Error /servers/0/name",
             "Error /paths/~1x/query",
+            "Error /paths/~1y/get/responses/200/content/application~1json/itemSchema",
+            "Error /paths/~1y/get/responses/200/content/application~1json/examples/one/dataValue",
             "Error /components/examples/e/dataValue",
-            "Error /components/schemas/U/discriminator/defaultMapping"
+            "Error /components/schemas/U/discriminator/defaultMapping",
+            "Error /components/schemas/Sku/xml/nodeType",
+            "Error /paths/~1y/get/parameters/0/in"
         ],
         "{out:#?}"
     );
+    assert!(out.iter().filter(|m| m.contains("OpenAPI 3.2")).all(|m| m.ends_with("this document is 3.1")), "{out:#?}");
 }
 
 /// A field newer than the document is an error inside a callback too.
@@ -197,9 +207,113 @@ fn assert_rules(cases: Vec<(&str, Value, &str)>) {
     }
 }
 
+/// The upgrade of a 3.1 description reports its errors only: `nullable` has no effect but is no problem of the
+/// document. An error does not hide the error that stops the decoding elsewhere.
+#[test]
+fn only_errors_of_the_upgrade_and_every_decode_error_are_reported() {
+    let nullable =
+        common::spec("3.1.0", &json!({}), &json!({"schemas": {"Sku": {"type": "string", "nullable": true}}}));
+    assert_eq!(check(&nullable), Vec::<String>::new());
+    let null = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Sku": {"type": null}}}));
+    assert!(
+        check(&null).iter().any(|m| m.starts_with("Error") && m.contains("write the string")),
+        "{:?}",
+        check(&null)
+    );
+    let both = common::spec(
+        "3.1.0",
+        &json!({"/orders": {"get": {"parameters": [{"name": "q", "in": "querystring", "content": {}}], "responses": {"200": "ok"}}}}),
+        &json!({}),
+    );
+    let out = check(&both);
+    assert!(out.iter().any(|m| m.contains("/parameters/0/in")), "{out:#?}");
+    assert!(out.iter().any(|m| m.contains("/responses/200") && !m.contains("/parameters")), "{out:#?}");
+}
+
+/// A diagnostic of the second of two descriptions has its place in that file.
+#[test]
+fn a_diagnostic_is_placed_in_its_own_file() {
+    let order = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Order": {"type": "object"}}}));
+    let stock = common::spec("3.1.0", &json!({}), &json!({"schemas": {"Sku": {"type": "string", "nullable": true}}}));
+    let (memory, first) = common::Memory::new(&order, &[("stock.json", &stock)]);
+    let second = first.with_file_name("stock.json");
+    let loaded = crate::load::load_paths_with(&[first, second], &[], &|p| memory.read(p));
+    let places: Vec<String> = loaded.diagnostics.iter().filter_map(|d| Some(d.place.as_ref()?.file.clone())).collect();
+    assert!(!places.is_empty() && places.iter().all(|f| f.ends_with("stock.json")), "{places:?}");
+}
+
 /// An operation with these parameters and one response.
 fn op(params: &Value) -> Value {
     json!({"parameters": params, "responses": {"200": {"description": "ok"}}})
+}
+
+/// A 3.2 document whose paths are `paths`.
+fn v32(paths: &Value) -> Value {
+    common::spec("3.2.0", paths, &json!({}))
+}
+
+#[test]
+fn v32_document_rules_are_checked() {
+    let get = |params: Value| v32(&json!({"/orders": {"get": op(&params)}}));
+    let status = |code: &str| v32(&json!({"/orders": {"get": {"responses": {code: {"description": "x"}}}}}));
+    let text = json!({"application/json": {"schema": {"type": "string"}}});
+    let filter = json!({"name": "filter", "in": "querystring", "content": text});
+    assert_rules(vec![
+        (
+            "query",
+            json!({"openapi": "3.2.0", "info": {"title": "t", "version": "1"}, "paths": {},
+            "servers": [{"url": "https://shop.example.com/api?region=eu"}]}),
+            "must not have a query or a fragment",
+        ),
+        ("letters", status("abc"), "`abc` is not a status code"),
+        ("range", status("2ab"), "`2ab` is not a status code"),
+        (
+            "querystring and query",
+            v32(&json!({"/orders": {"parameters": [filter],
+            "get": op(&json!([{"name": "filter", "in": "query", "schema": {"type": "string"}}]))}})),
+            "`querystring` and `query` parameters cannot be combined",
+        ),
+        (
+            "querystring schema",
+            get(json!([{"name": "q", "in": "querystring", "schema": {"type": "string"}, "content": text}])),
+            "`querystring` parameters must use `content`",
+        ),
+        (
+            "both",
+            get(json!([{"name": "q", "in": "query", "schema": {"type": "string"}, "content": text}])),
+            "`schema` and `content` are mutually exclusive",
+        ),
+        ("neither", get(json!([{"name": "q", "in": "query"}])), "a parameter needs `schema` or `content`"),
+        (
+            "two media",
+            get(json!([{"name": "q", "in": "query",
+            "content": {"application/json": {"schema": {}}, "text/plain": {"schema": {}}}}])),
+            "`content` must have exactly one entry",
+        ),
+        (
+            "explode",
+            get(json!([{"name": "q", "in": "query", "explode": true, "content": text}])),
+            "cannot be used with `content`",
+        ),
+    ]);
+}
+
+/// More 2.0 rules: a host with a path, a missing title, responses of extensions alone and a type of no parameter.
+#[test]
+fn v20_host_info_responses_and_parameter_types_are_checked() {
+    let date = op(&json!([{"name": "since", "in": "query", "type": "date"}]));
+    assert_rules(vec![
+        ("host path", swagger(&json!({}), &json!({"host": "shop.example.com/v1"})), "`host` must be the host only"),
+        ("title", json!({"swagger": "2.0", "info": {"version": "1"}, "paths": {}}), "/info: `title` is required"),
+        (
+            "extensions",
+            swagger(&json!({"/a": {"get": {"responses": {"x-note": 1}}}}), &json!({})),
+            "`responses` needs at least one response",
+        ),
+        ("date", swagger(&json!({"/a": {"get": date}}), &json!({})), "`type` must be `string`"),
+    ]);
+    let basic = swagger(&json!({}), &json!({"securityDefinitions": {"login": {"type": "basic"}}}));
+    assert_eq!(check(&basic), Vec::<String>::new());
 }
 
 #[test]

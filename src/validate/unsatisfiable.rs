@@ -203,6 +203,25 @@ mod tests {
         found(&json!({"openapi": "3.2.0", "components": {"schemas": {"S": schema}}})).len()
     }
 
+    /// A bound at an end of the format, or a multiple at the high bound, leaves one value. A `type` list of `integer`
+    /// alone is an integer.
+    #[test]
+    fn a_bound_that_leaves_one_value_is_no_contradiction() {
+        assert_eq!(count(&json!({"type": "integer", "format": "int32", "minimum": 2_147_483_647})), 0);
+        assert_eq!(count(&json!({"type": "integer", "minimum": 1, "maximum": 10, "multipleOf": 10})), 0);
+        assert_eq!(count(&json!({"type": ["integer"], "format": "int32", "minimum": 3_000_000_000_u64})), 1);
+    }
+
+    /// A schema named like a keyword is still a schema that values meet. One under `not` in a parameter is not.
+    #[test]
+    fn a_name_is_no_keyword_and_a_list_index_no_name() {
+        let impossible = json!({"type": "integer", "minimum": 10, "maximum": 5});
+        assert_eq!(found(&json!({"openapi": "3.2.0", "components": {"schemas": {"items": impossible}}})).len(), 1);
+        let param = json!({"name": "q", "in": "query", "schema": {"not": impossible}});
+        let doc = json!({"openapi": "3.2.0", "paths": {"/orders": {"get": {"parameters": [param]}}}});
+        assert_eq!(found(&doc), Vec::<(String, String)>::new());
+    }
+
     #[test]
     fn only_a_contradiction_of_the_type_is_reported() {
         assert_eq!(count(&json!({"type": "integer", "minimum": 10, "maximum": 5})), 1);
@@ -228,6 +247,7 @@ mod tests {
         assert_eq!(count(&json!({"type": "integer", "minimum": 1, "maximum": 5, "multipleOf": 5})), 0, "5 remains");
         assert_eq!(count(&json!({"type": "integer", "minimum": -4, "maximum": -1, "multipleOf": 5})), 1);
         assert_eq!(count(&json!({"type": "integer", "minimum": -5, "maximum": -1, "multipleOf": 5})), 0, "-5 remains");
+        assert_eq!(count(&json!({"type": "integer", "minimum": 1, "maximum": 5, "multipleOf": 0})), 0, "not a step");
     }
 
     /// Every integer `format` has its own range: a bound one past it leaves no value, the bound at its edge leaves one.

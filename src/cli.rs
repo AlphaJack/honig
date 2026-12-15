@@ -612,8 +612,22 @@ pub fn usage() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{generate_files, undeclared};
+    use super::{generate_files, module_path, span, undeclared};
     use crate::settings::Settings;
+
+    /// A mark covers the character at its column, or the line without its indent.
+    #[test]
+    fn a_mark_covers_its_character_or_the_line() {
+        assert_eq!((span("ab", Some(2)), span("  sku: 1 ", None)), (1..2, 2..8));
+    }
+
+    /// A module under `src` has its path from the crate root. Any other module has only its name.
+    #[test]
+    fn a_module_under_src_has_its_path_from_the_crate_root() {
+        let path = |output: &str| module_path(&Settings { output: output.into(), ..Settings::default() });
+        assert_eq!((path("src/api/internal"), path("./src/api")), ("crate::api::internal".into(), "crate::api".into()));
+        assert_eq!((path("src"), path("generated/api")), ("src".into(), "api".into()));
+    }
 
     /// A nested output is declared in its parent module, not in `src/lib.rs`.
     #[test]

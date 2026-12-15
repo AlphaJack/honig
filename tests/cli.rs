@@ -206,6 +206,12 @@ fn init_adds_a_second_module() {
         assert!(err.contains(&format!("`{module}` {problem}")), "{err}");
     }
     assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), manifest, "a refused init wrote");
+
+    // `generate api` still generates `supplier` for the features of the dependency: its failure names it.
+    std::fs::write(dir.join("supplier.yaml"), "openapi: 3.2.0\npaths: {}\n").unwrap();
+    let (code, _, err) = in_crate(&dir, &["generate", "api"]);
+    assert_ne!(code, Some(0), "{err}");
+    assert!(err.contains("[package.metadata.honig.supplier] does not generate"), "{err}");
 }
 
 /// After a new operation `generate` prints its handler as it pastes into the `impl`. The first `generate` prints none.

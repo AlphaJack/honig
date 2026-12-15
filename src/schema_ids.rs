@@ -117,9 +117,8 @@ fn anchors_of(found: &Collect, base: impl Fn(&str) -> String) -> (Anchors, Vec<(
             match anchors.get(&(base(ptr), a.clone())) {
                 // A dynamic anchor in each of several schemas is a generic bound per site: `$dynamicRef` picks one.
                 Some(first)
-                    if first != ptr
-                        && !(d.dynamic_anchor.as_ref() == Some(a)
-                            && found.schemas[first].dynamic_anchor.as_ref() == Some(a)) =>
+                    if !(d.dynamic_anchor.as_ref() == Some(a)
+                        && found.schemas[first].dynamic_anchor.as_ref() == Some(a)) =>
                 {
                     twice.push((
                         ptr.clone(),
@@ -158,7 +157,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String
     for ptr in ptrs {
         let parent = bases
             .iter()
-            .filter(|(p, _)| ptr.len() > p.len() && ptr.starts_with(*p) && ptr.as_bytes().get(p.len()) == Some(&b'/'))
+            .filter(|(p, _)| ptr.starts_with(*p) && ptr.as_bytes().get(p.len()) == Some(&b'/'))
             .max_by_key(|(p, _)| p.len())
             .map_or(doc_base.as_str(), |(_, b)| b.as_str())
             .to_owned();
@@ -208,7 +207,6 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String
             Some(at) => format!("#{at}"),
             // No `$id` above it: the bundler resolves it against the document as written.
             None if base == &doc_base => continue,
-            None if uri == doc_base => format!("#{fragment}"),
             None => absolute.clone(),
         };
         if let Some(Value::Object(o)) = root.pointer_mut(ptr) {
@@ -483,6 +481,58 @@ mod tests {
         rebase(&mut doc, &mut crate::diag::Diagnostics::default());
         assert_eq!(doc["components"]["schemas"]["A"]["$ref"], "#/components/schemas/B");
         assert_eq!(doc["components"]["schemas"]["C"]["$ref"], "https://x.test/s/other.json#/x");
+    }
+
+    /// A scheme starts with a letter and has no space.
+    #[test]
+    fn a_scheme_is_a_letter_then_scheme_characters() {
+        assert_eq!(scheme("urn+x.1:y"), Some("urn+x.1"));
+        assert_eq!((scheme("9x:y"), scheme("ab c:d")), (None, None));
+    }
+
+    /// A reference against a base that is only an authority goes under its root.
+    #[test]
+    fn a_reference_against_a_bare_authority_goes_under_its_root() {
+        assert_eq!(resolve("http://a", "g"), "http://a/g");
+    }
+
+    /// A schema is in the resource whose pointer is its own or a parent's, not in one that only starts like it.
+    #[test]
+    fn a_resource_holds_only_the_schemas_under_it() {
+        let dynamic = Dynamic { resources: vec!["/components/schemas/A".to_owned()], ..Dynamic::default() };
+        assert_eq!(dynamic.resource_of("/components/schemas/A/items"), "/components/schemas/A");
+        assert_eq!(dynamic.resource_of("/components/schemas/Ab"), "");
+    }
+
+    /// Two schemas of one resource may both declare a `$dynamicAnchor`: each site of a generic picks one.
+    #[test]
+    fn two_dynamic_anchors_of_one_name_are_no_error() {
+        let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {
+            "Page": {"$id": "https://shop.example.com/page", "$defs": {
+                "a": {"$dynamicAnchor": "item"}, "b": {"$dynamicAnchor": "item"}}}
+        }}});
+        let mut diags = crate::diag::Diagnostics::default();
+        rebase(&mut doc, &mut diags);
+        assert!(!diags.has_errors(), "{diags:?}");
+    }
+
+    /// A `$dynamicRef` to a pointer, or to a plain `$anchor`, is a `$ref`. One beside a `$ref` joins `allOf`.
+    #[test]
+    fn a_dynamic_ref_without_its_bookend_is_a_ref() {
+        let at = "#/components/schemas/Page/$defs/sku";
+        let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {
+            "Page": {"$id": "https://shop.example.com/page",
+                "$defs": {"sku": {"$anchor": "sku", "type": "string"}},
+                "properties": {
+                    "first": {"$dynamicRef": "#/$defs/sku"},
+                    "last": {"$dynamicRef": "#sku"},
+                    "next": {"$ref": "#sku", "allOf": [{"minLength": 1}], "$dynamicRef": "#sku"}
+                }}
+        }}});
+        rebase(&mut doc, &mut crate::diag::Diagnostics::default());
+        let props = &doc["components"]["schemas"]["Page"]["properties"];
+        assert_eq!((&props["first"], &props["last"]), (&json!({"$ref": at}), &json!({"$ref": at})));
+        assert_eq!(props["next"]["allOf"], json!([{"minLength": 1}, {"$ref": at}]));
     }
 
     /// The root of a schema file is a resource at its own address: `#id` in it finds its `$anchor`.

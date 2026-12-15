@@ -321,6 +321,16 @@ mod tests {
         }
     }
 
+    /// Only `items` takes a list of positional schemas: a list under `not` is no schema.
+    #[test]
+    fn a_list_of_schemas_is_walked_only_under_items() {
+        let mut doc =
+            json!({"components": {"schemas": {"Line": {"items": [{"type": "string"}], "not": [{"type": "integer"}]}}}});
+        let mut c = Count(vec![], vec![]);
+        walk(&mut doc, &mut c);
+        assert_eq!(c.0, ["/components/schemas/Line", "/components/schemas/Line/items/0"]);
+    }
+
     #[test]
     fn finds_schemas_everywhere() {
         let mut doc = json!({

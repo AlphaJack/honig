@@ -153,3 +153,16 @@ impl From<toml_edit::TomlError> for Error {
         Self::Toml(e)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An error that wraps another gives it as its source.
+    #[test]
+    fn an_io_error_is_the_source() {
+        let source = std::io::Error::new(std::io::ErrorKind::NotFound, "no such file");
+        let e = Error::Io { path: "orders.yaml".into(), source };
+        assert_eq!(std::error::Error::source(&e).map(ToString::to_string).as_deref(), Some("no such file"));
+    }
+}

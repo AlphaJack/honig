@@ -329,3 +329,60 @@ fn without_ids(mut s: Value) -> Value {
 fn canonical(p: &str) -> String {
     p.split('/').map(|t| escape_token(&unescape_token(&percent_decode(t)))).collect::<Vec<_>>().join("/")
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    /// Returns the schemas of `schemas` after [`super::cut`], and the number of diagnostics.
+    fn cut(schemas: &Value) -> (Value, usize) {
+        let mut root = json!({"openapi": "3.2.0", "components": {"schemas": schemas}});
+        let mut diags = crate::diag::Diagnostics::default();
+        super::cut(&mut root, &mut diags);
+        (root["components"]["schemas"].clone(), diags.iter().count())
+    }
+
+    fn to(name: &str) -> Value {
+        json!({"$ref": format!("#/components/schemas/{name}")})
+    }
+
+    /// A schema that applies another without a cycle stays as written, even an `anyOf` of one branch.
+    #[test]
+    fn no_cycle_is_no_change() {
+        let schemas = json!({"Total": {"allOf": [to("Amount")]}, "Amount": {"anyOf": [{"type": "integer"}]}});
+        assert_eq!(cut(&schemas), (schemas, 0));
+    }
+
+    /// A union group takes the meaning of its other branches once: one branch is that branch itself, and each other
+    /// member refers to the first. Its annotations stay.
+    #[test]
+    fn a_union_group_takes_the_meaning_of_its_other_branches() {
+        let int = json!({"type": "integer"});
+        assert_eq!(cut(&json!({"T": {"anyOf": [to("T"), int]}})).0, json!({"T": int}));
+        let group = json!({"T": {"title": "Total", "anyOf": [to("U"), int]}, "U": {"anyOf": [to("T"), int]}});
+        assert_eq!(cut(&group).0, json!({"T": {"type": "integer", "title": "Total"}, "U": to("T")}));
+    }
+
+    /// A branch that applies the group inside another keyword is no union branch: the group takes its least meaning.
+    /// A group of branches that only refer to each other accepts nothing.
+    #[test]
+    fn a_group_that_is_no_plain_union_takes_its_least_meaning() {
+        let int = json!({"type": "integer"});
+        assert_eq!(cut(&json!({"T": {"anyOf": [{"allOf": [to("T")]}, int]}})).0, json!({"T": {"anyOf": [int]}}));
+        assert_eq!(
+            cut(&json!({"T": {"anyOf": [to("U")]}, "U": {"anyOf": [to("T")]}})).0,
+            json!({"T": false, "U": false})
+        );
+    }
+
+    /// A copy of a schema in a least meaning leaves out the `$id`s inside it: they stay with the schema that declares
+    /// them.
+    #[test]
+    fn a_copy_leaves_out_the_ids_inside_it() {
+        let sku =
+            json!({"type": "object", "properties": {"sku": {"$id": "https://shop.example.com/sku", "type": "string"}}});
+        let (out, _) = cut(&json!({"T": {"anyOf": [to("U"), sku]}, "U": to("T")}));
+        let copy = json!({"type": "object", "properties": {"sku": {"type": "string"}}});
+        assert_eq!(out, json!({"T": {"anyOf": [sku]}, "U": {"allOf": [{"anyOf": [copy]}]}}));
+    }
+}

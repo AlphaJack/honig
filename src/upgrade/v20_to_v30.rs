@@ -672,6 +672,77 @@ mod tests {
         upgrade(doc, &mut Diagnostics::default())
     }
 
+    /// A shared body parameter becomes a request body and a shared form field none: 3.0 has neither as a parameter.
+    #[test]
+    fn a_shared_body_or_form_field_is_no_shared_parameter() {
+        let out = up(json!({
+            "swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": {},
+            "parameters": {
+                "order": {"name": "order", "in": "body", "schema": {"type": "object"}},
+                "note": {"name": "note", "in": "formData", "type": "string"}
+            }
+        }));
+        let comps = &out["components"];
+        assert_eq!(comps["requestBodies"]["order"]["content"]["application/json"]["schema"], json!({"type": "object"}));
+        assert_eq!(comps.get("parameters"), None, "{comps:#}");
+    }
+
+    /// A host without a base path is a server.
+    #[test]
+    fn a_host_alone_is_a_server() {
+        let out = up(
+            json!({"swagger": "2.0", "info": {"title": "t", "version": "1"}, "host": "shop.example.com", "paths": {}}),
+        );
+        assert!(out["servers"][0]["url"].as_str().is_some_and(|u| u.ends_with("//shop.example.com")), "{out:#}");
+    }
+
+    /// A form field of the operation replaces the one of its path with the same name. The others of the path stay.
+    #[test]
+    fn a_form_field_of_the_operation_replaces_the_one_of_its_path() {
+        let out = up(json!({
+            "swagger": "2.0", "info": {"title": "t", "version": "1"},
+            "paths": {"/orders": {
+                "parameters": [{"name": "sku", "in": "formData", "type": "string"}, {"name": "note", "in": "formData", "type": "string"}],
+                "post": {"consumes": ["application/x-www-form-urlencoded"],
+                    "parameters": [{"name": "sku", "in": "formData", "type": "integer"}],
+                    "responses": {"200": {"description": "ok"}}}
+            }}
+        }));
+        let media = &out["paths"]["/orders"]["post"]["requestBody"]["content"]["application/x-www-form-urlencoded"];
+        let props = &media["schema"]["properties"];
+        assert_eq!((&props["sku"]["type"], &props["note"]["type"]), (&json!("integer"), &json!("string")), "{media:#}");
+        assert_eq!(media.get("encoding"), None, "no field needs an encoding: {media:#}");
+    }
+
+    /// Only an array keeps a collection format that 3.x cannot write; a query takes the delimited ones.
+    #[test]
+    fn only_a_format_without_a_style_is_kept() {
+        let out = up(json!({
+            "swagger": "2.0", "info": {"title": "t", "version": "1"},
+            "paths": {"/orders": {"get": {"parameters": [
+                {"name": "skus", "in": "query", "type": "array", "items": {"type": "string"}, "collectionFormat": "csv"},
+                {"name": "tags", "in": "query", "type": "array", "items": {"type": "string"}, "collectionFormat": "pipes"}
+            ], "responses": {"200": {"description": "ok"}}}}}
+        }));
+        for p in out["paths"]["/orders"]["get"]["parameters"].as_array().unwrap() {
+            assert_eq!(p.get("x-collection-format"), None, "{p:#}");
+        }
+    }
+
+    /// The schemas inside a schema are upgraded too.
+    #[test]
+    fn nested_schemas_are_upgraded() {
+        let file = json!({"type": "file"});
+        let out = up(json!({
+            "swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": {},
+            "definitions": {"Upload": {"type": "object",
+                "properties": {"scan": file}, "items": file, "allOf": [file]}}
+        }));
+        let upload = &out["components"]["schemas"]["Upload"];
+        let binary = json!({"type": "string", "format": "binary"});
+        assert_eq!((&upload["properties"]["scan"], &upload["items"], &upload["allOf"][0]), (&binary, &binary, &binary));
+    }
+
     /// A parameter keeps its `x-` extensions. `x-nullable` moves into its schema as `nullable`.
     #[test]
     fn a_parameter_keeps_its_extensions_but_x_nullable() {

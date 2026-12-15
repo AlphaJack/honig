@@ -365,6 +365,40 @@ mod tests {
         assert_eq!(v["components"]["schemas"]["Id"]["pattern"], "^@");
     }
 
+    /// A diagnostic of one file names the file. A path that two files describe alike merges, an extra operation too.
+    /// Each operation of a file on its own host, the extra ones too, takes the servers of its file.
+    #[test]
+    fn files_merge_their_alike_paths_and_keep_their_hosts() {
+        let dir = Files::default();
+        let ok = json!({"200": {"description": "ok"}});
+        let on = |host: &str, path: &str, extra: &[&str]| {
+            let mut doc = file(path, "/v3", &json!({"type": "string", "nullable": true}));
+            doc["servers"][0]["variables"]["host"]["default"] = json!(host);
+            let mut more = Map::new();
+            for method in extra {
+                more.insert((*method).to_owned(), json!({"operationId": method.to_lowercase(), "responses": ok}));
+            }
+            doc["paths"]["/stock"] =
+                json!({"get": {"operationId": "getStock", "responses": ok}, "additionalOperations": more});
+            doc
+        };
+        let files = [
+            write(&dir, "a.json", &on("a.example.com", "/login", &["COPY"])),
+            write(&dir, "b.json", &on("a.example.com", "/media", &["COPY", "MOVE"])),
+        ];
+        let mut d = Diagnostics::default();
+        merge(&files, &|p| dir.read(p), &mut d).unwrap();
+        assert!(!d.has_errors(), "{d:?}");
+        assert!(d.iter().any(|x| x.pointer.starts_with("/memory/a.json#/components/schemas/Id")), "{d:?}");
+        let files = [
+            write(&dir, "c.json", &on("c.example.com", "/login", &["COPY"])),
+            write(&dir, "d.json", &on("d.example.com", "/media", &[])),
+        ];
+        let v = merge(&files, &|p| dir.read(p), &mut Diagnostics::default()).unwrap();
+        let copy = v["paths"].as_object().unwrap().values().find_map(|item| item.pointer("/additionalOperations/COPY"));
+        assert!(copy.is_some_and(|op| op.get("servers").is_some()), "{:#}", v["paths"]);
+    }
+
     /// Two files of one product may word a shared component differently: it merges with the first file's text and a
     /// warning. Any other difference stays an error.
     #[test]
@@ -420,17 +454,21 @@ mod tests {
         }
     }
 
+    /// A callback goes to a URL of the request, so no file's servers reach it.
     #[test]
     fn files_on_different_hosts_keep_their_servers() {
         let dir = Files::default();
         let mut b = file("/media", "/v1", &json!({"type": "string"}));
         b["servers"] = json!([{"url": "https://media.example.org/v1"}]);
+        b["components"]["callbacks"] =
+            json!({"Done": {"{$request.body#/done}": {"post": {"responses": {"204": {"description": "ok"}}}}}});
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
         let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
         assert_eq!(v["paths"]["/media"]["servers"][0]["url"], "https://media.example.org/v1");
         assert_eq!(v["paths"]["/login"]["servers"][0]["url"], "{scheme}://{host}{basePath}");
+        assert!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"].get("servers").is_none(), "{v:#}");
     }
 
     #[test]
@@ -609,7 +647,7 @@ mod tests {
     }
 
     /// A file's `security` reaches its operations wherever they are: behind a `$ref` to a component path item and in
-    /// callbacks, inline or by `$ref`.
+    /// callbacks, inline or by `$ref`, of any method.
     #[test]
     fn each_file_keeps_its_security_on_every_operation() {
         let dir = Files::default();
@@ -620,6 +658,9 @@ mod tests {
         a["paths"]["/secret"] = json!({"$ref": "#/components/pathItems/Secret"});
         a["paths"]["/login"]["get"]["callbacks"] =
             json!({"inline": callback, "shared": {"$ref": "#/components/callbacks/Done"}});
+        let mut purge = op("purge");
+        purge["callbacks"] = json!({"gone": {"{$request.body#/gone}": {"post": op("cb_purge")}}});
+        a["paths"]["/login"]["additionalOperations"] = json!({"PURGE": purge});
         a["components"]["pathItems"] = json!({"Secret": {"get": op("secret")}});
         a["components"]["callbacks"] = json!({"Done": {"{$request.body#/done}": {"post": op("cb_shared")}}});
         let a = write(&dir, "a.json", &a);
@@ -631,6 +672,8 @@ mod tests {
         assert_eq!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"]["post"]["security"], key, "{v:#}");
         let inline = &v["paths"]["/login"]["get"]["callbacks"]["inline"]["{$request.body#/url}"]["post"];
         assert_eq!(inline["security"], key, "{v:#}");
+        let purged = &v["paths"]["/login"]["additionalOperations"]["PURGE"]["callbacks"]["gone"];
+        assert_eq!(purged["{$request.body#/gone}"]["post"]["security"], key, "{v:#}");
     }
 
     #[test]

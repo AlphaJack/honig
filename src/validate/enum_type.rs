@@ -98,6 +98,21 @@ mod tests {
 
     use super::*;
 
+    /// An enum that its type refuses in full is left as it is. A number in a list of booleans is no missing quote.
+    #[test]
+    fn a_fully_refused_enum_stays_and_only_a_string_type_asks_for_quotes() {
+        let run = |schema: Value| {
+            let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {"Flag": schema}}});
+            let mut d = Diagnostics::default();
+            drop_refused(&mut doc, &mut d);
+            (doc["components"]["schemas"]["Flag"]["enum"].clone(), d)
+        };
+        let (kept, d) = run(json!({"type": "boolean", "enum": [1, 2]}));
+        assert_eq!((kept, d.iter().count()), (json!([1, 2]), 0));
+        let (_, d) = run(json!({"type": "boolean", "enum": [true, 1]}));
+        assert!(d.iter().any(|x| x.message.ends_with("change the value or the type")), "{d:?}");
+    }
+
     /// Each JSON Schema type accepts its own values and none of another type: `7.0` is an integer, `7.5` is not.
     #[test]
     fn a_value_is_of_its_own_type_only() {

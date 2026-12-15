@@ -232,3 +232,19 @@ fn every_own_overlay_is_version_1_2() {
 fn load(path: &Path) -> Result<(Value, Format), crate::diag::Diagnostic> {
     parse_str(&crate::disk::read(path).unwrap()).map_err(|e| e.in_file(path))
 }
+
+/// A selector may select one node twice: it is removed once. A value that cannot merge says what it is and what the
+/// target is.
+#[test]
+fn a_node_selected_twice_is_removed_once_and_a_mismatch_names_both_kinds() {
+    let mut doc = json!({"tags": [{"name": "orders"}]});
+    let info = json!({"title": "shop", "version": "1"});
+    let twice = json!({"overlay": "1.2.0", "info": info, "actions": [{"target": "$.tags[0,0]", "remove": true}]});
+    assert!(apply(&mut doc, &twice).is_empty());
+    assert_eq!(doc, json!({"tags": []}));
+    let mut doc = json!({"info": {"title": "Shop"}});
+    let object =
+        json!({"overlay": "1.2.0", "info": info, "actions": [{"target": "$.info.title", "update": {"text": "Shop"}}]});
+    let d = apply(&mut doc, &object);
+    assert!(d.iter().any(|x| x.message.contains("cannot merge an object into a primitive")), "{d:?}");
+}
