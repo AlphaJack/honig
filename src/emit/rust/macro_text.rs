@@ -304,4 +304,45 @@ mod tests {
         .unwrap();
         assert!(super::unparse(file).contains("r#\"say \"hi\"\"#"));
     }
+
+    /// A list macro's body: a header up to `;` on its line, each braced list one entry per line, a `;` after a block on
+    /// the block's last line.
+    #[test]
+    fn a_list_body_has_one_entry_per_line() {
+        let lines = |ts: proc_macro2::TokenStream| super::lines(&ts);
+        assert_eq!(lines(quote::quote!(a; b;)), ["a;", "b;"]);
+        assert_eq!(lines(quote::quote!(head { a, b }; f(x, y);)), ["head {", "    a,", "    b,", "};", "f(x, y);"]);
+        assert_eq!(lines(quote::quote!({ a } x;)), ["{", "    a,", "}", "x;"]);
+    }
+
+    /// Entries are split at the commas outside `<..>`. The `>` of an arrow closes nothing.
+    #[test]
+    fn entries_split_outside_angle_brackets() {
+        let entries = |ts: proc_macro2::TokenStream| super::entries(&ts);
+        assert_eq!(entries(quote::quote!(Map<K, V>, C)), ["Map<K, V>", "C"]);
+        assert_eq!(entries(quote::quote!(Vec<B<C>>, D)), ["Vec<B<C>>", "D"]);
+        assert_eq!(entries(quote::quote!(Box<dyn Fn(A) -> B, X>, C)), ["Box<dyn Fn(A) -> B, X>", "C"]);
+    }
+
+    /// A call has no space before its arguments; a block has one.
+    #[test]
+    fn a_call_takes_no_space() {
+        assert_eq!(inline(quote::quote!(f(x))), "f(x)");
+        assert_eq!(inline(quote::quote!(f { x })), "f { x }");
+        assert_eq!(inline(quote::quote!(f() {})), "f() {}");
+    }
+
+    /// The lines of a macro body inside a module have the module's indentation.
+    #[test]
+    fn a_body_in_a_module_is_indented() {
+        let names = (0..8).map(|i| quote::format_ident!("ProductVariant{i}"));
+        let file: syn::File = syn::parse2(quote::quote!(
+            mod m {
+                ::honig::checked_impls! { A { #(#names),* } }
+            }
+        ))
+        .unwrap();
+        let printed = super::unparse(file);
+        assert!(printed.contains("\n            ProductVariant0,\n"), "{printed}");
+    }
 }

@@ -17,8 +17,7 @@ pub(crate) fn raw_strings(code: &str) -> String {
             [b'\'', ..] => from.char_indices().nth(2).filter(|(_, c)| *c == '\'').map_or(1, |(i, _)| i + 1),
             [b'"', ..] => quoted(from),
             [b'b' | b'c', b'"', ..] => 1 + quoted(from.split_at(1).1),
-            [b'r', b'#' | b'"', ..] | [b'b' | b'c', b'r', b'#' | b'"', ..] if !ident_end(before) => raw_len(from),
-            [b'b' | b'r' | b'c', ..] => from.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(from.len()),
+            [b'r', b'#' | b'"', ..] | [b'b' | b'c', b'r', b'#' | b'"', ..] => raw_len(from),
             _ => 1,
         };
         let (literal, after) = from.split_at(len);
@@ -39,11 +38,6 @@ pub(crate) fn raw_strings(code: &str) -> String {
 
 /// The base of the digits of a `\u{..}` escape.
 const HEX: u32 = 16;
-
-/// Whether `before` ends inside an identifier, so the next `r` or `b` belongs to it.
-fn ident_end(before: &str) -> bool {
-    before.chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
-}
 
 /// The length of the escaped literal at the start of `from`, its quotes included.
 fn quoted(from: &str) -> usize {
@@ -124,5 +118,27 @@ mod tests {
         for code in kept {
             assert_eq!(raw_strings(code), code);
         }
+    }
+
+    /// A character or a raw string is read whole: a `"` inside it starts no string.
+    #[test]
+    fn characters_and_raw_strings_are_read_whole() {
+        let converted = [
+            (r#"f('\"', "a\"b")"#, r##"f('\"', r#"a"b"#)"##),
+            (r#"f('"', "a\"b")"#, r##"f('"', r#"a"b"#)"##),
+            (r#"m!('"' '"', "a\"b")"#, r##"m!('"' '"', r#"a"b"#)"##),
+            (r##"f(r#"a"#, "b\"c")"##, r##"f(r#"a"#, r#"b"c"#)"##),
+            (r##"f(br#"a"#, b"b\"c")"##, r##"f(br#"a"#, br#"b"c"#)"##),
+            (r#"f(bar, "a\"b")"#, r##"f(bar, r#"a"b"#)"##),
+            (r#"['\u{41}','"', "a\"b"]"#, r##"['\u{41}','"', r#"a"b"#]"##),
+            ("m!('a'\"'\\\"\")", "m!('a'r#\"'\"\"#)"),
+            (r#"f(r"a", "b\"c")"#, r##"f(r"a", r#"b"c"#)"##),
+            ("f(r#\"\"#, \"b\\\"c\")", "f(r#\"\"#, r#\"b\"c\"#)"),
+        ];
+        for (code, raw) in converted {
+            assert_eq!(raw_strings(code), raw, "{code}");
+        }
+        let commented = "// f(\"{\\\"id\\\":7}\")\nf()";
+        assert_eq!(raw_strings(commented), commented);
     }
 }
