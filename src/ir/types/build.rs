@@ -1226,6 +1226,12 @@ impl<'a> Builder<'a> {
                 d.kind = Kind::Alias(Ty::Leaf(Leaf::Any));
             }
         }
+        // A reference to a nullable schema that was still being built is wrapped in `Option`. One that became an alias
+        // of an `Option` accepts `null` itself, as it does when built first.
+        let nullable: Vec<bool> = self.defs.iter().map(|d| matches!(d.kind, Kind::Alias(Ty::Option(_)))).collect();
+        for d in &mut self.defs {
+            super::cycles::map_kind(&mut d.kind, &|t| unwrap_nullable(t, &nullable));
+        }
         by_kind_when_known(&mut self.defs);
         self.check_defaults();
         let mut space = TypeSpace::new(self.defs);
@@ -1234,6 +1240,17 @@ impl<'a> Builder<'a> {
         break_cycles(&mut space);
         space
     }
+}
+
+/// Replaces each `Option` of a named alias of an `Option` in `ty` with the alias.
+fn unwrap_nullable(ty: &mut Ty, nullable: &[bool]) {
+    if let Ty::Option(inner) = ty
+        && let Ty::Named(id) = **inner
+        && nullable.get(id.0).copied().unwrap_or_default()
+    {
+        *ty = Ty::Named(id);
+    }
+    ty.children_mut().iter_mut().for_each(|t| unwrap_nullable(t, nullable));
 }
 
 impl Builder<'_> {

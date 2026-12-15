@@ -2047,6 +2047,25 @@ impl ImpossibleRank {
     }
 }
 ::honig::checked_num_impls!(ImpossibleRank, i64);
+pub type OptionalSku = Option<String>;
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ShelfLabel {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub sku: Option<ShelfLabelSkuChecked>,
+    }
+}
+impl ShelfLabel {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { sku: None }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Crate(pub(super) CrateVariants);
@@ -6954,6 +6973,7 @@ impl BinId {
     }
 }
 pub type BinTagsId = BinId;
+pub type ShelfLabelSku = OptionalSku;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -12154,6 +12174,30 @@ impl ContactThenObjectProperties {
         pub owner: Option<Owner>,
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfLabelSkuChecked(pub(super) ShelfLabelSku);
+::honig::checked_deserialize!(ShelfLabelSkuChecked, ShelfLabelSku);
+impl TryFrom<ShelfLabelSku> for ShelfLabelSkuChecked {
+    type Error = ::honig::BuildError;
+    fn try_from(value: ShelfLabelSku) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Some(v) = &value {
+                    let n = v.chars().count();
+                    check_len(
+                        out,
+                        &InstanceLocation::Root,
+                        n,
+                        Some(2),
+                        None,
+                        Counted::Characters,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(ShelfLabelSkuChecked, ShelfLabelSku);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LineSkuChecked(pub(super) LineSku);
@@ -69743,6 +69787,52 @@ pub mod builders {
                 additional_properties: std::collections::BTreeMap::new(),
             };
             super::ShortKeys::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfLabel {
+        sku: Option<types::ShelfLabelSkuChecked>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ShelfLabel {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ShelfLabel {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ShelfLabel {
+        pub fn builder() -> ShelfLabel {
+            ShelfLabel::new()
+        }
+    }
+    impl ShelfLabel {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<types::ShelfLabelSkuChecked, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
+            self
+        }
+        pub fn build(self) -> Result<super::ShelfLabel, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::ShelfLabel { sku: self.sku };
+            Ok(value)
         }
     }
     #[derive(Debug)]
