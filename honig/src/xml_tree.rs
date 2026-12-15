@@ -392,20 +392,16 @@ impl Claims {
         Self { pairs, at: 0 }
     }
 
-    /// Takes the children that the field `i` claims. The fields ask in their order.
+    /// Takes the children that the field `i` claims. Every element field asks once, in the order of the fields: the
+    /// pairs of the fields before `i` are already taken.
     fn take<'c>(
         &'c mut self,
         i: usize,
         children: &'c mut [Option<(String, Xml)>],
     ) -> impl Iterator<Item = (String, Xml)> + 'c {
-        while self.pairs.get(self.at).is_some_and(|(f, _)| *f < i) {
-            self.at += 1;
-        }
-        let start = self.at;
-        while self.pairs.get(self.at).is_some_and(|(f, _)| *f == i) {
-            self.at += 1;
-        }
-        let claimed = self.pairs.get(start..self.at).unwrap_or_default();
+        let rest = self.pairs.get(self.at..).unwrap_or_default();
+        let claimed = rest.get(..rest.iter().take_while(|(f, _)| *f == i).count()).unwrap_or_default();
+        self.at += claimed.len();
         claimed.iter().filter_map(|(_, j)| children.get_mut(*j)?.take())
     }
 }
@@ -695,5 +691,90 @@ mod tests {
         let text = String::from_utf8(doc).unwrap();
         assert!(text.ends_with("<address><city>Bern</city><lines>a</lines><lines>b</lines></address>"), "{text}");
         assert_eq!(super::xml_document_value(text.as_bytes()).unwrap(), json!({"city": "Bern", "lines": ["a", "b"]}));
+    }
+
+    use super::{Placement, XmlField, XmlNode};
+
+    fn leak(name: String) -> &'static str {
+        Box::leak(name.into_boxed_str())
+    }
+
+    /// The element `k` with `fields`, for as long as the test runs.
+    fn node(fields: Vec<XmlField<XmlNode>>) -> &'static XmlNode {
+        Box::leak(Box::new(XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() }))
+    }
+
+    fn decoded(node: &'static XmlNode, text: &str) -> serde_json::Value {
+        super::parse(text, super::Role::Shaped(node)).unwrap().into_value()
+    }
+
+    /// A shape wider than `SCAN` fields builds its index after `SCAN` lookups, not before. A shape of `SCAN` fields
+    /// always scans.
+    #[test]
+    fn only_a_wide_shape_indexes_and_only_after_scan_lookups() {
+        use super::{Elements, SCAN};
+        let indexed = |width: usize, lookups: usize| {
+            let node = node((0..width).map(|i| XmlField::new(leak(format!("f{i}")))).collect());
+            let mut elements = Elements::NEW;
+            for _ in 0..lookups {
+                elements.find(node, "f0");
+            }
+            matches!(elements, Elements::Index(..))
+        };
+        assert!(!indexed(SCAN + 1, SCAN));
+        assert!(indexed(SCAN + 1, SCAN + 1));
+        assert!(!indexed(SCAN, SCAN + 1));
+    }
+
+    static CHILD: XmlNode = XmlNode {
+        name: "id",
+        namespace: "",
+        prefix: "",
+        fields: &[XmlField { placement: Placement::List, item: "tag", ..XmlField::new("tags") }],
+    };
+
+    static INNER: XmlNode = XmlNode {
+        name: "inner",
+        namespace: "",
+        prefix: "",
+        fields: &[XmlField { name: "a", ..XmlField::new("alpha") }],
+    };
+
+    /// A small shape scans its fields. An attribute is no element of its name. A second element of a field is no
+    /// field. An empty element is empty text. An inline object keeps only its own fields.
+    #[test]
+    fn a_scanned_shape_gives_each_field_its_element() {
+        let node = node(vec![
+            XmlField { placement: Placement::Attribute, ..XmlField::new("id") },
+            XmlField { name: "id", child: Some(|| &CHILD), ..XmlField::new("ref") },
+            XmlField { placement: Placement::Wrapped, item: "i", ..XmlField::new("w") },
+            XmlField::new("n"),
+            XmlField { placement: Placement::Inline, child: Some(|| &INNER), ..XmlField::new("held") },
+        ]);
+        let text = r#"<k id="7"><id><tag>x</tag></id><w><i>1</i></w><w><i>2</i></w><n></n><a>1</a><a>2</a></k>"#;
+        assert_eq!(
+            decoded(node, text),
+            json!({"id": "7", "ref": {"tags": ["x"]}, "w": ["1", {"i": "2"}], "n": "", "held": {"alpha": "1"}})
+        );
+    }
+
+    /// A wide shape finds the elements of its fields in its index, as a scan does: a list takes all of its items, any
+    /// other field its first element, and a field without elements none.
+    #[test]
+    fn an_indexed_shape_gives_each_field_its_elements() {
+        let mut fields: Vec<XmlField<XmlNode>> = (0..9).map(|i| XmlField::new(leak(format!("f{i}")))).collect();
+        fields.push(XmlField { placement: Placement::List, item: "tag", ..XmlField::new("tags") });
+        fields.push(XmlField { name: "a", ..XmlField::new("alpha") });
+        let text = concat!(
+            "<k><f1>1</f1><tag>x</tag><tag>y</tag><a>1</a><a>2</a>",
+            "<f2>2</f2><f3>3</f3><f4>4</f4><f5>5</f5><f6>6</f6></k>"
+        );
+        assert_eq!(
+            decoded(node(fields), text),
+            json!({
+                "f1": "1", "tags": ["x", "y"], "alpha": "1", "a": "2",
+                "f2": "2", "f3": "3", "f4": "4", "f5": "5", "f6": "6"
+            })
+        );
     }
 }
