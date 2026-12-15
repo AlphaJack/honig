@@ -231,4 +231,16 @@ mod tests {
         let value = wrong(serde_json::from_str::<u8>("-7").unwrap_err());
         assert_eq!(value, "invalid value: expected u8 at line 1 column 2");
     }
+
+    #[test]
+    fn a_count_is_of_characters() {
+        assert_eq!(super::char_count("hé"), 2);
+    }
+
+    /// A malformed body says so, and an error keeps its pointer.
+    #[test]
+    fn an_error_keeps_what_it_is_given() {
+        assert!(super::DecodeError::malformed(b"x", "early end").malformed);
+        assert_eq!(super::DecodeError::invalid(b"x", "no").at("/a".to_owned()).pointer, "/a");
+    }
 }

@@ -238,4 +238,22 @@ mod tests {
         let err = serde_json::from_str::<DateStr>(r#""2024-6-19""#).expect_err("not a full-date");
         assert!(err.to_string().starts_with("is not a valid date"), "{err}");
     }
+
+    /// The text is what each view of it gives: `as_ref`, `borrow`, `Display`, comparisons and the hash of a `str`.
+    #[test]
+    fn every_view_is_the_text() {
+        use std::hash::BuildHasher as _;
+        let (low, high) = ("01234567-89ab-4def-8123-456789abcdef", "11234567-89ab-4def-8123-456789abcdef");
+        let id = UuidStr::try_from(low).expect("hyphenated");
+        let other = UuidStr::try_from(high).expect("hyphenated");
+        assert_eq!(AsRef::<str>::as_ref(&id), low);
+        assert_eq!(Borrow::<str>::borrow(&id), low);
+        assert_eq!(format!("{id:>38}"), format!("  {low}"));
+        assert!(id < other);
+        assert!(PartialEq::<str>::eq(&id, low));
+        assert!(!PartialEq::<str>::eq(&id, high));
+        assert_ne!(id, high);
+        let state = std::hash::RandomState::new();
+        assert_eq!(state.hash_one(&id), state.hash_one(low), "a set of them finds a `str`");
+    }
 }

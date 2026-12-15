@@ -57,3 +57,13 @@ pub(crate) fn push_multi(o: &mut Map<String, Value>, k: String, v: Value) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The text of a format is the string a value writes. A value that writes no string has none.
+    #[test]
+    fn the_text_of_a_format_is_its_string() {
+        assert_eq!(super::format_text("2024-06-19"), "2024-06-19");
+        assert_eq!(super::format_text(&5), "");
+    }
+}

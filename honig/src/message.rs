@@ -370,4 +370,25 @@ mod tests {
         let base = super::base_url("https://api.example.com/v1/", false);
         assert_eq!(base.ok().as_deref(), Some("https://api.example.com/v1"));
     }
+
+    /// A response whole is checked against its declared media types.
+    #[test]
+    fn a_whole_response_of_another_media_fails() {
+        let head = |media: &'static str| {
+            let resp = http::Response::builder().status(200).header(http::header::CONTENT_TYPE, media);
+            resp.body(()).unwrap().into_parts().0
+        };
+        assert!(super::check_media_of(&head("application/json"), b"{}", &["application/json"]).is_ok());
+        assert!(super::check_media_of(&head("text/html"), b"<p>", &["application/json"]).is_err());
+    }
+
+    /// A header with lines is one string, or an array of each.
+    #[test]
+    fn header_lines_are_a_string_or_an_array() {
+        let mut headers = http::HeaderMap::new();
+        assert_eq!(super::header_lines(&headers, "x-tag", false), None);
+        headers.append("x-tag", http::HeaderValue::from_static("a"));
+        assert_eq!(super::header_lines(&headers, "x-tag", false), Some(serde_json::json!("a")));
+        assert_eq!(super::header_lines(&headers, "x-tag", true), Some(serde_json::json!(["a"])));
+    }
 }

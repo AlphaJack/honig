@@ -1005,4 +1005,48 @@ mod tests {
         let read = Blob::from_request(bytes::Bytes::from_static(b"ab"), &ByteStream::default());
         assert_eq!(read.into_bytes(), Some(b"ab".to_vec()));
     }
+
+    /// The limit counts every piece so far. A lone piece is kept as it is, not copied.
+    #[test]
+    fn collecting_counts_every_piece_and_keeps_a_lone_one() {
+        let read = |limit| crate::block_on(pieces(&["ab", "cd", "ef"]).take_source().unwrap().collect(limit));
+        assert_eq!(read(6).ok().as_deref(), Some(&b"abcdef"[..]));
+        assert!(matches!(read(5), Err(BodyError::TooLarge)), "the third piece passes the limit");
+        let lone = bytes::Bytes::from_static(b"abc");
+        let read = crate::block_on(pieces(&["abc"]).take_source().unwrap().collect(3)).unwrap();
+        assert_eq!(read.as_ptr(), lone.as_ptr());
+    }
+
+    #[test]
+    fn a_body_error_says_why() {
+        assert_eq!(BodyError::TooLarge.to_string(), "body over the size limit");
+    }
+
+    /// A body of exactly the limit is collected.
+    #[test]
+    fn a_stream_of_its_limit_is_collected() {
+        assert_eq!(crate::block_on(pieces(&["abc"]).collect_bytes(3)).ok().as_deref(), Some(&b"abc"[..]));
+        assert!(crate::block_on(pieces(&["abc"]).collect_bytes(2)).is_err());
+    }
+
+    /// Two blobs of the same bytes and another media differ.
+    #[test]
+    fn a_blob_is_its_bytes_and_media() {
+        let png = Blob::from(b"a".to_vec()).with_media("image/png");
+        assert_eq!(png, Blob::from(b"a".to_vec()).with_media("image/png"));
+        assert_ne!(png, Blob::from(b"a".to_vec()).with_media("image/gif"));
+        let chunks = || Blob::stream(futures_util::stream::iter(["a"]));
+        let stream = chunks();
+        assert_eq!(stream, stream.clone(), "clones share the stream");
+        assert_ne!(stream, chunks());
+    }
+
+    /// An empty ranged body opens no range.
+    #[test]
+    fn an_empty_ranged_body_opens_nothing() {
+        let blob = Blob::ranged(0, |_, _| -> futures_util::stream::Iter<std::vec::IntoIter<&'static str>> {
+            panic!("no range to open")
+        });
+        assert_eq!(crate::block_on(blob.collect()).unwrap(), b"");
+    }
 }

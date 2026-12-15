@@ -212,4 +212,11 @@ mod tests {
         assert_eq!(encode_linkset_header(&Value::Null), None);
         assert_eq!(encode_linkset_header(&json!({"linkset": []})), None);
     }
+
+    /// A backslash escapes only inside a quoted string. A quote inside `<...>` opens none.
+    #[test]
+    fn a_backslash_and_a_quote_count_only_where_they_mean_something() {
+        assert_eq!(split_outside_quotes(r"a\,b", ','), [r"a\", "b"]);
+        assert_eq!(split_outside_quotes(r#"<a"b>,c"#, ','), [r#"<a"b>"#, "c"]);
+    }
 }

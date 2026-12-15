@@ -132,4 +132,11 @@ mod tests {
     fn a_literal_may_be_private_use_but_not_a_noncharacter() {
         assert!(is_uri_template("/a\u{e000}") && !is_uri_template("/a\u{fffe}"));
     }
+
+    /// A `%` in a variable name starts two hex digits.
+    #[test]
+    fn a_percent_in_a_variable_name_takes_hex_digits() {
+        assert!(is_uri_template("{a%41}"));
+        assert!(!is_uri_template("{a%zz}"));
+    }
 }

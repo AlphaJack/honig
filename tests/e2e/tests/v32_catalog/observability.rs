@@ -87,6 +87,7 @@ async fn a_request_continues_the_callers_trace() {
             assert!(
                 req.headers().get("traceparent").and_then(|v| v.to_str().ok()).is_some_and(|p| p.starts_with("00-"))
             );
+            assert!(req.headers().get("tracestate").is_none(), "an empty trace state is not sent");
             // Under a root span of its own as a server on another host is. Only the header links the two.
             service.handle(req).instrument(tracing::info_span!(parent: None, "elsewhere"))
         }),

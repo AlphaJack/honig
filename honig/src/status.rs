@@ -211,3 +211,50 @@ registered! {
     NOT_EXTENDED
     NETWORK_AUTHENTICATION_REQUIRED
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{StatusSet, Undeclared};
+
+    /// `default` beside `200` and `4XX`.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    struct Other;
+
+    impl StatusSet for Other {
+        const DECLARED: &'static [u16] = &[200];
+        const DECLARED_CLASSES: &'static [u16] = &[4];
+    }
+
+    /// `4XX` beside `404`.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    struct ClientErrors;
+
+    impl StatusSet for ClientErrors {
+        const CLASS: Option<u16> = Some(4);
+        const DECLARED: &'static [u16] = &[404];
+    }
+
+    /// `default` is every final status that no other response declares, alone or by its class.
+    #[test]
+    fn default_takes_the_final_statuses_left() {
+        for (code, allowed) in [(201, true), (599, true), (200, false), (422, false), (103, false), (600, false)] {
+            assert_eq!(Undeclared::<Other>::allows(code), allowed, "{code}");
+        }
+    }
+
+    /// A range takes the statuses of its class that no other response declares.
+    #[test]
+    fn a_range_takes_its_class_left() {
+        for (code, allowed) in [(400, true), (404, false), (500, false)] {
+            assert_eq!(Undeclared::<ClientErrors>::allows(code), allowed, "{code}");
+        }
+    }
+
+    /// Only a registered status of the set converts.
+    #[test]
+    fn only_a_registered_status_of_the_set_converts() {
+        assert_eq!(Undeclared::<Other>::try_from(201).map(Undeclared::as_u16), Ok(201));
+        assert_eq!(Undeclared::<Other>::try_from(200).map(Undeclared::as_u16), Err(200), "declared");
+        assert_eq!(Undeclared::<Other>::try_from(299).map(Undeclared::as_u16), Err(299), "not registered");
+    }
+}

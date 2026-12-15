@@ -1108,4 +1108,18 @@ mod tests {
             assert_eq!(!wrong(block, format), ok, "{block} as {format}");
         }
     }
+
+    /// An exclusive bound refuses the bound itself.
+    #[test]
+    fn an_exclusive_bound_refuses_itself() {
+        let root = &super::InstanceLocation::Root;
+        let bounds = super::Bounds { exclusive_min: Some(1), ..super::Bounds::NONE };
+        let messages = |v: i64| {
+            let mut out = vec![];
+            super::check_range(&mut out, root, v, bounds);
+            out.into_iter().map(|v| v.message).collect::<Vec<_>>()
+        };
+        assert_eq!(messages(1), ["must be greater than 1"]);
+        assert!(messages(2).is_empty());
+    }
 }

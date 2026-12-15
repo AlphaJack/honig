@@ -133,4 +133,22 @@ exclude_re = [
   'honig/src/server/route\.rs:\d+:\d+: replace <= with > in find_lit$',
   # Two mixed children never reach the same leaf: each leaf is one template, under one child.
   'honig/src/server/route\.rs:\d+:\d+: replace < with <= in walk$',
+  # Two numbers of one sign that is not zero: `sa < 0` and `sa <= 0` agree.
+  'honig/src/exact\.rs:\d+:\d+: replace < with <= in compare$',
+  # With `e == 0` the unit is `10^0`: `n` is checked against `c` either way.
+  'honig/src/exact\.rs:\d+:\d+: replace > with >= in f64_is_multiple$',
+  # `1 + b` is `1` and `10 + b` is `10` modulo `b`, and each is read only in a product modulo `b`.
+  'honig/src/exact\.rs:\d+:(37|55): replace % with \+ in power_of_ten_mod$',
+  # The offset is not zero here: zero wrote `Z` before.
+  'honig/src/full_time\.rs:\d+:\d+: replace < with <= in <impl std::fmt::Display for FullTime>::fmt$',
+  # Any century of 36474 to 36899 days takes out the leap days of the same years: the year of every day is the same.
+  'honig/src/http_date\.rs:\d+:\d+: replace (\+ with -|/ with [%*]|- with [+/])$',
+  # A `BTreeMap` orders keys by `Ord`, never by `partial_cmp`.
+  'honig/src/memo\.rs:\d+:\d+: replace <impl PartialOrd for Ptr<T>>::partial_cmp -> .* with None$',
+  # Values are compared only within one bucket of a keyed 64-bit hash: two values of different members there collide.
+  'honig/src/memo\.rs:\d+:\d+: replace <impl PartialEq for Ptr<T>>::eq -> bool with true$',
+  # Each bit is set once, and the plain characters and the extra ones are no letter, no digit and not each other.
+  'honig/src/uri\.rs:\d+:\d+: replace \| with \^ in ascii$',
+  # `1 * 2` steps over `%` and one hex digit: the other one is read next, as a literal, which a hex digit is.
+  'honig/src/uri_template\.rs:\d+:\d+: replace \+ with \* in (is_uri_template|is_varname)$',
 ]

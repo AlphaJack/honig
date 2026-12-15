@@ -229,4 +229,17 @@ mod tests {
         let product = Product { name: "Acacia honey".to_owned(), extra };
         assert_eq!(serde_json::to_string(&product).unwrap(), r#"{"name":"Acacia honey","sku":"ACA-1"}"#);
     }
+
+    /// A key of a newtype is the key of its value. A key of a variant with a value is refused.
+    #[test]
+    fn a_newtype_key_is_its_value_and_a_variant_key_is_refused() {
+        #[derive(serde::Serialize)]
+        struct Sku(String);
+        #[derive(serde::Serialize)]
+        enum Tag {
+            Of(u8),
+        }
+        assert_eq!(Sku("a".to_owned()).serialize(KeyText).unwrap(), "a");
+        assert!(Tag::Of(1).serialize(KeyText).is_err());
+    }
 }

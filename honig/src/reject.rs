@@ -815,4 +815,25 @@ mod tests {
         assert_eq!((instance_location.as_str(), message.as_str()), ("/query/limit", "must be at most 100"));
         assert_eq!(rejection.to_string(), "/query/limit: must be at most 100");
     }
+
+    /// A place in the body is a pointer into it. Any other place, `/bodyless` too, is written whole.
+    #[test]
+    fn only_a_place_in_the_body_points_into_it() {
+        let pointer = |at: &str| ProblemError::of(&Violation::new(at, crate::Keyword::Type, "x")).pointer;
+        assert_eq!(pointer("/body/sku"), "#/sku");
+        assert_eq!(pointer("/body"), "#");
+        assert_eq!(pointer("/bodyless"), "#/bodyless");
+    }
+
+    /// An error of the handler keeps its text as the cause, for the logs.
+    #[test]
+    fn a_handler_error_keeps_its_cause() {
+        let err = ApiError::from(std::io::Error::other("disk full"));
+        assert_eq!(err.cause.as_deref(), Some("disk full"));
+    }
+
+    #[test]
+    fn a_rejected_request_has_the_status_of_its_rejection() {
+        assert_eq!(rejected(Rejection::InvalidHost).status(), http::StatusCode::BAD_REQUEST);
+    }
 }

@@ -393,4 +393,64 @@ mod tests {
         assert_eq!(f64_is_multiple(19.995, "0.01"), None, "the text decides a value with more digits than `of`");
         assert_eq!(int_is_multiple(30, "0.5"), Some(true));
     }
+
+    /// Exponents at the end of `i64` still compare by their order of magnitude.
+    #[test]
+    fn the_largest_exponents_compare() {
+        assert_eq!(compare("1e9223372036854775807", "1e9223372036854775806"), Some(Ordering::Greater));
+    }
+
+    /// Numbers equal by value hash the same. Different numbers, and numbers of the other sign, hash apart.
+    #[test]
+    fn a_number_hashes_by_its_value() {
+        let of = |text: &str| {
+            let mut state = std::hash::DefaultHasher::new();
+            hash(text, &mut state);
+            std::hash::Hasher::finish(&state)
+        };
+        assert_eq!(of("1.0"), of("1"));
+        assert_eq!(of("-0"), of("0"));
+        assert_ne!(of("1"), of("2"));
+        assert_ne!(of("-1"), of("1"));
+    }
+
+    /// `10^k mod b` with `b` near `2^64`, and with `k` of several bits.
+    #[test]
+    fn powers_of_ten_reduce_modulo_a_large_coefficient() {
+        let prime = "18446744073709551557";
+        assert_eq!(is_multiple("10", prime), Some(false));
+        assert_eq!(is_multiple("100", prime), Some(false));
+        assert_eq!(is_multiple("1e3", "8"), Some(true));
+        assert_eq!(is_multiple("1e3", "16"), Some(false));
+    }
+
+    /// A value of more digits than a `u128` holds is reduced as it is read.
+    #[test]
+    fn a_long_value_is_reduced_digit_by_digit() {
+        let value = "123456789012345678901234567890123456789012345";
+        assert_eq!(is_multiple(value, "5"), Some(true));
+        assert_eq!(is_multiple(value, "7"), Some(false));
+    }
+
+    /// Long division by a short `b` keeps the remainder below it.
+    #[test]
+    fn long_division_keeps_the_remainder_below_the_divisor() {
+        assert!(!divides_long([1].into_iter(), 0, &[7]));
+        assert!(divides_long([1, 4].into_iter(), 0, &[7]));
+        assert!(divides_long([7].into_iter(), 3, &[7]));
+    }
+
+    /// A step that is not a positive decimal has no coefficient.
+    #[test]
+    fn only_a_positive_step_has_a_coefficient() {
+        assert_eq!(f64_is_multiple(10.0, "-5"), None);
+        assert_eq!(f64_is_multiple(10.0, "0"), None);
+        assert_eq!(f64_is_multiple(10.0, "5"), Some(true));
+    }
+
+    /// The power comes back reduced modulo `b`.
+    #[test]
+    fn a_power_of_ten_is_reduced() {
+        assert_eq!(power_of_ten_mod(1, 7), 3);
+    }
 }
