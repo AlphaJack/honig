@@ -167,6 +167,15 @@ mod tests {
             "required": ["kind"], "if": {"properties": {"kind": {"const": "person"}}}, "then": then})
     }
 
+    /// An `if` may state `type` and `required` beside the tested property. Any other keyword tests more than one value.
+    #[test]
+    fn an_if_tests_one_property_beside_type_and_required() {
+        let tested = json!({"type": "object", "required": ["kind"], "properties": {"kind": {"const": "person"}}});
+        assert_eq!(tested_value(&tested), Some(("kind".to_owned(), vec!["person".to_owned()])));
+        let more = json!({"minProperties": 1, "properties": {"kind": {"const": "person"}}});
+        assert_eq!(tested_value(&more), None);
+    }
+
     /// A property that the base and the `then` both describe keeps both of its schemas.
     #[test]
     fn a_property_of_the_then_adds_to_the_one_of_the_base() {
@@ -205,5 +214,32 @@ mod tests {
     fn a_then_with_another_keyword_stays_a_runtime_check() {
         assert!(union(&person(&json!({"properties": {"name": {"minLength": 1}}, "maxProperties": 2}))).is_none());
         assert!(union(&person(&json!({"description": "a person"}))).is_some(), "an annotation drops nothing");
+    }
+
+    /// An `if` may require the property that it tests. An empty `enum` tests no value.
+    #[test]
+    fn the_value_that_an_if_tests() {
+        let tested = |cond: Value| tested_value(&cond);
+        let kind = Some(("kind".to_owned(), vec!["person".to_owned()]));
+        assert_eq!(tested(json!({"properties": {"kind": {"const": "person"}}, "required": ["kind"]})), kind);
+        assert_eq!(tested(json!({"properties": {"kind": {"enum": []}}})), None);
+    }
+
+    /// An `allOf` member without `if` is no conditional, also when it holds a `then` or an `else` alone.
+    #[test]
+    fn a_member_without_if_is_no_conditional() {
+        let mut schema = person(&json!({"required": ["name"]}));
+        schema["allOf"] = json!([{"else": {"required": ["name"]}}]);
+        assert!(union(&schema).is_some());
+    }
+
+    /// `else: false` leaves no fallback branch.
+    #[test]
+    fn else_false_leaves_no_fallback() {
+        let mut schema = person(&json!({"required": ["name"]}));
+        schema["else"] = json!(false);
+        let one_of = union(&schema).expect("a union");
+        assert_eq!(one_of["oneOf"].as_array().map(Vec::len), Some(1));
+        assert_eq!(one_of["oneOf"][0]["properties"]["kind"], json!({"const": "person"}));
     }
 }

@@ -1660,3 +1660,13 @@ async fn a_streamed_item_has_its_format_checked() {
     assert_eq!(links.recv().await.unwrap().unwrap().as_str(), "https://example.com/a");
     assert!(links.recv().await.unwrap().is_err());
 }
+
+/// Checks that apply to a value as a whole: the first item of a union's array and the text of an untyped value.
+#[test]
+fn whole_value_checks_refuse_what_they_say() {
+    use serde_json::from_value;
+    assert!(from_value::<types::OrderTag>(json!([1, "a"])).is_ok());
+    assert!(from_value::<types::OrderTag>(json!(["a"])).is_err(), "a first item that is no integer");
+    assert!(from_value::<types::LooseCode>(json!("Amber")).is_ok());
+    assert!(from_value::<types::LooseCode>(json!("Blue")).is_err(), "a text that does not match");
+}

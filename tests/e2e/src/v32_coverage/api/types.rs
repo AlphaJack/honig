@@ -1485,6 +1485,56 @@ impl BinTags {
 ::honig::checked_impls!(BinTags, BinTagsVariants);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
+pub struct OrderTag(pub(super) OrderTagVariants);
+::honig::checked_deserialize!(OrderTag, OrderTagVariants, once);
+impl OrderTag {
+    fn checked(
+        value: OrderTagVariants,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 0);
+                    violation_of(out, &at, "", e);
+                }
+                if let Err(e) = json.decode_ref::<OrderTagCommonChecked>() {
+                    violation_of(out, &InstanceLocation::Root, "", e);
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderTag, OrderTagVariants);
+::honig::checked_impls!(OrderTag, OrderTagVariants);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct LooseCode(pub(super) serde_json::Value);
+::honig::checked_deserialize!(LooseCode, serde_json::Value);
+impl TryFrom<serde_json::Value> for LooseCode {
+    type Error = ::honig::BuildError;
+    fn try_from(value: serde_json::Value) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let serde_json::Value::String(text) = &value {
+                    check_pattern(
+                        out,
+                        &InstanceLocation::Root,
+                        {
+                            static RE: Pattern = Pattern::new("^A");
+                            &RE
+                        },
+                        text.as_str(),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(LooseCode, serde_json::Value);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
 pub struct Crate(pub(super) CrateVariants);
 ::honig::checked_deserialize!(Crate, CrateVariants, once);
 impl Crate {
@@ -8620,6 +8670,29 @@ impl BinTagsCommonObject {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderTagCommon(pub(super) OrderTagCommonVariants);
+::honig::checked_deserialize!(OrderTagCommon, OrderTagCommonVariants, once);
+impl OrderTagCommon {
+    fn checked(
+        value: OrderTagCommonVariants,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 0);
+                    violation_of(out, &at, "", e);
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderTagCommon, OrderTagCommonVariants);
+::honig::checked_impls!(OrderTagCommon, OrderTagCommonVariants);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct PalletContains;
 impl PalletContains {
@@ -9942,6 +10015,41 @@ impl From<String> for BinVariants {
 }
 pub type BinTagsVariants = BinVariants;
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OrderTagVariants {
+    Array(Vec<serde_json::Value>),
+    String(String),
+}
+impl serde::Serialize for OrderTagVariants {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Array(v) => serde::Serialize::serialize(v, s),
+            Self::String(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for OrderTagVariants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <Content<'de> as serde::Deserialize>::deserialize(d)?;
+        match v.kind() {
+            Kind::String => v.decode_into(Self::String),
+            Kind::Array => v.decode_into(Self::Array),
+            Kind::Null | Kind::Bool | Kind::Integer | Kind::Number | Kind::Object => {
+                Err(fail(Keyword::AnyOf, "matches no variant"))
+            }
+        }
+    }
+}
+impl From<Vec<serde_json::Value>> for OrderTagVariants {
+    fn from(branch: Vec<serde_json::Value>) -> Self {
+        Self::Array(branch)
+    }
+}
+impl From<String> for OrderTagVariants {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CrateVariants {
     Array(CrateArray),
     String(String),
@@ -11168,6 +11276,7 @@ impl From<BinTagsCommonObject> for BinTagsCommonVariants {
         Self::Object(branch)
     }
 }
+pub type OrderTagCommonVariants = MixedList2Variants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngravingDependentSchemasTextVariants {
     Object(EngravingDependentSchemasTextObject),
@@ -12634,6 +12743,29 @@ impl BinTagsCommonChecked {
 }
 ::honig::checked_json!(BinTagsCommonChecked, BinTagsCommon);
 ::honig::checked_impls!(BinTagsCommonChecked, BinTagsCommon);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderTagCommonChecked(pub(super) OrderTagCommon);
+::honig::checked_deserialize!(OrderTagCommonChecked, OrderTagCommon, once);
+impl OrderTagCommonChecked {
+    fn checked(
+        value: OrderTagCommon,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<i64>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 0);
+                    violation_of(out, &at, "", e);
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderTagCommonChecked, OrderTagCommon);
+::honig::checked_impls!(OrderTagCommonChecked, OrderTagCommon);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CrateAnyOf0(pub(super) Vec<serde_json::Value>);

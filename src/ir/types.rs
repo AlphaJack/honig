@@ -1038,4 +1038,17 @@ mod tests {
         let hint = super::XmlHint::of(&serde_json::json!({"allOf": [{"$ref": "#/x"}], "xml": {"nodeType": "element"}}));
         assert!(hint.wrapped);
     }
+
+    /// The subschemas of checks are those that they decode a value as, the schema of the unevaluated names too.
+    #[test]
+    fn the_subschemas_of_checks_include_the_unevaluated_schema() {
+        use super::{Constraints, Evaluated, EvaluatedItems, Leftover};
+        let c = Constraints {
+            not: vec![3],
+            unevaluated: Some((Evaluated::default(), Leftover::Schema(4))),
+            unevaluated_items: Some((EvaluatedItems::default(), Leftover::Refused)),
+            ..Constraints::default()
+        };
+        assert_eq!(c.subschemas(), [3, 4]);
+    }
 }

@@ -270,3 +270,48 @@ fn uses_any(doc: &Doc, v: &Value, bindings: &BTreeMap<String, String>, seen: &mu
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use crate::json::Doc;
+
+    /// Returns the components of `schemas` with every bound generic specialized.
+    fn specialized(schemas: &Value) -> Value {
+        let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+        super::monomorphize(&doc).expect("a generic to specialize").root["components"]["schemas"].clone()
+    }
+
+    /// The bound tree of a site that repeats a keyword of the generic with the same value is one schema: no `allOf`.
+    #[test]
+    fn a_site_that_repeats_a_keyword_merges_into_its_generic() {
+        let tree = json!({"type": "object", "properties": {"value": {"$dynamicRef": "#node"}},
+            "$defs": {"node": {"$dynamicAnchor": "node"}}});
+        let out =
+            specialized(&json!({"Tree": tree, "StringTree": {"$ref": "#/components/schemas/Tree", "type": "object",
+            "$defs": {"node": {"$dynamicAnchor": "node", "type": "string"}}}}));
+        let site = &out["StringTree"];
+        assert!(site.get("allOf").is_none(), "{site:#}");
+        assert_eq!(site["properties"]["value"], json!({"$ref": "#/components/schemas/StringTree/$defs/node"}));
+    }
+
+    /// The copy of a generic that the site reaches takes a name that its `$defs` does not have yet.
+    #[test]
+    fn a_copy_never_replaces_a_schema_of_the_site() {
+        let tree = json!({"type": "object", "properties": {"value": {"$dynamicRef": "#node"}},
+            "$defs": {"node": {"$dynamicAnchor": "node"}}});
+        let forest = json!({"type": "object", "properties": {"trees": {"type": "array", "items": {"$ref": "#/components/schemas/Tree"}},
+            "label": {"$dynamicRef": "#node"}}, "$defs": {"node": {"$dynamicAnchor": "node"}}});
+        let out = specialized(
+            &json!({"Tree": tree, "Forest": forest, "StringForest": {"$ref": "#/components/schemas/Forest",
+            "$defs": {"node": {"$dynamicAnchor": "node", "type": "string"}, "StringForestTree": {"type": "integer"}}}}),
+        );
+        let defs = &out["StringForest"]["$defs"];
+        assert_eq!(defs["StringForestTree"], json!({"type": "integer"}));
+        assert_eq!(
+            out["StringForest"]["properties"]["trees"]["items"]["$ref"],
+            "#/components/schemas/StringForest/$defs/StringForestTree_"
+        );
+    }
+}
