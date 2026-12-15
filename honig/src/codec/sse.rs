@@ -178,13 +178,9 @@ fn sse_lines(block: &str) -> impl Iterator<Item = &str> {
                 return None;
             }
             let end = memchr::memchr2(b'\r', b'\n', rest.as_bytes()).unwrap_or(rest.len());
-            let line = rest.get(..end).unwrap_or_default();
-            let ending = match rest.as_bytes().get(end..) {
-                Some([b'\r', b'\n', ..]) => "\r\n".len(),
-                Some([_, ..]) => 1,
-                _ => 0,
-            };
-            rest = rest.get(end + ending..).unwrap_or_default();
+            let (line, tail) = rest.split_at_checked(end).unwrap_or((rest, ""));
+            // The `\n` of a `\r\n` is an empty line of its own.
+            rest = tail.get(1..).unwrap_or_default();
             if !line.is_empty() {
                 return Some(line);
             }
@@ -659,5 +655,60 @@ mod tests {
         let items = sse_decode::<Update, _>(Some(200), b"id: a\0b\ndata: {}\n\n").unwrap();
         assert_eq!(items[0].id, None);
         assert_eq!(String::from_utf8(sse_encode(&[Some(5)]).unwrap()).unwrap(), "data: 5\n\n");
+    }
+
+    fn text<T: Serialize>(item: T) -> String {
+        String::from_utf8(sse_encode(&[item]).unwrap()).unwrap()
+    }
+
+    /// A map with a key that is no event field is the data of its event. A struct without fields is too.
+    #[test]
+    fn only_event_fields_are_written_field_by_field() {
+        #[derive(Serialize)]
+        struct Empty {}
+        assert_eq!(text(serde_json::json!({"name": "x"})), "data: {\"name\":\"x\"}\n\n");
+        assert_eq!(text(serde_json::json!({"data": "x"})), "data: x\n\n");
+        assert_eq!(text(Empty {}), "data: {}\n\n");
+    }
+
+    /// An event inside an `Option`, a newtype or a newtype variant is written as the event it holds.
+    #[test]
+    fn a_wrapped_event_is_still_an_event() {
+        #[derive(Serialize)]
+        struct Ping {
+            data: &'static str,
+        }
+        #[derive(Serialize)]
+        struct Wrapped(Ping);
+        #[derive(Serialize)]
+        enum Named {
+            #[serde(rename = "data")]
+            Data(&'static str),
+        }
+        assert_eq!(text(Some(Ping { data: "a" })), "data: a\n\n");
+        assert_eq!(text(Wrapped(Ping { data: "a" })), "data: a\n\n");
+        assert_eq!(text(Named::Data("a")), "data: a\n\n");
+    }
+
+    /// A block of comments or of fields other than `data` dispatches no event.
+    #[test]
+    fn a_block_without_data_is_comment_only() {
+        assert!(sse_comment_only(": ping\nid: 1"));
+        assert!(!sse_comment_only(": ping\ndata"));
+        assert!(!sse_comment_only("data: x"));
+    }
+
+    /// Without a declared struct, `data` that holds an object with other keys than the event fields is the item.
+    #[test]
+    fn an_object_in_data_is_an_undeclared_item() {
+        let items = sse_decode::<Value, _>(Some(200), b"data: {\"name\":\"a\"}\n\n").unwrap();
+        assert_eq!(items, [serde_json::json!({"name": "a"})]);
+    }
+
+    /// A `retry` with a sign is not all digits and is ignored, even though Rust parses it.
+    #[test]
+    fn a_signed_retry_is_ignored() {
+        assert_eq!(Fields::of("retry: +5\ndata: x").retry, None);
+        assert_eq!(Fields::of("retry: 5\ndata: x").retry, Some(5));
     }
 }

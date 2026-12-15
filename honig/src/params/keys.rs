@@ -141,3 +141,33 @@ impl Serializer for Keys {
         Ok(Names { values: self.values, members: Vec::with_capacity(len) })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[derive(serde::Serialize)]
+    struct Pair {
+        b: u8,
+        a: u8,
+    }
+
+    #[derive(serde::Serialize)]
+    struct Wrapped(Pair);
+
+    #[derive(serde::Serialize)]
+    enum Tagged {
+        Pair(Pair),
+    }
+
+    /// An object inside an `Option` or a newtype has the names of the object, in its order.
+    #[test]
+    fn a_wrapped_object_has_the_names_of_the_object() {
+        assert_eq!(super::key_order(&Some(Pair { b: 1, a: 2 })), ["b", "a"]);
+        assert_eq!(super::key_order(&Wrapped(Pair { b: 1, a: 2 })), ["b", "a"]);
+    }
+
+    /// A newtype variant is an object of one member, the variant: not the members of what it holds.
+    #[test]
+    fn a_newtype_variant_is_no_object_of_members() {
+        assert!(matches!(super::members(&Tagged::Pair(Pair { b: 1, a: 2 })), Ok(None)));
+    }
+}

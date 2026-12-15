@@ -1164,5 +1164,19 @@ mod tests {
         assert_eq!(written(vec![XmlField::new("a"), XmlField::new("b")]), format!("{declared}<k><a>1</a><b>x</b></k>"));
         let attribute = vec![XmlField { placement: Placement::Attribute, ..XmlField::new("a") }, XmlField::new("b")];
         assert_eq!(written(attribute), format!(r#"{declared}<k a="1"><b>x</b></k>"#));
+        let text = vec![XmlField { placement: Placement::Text, ..XmlField::new("a") }, XmlField::new("b")];
+        assert_eq!(written(text), format!("{declared}<k>1<b>x</b></k>"));
+    }
+
+    /// A `Decimal` field is its number, as an element of its own.
+    #[test]
+    fn a_decimal_field_is_its_digits() {
+        #[derive(Serialize)]
+        struct Price {
+            amount: crate::Decimal,
+        }
+        let price = Price { amount: "1.50".parse().unwrap() };
+        let written = super::body(&price, node_k(vec![XmlField::new("amount")])).unwrap();
+        assert_eq!(written, r#"<?xml version="1.0" encoding="UTF-8"?><k><amount>1.5</amount></k>"#);
     }
 }

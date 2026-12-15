@@ -790,4 +790,29 @@ mod tests {
             Ok(json!({"a": "1", "b": "2"}))
         );
     }
+
+    /// A delimited style splits only an array in a path. Any other shape is one value.
+    #[test]
+    fn a_delimited_path_splits_only_an_array() {
+        let path = |shape| decode_path("a%20b", "/path/p", Style::SpaceDelimited, shape, false).ok();
+        assert_eq!(path(Shape::Primitive), Some(json!("a b")));
+        assert_eq!(path(Shape::Array), Some(json!(["a", "b"])));
+    }
+
+    /// `style: cookie` keeps a value as sent. `form` percent-decodes it.
+    #[test]
+    fn only_a_form_cookie_is_percent_decoded() {
+        let cookie = |header, style, shape| super::decode_cookie(Some(header), "c", "/cookie/c", style, shape, false);
+        assert_eq!(cookie("c=a%20b", Style::Cookie, Shape::Primitive).unwrap(), Some(json!("a%20b")));
+        assert_eq!(cookie("c=a%20b", Style::Form, Shape::Primitive).unwrap(), Some(json!("a b")));
+        assert_eq!(cookie("c=a%20b,d", Style::Cookie, Shape::Array).unwrap(), Some(json!(["a%20b", "d"])));
+        assert_eq!(cookie("c=a%20b,d", Style::Form, Shape::Array).unwrap(), Some(json!(["a b", "d"])));
+    }
+
+    /// A parameter with JSON `content` is its JSON text. `null` is not sent.
+    #[test]
+    fn a_json_parameter_is_its_text() {
+        assert_eq!(super::json_param(&json!({"a": 1})).unwrap(), json!("{\"a\":1}"));
+        assert_eq!(super::json_param(&json!(null)).unwrap(), json!(null));
+    }
 }

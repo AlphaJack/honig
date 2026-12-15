@@ -532,4 +532,11 @@ mod tests {
         let decoded: Order = form_decode_styled(None, &body, &styles).unwrap();
         assert_eq!(decoded, order);
     }
+
+    /// A field of a media type that is not JSON is its plain text, not a JSON string.
+    #[test]
+    fn a_text_field_is_not_json() {
+        assert_eq!(form_field_text(&serde_json::json!("a"), Some("text/plain")).unwrap(), "a");
+        assert_eq!(form_field_text(&serde_json::json!("a"), Some("application/json")).unwrap(), "\"a\"");
+    }
 }
