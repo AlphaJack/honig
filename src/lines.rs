@@ -123,6 +123,12 @@ impl<'de> Visitor<'de> for NodeVisitor {
     fn visit_u64<E: de::Error>(self, _: u64) -> Result<Node, E> {
         Ok(Node::Scalar)
     }
+    fn visit_i128<E: de::Error>(self, _: i128) -> Result<Node, E> {
+        Ok(Node::Scalar)
+    }
+    fn visit_u128<E: de::Error>(self, _: u128) -> Result<Node, E> {
+        Ok(Node::Scalar)
+    }
     fn visit_f64<E: de::Error>(self, _: f64) -> Result<Node, E> {
         Ok(Node::Scalar)
     }
@@ -149,6 +155,12 @@ mod tests {
             ),
             [Some(4), Some(8), Some(9)]
         );
+    }
+
+    /// An integer past 64 bits is a value too: the lines of the rest stay found.
+    #[test]
+    fn an_integer_past_64_bits_keeps_the_lines() {
+        assert_eq!(lines("low: -10000000000000000000\nhigh: 20000000000000000000\nnext: 1\n", &["/next"]), [Some(3)]);
     }
 
     #[test]
