@@ -211,24 +211,14 @@ pub(super) fn checked_items(s: &Value) -> bool {
     s.get("prefixItems").is_some() || s.get("items") == Some(&Value::Bool(false)) || typeless_items
 }
 
-/// Returns why no generated check covers `s`: its keywords that no type carries, and the shapes that none does.
-/// Empty when every keyword is typed. `shapes` says whether a `$dynamicRef` varies and whether keywords beside an
-/// implied shape are of no one kind ([`mixed`]).
-pub(super) fn untyped(
-    s: &Value,
-    scoped: bool,
-    shapes: [bool; 2],
-    conditional_key: &dyn Fn(&str) -> bool,
-) -> Vec<&'static str> {
-    let reasons = [
-        ("keywords without a `type` of their own", typeless_assertions(s) && !scoped),
-        ("a `$dynamicRef` whose anchor another resource that reaches it declares", shapes[0]),
-        ("`enum` or `const` beside an implied shape", shapes[1]),
-    ];
+/// Returns why no generated check covers `s`: its keywords that no type carries, and a `$dynamicRef` that varies
+/// (`dynamic`). Empty when every keyword is typed.
+pub(super) fn untyped(s: &Value, dynamic: bool, conditional_key: &dyn Fn(&str) -> bool) -> Vec<&'static str> {
+    let reason = "a `$dynamicRef` whose anchor another resource that reaches it declares";
     (s.as_object().into_iter())
         .flat_map(|o| UNTYPED_KEYWORDS.iter().filter(|k| o.contains_key(**k) && !conditional_key(k) && applies(o, k)))
         .copied()
-        .chain(reasons.iter().filter(|(_, on)| *on).map(|(why, _)| *why))
+        .chain(dynamic.then_some(reason))
         .collect()
 }
 
@@ -551,61 +541,11 @@ pub(super) fn typeless_assertions(s: &Value) -> bool {
     // `false` refuses every value: [`Constraints::never`].
     let Value::Object(o) = s else { return false };
     // The union of an implied shape carries its own keywords (an `Array` or `Object` variant and `Other`), and checks
-    // those of one kind beside them by kind.
-    let shape = inferred_kind(o).is_some();
-    let held = |k: &str| {
-        matches!(k, "items" | "prefixItems" | "additionalProperties")
-            || (KIND_SCOPED.contains(&k) && !matches!(k, "enum" | "const"))
-    };
+    // the others beside them by kind.
     !o.contains_key("type")
+        && inferred_kind(o).is_none()
         && json::object(o, "properties").is_none_or(serde_json::Map::is_empty)
-        && ASSERTIONS.iter().any(|k| o.contains_key(*k) && !(shape && held(k)))
-}
-
-/// Keywords that apply to one kind of value only and pass any other (JSON Schema 2020-12 section 7.2.1): checked on a
-/// `serde_json::Value` by its kind.
-pub(super) const KIND_SCOPED: [&str; 17] = [
-    "minLength",
-    "maxLength",
-    "pattern",
-    "minimum",
-    "maximum",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "multipleOf",
-    "minItems",
-    "maxItems",
-    "minProperties",
-    "maxProperties",
-    "uniqueItems",
-    "required",
-    "format",
-    "enum",
-    "const",
-];
-
-/// Does a schema without `type` assert only [`KIND_SCOPED`] keywords? Its value is a `serde_json::Value` whose checks
-/// apply each keyword to values of its kind, with no schema checked whole.
-pub(super) fn kind_scoped(s: &Value) -> bool {
-    s.as_object().is_some_and(|o| {
-        // A tuple and `additionalProperties` are checked on the JSON array or object (`tuple`, `closed_to`).
-        let on_json = |k: &str| matches!(k, "items" | "prefixItems" | "additionalProperties");
-        ASSERTIONS.iter().filter(|k| o.contains_key(**k)).all(|k| KIND_SCOPED.contains(k) || on_json(k))
-            && json::object(o, "properties").is_none_or(serde_json::Map::is_empty)
-    })
-}
-
-/// Keywords beside an implied shape apply to the `Other` variant too (`{enum: [...], properties: ...}`). Those of one
-/// kind are checked on the value of the union by its kind (`implied_checks`); any other is not checked. A `$ref` with
-/// keywords beside it is the `allOf` of the two, which the merged type and its members carry.
-pub(super) fn mixed(s: &Value) -> bool {
-    s.as_object().is_some_and(|o| {
-        inferred_kind(o).is_some()
-            && ASSERTIONS.iter().any(|k| {
-                let by_kind = KIND_SCOPED.contains(k) && !matches!(*k, "enum" | "const");
-                !matches!(*k, "items" | "prefixItems" | "additionalProperties") && !by_kind && o.contains_key(*k)
-            })
-    })
+        && ASSERTIONS.iter().any(|k| o.contains_key(*k))
 }
 
 /// Returns the count that keyword `k` of `s` sets (`minLength`, `maxContains`, ...).
@@ -902,5 +842,152 @@ mod tests {
         }
         let schema = json!({"type": "string", "contentMediaType": "application/json-seq", "contentSchema": {}});
         assert!(json_string_schema(schema.as_object().unwrap()).is_none());
+    }
+
+    /// Returns `v` as the object of a schema.
+    fn obj(v: &Value) -> &serde_json::Map<String, Value> {
+        v.as_object().expect("an object")
+    }
+
+    #[test]
+    fn decimal128_is_a_format_of_numbers_only() {
+        assert!(Constraints::own(&json!({"type": "number", "format": "decimal128"})).decimal128);
+        assert!(!Constraints::own(&json!({"type": "string", "format": "decimal128"})).decimal128);
+    }
+
+    /// A flag that either side sets stays set.
+    #[test]
+    fn merged_flags_keep_either_side() {
+        let mut c = Constraints::default();
+        c.merge(Constraints { unique_items: true, never: true, decimal128: true, ..Constraints::default() });
+        assert!(c.unique_items && c.never && c.decimal128);
+    }
+
+    /// A keyword of objects or arrays judges a value only beside a `type` that lists its kind. `if` always judges.
+    #[test]
+    fn a_keyword_of_one_kind_applies_beside_a_type_of_that_kind() {
+        let text = json!({"type": "string"});
+        assert!(applies(obj(&text), "if"));
+        assert!(!applies(obj(&text), "properties"));
+        assert!(!applies(obj(&json!({"type": ["string", "integer"]})), "properties"));
+        assert!(applies(obj(&json!({"type": ["string", "object"]})), "properties"));
+        assert!(applies(obj(&json!({"type": ["string", "array"]})), "contains"));
+        assert!(applies(obj(&json!({"minLength": 1})), "properties"));
+    }
+
+    #[test]
+    fn patterns_are_typed_beside_a_boolean_or_a_schema_of_other_names() {
+        for extra in [json!(false), json!(true), json!({"type": "string"})] {
+            let s = json!({"type": "object", "patternProperties": {"^x-": {}}, "additionalProperties": extra});
+            assert!(typed_patterns(&s).is_some(), "{extra}");
+        }
+        let s = json!({"type": "object", "patternProperties": {"^x-": {}}, "additionalProperties": 1});
+        assert!(typed_patterns(&s).is_none());
+    }
+
+    #[test]
+    fn a_whole_number_is_an_integer() {
+        assert_eq!(value_kind(&json!(-1)), JsonKind::Integer);
+        assert_eq!(value_kind(&json!(u64::MAX)), JsonKind::Integer);
+        assert_eq!(value_kind(&json!(1.5)), JsonKind::Number);
+    }
+
+    #[test]
+    fn registered_integer_formats_have_their_width() {
+        for (format, int) in [("int64", Int::I64), ("double-int", Int::I64), ("uint64", Int::U64), ("uint", Int::U64)] {
+            assert_eq!(int_format(format), Some(Ty::Leaf(Leaf::Int(int))), "{format}");
+        }
+    }
+
+    /// An `enum` beside a `type` that refuses one of its values is no union of its values. An integer is a number.
+    #[test]
+    fn an_enum_is_a_union_of_its_values_when_its_type_allows_each() {
+        assert!(values_union(obj(&json!({"type": "number", "enum": [1, 2.5]}))).is_some());
+        assert!(values_union(obj(&json!({"type": "string", "enum": ["a", 1]}))).is_none());
+        assert!(values_union(obj(&json!({"type": "integer", "enum": [1, 2.5]}))).is_none());
+        assert!(values_union(obj(&json!({"enum": ["a", 1]}))).is_some());
+        let union = values_union(obj(&json!({"enum": ["a", 1], "description": "A code"})));
+        assert_eq!(
+            union.map(Value::Object),
+            Some(json!({"description": "A code", "anyOf": [{"const": "a"}, {"const": 1}]})),
+            "the annotations stay, `enum` and `type` go"
+        );
+    }
+
+    /// `narrow` implies `wide` when every value that it allows is of a type of `wide`.
+    #[test]
+    fn a_narrow_schema_implies_the_types_of_a_wide_one() {
+        let implies = |wide: Value, narrow: Value| implied(&wide, &narrow);
+        assert!(implies(json!({"type": "integer"}), json!({"const": -1})));
+        assert!(implies(json!({"type": "number"}), json!({"const": 1.5})));
+        assert!(implies(json!({"type": "boolean"}), json!({"enum": [true, false]})));
+        assert!(implies(json!({"type": ["string", "null"]}), json!({"const": null})));
+        assert!(implies(json!({"type": ["string", "null"]}), json!({"type": "string", "maxLength": 5})));
+        assert!(!implies(json!({"type": "string"}), json!({"type": "integer"})));
+        assert!(!implies(json!({"type": "string"}), json!({"maxLength": 5})));
+        assert!(implies(json!({"type": "boolean"}), json!({"const": true})));
+        assert!(!implies(json!({"type": "integer"}), json!({"enum": []})));
+        assert!(!implies(json!({"type": "integer"}), json!({"enum": [1, "a"]})));
+    }
+
+    /// Keywords without `type` assert something unless an implied shape carries them.
+    #[test]
+    fn keywords_without_a_type_assert_unless_a_shape_carries_them() {
+        assert!(typeless_assertions(&json!({"minimum": 1.1})));
+        assert!(typeless_assertions(&json!({"enum": []})));
+        assert!(!typeless_assertions(&json!({"description": "A price."})));
+        assert!(!typeless_assertions(&json!({"additionalProperties": false, "minLength": 1})));
+        assert!(!typeless_assertions(&json!({"type": "number", "minimum": 1.1})));
+        assert!(!typeless_assertions(&json!({"enum": [{}], "properties": {"sku": {}}})));
+    }
+
+    /// The names that a schema evaluates: all of them with `additionalProperties`, or with `unevaluatedProperties`
+    /// further in. The same for items.
+    #[test]
+    fn additional_or_inner_unevaluated_keywords_evaluate_everything() {
+        let index = |_: &Value| 0;
+        let names = |s: Value, depth: usize| Evaluated::own(obj(&s), depth, &index).all;
+        assert!(names(json!({"additionalProperties": false}), 0));
+        assert!(!names(json!({"unevaluatedProperties": false}), 0));
+        assert!(names(json!({"unevaluatedProperties": false}), 1));
+        let items = |s: Value, depth: usize| EvaluatedItems::own(obj(&s), depth, &index).all;
+        assert!(items(json!({"items": false}), 0));
+        assert!(!items(json!({"unevaluatedItems": false}), 0));
+        assert!(items(json!({"unevaluatedItems": false}), 1));
+        let mut all = Evaluated::default();
+        all.merge(Evaluated { all: true, ..Evaluated::default() });
+        assert!(all.all);
+        let mut all = EvaluatedItems::default();
+        all.merge(EvaluatedItems { all: true, ..EvaluatedItems::default() });
+        assert!(all.all);
+    }
+
+    /// References in subschemas are collected, those in data or in `$defs` are not. A property may be named like a
+    /// keyword.
+    #[test]
+    fn references_are_collected_from_subschemas_only() {
+        let s = json!({"properties": {"enum": {"$ref": "#/a"}, "line": {"items": {"$ref": "#/b"}}},
+            "enum": [{"$ref": "#/c"}], "$defs": {"d": {"$ref": "#/d"}}, "allOf": [{"$ref": "#/e"}]});
+        let mut out = vec![];
+        references(&s, &["$ref"], &mut out);
+        out.sort_unstable();
+        assert_eq!(out, ["#/a", "#/b", "#/e"]);
+    }
+
+    #[test]
+    fn an_integer_enum_may_allow_null() {
+        assert_eq!(int_enum_values(obj(&json!({"type": ["integer", "null"], "enum": [1, null]}))), Some(vec![1]));
+    }
+
+    /// `properties` or `additionalProperties` imply an object, and `enum: [null]` replaces only a `type` that has
+    /// `null`.
+    #[test]
+    fn a_type_set_follows_the_keywords_without_type() {
+        assert_eq!(type_set(obj(&json!({"properties": {}}))).0, ["object"]);
+        assert_eq!(type_set(obj(&json!({"additionalProperties": {}}))).0, ["object"]);
+        assert_eq!(type_set(obj(&json!({"items": {}}))).0, ["array"]);
+        assert_eq!(type_set(obj(&json!({"prefixItems": []}))).0, ["array"]);
+        assert_eq!(type_set(obj(&json!({"type": "string", "enum": [null]}))).0, ["string"]);
+        assert_eq!(type_set(obj(&json!({"type": ["string", "null"], "enum": [null]}))).0, ["null"]);
     }
 }
