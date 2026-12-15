@@ -847,4 +847,197 @@ mod tests {
         assert_eq!(printed.matches("impl A {").count(), 2, "{printed}");
         assert_eq!(printed.matches("impl B {").count(), 1, "{printed}");
     }
+
+    /// Returns `tokens` printed as a library file, without spaces.
+    fn squashed(tokens: proc_macro2::TokenStream) -> String {
+        print("a.rs", tokens, false).unwrap().split_whitespace().collect()
+    }
+
+    /// Only a path that goes past `::honig::__private` names an item of it.
+    #[test]
+    fn a_bare_private_path_stays() {
+        assert_eq!(
+            squashed(quote::quote!(
+                type A = ::honig::__private;
+            )),
+            "typeA=::honig::__private;"
+        );
+        assert_eq!(
+            squashed(quote::quote!(
+                type A = __private;
+            )),
+            "typeA=__private;"
+        );
+    }
+
+    /// The items of `__private` in a trait are imported too.
+    #[test]
+    fn a_private_path_in_a_trait_is_short() {
+        let printed = squashed(quote::quote!(
+            trait T {
+                fn f() -> ::honig::__private::Value;
+            }
+        ));
+        assert_eq!(printed, "use::honig::__private::Value;traitT{fnf()->Value;}");
+    }
+
+    /// A module that defines or imports the name of a path of its parent keeps the path whole.
+    #[test]
+    fn a_name_of_the_module_keeps_a_parent_path_whole() {
+        let order = quote::quote!(
+            fn f() {
+                let _ = super::super::client::Order;
+            }
+        );
+        assert!(
+            squashed(quote::quote!(mod m { #order })).contains("use super::super::client;".replace(' ', "").as_str())
+        );
+        for own in [
+            quote::quote!(
+                fn client() {}
+            ),
+            quote::quote!(
+                use crate::x::client;
+            ),
+        ] {
+            let printed = squashed(quote::quote!(mod m { #own #order }));
+            assert!(printed.contains("super::super::client::Order"), "{printed}");
+        }
+    }
+
+    /// A name that the file uses at the start of a path, in a macro or in a trait keeps `__private::` on an item of
+    /// that name. The later names of a path take no name.
+    #[test]
+    fn a_name_of_the_file_keeps_a_private_path_whole() {
+        let value = quote::quote!(
+            fn g() -> ::honig::__private::Value {
+                todo!()
+            }
+        );
+        for taken in [
+            quote::quote!(
+                fn f() {
+                    Value::new();
+                }
+            ),
+            quote::quote!(
+                fn f() {
+                    m!(Value);
+                }
+            ),
+            quote::quote!(
+                trait T {
+                    fn f(v: Value);
+                }
+            ),
+        ] {
+            let printed = squashed(quote::quote!(#taken #value));
+            assert!(printed.contains("->__private::Value"), "{printed}");
+        }
+        let printed = squashed(quote::quote!(fn f() { a::Value::new(); } #value));
+        assert!(printed.contains("->Value"), "{printed}");
+    }
+
+    /// A generic parameter of an item of an impl or a trait keeps `__private::` on an item of its name.
+    #[test]
+    fn a_generic_of_an_impl_or_trait_item_keeps_a_private_path_whole() {
+        for item in [
+            quote::quote!(impl A { fn f<Value>(v: Value) -> ::honig::__private::Value { todo!() } }),
+            quote::quote!(
+                trait T {
+                    fn f<Value>(v: Value) -> ::honig::__private::Value;
+                }
+            ),
+        ] {
+            let printed = squashed(item);
+            assert!(printed.contains("->__private::Value"), "{printed}");
+        }
+    }
+
+    /// A generic parameter of an item of an impl or a trait is no name of the file: another item shortens a path to an
+    /// item of `__private` of its name.
+    #[test]
+    fn a_generic_of_an_impl_or_trait_item_leaves_other_items_short() {
+        let value = quote::quote!(
+            fn g() -> ::honig::__private::Value {
+                todo!()
+            }
+        );
+        for item in [
+            quote::quote!(impl A { fn f<Value>(v: Value) {} }),
+            quote::quote!(
+                trait T {
+                    fn f<Value>(v: Value);
+                }
+            ),
+        ] {
+            let printed = squashed(quote::quote!(#item #value));
+            assert!(printed.contains("->Value"), "{printed}");
+        }
+    }
+
+    /// A path of a parent module in a macro is short too, but after a `::` that makes it part of a longer path.
+    #[test]
+    fn a_parent_path_in_a_macro_is_short() {
+        let printed = squashed(quote::quote!(
+            mod m {
+                fn f() {
+                    m!(&super::super::client::Order);
+                }
+            }
+        ));
+        assert!(printed.contains("m!(&client::Order)"), "{printed}");
+        let printed = squashed(quote::quote!(
+            mod m {
+                fn f() {
+                    m!(super::super::super::client::Order);
+                }
+            }
+        ));
+        assert!(printed.contains("m!(super::super::super::client::Order)"), "{printed}");
+    }
+
+    /// A path starts after `:` alone, not after a name or `::`.
+    #[test]
+    fn a_path_starts_after_a_lone_colon() {
+        use proc_macro2::{Ident, Punct, Spacing, Span, TokenTree};
+        let colon = |spacing| TokenTree::Punct(Punct::new(':', spacing));
+        assert!(super::starts_path(&[]));
+        assert!(super::starts_path(&[colon(Spacing::Alone), colon(Spacing::Alone)]));
+        assert!(!super::starts_path(&[colon(Spacing::Joint), colon(Spacing::Alone)]));
+        assert!(!super::starts_path(&[TokenTree::Ident(Ident::new("a", Span::call_site()))]));
+    }
+
+    /// In a binary every bare `pub` is `pub(crate)`, in macros too. A restricted one stays.
+    #[test]
+    fn a_binary_makes_pub_crate_only() {
+        let printed: String = print("a.rs", quote::quote!(m! { pub struct A { pub x: u8, pub(super) y: u8 } }), true)
+            .unwrap()
+            .split_whitespace()
+            .collect();
+        assert!(printed.contains("pub(crate)structA{pub(crate)x:u8,pub(super)y:u8}"), "{printed}");
+    }
+
+    /// The digits of numbers in macros and attributes are grouped too.
+    #[test]
+    fn numbers_in_macros_and_attributes_are_grouped() {
+        let printed = squashed(quote::quote!(
+            #[a(1234567)]
+            fn f() {
+                m!(1234567);
+            }
+        ));
+        assert_eq!(printed.matches("1_234_567").count(), 2, "{printed}");
+    }
+
+    /// A type refers to itself as `Self` in its own enum and inherent impls, not in a trait impl.
+    #[test]
+    fn a_type_is_self_only_in_its_own_items() {
+        let printed = squashed(quote::quote! {
+            enum Tree { Node(Box<Tree>) }
+            impl Clone for Tree { fn clone(&self) -> Tree { todo!() } }
+        });
+        assert!(printed.contains("Node(Box<Self>)"), "{printed}");
+        assert!(printed.contains("fnclone(&self)->Tree"), "{printed}");
+    }
 }
