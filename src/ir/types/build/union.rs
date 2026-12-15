@@ -976,14 +976,11 @@ pub(crate) fn str_enum(values: &[&str]) -> Kind {
     let mut taken = reserved(&["Other"]);
     let mut seen_wire = BTreeSet::new();
     let wires: Vec<&str> = values.iter().copied().filter(|w| seen_wire.insert(*w)).collect();
-    // A leading sign is a word, as in `Minus1`: `-name` is `MinusName`, not a second `Name`.
-    let name = |w: &str| {
-        let word = |rest: &str| rest.starts_with(|c: char| c.is_ascii_alphabetic());
-        match w.split_at_checked(1) {
-            Some(("-", rest)) if word(rest) => Name::new(&format!("minus-{rest}")),
-            Some(("+", rest)) if word(rest) => Name::new(&format!("plus-{rest}")),
-            _ => Name::new(w),
-        }
+    // A leading sign is a word: `-name` is `MinusName`, not a second `Name`, and `+2` is `Plus2`, not `N2`.
+    let name = |w: &str| match w.split_at_checked(1) {
+        Some(("-", rest)) => Name::new(&format!("minus-{rest}")),
+        Some(("+", rest)) => Name::new(&format!("plus-{rest}")),
+        _ => Name::new(w),
     };
     let names = unique_sorted(wires.iter().map(|w| (name(w), (w.len(), *w))).collect(), &mut taken);
     let vs = names.into_iter().zip(wires).map(|(name, w)| EnumValue { name, wire: w.to_owned(), doc: None }).collect();
