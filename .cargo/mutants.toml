@@ -80,6 +80,8 @@ exclude_re = [
   'honig/src/scalar\.rs:\d+:\d+: replace <impl fmt::Display for NotScalar>::fmt ',
   # A leading comma on both sides: the text is still the same for equal values only.
   'honig/src/checks\.rs:\d+:\d+: replace > with >= in canonical$',
+  # The two halves of a fingerprint do not overlap: `|` and `^` join them alike.
+  'honig/src/canonical\.rs:\d+:\d+: replace \| with \^ in Fingerprint::finish$',
   # A field comes once: no two fields of a body have one index in the shape.
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace > with >= in after$',
   # One text field per shape: the text is written in order or not streamed, with the same bytes.
