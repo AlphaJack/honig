@@ -477,6 +477,8 @@ paths:
           links:
             # `label` is a string and `productId` an integer: the value is decoded from the JSON of the body.
             product: {operationId: getProduct, parameters: {productId: '$response.body#/label'}}
+            # The body as JSON is apart from the required `body` argument of `addOrderNote`.
+            note: {operationId: addOrderNote, parameters: {orderId: '$response.body#/label'}}
   /orders/copy:
     get:
       operationId: copyOrder
