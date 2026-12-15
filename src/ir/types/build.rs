@@ -1153,12 +1153,7 @@ impl<'a> Builder<'a> {
                     Some(ap @ Value::Object(m)) if !m.is_empty() && !o.contains_key("patternProperties") => Ty::Map(
                         Box::new(self.ty(ap, &join(ptr, "additionalProperties"), &hint.and(&Name::new("Value")))),
                     ),
-                    _ if t == Some("object")
-                        || o.contains_key("properties")
-                        || o.contains_key("additionalProperties") =>
-                    {
-                        Ty::Map(Box::new(Ty::Leaf(Leaf::Any)))
-                    }
+                    _ if t == Some("object") || o.contains_key("properties") => Ty::Map(Box::new(Ty::Leaf(Leaf::Any))),
                     _ => Ty::Leaf(Leaf::Any),
                 }
             }

@@ -278,3 +278,254 @@ fn a_lone_if_is_no_check() {
     let space = build(&json!({"S": {"type": "array", "if": {"contains": {"const": "a"}}}}));
     assert_eq!(space.defs.iter().map(|d| &d.name).collect::<Vec<_>>(), [&Name::new("S")]);
 }
+
+/// Returns each diagnostic of building `schemas`: its pointer and its message.
+fn diagnostics(schemas: &Value) -> Vec<(String, String)> {
+    let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+    let mut d = Diagnostics::default();
+    let mut b = Builder::new(&doc, &mut d, Reserved::default());
+    b.components();
+    b.finish();
+    d.iter().map(|x| (x.pointer.clone(), x.message.clone())).collect()
+}
+
+/// Runs `check` on a builder of a document with the components `schemas`, before it builds them.
+fn with_builder(schemas: &Value, check: impl FnOnce(&mut Builder<'_>)) {
+    let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+    let mut d = Diagnostics::default();
+    check(&mut Builder::new(&doc, &mut d, Reserved::default()));
+}
+
+/// Returns the type of the property `wire` of the struct `name`.
+fn field_ty<'a>(s: &'a TypeSpace, name: &str, wire: &str) -> &'a Ty {
+    let Kind::Struct(st) = &by_name(s, name).kind else { panic!("{name}: a struct") };
+    &st.fields.iter().find(|f| f.wire == wire).unwrap_or_else(|| panic!("no {wire}")).ty
+}
+
+/// A component renamed for a clash says which component keeps the name.
+#[test]
+fn a_renamed_component_names_the_one_that_keeps_its_name() {
+    let diags =
+        diagnostics(&json!({"Product": {"type": "string"}, "order": {"type": "string"}, "Order": {"type": "integer"}}));
+    let renamed: Vec<_> = diags.iter().filter(|(p, _)| p.starts_with("/components/schemas/")).collect();
+    assert!(
+        renamed
+            .iter()
+            .any(|(_, m)| m.contains("`/components/schemas/Order`") || m.contains("`/components/schemas/order`")),
+        "{diags:#?}"
+    );
+}
+
+/// An object of `x-enum-varnames` that names some values warns about the others.
+#[test]
+fn enum_names_that_miss_a_value_warn() {
+    let diags = diagnostics(&json!({"E": {"type": "integer", "enum": [1, 2], "x-enum-varnames": {"1": "One"}}}));
+    let at = "/components/schemas/E/x-enum-varnames";
+    assert!(diags.iter().any(|(p, m)| p == at && m.contains("names no value 2")), "{diags:#?}");
+}
+
+/// A JSON string is a newtype that decodes its text. A `const` one is a constant: no newtype.
+#[test]
+fn only_a_newtype_decodes_its_json_text() {
+    let content =
+        json!({"type": "string", "contentMediaType": "application/json", "contentSchema": {"type": "integer"}});
+    let mut fixed = content.clone();
+    fixed["const"] = json!("1");
+    let s = build(&json!({"Text": content, "Fixed": fixed,
+        "Order": {"type": "object", "properties": {"text": content, "fixed": fixed}}}));
+    for (name, json_string) in [("Text", true), ("Fixed", false), ("OrderText", true), ("OrderFixed", false)] {
+        assert_eq!(by_name(&s, name).json_string, json_string, "{name}");
+    }
+}
+
+/// A schema nested deeper than the bounds is typed and checked no further. The bounds themselves are in.
+#[test]
+fn a_schema_at_the_depth_bound_is_still_read() {
+    with_builder(&json!({"Code": {"minLength": 1}}), |b| {
+        assert!(b.evaluation::<Evaluated>(&json!(true), MAX_SCHEMA_DEPTH, None).is_some());
+        assert!(b.evaluation::<Evaluated>(&json!(true), MAX_SCHEMA_DEPTH + 1, None).is_none());
+        let min = |s: Value, depth: usize| b.constraints_at(&s, depth, "/x").min_length;
+        assert_eq!(min(json!({"minLength": 1}), MAX_SCHEMA_DEPTH), Some(1));
+        assert_eq!(min(json!({"minLength": 1}), MAX_SCHEMA_DEPTH + 1), None);
+        let last = MAX_SCHEMA_DEPTH;
+        assert_eq!(min(json!({"allOf": [{"minLength": 1}]}), last), None, "a member is one level deeper");
+        assert_eq!(min(json!({"$ref": "#/components/schemas/Code"}), last), None, "a target is one level deeper");
+        assert_eq!(min(json!({"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]}), last), None);
+        let items = b.constraints_at(&json!({"type": "array", "items": {"minLength": 1}}), last, "/x").items;
+        assert!(items.is_none(), "{items:?}");
+        b.depth = MAX_TYPE_DEPTH;
+        assert_eq!(b.ty(&json!({"type": "string"}), "/x", &Name::new("X")), Ty::Leaf(Leaf::String));
+        b.depth = MAX_TYPE_DEPTH + 1;
+        assert_matches!(b.ty(&json!({"type": "string"}), "/y", &Name::new("Y")), Ty::Named(_));
+    });
+}
+
+/// A `default` that no Rust literal writes is dropped with a warning.
+#[test]
+fn a_scalar_default_of_a_format_is_not_applied() {
+    let schemas = json!({"Order": {"type": "object", "properties": {"on": {"type": "string", "format": "date", "default": "2026-01-01"}}}});
+    let diags = diagnostics(&schemas);
+    assert!(diags.iter().any(|(_, m)| m.contains("no Rust literal of the type of the field writes it")), "{diags:#?}");
+    let s = build(&schemas);
+    let Kind::Struct(st) = &by_name(&s, "Order").kind else { panic!() };
+    assert_eq!(st.fields[0].default, None);
+}
+
+/// The `xml.name` of a body's schema is found through its `allOf` members.
+#[test]
+fn the_xml_name_of_a_root_goes_through_all_of() {
+    with_builder(&json!({"Order": {"type": "object", "xml": {"name": "order"}}}), |b| {
+        let root =
+            b.root_xml(&json!({"allOf": [{"$ref": "#/components/schemas/Order"}, {"description": "An order."}]}));
+        assert_eq!(root.name.as_deref(), Some("order"));
+    });
+}
+
+/// A type of yours inline warns once, also beside the warnings of other schemas.
+#[test]
+fn an_inline_type_of_yours_warns() {
+    let diags = diagnostics(&json!({"A": {"type": "integer", "enum": [1, 2], "x-enum-varnames": ["One", "Two"]},
+        "B": {"type": "object", "properties": {"sku": {"type": "string", "x-rust-type": "crate::Sku"}}}}));
+    let at = "/components/schemas/B/properties/sku/x-rust-type";
+    assert_eq!(diags.iter().filter(|(p, _)| p == at).count(), 1, "{diags:#?}");
+}
+
+/// A reference to a named type that accepts `null` accepts it too.
+#[test]
+fn a_reference_to_a_nullable_type_is_optional() {
+    let s = build(&json!({"Size": {"type": ["string", "null"], "enum": ["s", "m", null]},
+        "Order": {"type": "object", "required": ["size"], "properties": {"size": {"$ref": "#/components/schemas/Size"}}}}));
+    assert_matches!(field_ty(&s, "Order", "size"), Ty::Option(_));
+}
+
+/// An object without properties types its values; a schema of no kind takes any value.
+#[test]
+fn an_object_without_properties_is_a_map() {
+    let s = build(&json!({"Order": {"type": "object", "properties": {
+        "meta": {"type": "object", "additionalProperties": {}},
+        "tags": {"type": "object", "additionalProperties": {"type": "string"}},
+        "bag": {"type": "object"},
+        "any": {},
+        "mixed": {"enum": ["a", 1.5]},
+        "text": {"type": "string", "properties": {"a": {}}}
+    }}}));
+    for (wire, ty) in [
+        ("meta", "Map(Leaf(Any))"),
+        ("tags", "Map(Leaf(String))"),
+        ("bag", "Map(Leaf(Any))"),
+        ("any", "Leaf(Any)"),
+        ("text", "Leaf(String)"),
+    ] {
+        assert_eq!(format!("{:?}", field_ty(&s, "Order", wire)), ty, "{wire}");
+    }
+    assert_matches!(by_name(&s, "OrderMixed").kind, Kind::Union(_), "no string enum: 1.5 is a number");
+}
+
+/// `$dynamicRef` `#/components/schemas/Tree` resolves where evaluation came from when another resource declares the
+/// anchor of `Tree` and reaches it: its type is any value and its schema goes unchecked.
+#[test]
+fn a_dynamic_reference_that_varies_takes_any_value() {
+    let tree = json!({"$id": "https://example.com/tree", "$dynamicAnchor": "node", "type": "object",
+        "properties": {"children": {"type": "array", "items": {"$dynamicRef": "#/components/schemas/Tree"}}},
+        "$defs": {"label": {"type": "string"}}});
+    let varies = |other: Value| {
+        let schemas = json!({"Tree": tree, "Other": other, "Label": {"type": "string"}});
+        let s = build(&schemas);
+        let Ty::Vec(item) = field_ty(&s, "Tree", "children") else { panic!("a list") };
+        let unchecked =
+            diagnostics(&schemas).iter().any(|(p, m)| p == "/components/schemas/Tree" && m.contains("does not check"));
+        (**item == Ty::Leaf(Leaf::Any), unchecked)
+    };
+    let declares = |r: &str| json!({"$id": "https://example.com/other", "$dynamicAnchor": "node", "$ref": r});
+    assert_eq!(varies(declares("#/components/schemas/Tree")), (true, true), "reaches the target");
+    assert_eq!(varies(declares("#/components/schemas/Tree/$defs/label")), (true, true), "reaches inside the target");
+    assert_eq!(varies(declares("#/components/schemas/Label")), (false, false), "reaches elsewhere");
+    assert_eq!(varies(json!({"$id": "https://example.com/other", "$dynamicAnchor": "node"})), (false, false));
+}
+
+/// The anchor of a `$dynamicRef` is the one that its target declares, by a pointer or by the anchor's name.
+#[test]
+fn a_bookend_is_the_anchor_of_the_target() {
+    with_builder(
+        &json!({"Tree": {"$dynamicAnchor": "node"}, "Leaf": {"$anchor": "leaf", "$dynamicAnchor": "node"}}),
+        |b| {
+            let tree = Some("/components/schemas/Tree".to_owned());
+            assert_eq!(b.bookend("#/components/schemas/Tree"), (tree, Some("node".to_owned())));
+            assert_eq!(b.bookend("#node").1, Some("node".to_owned()));
+            assert_eq!(b.bookend("#leaf"), (Some("/components/schemas/Leaf".to_owned()), None));
+        },
+    );
+}
+
+/// An `allOf` member without `if` keeps its keywords beside a conditional union: its `dependentSchemas` are checked
+/// with those of the schema.
+#[test]
+fn a_member_without_if_keeps_its_keywords_beside_a_conditional_union() {
+    let order = json!({
+        "type": "object",
+        "properties": {"kind": {"type": "string"}, "coupon": {"type": "string"}, "discount": {"type": "integer"}},
+        "if": {"properties": {"kind": {"const": "sale"}}, "required": ["kind"]},
+        "then": {"required": ["coupon"]},
+        "dependentSchemas": {"coupon": {"required": ["discount"]}},
+        "allOf": [{"dependentSchemas": {"discount": {"required": ["coupon"]}}}],
+    });
+    with_builder(&json!({"Order": order}), |b| {
+        let c = b.constraints(&order, "/components/schemas/Order");
+        let names: Vec<_> = c.dependent_schemas.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["coupon", "discount"]);
+    });
+}
+
+/// A `oneOf` with a discriminator counts the branches a value decodes as only when two branches share a `type`.
+#[test]
+fn only_branches_of_one_type_are_counted() {
+    let method = json!({"properties": {"method": {"type": "string"}}, "required": ["method"]});
+    let mut card = method.clone();
+    card["type"] = json!("object");
+    let mut cash = method;
+    cash["type"] = json!("array");
+    let payment = |second: &str| {
+        json!({"oneOf": [{"$ref": "#/components/schemas/Card"}, {"$ref": format!("#/components/schemas/{second}")}],
+            "discriminator": {"propertyName": "method"}})
+    };
+    let schemas = json!({"Card": card, "Voucher": card, "Cash": cash});
+    with_builder(&schemas, |b| {
+        assert!(b.counted_one_of(&payment("Voucher")).is_some(), "two objects");
+        assert!(b.counted_one_of(&payment("Cash")).is_none(), "an object and an array");
+    });
+}
+
+/// An `enum` with a value that is no string is no string enum, even under `type: string`.
+#[test]
+fn a_string_enum_has_only_strings() {
+    let s = build(&json!({"Code": {"type": "string", "enum": ["a", 1]}}));
+    assert!(!matches!(by_name(&s, "Code").kind, Kind::StrEnum(_)), "{:?}", by_name(&s, "Code").kind);
+}
+
+/// `properties` make an object of a schema without `type` only: a string with `properties` is a string.
+#[test]
+fn properties_beside_another_type_make_no_struct() {
+    let s = build(&json!({"Label": {"type": "string", "properties": {"text": {}}}}));
+    assert!(!matches!(by_name(&s, "Label").kind, Kind::Struct(_)), "{:?}", by_name(&s, "Label").kind);
+}
+
+/// Whole numbers listed under `type: number` are no integer enum: the field is no type of its own.
+#[test]
+fn whole_numbers_of_a_number_type_are_no_int_enum() {
+    let s = build(&json!({"Order": {"type": "object", "properties": {"size": {"type": "number", "enum": [1, 2]}}}}));
+    assert!(!matches!(field_ty(&s, "Order", "size"), Ty::Named(_)), "{:?}", field_ty(&s, "Order", "size"));
+}
+
+/// `additionalProperties` types the values of a map unless patterns that no type stores judge some names: then each
+/// value is any value and the check judges it.
+#[test]
+fn additional_properties_type_a_map_without_patterns() {
+    let s = build(&json!({"Order": {"type": "object", "properties": {
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}},
+        "codes": {"type": "object", "additionalProperties": {"type": "string"},
+            "patternProperties": {"(": {"type": "integer"}}}
+    }}}));
+    for (wire, ty) in [("labels", "Map(Leaf(String))"), ("codes", "Map(Leaf(Any))")] {
+        assert_eq!(format!("{:?}", field_ty(&s, "Order", wire)), ty, "{wire}");
+    }
+}
