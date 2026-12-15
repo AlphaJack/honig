@@ -147,8 +147,7 @@ fn integer(v: &Value, at: &str, min: i128, max: i128) -> Fit {
     match whole {
         Some(i) if (min..=max).contains(&i) => Fit::Yes,
         Some(_) => refused(v, at, &format!("is not from {min} to {max}")),
-        None if n.as_f64().is_some_and(|f| f.fract() != 0.0) => refused(v, at, "is not an integer"),
-        None => Fit::Unknown,
+        None => refused(v, at, "is not an integer"),
     }
 }
 
@@ -165,14 +164,14 @@ fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &str, hops: usize) -> F
         Kind::StrEnum(values) if v.as_str().is_some_and(|s| values.iter().any(|e| e.wire == s)) => Fit::Yes,
         Kind::IntEnum(values) if values.iter().any(|(_, i)| json_equal(&Value::from(*i), v)) => Fit::Yes,
         Kind::StrEnum(_) | Kind::IntEnum(_) => refused(v, at, "is not one of the `enum` values"),
-        Kind::Struct(s) => object(defs, s, def.lenient, v, at, hops),
+        Kind::Struct(s) => object(defs, s, v, at, hops),
         Kind::Union(_) | Kind::Pending => Fit::Unknown,
     };
     Fit::all([keywords(&def.own, v, at), kind])
 }
 
-/// Returns whether `v` decodes as the struct `s`. A `lenient` one accepts properties that it does not declare.
-fn object(defs: &[TypeDef], s: &Struct, lenient: bool, v: &Value, at: &str, hops: usize) -> Fit {
+/// Returns whether `v` decodes as the struct `s`.
+fn object(defs: &[TypeDef], s: &Struct, v: &Value, at: &str, hops: usize) -> Fit {
     let Value::Object(members) = v else { return refused(v, at, "is not an object") };
     let fields = s.fields.iter().map(|f| match members.get(&f.wire) {
         Some(Value::Null) if !f.required || f.null_as_absent => Fit::Yes,
@@ -187,7 +186,6 @@ fn object(defs: &[TypeDef], s: &Struct, lenient: bool, v: &Value, at: &str, hops
         match &s.additional {
             _ if !s.patterns.is_empty() => Fit::Unknown,
             Some(t) => fits(defs, t, &s.additional_constraints, member, &join(at, k), hops),
-            None if s.closed && lenient => Fit::Unknown,
             None if s.closed => refused(v, at, &format!("has the property `{k}` that its schema does not declare")),
             None => Fit::Yes,
         }
@@ -209,7 +207,6 @@ fn keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
         min_items: None,
         max_items: None,
         unique_items: false,
-        never: false,
         min_properties: None,
         max_properties: None,
         items: None,
@@ -299,18 +296,28 @@ mod tests {
     use super::*;
     use crate::diag::Diagnostics;
     use crate::ir::names::{Name, Reserved};
-    use crate::ir::types::{Builder, TypeId};
+    use crate::ir::types::{Builder, Int, TypeId};
     use crate::json::Doc;
 
     /// Returns the fit of `value` as the type of the component `S` of `schemas`.
     fn fit(schemas: &Value, value: &Value) -> Fit {
+        fit_after(schemas, value, 0)
+    }
+
+    /// Returns the fit of `value` as the type of the component `S` of `schemas`, `hops` references deep.
+    fn fit_after(schemas: &Value, value: &Value, hops: usize) -> Fit {
         let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
         let mut diags = Diagnostics::default();
         let mut b = Builder::new(&doc, &mut diags, Reserved::default());
         b.components();
         let space = b.finish();
         let s = space.defs.iter().position(|d| d.name == Name::new("S")).expect("a component `S`");
-        fits(&space.defs, &Ty::Named(TypeId(s)), &Constraints::default(), value, "", 0)
+        fits(&space.defs, &Ty::Named(TypeId(s)), &Constraints::default(), value, "", hops)
+    }
+
+    /// Returns `No` at the root of the default with the reason `why`.
+    fn no(why: &str) -> Fit {
+        Fit::No(String::new(), why.to_owned())
     }
 
     #[test]
@@ -367,5 +374,125 @@ mod tests {
         assert_eq!(fit(&date, &json!({"on": "2026-01-01"})), Fit::Unknown);
         let union = json!({"S": {"oneOf": [{"type": "string"}, {"type": "integer"}]}});
         assert_eq!(fit(&union, &json!("a")), Fit::Unknown);
+    }
+
+    #[test]
+    fn a_chain_of_references_longer_than_the_alias_hops_cannot_be_judged() {
+        let none = Constraints::default();
+        let flag = Ty::Leaf(Leaf::Bool);
+        assert_eq!(fits(&[], &flag, &none, &json!(true), "", MAX_ALIAS_HOPS), Fit::Yes);
+        assert_eq!(fits(&[], &flag, &none, &json!(true), "", MAX_ALIAS_HOPS + 1), Fit::Unknown);
+        let s = json!({"S": {"type": "object", "properties": {"active": {"type": "boolean"}}}});
+        assert_eq!(fit_after(&s, &json!({"active": true}), MAX_ALIAS_HOPS - 1), Fit::Yes);
+        assert_eq!(fit_after(&s, &json!({"active": true}), MAX_ALIAS_HOPS), Fit::Unknown);
+    }
+
+    #[test]
+    fn a_fixed_list_fits_with_its_length() {
+        let none = Constraints::default();
+        let pair = Ty::Array(Box::new(Ty::Leaf(Leaf::Bool)), 2);
+        assert_eq!(fits(&[], &pair, &none, &json!([true, false]), "", 0), Fit::Yes);
+        assert_eq!(fits(&[], &pair, &none, &json!([true]), "", 0), no("`[true]` is not a list of 2 items"));
+        let tuple = Ty::Tuple(vec![Ty::Leaf(Leaf::Bool), Ty::Leaf(Leaf::String)]);
+        assert_eq!(fits(&[], &tuple, &none, &json!([true, "sku"]), "", 0), Fit::Yes);
+        assert_eq!(
+            fits(&[], &tuple, &none, &json!([true, 1]), "", 0),
+            Fit::No("/1".to_owned(), "`1` is not a string".to_owned())
+        );
+        assert_eq!(fits(&[], &tuple, &none, &json!([true]), "", 0), no("`[true]` is not a list of 2 items"));
+    }
+
+    #[test]
+    fn an_integer_fits_in_the_range_of_its_format() {
+        let none = Constraints::default();
+        let byte = Ty::Leaf(Leaf::Int(Int::I8));
+        assert_eq!(fits(&[], &byte, &none, &json!(127), "", 0), Fit::Yes);
+        assert_eq!(fits(&[], &byte, &none, &json!(2.0), "", 0), Fit::Yes);
+        assert_eq!(fits(&[], &byte, &none, &json!(128), "", 0), no("`128` is not from -128 to 127"));
+        assert_eq!(fits(&[], &byte, &none, &json!(1.5), "", 0), no("`1.5` is not an integer"));
+    }
+
+    #[test]
+    fn a_type_of_your_own_or_a_json_string_cannot_be_judged() {
+        let own = json!({"S": {"type": "string", "x-rust-type": "crate::domain::Sku"}});
+        assert_eq!(fit(&own, &json!(1)), Fit::Unknown);
+        let text = json!({"S": {"type": "string", "contentMediaType": "application/json", "contentSchema": {"type": "integer"}}});
+        assert_eq!(fit(&text, &json!(true)), Fit::Unknown);
+    }
+
+    #[test]
+    fn a_const_or_an_integer_enum_fits_with_one_of_its_values() {
+        let currency = json!({"S": {"const": "usd"}});
+        assert_eq!(fit(&currency, &json!("usd")), Fit::Yes);
+        assert!(matches!(fit(&currency, &json!("eur")), Fit::No(..)));
+        let quantity = json!({"S": {"type": "integer", "enum": [1, 2]}});
+        assert_eq!(fit(&quantity, &json!(2)), Fit::Yes);
+        assert_eq!(fit(&quantity, &json!(3)), no("`3` is not one of the `enum` values"));
+    }
+
+    #[test]
+    fn a_null_member_fits_only_an_optional_property() {
+        let s = json!({"S": {"type": "object", "required": ["sku"], "properties": {"sku": {"type": "string"}, "note": {"type": "string"}}}});
+        assert_eq!(fit(&s, &json!({"sku": "A", "note": null})), Fit::Yes);
+        assert_eq!(fit(&s, &json!({"sku": null})), Fit::No("/sku".to_owned(), "`null` is not a string".to_owned()));
+    }
+
+    #[test]
+    fn a_read_only_member_or_a_pattern_property_cannot_be_judged() {
+        let s = json!({"S": {"type": "object", "properties": {"id": {"type": "string", "readOnly": true}}}});
+        assert_eq!(fit(&s, &json!({"id": 1})), Fit::Unknown);
+        let s = json!({"S": {"type": "object", "patternProperties": {"^x-": {"type": "string"}}}});
+        assert_eq!(fit(&s, &json!({"x-note": 1})), Fit::Unknown);
+    }
+
+    #[test]
+    fn a_value_that_meets_each_judged_keyword_fits() {
+        let n = |x: i64| Some(serde_json::Number::from(x));
+        let none = Constraints::default;
+        let met = [
+            (Constraints { min_length: Some(1), ..none() }, json!("a")),
+            (Constraints { max_length: Some(1), ..none() }, json!("a")),
+            (Constraints { minimum: n(1), ..none() }, json!(1)),
+            (Constraints { maximum: n(1), ..none() }, json!(1)),
+            (Constraints { exclusive_minimum: n(1), ..none() }, json!(2)),
+            (Constraints { exclusive_maximum: n(1), ..none() }, json!(0)),
+            (Constraints { min_items: Some(1), ..none() }, json!([1])),
+            (Constraints { unique_items: true, ..none() }, json!([1, 2])),
+            (none(), json!([1, 1])),
+            (Constraints { min_properties: Some(1), ..none() }, json!({"a": 1})),
+            (Constraints { max_properties: Some(1), ..none() }, json!({"a": 1})),
+            (Constraints { items: Some(Box::new(Constraints { minimum: n(0), ..none() })), ..none() }, json!([1])),
+            (Constraints { required: vec!["a".to_owned()], ..none() }, json!({"a": 1})),
+            (Constraints { enum_values: Some(vec![json!("a")]), ..none() }, json!("a")),
+            (Constraints { const_value: Some(json!("a")), ..none() }, json!("a")),
+        ];
+        for (c, v) in met {
+            assert_eq!(keywords(&c, &v, ""), Fit::Yes, "{v} meets {c:?}");
+        }
+    }
+
+    #[test]
+    fn a_value_that_breaks_a_judged_keyword_is_refused() {
+        let n = |x: i64| Some(serde_json::Number::from(x));
+        let none = Constraints::default;
+        let short = Constraints { min_length: Some(2), ..none() };
+        assert_eq!(keywords(&short, &json!("a"), ""), no("`\"a\"` has 1 characters: at least 2 are allowed"));
+        let broken = [
+            (Constraints { minimum: n(1), ..none() }, json!(0), "is below the `minimum`"),
+            (Constraints { exclusive_minimum: n(1), ..none() }, json!(1), "is below the `minimum`"),
+            (Constraints { maximum: n(1), ..none() }, json!(2), "is above the `maximum`"),
+            (Constraints { exclusive_maximum: n(1), ..none() }, json!(1), "is above the `maximum`"),
+            (Constraints { unique_items: true, ..none() }, json!([1, 1]), "has two equal items"),
+            (Constraints { required: vec!["a".to_owned()], ..none() }, json!({}), "misses the required property `a`"),
+        ];
+        for (c, v, why) in broken {
+            assert_eq!(keywords(&c, &v, ""), no(&format!("`{v}` {why}")), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_pattern_that_does_not_compile_cannot_be_judged() {
+        let c = Constraints { pattern: Some("(".to_owned()), ..Constraints::default() };
+        assert_eq!(keywords(&c, &json!("a"), ""), Fit::Unknown);
     }
 }
