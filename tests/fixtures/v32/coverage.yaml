@@ -111,6 +111,13 @@ paths:
             application/json:
               schema: {type: object, properties: {bytes: {type: integer}}}
   x-paths-extension: true
+  /product-links:
+    get:
+      operationId: streamProductLinks
+      responses:
+        "200":
+          description: A link to each product, as it is found.
+          content: {application/jsonl: {itemSchema: {type: string, format: uri}}}
   /products:
     summary: Products collection
     description: All products

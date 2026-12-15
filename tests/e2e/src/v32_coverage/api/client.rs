@@ -3,10 +3,10 @@ use ::honig::__private::{
     self, BODY_LIMIT, BoxTransport, ClientCredentials, IntoArg, Message, Requirement,
     Serialization, Shape, Style, apply_auth, at_base, check_media_of,
     check_response_media, decode_header, encode_path, encode_query, first_header,
-    from_json_param, from_param, header_error, joined_header, json_decode, json_encode,
-    json_encode_unchecked, json_header, limited, new_request, operation_path,
-    propagate_trace, resendable, resolve_auth, response_parts, send_streaming, set_blob,
-    unexpected_status,
+    formats, from_json_param, from_param, header_error, joined_header, json_decode,
+    json_encode, json_encode_unchecked, json_header, limited, new_request,
+    operation_path, propagate_trace, resendable, resolve_auth, response_parts,
+    send_streaming, set_blob, unexpected_status,
 };
 use super::operations as ops;
 use super::types;
@@ -429,6 +429,65 @@ impl Client {
                 },
             )
             .await
+    }
+    pub async fn stream_product_links(
+        &self,
+    ) -> Result<
+        ::honig::Streamed<
+            ::honig::ItemStream<::honig::url::Url>,
+            ops::stream_product_links::Response,
+        >,
+        ::honig::ClientError,
+    > {
+        let credentials = self
+            .credentials
+            .resolve(ops::SECURITY_0, ops::Operation::StreamProductLinks)
+            .await?;
+        let mut req = ops::stream_product_links::encode_request(
+                &self.base_url,
+                &credentials,
+            )?
+            .map(::honig::Body::new);
+        propagate_trace(&mut req);
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| limited(
+            limit,
+            async move {
+                let (head, body, _) = response_parts(resp);
+                unexpected_status(head, body)
+            },
+        );
+        let resp = send_streaming(&self.transport, req).await?;
+        let status = resp.status().as_u16();
+        if resp.status() == ::honig::http::StatusCode::OK {
+            check_response_media(
+                resp.status(),
+                Message::content_type(&resp),
+                None,
+                &["application/jsonl"],
+            )?;
+            let body = resp.into_body().into_stream();
+            return Ok(
+                ::honig::Streamed::Stream(
+                    (::honig::ItemStream::new(
+                        Some(status),
+                        body,
+                        ::honig::Framing::JsonLines,
+                    ))
+                        .validated::<formats::Text<formats::format::Uri>>()
+                        .max_pattern_time(self.max_pattern_time)
+                        .max_item_bytes(self.max_body_bytes),
+                ),
+            );
+        }
+        let (head, body) = resp.into_parts();
+        let body = body.collect_within(self.max_body_bytes).await?;
+        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body));
+        let other: Result<ops::stream_product_links::Response, ::honig::ClientError> = decode(
+                resp,
+            )
+            .await;
+        Ok(::honig::Streamed::Whole(other?))
     }
     /// List products
     pub async fn list_products(

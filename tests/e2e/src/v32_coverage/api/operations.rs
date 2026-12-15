@@ -51,6 +51,7 @@ pub enum Operation {
     GetBlob,
     PutBlob,
     AppendBlob,
+    StreamProductLinks,
     ListProducts,
     CreateProduct,
     SearchProducts,
@@ -1326,6 +1327,130 @@ pub mod append_blob {
                     json_encode_unchecked(body)?,
                 ),
             )
+        }
+    }
+}
+pub mod stream_product_links {
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
+        set_items,
+    };
+    use ::honig::http;
+    pub const NAME: &str = "stream_product_links";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/product-links";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// A link to each product, as it is found.
+        Ok(::honig::Items<::honig::url::Url>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<::honig::url::Url>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<::honig::url::Url>) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub fn encode_request(
+        base_url: &str,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let mut path = String::from(base_url);
+        path.push_str("/product-links");
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/jsonl"),
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(
+                    &mut r,
+                    "application/jsonl",
+                    body,
+                    ::honig::Framing::JsonLines,
+                )?;
+                r
+            })
         }
     }
 }
