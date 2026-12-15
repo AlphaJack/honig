@@ -419,4 +419,13 @@ mod tests {
         assert_eq!(part("<a>x</a>", "application/xml"), None);
         assert_eq!(part("<a><b>1</b></a>", "text/plain"), None, "not declared XML");
     }
+
+    /// Only an object keyed `0` to `n-1` is a list of its values. Any other object, the empty one too, is one item.
+    #[test]
+    fn only_an_object_of_indexes_is_a_list() {
+        let list = |v: Value| Vec::<Value>::deserialize(Coerce(v)).unwrap();
+        assert_eq!(list(serde_json::json!({"1": "b", "0": "a"})), [serde_json::json!("a"), serde_json::json!("b")]);
+        assert_eq!(list(serde_json::json!({"a": 1})), [serde_json::json!({"a": 1})]);
+        assert_eq!(list(serde_json::json!({})), [serde_json::json!({})]);
+    }
 }

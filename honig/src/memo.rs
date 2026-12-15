@@ -204,4 +204,12 @@ mod tests {
         assert_eq!(Memo::open::<u8>(&v).recorded(), None);
         STATE.with_borrow(|state| assert!(state.is_none()));
     }
+
+    /// A value stored again is the stored value.
+    #[test]
+    fn a_value_stored_again_is_the_same() {
+        let v = Content::U64(1);
+        let (a, b) = (Memo::open::<u8>(&v), Memo::open::<u8>(&v));
+        assert_eq!(a.at.1, b.at.1);
+    }
 }

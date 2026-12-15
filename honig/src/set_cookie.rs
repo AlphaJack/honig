@@ -101,4 +101,10 @@ mod tests {
         assert_eq!(serde_json::from_value::<SetCookie>(serde_json::json!("a=1")).unwrap(), SetCookie::new("a=1"));
         assert!(SetCookie::hidden().is_hidden() && SetCookie::hidden().cookies().is_none());
     }
+
+    #[test]
+    fn cookies_that_arrived_are_not_hidden() {
+        assert!(!SetCookie::new("a=1").is_hidden());
+        assert!(SetCookie(None).is_hidden());
+    }
 }

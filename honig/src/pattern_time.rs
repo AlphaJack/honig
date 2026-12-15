@@ -68,4 +68,12 @@ mod tests {
         let limited = super::limited(None, std::future::ready([0_u8; 1024]));
         assert!(size_of_val(&limited) < 2 * size_of::<Ready<[u8; 1024]>>(), "{} bytes", size_of_val(&limited));
     }
+
+    /// The limit is back to the caller's once `within` returns.
+    #[test]
+    fn the_limit_ends_with_within() {
+        let limit = Some(std::time::Duration::from_secs(1));
+        assert_eq!(super::within(limit, || super::LIMIT.get()), limit);
+        assert_eq!(super::LIMIT.get(), None);
+    }
 }

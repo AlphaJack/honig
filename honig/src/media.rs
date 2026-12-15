@@ -250,4 +250,10 @@ mod tests {
         }
         assert!(!super::json_type("text/plain"));
     }
+
+    /// The type of a range must match the type offered: `text/json` accepts no `application/json`.
+    #[test]
+    fn a_range_of_another_type_accepts_nothing() {
+        assert_eq!(negotiate(Some("text/json"), &OFFERED), None);
+    }
 }

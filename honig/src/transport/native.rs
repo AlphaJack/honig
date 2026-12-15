@@ -207,6 +207,18 @@ mod tests {
         let mut beats = heartbeat(Quiet, Duration::from_millis(10), || 0);
         assert_eq!(crate::block_on(std::future::poll_fn(|cx| Pin::new(&mut beats).poll_next(cx))), Some(0));
     }
+
+    /// The clock moves on.
+    #[cfg(all(feature = "client", feature = "base64"))]
+    #[test]
+    fn the_clock_moves_on() {
+        let start = now();
+        let wait = Instant::now();
+        while wait.elapsed() < Duration::from_millis(1) {
+            std::hint::spin_loop();
+        }
+        assert!(now() > start);
+    }
 }
 
 /// The transports of the browser: none outside wasm32, where `GlooTransport` sends through `fetch`.

@@ -1166,4 +1166,13 @@ mod tests {
                 .collect();
         assert_eq!(texts, ["7", "-7", "1.5", "", ""]);
     }
+
+    /// An object without a field that must be present cannot fit.
+    #[test]
+    fn a_missing_field_does_not_fit() {
+        let v = Content::Map(vec![("a".into(), Content::U64(1))]);
+        assert!(!fits_fields(&v, &[("b", true, &[])]));
+        assert!(fits_fields(&v, &[("a", true, &[])]));
+        assert_eq!(NoMatch.to_string(), "does not match");
+    }
 }

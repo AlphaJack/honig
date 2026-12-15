@@ -176,4 +176,14 @@ mod tests {
         assert_eq!(scalar_text(&Kind::Wax).as_deref(), Some("Wax"));
         assert_eq!((scalar_text(&()), scalar_text(&Unit), scalar_text(&Bytes)), (None, None, None));
     }
+
+    /// A variant with a value is no scalar.
+    #[test]
+    fn a_variant_with_a_value_is_no_scalar() {
+        #[derive(Serialize)]
+        enum Size {
+            Jar(u8),
+        }
+        assert_eq!(scalar_text(&Size::Jar(1)), None);
+    }
 }

@@ -387,4 +387,34 @@ mod tests {
         assert_eq!(read.map(|d| d.to_string()), Ok("-7".to_owned()));
         assert_eq!("x".parse::<Decimal>().unwrap_err().to_string(), "is not a decimal number");
     }
+
+    /// Text of an exponent past `i64` is equal to itself, by its text.
+    #[test]
+    fn a_number_past_the_exponents_equals_its_text() {
+        let huge: Decimal = "1e99999999999999999999".parse().unwrap();
+        assert_eq!(huge, huge.clone());
+    }
+
+    /// Different numbers hash apart.
+    #[test]
+    fn different_numbers_hash_apart() {
+        use std::hash::BuildHasher as _;
+        let state = std::hash::RandomState::new();
+        let hash = |text: &str| state.hash_one(text.parse::<Decimal>().unwrap());
+        assert_ne!(hash("1"), hash("2"));
+    }
+
+    #[test]
+    fn a_decimal_reads_as_its_f64() {
+        assert!(("1.5".parse::<Decimal>().unwrap().as_f64() - 1.5).abs() < f64::EPSILON);
+    }
+
+    /// A `u64` that a deserializer gives is a decimal of its digits.
+    #[test]
+    fn a_u64_is_its_digits() {
+        use serde::de::IntoDeserializer;
+        let read = Decimal::deserialize(IntoDeserializer::<de::value::Error>::into_deserializer(5_u64));
+        assert_eq!(read.map(|d| d.to_string()), Ok("5".to_owned()));
+        assert_eq!(AsRef::<Decimal>::as_ref(&Decimal128::from(7_u64)).as_str(), "7");
+    }
 }

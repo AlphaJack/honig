@@ -566,4 +566,13 @@ mod tests {
         assert_eq!(nanoseconds("2024-06-19T08:30:06.5+01:00"), "2024-06-19T08:30:06.5+01:00");
         assert_eq!(nanoseconds("08:30:06"), "08:30:06");
     }
+
+    /// A list of another length says how many items it needs. A map keeps every member.
+    #[test]
+    fn a_fixed_list_names_its_length_and_a_map_keeps_its_members() {
+        let err = read::<[i64; 2], Exactly<Plain, 2>>("[1]").unwrap_err();
+        assert!(err.to_string().contains("expected 2 items"), "{err}");
+        let map = read::<std::collections::BTreeMap<String, i64>, Values<Plain>>(r#"{"a": 1}"#).unwrap();
+        assert_eq!(map.get("a"), Some(&1));
+    }
 }
