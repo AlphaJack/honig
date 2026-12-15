@@ -747,4 +747,103 @@ mod tests {
         assert_eq!(fingerprint(&boxed), fingerprint(&json!({"Box": {"depth": 1, "width": 2}})));
         assert_eq!(fingerprint(&Shape::Pair(1, 2)), fingerprint(&json!({"Pair": [1, 2]})));
     }
+
+    /// Returns the fingerprint of the canonical text of `v`, written without a serializer. An object's is not this.
+    fn of_text(v: &serde_json::Value) -> u128 {
+        let mut out = super::Fingerprint::new();
+        super::canonical(v, &mut out);
+        out.finish()
+    }
+
+    /// Bytes, as `serde_bytes` serializes them.
+    struct Bytes(&'static [u8]);
+
+    impl serde::Serialize for Bytes {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            s.serialize_bytes(self.0)
+        }
+    }
+
+    /// Each type of value is hashed as the canonical text of its JSON.
+    #[test]
+    fn each_type_is_hashed_as_its_text() {
+        #[derive(serde::Serialize)]
+        struct Unit;
+        #[derive(serde::Serialize)]
+        struct Sku(u8);
+        #[derive(serde::Serialize)]
+        struct Pair(u8, u8);
+        #[derive(serde::Serialize)]
+        enum Shape {
+            Empty,
+        }
+        assert_eq!(fingerprint(&true), Some(of_text(&json!(true))));
+        assert_eq!(fingerprint(&-5_i128), Some(of_text(&json!(-5))));
+        assert_eq!(fingerprint(&i128::from(u64::MAX)), Some(of_text(&json!(u64::MAX))));
+        assert_eq!(fingerprint(&5_u128), Some(of_text(&json!(5))));
+        assert_eq!(fingerprint(&1.5_f32), Some(of_text(&json!(1.5))));
+        assert_eq!(fingerprint(&'a'), Some(of_text(&json!("a"))));
+        assert_eq!(fingerprint(&Bytes(&[1, 2, 3])), Some(of_text(&json!([1, 2, 3]))));
+        assert_eq!(fingerprint(&None::<u8>), Some(of_text(&json!(null))));
+        assert_eq!(fingerprint(&Some(1)), Some(of_text(&json!(1))));
+        assert_eq!(fingerprint(&Unit), Some(of_text(&json!(null))));
+        assert_eq!(fingerprint(&Shape::Empty), Some(of_text(&json!("Empty"))));
+        assert_eq!(fingerprint(&Sku(7)), Some(of_text(&json!(7))));
+        assert_eq!(fingerprint(&(1, "a")), Some(of_text(&json!([1, "a"]))));
+        assert_eq!(fingerprint(&Pair(1, 2)), Some(of_text(&json!([1, 2]))));
+        assert_eq!(fingerprint(&u128::MAX), None, "past the numbers of JSON");
+    }
+
+    /// An object of one member, `key: 1`.
+    struct Keyed<K>(K);
+
+    impl<K: serde::Serialize> serde::Serialize for Keyed<K> {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            use serde::ser::SerializeMap as _;
+            let mut map = s.serialize_map(Some(1))?;
+            map.serialize_entry(&self.0, &1)?;
+            map.end()
+        }
+    }
+
+    /// A key is a string, or a number, bool or char as its text in quotes. Any other key has no JSON form.
+    #[test]
+    fn a_key_is_hashed_as_its_text() {
+        #[derive(serde::Serialize)]
+        struct Unit;
+        #[derive(serde::Serialize)]
+        struct Sku(u8);
+        #[derive(serde::Serialize)]
+        enum Shape {
+            Jar(u8),
+        }
+        assert_eq!(fingerprint(&Keyed(7)), fingerprint(&json!({"7": 1})));
+        assert_eq!(fingerprint(&Keyed(true)), fingerprint(&json!({"true": 1})));
+        assert_eq!(fingerprint(&Keyed('a')), fingerprint(&json!({"a": 1})));
+        assert_eq!(fingerprint(&Keyed(Sku(7))), fingerprint(&json!({"7": 1})));
+        assert_eq!(fingerprint(&Keyed(1.5_f32)), None);
+        assert_eq!(fingerprint(&Keyed(1.5_f64)), None);
+        assert_eq!(fingerprint(&Keyed(Bytes(b"a"))), None);
+        assert_eq!(fingerprint(&Keyed(None::<u8>)), None);
+        assert_eq!(fingerprint(&Keyed(Some(1))), None);
+        assert_eq!(fingerprint(&Keyed(())), None);
+        assert_eq!(fingerprint(&Keyed(Unit)), None);
+        assert_eq!(fingerprint(&Keyed(Shape::Jar(1))), None);
+    }
+
+    /// Items are separated by commas, and only between them.
+    #[test]
+    fn items_are_separated_by_commas() {
+        assert_eq!(super::text(&json!([1, [2, 3]])), "[1,[2,3]]");
+    }
+
+    /// The first hash of a fingerprint is its high 64 bits and the second its low ones.
+    #[test]
+    fn a_fingerprint_is_both_hashes() {
+        use std::hash::Hasher as _;
+        let mut out = super::Fingerprint::new();
+        super::Sink::text(&mut out, "1");
+        let both = out.finish();
+        assert_eq!((both >> 64, both & u128::from(u64::MAX)), (u128::from(out.0.finish()), u128::from(out.1.finish())));
+    }
 }
