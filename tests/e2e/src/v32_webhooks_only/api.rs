@@ -38,4 +38,4 @@ pub mod operations;
 pub mod server;
 pub use server::{Api, Problem, webhooks};
 pub mod client;
-pub use client::{Client, Credentials, WebhookClient};
+pub use client::{Client, WebhookClient};
