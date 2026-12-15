@@ -238,10 +238,10 @@ impl Builder<'_> {
         let i = *self.subschema_index.borrow_mut().entry((at.clone(), schema.to_string())).or_insert(n);
         if i == n {
             subschemas.push((schema.clone(), at, named));
-        } else if let Some(queued) = subschemas.get_mut(i).filter(|q| shortest_first(&named) < shortest_first(&q.2)) {
+        } else if let Some(queued) = subschemas.get_mut(i) {
             // One schema queued from several places is named after the shortest of their pointers, then the first in
             // order, whichever came first.
-            queued.2 = named;
+            queued.2 = std::cmp::min_by_key(std::mem::take(&mut queued.2), named, |n| shortest_first(n));
         }
         i
     }
@@ -455,10 +455,9 @@ impl Builder<'_> {
             let (b, bptr) = &variants[0];
             return Some(Kind::Alias(self.ty(b, bptr, name)));
         }
-        // An untitled inline branch is numbered by the sorted text of its schema, so a reorder of the branches renames
-        // none of them.
         let texts: Vec<String> = variants.iter().map(|(b, _)| json::sorted_text(b)).collect();
-        let rank = |i: usize| texts.iter().filter(|t| texts.get(i).is_some_and(|own| *t < own)).count() + 1;
+        let ranks = text_ranks(&texts);
+        let rank = |i: usize| ranks.get(&i).copied().unwrap_or(i);
         let first = self.defs.len();
         let mut named = vec![];
         for (i, (b, bptr)) in variants.iter().enumerate() {
@@ -1240,5 +1239,257 @@ impl Builder<'_> {
                 ),
             );
         }
+    }
+}
+
+/// The rank of each branch, from 1, by `texts`, the sorted text of its schema: an untitled inline branch is numbered by
+/// it, so a reorder of the branches renames none of them.
+fn text_ranks(texts: &[String]) -> BTreeMap<usize, usize> {
+    let mut by_text: Vec<usize> = (0..texts.len()).collect();
+    by_text.sort_by_key(|i| texts.get(*i));
+    by_text.into_iter().zip(1..).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::diag::Diagnostics;
+    use crate::ir::names::Reserved;
+    use crate::ir::types::TypeId;
+    use crate::ir::types::build::keywords::MAX_ALIAS_HOPS;
+    use crate::json::Doc;
+
+    /// Returns the types of the components `schemas`.
+    fn build(schemas: &Value) -> Vec<TypeDef> {
+        let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+        let mut d = Diagnostics::default();
+        let mut b = Builder::new(&doc, &mut d, Reserved::default());
+        b.components();
+        b.finish().defs
+    }
+
+    /// Returns the index of the type `name` among `defs`.
+    fn id(defs: &[TypeDef], name: &str) -> usize {
+        defs.iter().position(|d| d.name == Name::new(name)).unwrap_or_else(|| panic!("no {name}"))
+    }
+
+    /// Runs `check` on a builder of a document with the components `schemas`, before it builds them.
+    fn with_builder(schemas: &Value, check: impl FnOnce(&mut Builder<'_>)) {
+        let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+        let mut d = Diagnostics::default();
+        check(&mut Builder::new(&doc, &mut d, Reserved::default()));
+    }
+
+    /// Returns the union `name` of `defs`.
+    fn union<'a>(defs: &'a [TypeDef], name: &str) -> &'a Union {
+        let Kind::Union(u) = &defs[id(defs, name)].kind else { panic!("{name}: a union") };
+        u
+    }
+
+    /// Returns the variant names of the union `name` of `defs`.
+    fn variant_names(defs: &[TypeDef], name: &str) -> Vec<String> {
+        union(defs, name).variants.iter().map(|v| v.name.key()).collect()
+    }
+
+    /// Beside `patternProperties` that no struct stores, `additionalProperties` judges only the names that no pattern
+    /// matches: the struct stores any value.
+    #[test]
+    fn additional_properties_beside_unstored_patterns_store_any_value() {
+        let defs = build(&json!({"Order": {"type": "object", "properties": {"sku": {}},
+            "patternProperties": {"(": {"type": "integer"}}, "additionalProperties": {"type": "string"}}}));
+        let Kind::Struct(st) = &defs[id(&defs, "Order")].kind else { panic!("a struct") };
+        assert_eq!(st.additional, Some(Ty::Leaf(Leaf::Any)));
+    }
+
+    /// A union reaches itself through a branch, or through a chain of unions no longer than the alias hops.
+    #[test]
+    fn a_union_reaches_itself_through_its_branches() {
+        let chain = |n: usize| {
+            let schemas: serde_json::Map<String, Value> = (0..n)
+                .map(|i| (format!("U{i}"), json!({"oneOf": [{"$ref": format!("#/components/schemas/U{}", (i + 1) % n)}, {"type": "string"}]})))
+                .collect();
+            Value::Object(schemas)
+        };
+        for (n, reaches) in [(1, true), (2, true), (MAX_ALIAS_HOPS, true), (MAX_ALIAS_HOPS + 1, false)] {
+            with_builder(&chain(n), |b| {
+                let u0 = b.doc.root["components"]["schemas"]["U0"].clone();
+                assert_eq!(b.branches_reach(&u0, "/components/schemas/U0", 0), reaches, "a cycle of {n}");
+                assert!(!b.branches_reach(&u0, "/components/schemas/Other", 0), "a cycle of {n} misses Other");
+            });
+        }
+    }
+
+    /// A nested pure `allOf` is lifted out up to the depth bound.
+    #[test]
+    fn nested_all_of_members_are_lifted_up_to_the_depth_bound() {
+        with_builder(&json!({}), |b| {
+            let inner = || json!({"allOf": [{"minLength": 1}]});
+            let outer = json!({"allOf": [inner()]});
+            assert_eq!(b.flat_members(&[inner()], MAX_SCHEMA_DEPTH - 1), [json!({"minLength": 1})]);
+            assert_eq!(b.flat_members(&[inner()], MAX_SCHEMA_DEPTH), [inner()]);
+            assert_eq!(b.flat_members(&[outer], MAX_SCHEMA_DEPTH - 1), [inner()]);
+        });
+    }
+
+    /// The keywords beside a union are in every branch only when they are object keywords that it distributes.
+    #[test]
+    fn keywords_beside_a_union_are_in_every_branch_only_when_distributed() {
+        with_builder(&json!({}), |b| {
+            let union = json!({"oneOf": [{"type": "object"}, {"type": "object"}], "properties": {"sku": {}}});
+            assert!(b.in_every_branch(&union, &json!({"properties": {"sku": {}}}), "/x"));
+            assert!(!b.in_every_branch(&union, &json!({"minProperties": 1}), "/x"));
+            assert!(!b.in_every_branch(&json!({"properties": {"sku": {}}}), &json!({"properties": {"sku": {}}}), "/x"));
+        });
+    }
+
+    /// A pointer through the `allOf: [{$ref}, rest]` of a `$ref` with siblings is the pointer of the object that holds
+    /// the `$ref`.
+    #[test]
+    fn a_pointer_through_a_ref_with_siblings_is_written_without_its_all_of() {
+        let schemas = json!({"Order": {"$ref": "#/components/schemas/Base", "oneOf": [{}, {}]}, "Base": {"allOf": [{}, {}], "oneOf": [{}, {}]}});
+        with_builder(&schemas, |b| {
+            assert_eq!(b.written("/components/schemas/Order/allOf/1/oneOf"), "/components/schemas/Order/oneOf");
+            assert_eq!(b.written("/components/schemas/Base/allOf/1"), "/components/schemas/Base/allOf/1");
+            assert_eq!(b.written("/components/schemas/Base/oneOf/1"), "/components/schemas/Base/oneOf/1");
+        });
+    }
+
+    /// Members with the same text keep their order.
+    #[test]
+    fn twin_members_rank_in_their_order() {
+        with_builder(&json!({"Order": {"allOf": [{"minLength": 1}, {"minLength": 1}, {"maxLength": 1}]}}), |b| {
+            let at = "/components/schemas/Order/allOf";
+            let ranks: Vec<_> = (0..3).map(|i| b.member_rank(at, i)).collect();
+            assert_eq!(ranks, [Some(1), Some(2), Some(0)]);
+        });
+    }
+
+    /// The merged struct of an `allOf` stores the names that `patternProperties` of a member judges, and the
+    /// `additionalProperties` of a member without patterns.
+    #[test]
+    fn a_merged_all_of_stores_what_its_members_judge() {
+        let defs = build(&json!({
+            "Judged": {"allOf": [{"type": "object", "properties": {"a": {}}, "patternProperties": {"^x-": {}}}, {"properties": {"b": {}}}]},
+            "Extra": {"allOf": [{"type": "object", "properties": {"a": {}}, "additionalProperties": {"type": "string"}}, {"properties": {"b": {}}}]}
+        }));
+        let additional = |name: &str| {
+            let Kind::Struct(st) = &defs[id(&defs, name)].kind else { panic!("{name}: a struct") };
+            st.additional.clone()
+        };
+        assert_eq!(additional("Judged"), Some(Ty::Leaf(Leaf::Any)));
+        assert_eq!(additional("Extra"), Some(Ty::Leaf(Leaf::String)));
+    }
+
+    /// An `allOf` of non-objects is the first member, narrowed to the types that every member allows.
+    #[test]
+    fn an_all_of_of_scalars_narrows_its_types() {
+        let defs = build(&json!({
+            "Wide": {"type": ["string", "integer"]},
+            "Same": {"allOf": [{"$ref": "#/components/schemas/Wide"}, {"type": ["string", "integer"]}]},
+            "Null": {"allOf": [{"type": ["string", "null"]}, {"type": "string", "enum": ["a", null]}]}
+        }));
+        let alias = |name: &str| {
+            let Kind::Alias(t) = &defs[id(&defs, name)].kind else { panic!("{name}: an alias") };
+            t.clone()
+        };
+        assert_eq!(alias("Same"), Ty::Named(TypeId(id(&defs, "Wide"))));
+        assert_eq!(alias("Null"), Ty::Option(Box::new(Ty::Leaf(Leaf::String))));
+    }
+
+    /// Untitled inline branches are numbered by the sorted text of their schemas: the first keeps the bare name.
+    #[test]
+    fn untitled_branches_are_numbered_by_their_text() {
+        let defs = build(
+            &json!({"Order": {"oneOf": [{"type": "object", "minProperties": 2}, {"type": "object", "maxProperties": 1}]}}),
+        );
+        assert_eq!(variant_names(&defs, "Order"), ["Object2", "Object"]);
+    }
+
+    /// Branches that each take any value stay: none is next to a typed branch.
+    #[test]
+    fn branches_that_take_any_value_alone_stay() {
+        let defs = build(&json!({"Note": {"oneOf": [{"$comment": "one"}, {"description": "two"}]}}));
+        assert_eq!(union(&defs, "Note").variants.len(), 2);
+    }
+
+    /// A `type` list of distinct kinds picks by kind, an integer before a number.
+    #[test]
+    fn a_type_list_picks_its_variant_by_kind() {
+        let defs = build(&json!({"Amount": {"type": ["integer", "number"]}}));
+        assert_eq!(union(&defs, "Amount").mode, UnionMode::ByKind);
+    }
+
+    /// A union whose branch is a type still being built picks by kind once every type is built.
+    #[test]
+    fn a_union_of_a_type_built_later_picks_by_kind() {
+        let defs = build(&json!({"Late": {"oneOf": [{"$ref": "#/components/schemas/Later"}, {"type": "string"}]},
+            "Later": {"type": "object", "properties": {"late": {"$ref": "#/components/schemas/Late"}}}}));
+        assert_eq!(union(&defs, "Late").mode, UnionMode::ByKind);
+    }
+
+    /// The branches beside `null` are the branches that are not only `null`.
+    #[test]
+    fn the_branches_beside_null_leave_out_null() {
+        let s = json!({"anyOf": [{"type": "integer", "maximum": 10}, {"type": "null"}]});
+        assert_eq!(only_non_null_branch(&s), [&json!({"type": "integer", "maximum": 10})]);
+    }
+
+    /// Variant names lose the prefix that they all share.
+    #[test]
+    fn variants_lose_their_common_prefix() {
+        let event = |e: &str| json!({"type": "object", "properties": {e: {}}, "required": [e]});
+        let defs = build(&json!({
+            "OrderCreated": event("created"), "OrderPaid": event("paid"), "OrderShipped": event("shipped"),
+            "OrderEvent": {"oneOf": [{"$ref": "#/components/schemas/OrderCreated"}, {"$ref": "#/components/schemas/OrderPaid"},
+                {"$ref": "#/components/schemas/OrderShipped"}]}
+        }));
+        assert_eq!(variant_names(&defs, "OrderEvent"), ["Created", "Paid", "Shipped"]);
+    }
+
+    /// A `const` number is an integer when it is whole, negative too.
+    #[test]
+    fn a_const_number_is_an_integer_when_whole() {
+        assert_eq!(const_ty(&json!(-1)), Ty::Leaf(Leaf::Int(Int::I64)));
+        assert_eq!(const_ty(&json!(u64::MAX)), Ty::Leaf(Leaf::Int(Int::I64)));
+        assert_eq!(const_ty(&json!(1.5)), Ty::Leaf(Leaf::F64));
+    }
+
+    /// An open union takes any value, whatever its variants share.
+    #[test]
+    fn an_open_union_is_of_any_kind() {
+        let defs = build(&json!({"Code": {"oneOf": [{"type": "string"}, {"type": "string", "minLength": 2}, {}]}}));
+        assert!(union(&defs, "Code").open);
+        assert_eq!(Kinds::new(&defs).of(&Ty::Named(TypeId(id(&defs, "Code")))), JsonKind::Any);
+    }
+
+    /// A kind found while a type is still being built is not remembered: once built, the type has its own.
+    #[test]
+    fn a_kind_found_while_building_is_not_remembered() {
+        let mut defs = build(
+            &json!({"Line": {"$ref": "#/components/schemas/Product"}, "Product": {"type": "object", "properties": {"sku": {}}}}),
+        );
+        let (line, product) = (id(&defs, "Line"), id(&defs, "Product"));
+        let known = RefCell::default();
+        let built = std::mem::replace(&mut defs[product].kind, Kind::Pending);
+        assert_eq!(Kinds::remembering(&defs, &known).of(&Ty::Named(TypeId(line))), JsonKind::Any);
+        defs[product].kind = built;
+        assert_eq!(Kinds::remembering(&defs, &known).of(&Ty::Named(TypeId(line))), JsonKind::Object);
+    }
+
+    /// The types of untitled inline branches are numbered by the sorted text of their schemas, not by their order.
+    #[test]
+    fn types_of_untitled_branches_are_numbered_in_text_order() {
+        let defs = build(&json!({"Payment": {"oneOf": [
+            {"type": "object", "properties": {"card": {"type": "string"}, "cvc": {"type": "string"}}},
+            {"type": "object", "properties": {"iban": {"type": "string"}, "bic": {"type": "string"}}},
+        ]}}));
+        let mut names: Vec<String> =
+            defs.iter().map(|d| d.name.pascal()).filter(|n| n.starts_with("Payment")).collect();
+        names.sort();
+        assert_eq!(names, ["Payment", "PaymentObject1", "PaymentObject2"]);
+        let Kind::Struct(first) = &defs[id(&defs, "PaymentObject1")].kind else { panic!("a struct") };
+        assert_eq!(first.fields[0].wire, "iban", "`bic` sorts before `card`");
     }
 }
