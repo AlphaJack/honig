@@ -118,3 +118,40 @@ pub(super) fn sides(api: &Api, opts: &crate::emit::Options) -> Vec<Sides> {
     let reached = reach(api, stack, subschemas);
     reached.into_iter().map(|s| if s == Sides::NONE { Sides::BOTH } else { s }).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Sides, sides};
+    use crate::settings::ServerSettings;
+
+    /// Of a server alone: a request body decodes, and so does a type that a check refers to, which also encodes. A
+    /// `derives` setting that lists `Serialize` alone gives a type no operation reaches that side alone.
+    #[test]
+    fn a_server_decodes_requests_and_checks_both_ways() {
+        let doc = crate::json::Doc::new(serde_json::json!({
+            "openapi": "3.2.0",
+            "paths": {"/orders": {"post": {"operationId": "createOrder",
+                "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}},
+                "responses": {"200": {"description": "Ok.", "content": {"application/json": {
+                    "schema": {"$ref": "#/components/schemas/Receipt"}}}}}}}},
+            "components": {"schemas": {
+                "Order": {"type": "object", "properties": {"sku": {"type": "string"}}},
+                "Receipt": {"type": "object", "properties": {"total": {"type": "integer"}},
+                    "not": {"$ref": "#/components/schemas/Order"}},
+                "Note": {"type": "object", "properties": {"text": {"type": "string"}}}
+            }},
+        }));
+        let mut d = crate::diag::Diagnostics::default();
+        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let mut opts = crate::emit::Options {
+            server: Some(ServerSettings { allow_unimplemented: false }),
+            client: None,
+            ..crate::emit::Options::default()
+        };
+        opts.rust.derives = vec![("Note".to_owned(), vec!["serde::Serialize".to_owned()])];
+        let found = sides(&api, &opts);
+        let of = |name: &str| found[api.types.defs.iter().position(|d| d.name.key() == name).unwrap()];
+        assert_eq!(of("Order"), Sides::BOTH);
+        assert_eq!(of("Note"), Sides { serialize: true, deserialize: false });
+    }
+}

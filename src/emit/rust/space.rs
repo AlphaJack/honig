@@ -45,9 +45,7 @@ fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
     for (i, def) in types.defs.iter().enumerate().filter(|(_, d)| d.rust_type.is_none()) {
         if let Some(key) = key(def) {
             let first = kept.entry(key).or_insert(i);
-            if shortest_first(&def.name.key()) < shortest_first(&types.defs[*first].name.key()) {
-                *first = i;
-            }
+            *first = std::cmp::min_by_key(*first, i, |&j| shortest_first(&types.defs[j].name.key()));
         }
     }
     let first = |(i, def): (usize, &crate::ir::types::TypeDef)| {
@@ -62,15 +60,6 @@ fn marked(marks: &[bool], id: TypeId) -> bool {
 }
 
 impl<'a> Space<'a> {
-    /// Is `t` an `x-rust-type`, a type of yours, maybe behind a `Box`?
-    pub(crate) fn is_external(&self, t: &Ty) -> bool {
-        match t {
-            Ty::Indirect(x) => self.is_external(x),
-            Ty::Named(id) => self.types.get(*id).rust_type.is_some(),
-            Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) => false,
-        }
-    }
-
     /// Creates the view of the emitter on `types` for a crate with `libs`.
     pub(crate) fn new(types: &'a TypeSpace, libs: &'a FormatLibs) -> Self {
         let floats = reaching(types, |d| d.rust_type.is_some() || def_types(&d.kind).iter().any(|t| float_here(t)));
@@ -303,5 +292,20 @@ fn option_size(t: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
         inner
     } else {
         inner + WORD
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{COLLECTION, def_size, size_in};
+    use crate::ir::types::{Constraints, Int, Kind, Leaf, Struct, Ty};
+
+    /// An array is its length times its item, and a struct adds a map per pattern of its property names.
+    #[test]
+    fn sizes_add_up_their_parts() {
+        let int = Ty::Leaf(Leaf::Int(Int::I32));
+        assert_eq!(size_in(&Ty::Array(Box::new(int.clone()), 3), &mut |_| 0), 12);
+        let patterns = vec![("^x-".to_owned(), int, Constraints::default())];
+        assert_eq!(def_size(&Kind::Struct(Struct { patterns, ..Struct::default() }), &mut |_| 0), COLLECTION);
     }
 }

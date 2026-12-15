@@ -580,3 +580,33 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
 fn one_line(s: &str) -> String {
     s.replace(['\n', '\r'], " ")
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ir::http::OpKind;
+
+    /// A callback stays with the operation that declares it: selecting another operation leaves it out.
+    #[test]
+    fn a_callback_goes_with_its_operation() {
+        let doc = crate::json::Doc::new(serde_json::json!({
+            "openapi": "3.2.0",
+            "paths": {
+                "/orders": {"post": {"operationId": "createOrder",
+                    "responses": {"201": {"description": "Created."}},
+                    "callbacks": {"shipped": {"{$request.body#/url}": {"post": {"operationId": "orderShipped",
+                        "responses": {"204": {"description": "Done."}}}}}}}},
+                "/stock": {"get": {"operationId": "getStock", "responses": {"204": {"description": "Done."}}}}
+            },
+        }));
+        let mut d = crate::diag::Diagnostics::default();
+        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let opts = crate::emit::Options {
+            operations: Some(crate::settings::Selection { ids: vec!["getStock".to_owned()], tags: vec![] }),
+            ..crate::emit::Options::default()
+        };
+        let kept = super::kept(&api, &opts).unwrap();
+        assert!(api.http.operations.iter().any(|op| matches!(op.kind, OpKind::Callback { .. })));
+        let names: Vec<String> = kept.http.operations.iter().map(|op| op.name.key()).collect();
+        assert_eq!(names, ["GetStock"]);
+    }
+}

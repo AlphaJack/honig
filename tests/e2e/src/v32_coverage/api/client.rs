@@ -2,11 +2,11 @@
 use ::honig::__private::{
     self, BODY_LIMIT, BoxTransport, ClientCredentials, IntoArg, Message, Requirement,
     Serialization, Shape, Style, apply_auth, at_base, check_media_of,
-    check_response_media, decode_header, encode_path, encode_query, first_header,
-    formats, from_json_param, from_param, header_error, joined_header, json_decode,
-    json_encode, json_encode_unchecked, json_header, limited, new_request,
-    operation_path, propagate_trace, resendable, resolve_auth, response_parts,
-    send_streaming, set_blob, unexpected_status,
+    check_response_media, content_type_of, decode_header, encode_path, encode_query,
+    first_header, form_decode, formats, from_json_param, from_param, header_error,
+    joined_header, json_decode, json_encode, json_encode_unchecked, json_header, limited,
+    media_matches, new_request, operation_path, propagate_trace, resendable,
+    resolve_auth, response_parts, send_streaming, set_blob, unexpected_status,
 };
 use super::operations as ops;
 use super::types;
@@ -535,6 +535,7 @@ impl Client {
             async move {
                 let (head, body, _) = response_parts(resp);
                 let status = head.status.as_u16();
+                let ct = content_type_of(&head.headers);
                 if head.status.is_success() {
                     let Ok(typed) = ops::list_products::SuccessfulStatus::try_from(
                         status,
@@ -549,10 +550,26 @@ impl Client {
                     else {
                         return unexpected_status(head, body);
                     };
-                    check_media_of(&head, &body, &["application/problem+json"])?;
+                    check_media_of(
+                        &head,
+                        &body,
+                        &[
+                            "application/x-www-form-urlencoded",
+                            "application/problem+json",
+                            "application/vnd.shop.error+json",
+                        ],
+                    )?;
                     Ok(ops::list_products::Response::Default {
                         status: typed,
-                        body: json_decode(Some(status), &body)?,
+                        body: if media_matches(ct, "application/x-www-form-urlencoded") {
+                            form_decode(Some(status), &body)?
+                        } else if media_matches(ct, "application/vnd.shop.error+json")
+                            || media_matches(ct, "application/problem+json")
+                        {
+                            json_decode(Some(status), &body)?
+                        } else {
+                            form_decode(Some(status), &body)?
+                        },
                     })
                 }
             },
@@ -969,6 +986,23 @@ impl Client {
                 ops::Operation::CreateReceipt,
                 encode,
                 ops::create_receipt::decode_response,
+            )
+            .await
+    }
+    pub async fn create_receipt_draft(
+        &self,
+        p: impl IntoArg<'_, ops::create_receipt_draft::Params>,
+    ) -> Result<ops::create_receipt_draft::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::create_receipt_draft::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::CreateReceiptDraft,
+                encode,
+                ops::create_receipt_draft::decode_response,
             )
             .await
     }

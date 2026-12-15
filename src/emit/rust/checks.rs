@@ -530,13 +530,9 @@ fn evaluated_expr(
     or_expr(&parts)
 }
 
-/// Returns the checks of a value that no keyword needs to look at, or `None`. A type of yours keeps its own invariants
-/// (see `Space::is_external`): the schema where it is used is not checked either. `false` refuses a value that decoded; an
+/// Returns the checks of a value that no keyword needs to look at, or `None`. `false` refuses a value that decoded; an
 /// optional one that is absent passes, so `Option` looks inside first.
-fn settled_checks(space: &Space<'_>, t: &Ty, c: &Constraints, path: &TokenStream) -> Option<TokenStream> {
-    if space.is_external(t) {
-        return Some(TokenStream::new());
-    }
+fn settled_checks(t: &Ty, c: &Constraints, path: &TokenStream) -> Option<TokenStream> {
     (c.never && !matches!(t, Ty::Option(_) | Ty::Indirect(_)))
         .then(|| quote!(::honig::__private::violation(out, #path, ::honig::__private::Keyword::False, "no value is allowed here");))
 }
@@ -551,7 +547,7 @@ pub(super) fn checks(
     path: &TokenStream,
     whole: Whole<'_>,
 ) -> TokenStream {
-    if let Some(settled) = settled_checks(space, t, c, path) {
+    if let Some(settled) = settled_checks(t, c, path) {
         return settled;
     }
     let json = c.json_checks();

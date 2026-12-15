@@ -45,6 +45,12 @@ paths:
       responses:
         "2XX": {description: any success, content: {application/json: {schema: {type: string}}}}
         default: {description: error, content: {application/json: {schema: {type: object}}}}
+  # Its `default` stands for every code, the one of `getItem` for those outside `2XX`: they share no status enum.
+  /archive:
+    delete:
+      operationId: deleteArchive
+      responses:
+        default: {description: any answer}
   /closed:
     post:
       operationId: postClosed

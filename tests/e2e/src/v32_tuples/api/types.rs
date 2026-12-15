@@ -32,6 +32,7 @@ impl Open {
     pub struct Route {
         pub start: Point,
         pub stops: Vec<Point>,
+        #[deprecated]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -44,6 +45,41 @@ impl Route {
     #[must_use]
     pub const fn new(start: Point, stops: Vec<Point>) -> Self {
         Self { start, stops, tags: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct PlanUnprocessableEntity {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
+    }
+}
+impl PlanUnprocessableEntity {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            title: None,
+            status: None,
+            detail: None,
+        }
     }
 }
 pub mod builders {
@@ -125,6 +161,7 @@ pub mod builders {
         }
     }
     impl<Start, Stops> Route<Start, Stops> {
+        #[deprecated]
         pub fn tags(
             mut self,
             value: impl TryInto<types::Open, Error: ::core::fmt::Display>,
@@ -158,6 +195,56 @@ pub mod builders {
                 tags: self.tags,
             };
             Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PlanUnprocessableEntity {
+        title: Option<String>,
+        status: Option<i64>,
+        detail: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl PlanUnprocessableEntity {
+        pub const fn new() -> Self {
+            Self {
+                title: None,
+                status: None,
+                detail: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PlanUnprocessableEntity {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PlanUnprocessableEntity {
+        pub fn builder() -> PlanUnprocessableEntity {
+            PlanUnprocessableEntity::new()
+        }
+    }
+    impl PlanUnprocessableEntity {
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.title = Some(value.into());
+            self
+        }
+        pub fn status(mut self, value: impl Into<i64>) -> Self {
+            self.status = Some(value.into());
+            self
+        }
+        pub fn detail(mut self, value: impl Into<String>) -> Self {
+            self.detail = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PlanUnprocessableEntity {
+            super::PlanUnprocessableEntity {
+                title: self.title,
+                status: self.status,
+                detail: self.detail,
+            }
         }
     }
 }

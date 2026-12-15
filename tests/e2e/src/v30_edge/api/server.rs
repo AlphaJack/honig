@@ -105,6 +105,8 @@ impl<A: Api> super::operations::Schemes for A {
 }
 impl Sealed for super::types::Problem {}
 impl ::honig::ErrorBody for super::types::Problem {}
+impl Sealed for super::types::CookieFormFoNotFound {}
+impl ::honig::ErrorBody for super::types::CookieFormFoNotFound {}
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ListOrders), ("POST", Operation::CreateOrder)],
     &[("GET", Operation::CookieFormFa)],
@@ -329,7 +331,13 @@ async fn cookie_form_fa<A: Api>(
     let done = req.call(api, A::cookie_form_fa).await?;
     done.encode()
 }
-static COOKIE_FORM_FO_OP: OperationSpec = ::honig::op!(ops::cookie_form_fo);
+static COOKIE_FORM_FO_OP: OperationSpec = OperationSpec {
+    error_media: |status| match status {
+        ::honig::http::StatusCode::NOT_FOUND => &["application/problem+json"],
+        _ => &[],
+    },
+    ..::honig::op!(ops::cookie_form_fo)
+};
 async fn cookie_form_fo<A: Api>(
     api: &A,
     routed: Routed<'_>,

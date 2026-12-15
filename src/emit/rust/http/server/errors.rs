@@ -233,7 +233,7 @@ mod tests {
     /// When every status gets the fallback, no match is written and `status` is unused.
     #[test]
     fn one_answer_for_every_status_is_no_match() {
-        let by_status = [(Status::Code(404), quote!(A)), (Status::Default, quote!(A))];
+        let by_status = [(Status::Code(404), quote!(A)), (Status::Range(5), quote!(A)), (Status::Default, quote!(A))];
         assert_eq!(matched(&by_status), (quote!(A).to_string(), false));
     }
 }

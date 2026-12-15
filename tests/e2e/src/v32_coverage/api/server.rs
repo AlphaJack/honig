@@ -135,6 +135,12 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::create_receipt::Request<Self>,
     ) -> impl Future<Output = Result<ops::create_receipt::Response, ApiError>> + Send;
+    fn create_receipt_draft(
+        &self,
+        req: ops::create_receipt_draft::Request<Self>,
+    ) -> impl Future<
+        Output = Result<ops::create_receipt_draft::Response, ApiError>,
+    > + Send;
     fn get_reservation_cancellation(
         &self,
         req: ops::get_reservation_cancellation::Request<Self>,
@@ -254,6 +260,7 @@ impl ::honig::Operation for Operation {
             Self::ExportOrders => &EXPORT_ORDERS_OP,
             Self::ListBetaOrders => &LIST_BETA_ORDERS_OP,
             Self::CreateReceipt => &CREATE_RECEIPT_OP,
+            Self::CreateReceiptDraft => &CREATE_RECEIPT_DRAFT_OP,
             Self::GetReservationCancellation => &GET_RESERVATION_CANCELLATION_OP,
             Self::CreateTasting => &CREATE_TASTING_OP,
             Self::Move => &MOVE_OP,
@@ -610,6 +617,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     ],
     &[("GET", Operation::Search)],
     &[("POST", Operation::CreateReceipt)],
+    &[("POST", Operation::CreateReceiptDraft)],
     &[("POST", Operation::CreateTasting)],
     &[("GET", Operation::GetStock)],
     &[("GET", Operation::GetCatalog)],
@@ -651,23 +659,24 @@ static METHODS: &[&[(&str, Operation)]] = &[
 static ROUTES: &[Node] = &[
     node(
         &[
-            ("jars", 16),
-            ("ping", 9),
-            ("blobs", 23),
-            ("boxes", 12),
+            ("jars", 17),
+            ("ping", 10),
+            ("blobs", 24),
+            ("boxes", 13),
             ("forms", 1),
-            ("notes", 11),
-            ("stock", 7),
-            ("orders", 13),
+            ("notes", 12),
+            ("stock", 8),
+            ("orders", 14),
             ("search", 4),
-            ("archive", 10),
-            ("catalog", 8),
-            ("reports", 26),
+            ("archive", 11),
+            ("catalog", 9),
+            ("reports", 27),
             ("products", 3),
             ("receipts", 5),
-            ("tastings", 6),
-            ("reservations", 28),
+            ("tastings", 7),
+            ("reservations", 29),
             ("product-links", 2),
+            ("receipt-drafts", 6),
         ],
         &[],
         Node::NONE,
@@ -675,59 +684,60 @@ static ROUTES: &[Node] = &[
     ),
     node(&[], &[], Node::NONE, 0),
     node(&[], &[], Node::NONE, 1),
-    node(&[], &[], 25, 2),
+    node(&[], &[], 26, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
     node(&[], &[], Node::NONE, 5),
     node(&[], &[], Node::NONE, 6),
-    node(&[("params", 20)], &[], Node::NONE, 7),
-    node(&[], &[], Node::NONE, 8),
+    node(&[], &[], Node::NONE, 7),
+    node(&[("params", 21)], &[], Node::NONE, 8),
     node(&[], &[], Node::NONE, 9),
     node(&[], &[], Node::NONE, 10),
     node(&[], &[], Node::NONE, 11),
+    node(&[], &[], Node::NONE, 12),
     node(
         &[
-            ("beta", 19),
-            ("copy", 22),
-            ("export", 18),
-            ("lookup", 14),
-            ("select", 15),
-            ("summary", 21),
+            ("beta", 20),
+            ("copy", 23),
+            ("export", 19),
+            ("lookup", 15),
+            ("select", 16),
+            ("summary", 22),
         ],
         &[],
-        34,
+        35,
         Node::NONE,
     ),
-    node(&[], &[], Node::NONE, 12),
     node(&[], &[], Node::NONE, 13),
-    node(&[("search", 17)], &[], 31, Node::NONE),
     node(&[], &[], Node::NONE, 14),
+    node(&[("search", 18)], &[], 32, Node::NONE),
     node(&[], &[], Node::NONE, 15),
     node(&[], &[], Node::NONE, 16),
     node(&[], &[], Node::NONE, 17),
     node(&[], &[], Node::NONE, 18),
     node(&[], &[], Node::NONE, 19),
-    node(&[], &[], 24, Node::NONE),
     node(&[], &[], Node::NONE, 20),
+    node(&[], &[], 25, Node::NONE),
     node(&[], &[], Node::NONE, 21),
-    node(&[], &[], 27, Node::NONE),
     node(&[], &[], Node::NONE, 22),
-    node(&[], &[], 29, Node::NONE),
-    node(&[("cancellation", 30)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 28, Node::NONE),
     node(&[], &[], Node::NONE, 23),
-    node(&[("move", 32), ("match", 33)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 30, Node::NONE),
+    node(&[("cancellation", 31)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 24),
+    node(&[("move", 33), ("match", 34)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 25),
+    node(&[], &[], Node::NONE, 26),
     node(
-        &[("lines", 36), ("notes", 35), ("status", 37), ("history", 38)],
+        &[("lines", 37), ("notes", 36), ("status", 38), ("history", 39)],
         &[],
         Node::NONE,
         Node::NONE,
     ),
-    node(&[], &[], Node::NONE, 26),
     node(&[], &[], Node::NONE, 27),
     node(&[], &[], Node::NONE, 28),
     node(&[], &[], Node::NONE, 29),
+    node(&[], &[], Node::NONE, 30),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -866,27 +876,28 @@ fn dispatch<A: Api>(
         Operation::ExportOrders => dispatch_0(20, routes, req, call),
         Operation::ListBetaOrders => dispatch_0(21, routes, req, call),
         Operation::CreateReceipt => dispatch_0(22, routes, req, call),
-        Operation::GetReservationCancellation => dispatch_0(23, routes, req, call),
-        Operation::CreateTasting => dispatch_0(24, routes, req, call),
-        Operation::Move => dispatch_1(0, routes, req, call),
-        Operation::Match => dispatch_1(1, routes, req, call),
-        Operation::GetStock => dispatch_1(2, routes, req, call),
-        Operation::GetReport => dispatch_1(3, routes, req, call),
-        Operation::GetCatalog => dispatch_1(4, routes, req, call),
-        Operation::GetCatalogParams => dispatch_1(5, routes, req, call),
-        Operation::Ping => dispatch_1(6, routes, req, call),
-        Operation::Archive => dispatch_1(7, routes, req, call),
-        Operation::Unarchive => dispatch_1(8, routes, req, call),
-        Operation::AddNote => dispatch_1(9, routes, req, call),
-        Operation::FindBox => dispatch_1(10, routes, req, call),
-        Operation::GetOrderNotes => dispatch_1(11, routes, req, call),
-        Operation::AddOrderNote => dispatch_1(12, routes, req, call),
-        Operation::ReplaceOrderLines => dispatch_1(13, routes, req, call),
-        Operation::AmendOrderLines => dispatch_1(14, routes, req, call),
-        Operation::GetOrderStatus => dispatch_1(15, routes, req, call),
-        Operation::GetOrderHistory => dispatch_1(16, routes, req, call),
-        Operation::GetOrderSummary => dispatch_1(17, routes, req, call),
-        Operation::CopyOrder => dispatch_1(18, routes, req, call),
+        Operation::CreateReceiptDraft => dispatch_0(23, routes, req, call),
+        Operation::GetReservationCancellation => dispatch_0(24, routes, req, call),
+        Operation::CreateTasting => dispatch_1(0, routes, req, call),
+        Operation::Move => dispatch_1(1, routes, req, call),
+        Operation::Match => dispatch_1(2, routes, req, call),
+        Operation::GetStock => dispatch_1(3, routes, req, call),
+        Operation::GetReport => dispatch_1(4, routes, req, call),
+        Operation::GetCatalog => dispatch_1(5, routes, req, call),
+        Operation::GetCatalogParams => dispatch_1(6, routes, req, call),
+        Operation::Ping => dispatch_1(7, routes, req, call),
+        Operation::Archive => dispatch_1(8, routes, req, call),
+        Operation::Unarchive => dispatch_1(9, routes, req, call),
+        Operation::AddNote => dispatch_1(10, routes, req, call),
+        Operation::FindBox => dispatch_1(11, routes, req, call),
+        Operation::GetOrderNotes => dispatch_1(12, routes, req, call),
+        Operation::AddOrderNote => dispatch_1(13, routes, req, call),
+        Operation::ReplaceOrderLines => dispatch_1(14, routes, req, call),
+        Operation::AmendOrderLines => dispatch_1(15, routes, req, call),
+        Operation::GetOrderStatus => dispatch_1(16, routes, req, call),
+        Operation::GetOrderHistory => dispatch_1(17, routes, req, call),
+        Operation::GetOrderSummary => dispatch_1(18, routes, req, call),
+        Operation::CopyOrder => dispatch_1(19, routes, req, call),
     }
 }
 fn dispatch_0<A: Api>(
@@ -919,10 +930,8 @@ fn dispatch_0<A: Api>(
         20 => Box::pin(call.serve(routes, Routes::api, req, export_orders)),
         21 => Box::pin(call.serve(routes, Routes::api, req, list_beta_orders)),
         22 => Box::pin(call.serve(routes, Routes::api, req, create_receipt)),
-        23 => {
-            Box::pin(call.serve(routes, Routes::api, req, get_reservation_cancellation))
-        }
-        _ => Box::pin(call.serve(routes, Routes::api, req, create_tasting)),
+        23 => Box::pin(call.serve(routes, Routes::api, req, create_receipt_draft)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, get_reservation_cancellation)),
     }
 }
 fn dispatch_1<A: Api>(
@@ -932,24 +941,25 @@ fn dispatch_1<A: Api>(
     call: OpCall<A>,
 ) -> BoxFuture<'static, ::honig::Response> {
     match at {
-        0 => Box::pin(call.serve(routes, Routes::api, req, move_)),
-        1 => Box::pin(call.serve(routes, Routes::api, req, match_)),
-        2 => Box::pin(call.serve(routes, Routes::api, req, get_stock)),
-        3 => Box::pin(call.serve(routes, Routes::api, req, get_report)),
-        4 => Box::pin(call.serve(routes, Routes::api, req, get_catalog)),
-        5 => Box::pin(call.serve(routes, Routes::api, req, get_catalog_params)),
-        6 => Box::pin(call.serve(routes, Routes::api, req, ping)),
-        7 => Box::pin(call.serve(routes, Routes::api, req, archive)),
-        8 => Box::pin(call.serve(routes, Routes::api, req, unarchive)),
-        9 => Box::pin(call.serve(routes, Routes::api, req, add_note)),
-        10 => Box::pin(call.serve(routes, Routes::api, req, find_box)),
-        11 => Box::pin(call.serve(routes, Routes::api, req, get_order_notes)),
-        12 => Box::pin(call.serve(routes, Routes::api, req, add_order_note)),
-        13 => Box::pin(call.serve(routes, Routes::api, req, replace_order_lines)),
-        14 => Box::pin(call.serve(routes, Routes::api, req, amend_order_lines)),
-        15 => Box::pin(call.serve(routes, Routes::api, req, get_order_status)),
-        16 => Box::pin(call.serve(routes, Routes::api, req, get_order_history)),
-        17 => Box::pin(call.serve(routes, Routes::api, req, get_order_summary)),
+        0 => Box::pin(call.serve(routes, Routes::api, req, create_tasting)),
+        1 => Box::pin(call.serve(routes, Routes::api, req, move_)),
+        2 => Box::pin(call.serve(routes, Routes::api, req, match_)),
+        3 => Box::pin(call.serve(routes, Routes::api, req, get_stock)),
+        4 => Box::pin(call.serve(routes, Routes::api, req, get_report)),
+        5 => Box::pin(call.serve(routes, Routes::api, req, get_catalog)),
+        6 => Box::pin(call.serve(routes, Routes::api, req, get_catalog_params)),
+        7 => Box::pin(call.serve(routes, Routes::api, req, ping)),
+        8 => Box::pin(call.serve(routes, Routes::api, req, archive)),
+        9 => Box::pin(call.serve(routes, Routes::api, req, unarchive)),
+        10 => Box::pin(call.serve(routes, Routes::api, req, add_note)),
+        11 => Box::pin(call.serve(routes, Routes::api, req, find_box)),
+        12 => Box::pin(call.serve(routes, Routes::api, req, get_order_notes)),
+        13 => Box::pin(call.serve(routes, Routes::api, req, add_order_note)),
+        14 => Box::pin(call.serve(routes, Routes::api, req, replace_order_lines)),
+        15 => Box::pin(call.serve(routes, Routes::api, req, amend_order_lines)),
+        16 => Box::pin(call.serve(routes, Routes::api, req, get_order_status)),
+        17 => Box::pin(call.serve(routes, Routes::api, req, get_order_history)),
+        18 => Box::pin(call.serve(routes, Routes::api, req, get_order_summary)),
         _ => Box::pin(call.serve(routes, Routes::api, req, copy_order)),
     }
 }
@@ -1046,7 +1056,7 @@ async fn stream_product_links<A: Api>(
 static LIST_PRODUCTS_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json", "application/jsonl"],
-    error_media: |_| &["application/problem+json"],
+    error_media: |_| &["application/problem+json", "application/vnd.shop.error+json"],
     ..::honig::op!(ops::list_products)
 };
 async fn list_products<A: Api>(
@@ -1320,6 +1330,22 @@ async fn create_receipt<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::create_receipt).await?;
+    done.encode()
+}
+static CREATE_RECEIPT_DRAFT_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    produces: &["application/json"],
+    ..::honig::op!(ops::create_receipt_draft)
+};
+async fn create_receipt_draft<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::create_receipt_draft::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::create_receipt_draft).await?;
     done.encode()
 }
 static GET_RESERVATION_CANCELLATION_OP: OperationSpec = OperationSpec {

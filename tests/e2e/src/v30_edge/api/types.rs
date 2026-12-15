@@ -561,6 +561,56 @@ pub enum UploadDocumentBodyKind {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct CookieFormFoNotFound {
+        #[serde(rename = "type")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub type_: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub status: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub detail: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub instance: Option<String>,
+    }
+}
+impl CookieFormFoNotFound {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            type_: None,
+            title: None,
+            status: None,
+            detail: None,
+            instance: None,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct OrderRequest {
         pub status: Status,
@@ -1731,6 +1781,70 @@ pub mod builders {
                 r: set_value(self.r),
                 g: set_value(self.g),
                 b: set_value(self.b),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CookieFormFoNotFound {
+        type_: Option<String>,
+        title: Option<String>,
+        status: Option<i64>,
+        detail: Option<String>,
+        instance: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl CookieFormFoNotFound {
+        pub const fn new() -> Self {
+            Self {
+                type_: None,
+                title: None,
+                status: None,
+                detail: None,
+                instance: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for CookieFormFoNotFound {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::CookieFormFoNotFound {
+        pub fn builder() -> CookieFormFoNotFound {
+            CookieFormFoNotFound::new()
+        }
+    }
+    impl CookieFormFoNotFound {
+        pub fn type_(mut self, value: impl Into<String>) -> Self {
+            self.type_ = Some(value.into());
+            self
+        }
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.title = Some(value.into());
+            self
+        }
+        pub fn status(mut self, value: impl Into<i64>) -> Self {
+            self.status = Some(value.into());
+            self
+        }
+        pub fn detail(mut self, value: impl Into<String>) -> Self {
+            self.detail = Some(value.into());
+            self
+        }
+        pub fn instance(mut self, value: impl Into<String>) -> Self {
+            self.instance = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::CookieFormFoNotFound {
+            super::CookieFormFoNotFound {
+                type_: self.type_,
+                title: self.title,
+                status: self.status,
+                detail: self.detail,
+                instance: self.instance,
             }
         }
     }

@@ -139,3 +139,15 @@ fn any_keyword(v: &serde_json::Value, parent: &str, found: &dyn Fn(&str, &serde_
         | serde_json::Value::String(_) => false,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// Only a `format` keyword counts: another keyword whose value is a listed name does not.
+    #[test]
+    fn only_a_format_keyword_uses_a_format() {
+        let mail = serde_json::json!({"type": "string", "format": "email"});
+        let titled = serde_json::json!({"type": "string", "title": "email"});
+        assert!(super::uses_format(&mail, &["email"]));
+        assert!(!super::uses_format(&titled, &["email"]));
+    }
+}

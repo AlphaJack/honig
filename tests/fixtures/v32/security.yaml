@@ -28,7 +28,8 @@ paths:
   /read:
     get:
       operationId: read
-      security: [{oauth2: [read]}, {api_key: []}]
+      # One scheme in two alternatives that another one separates.
+      security: [{oauth2: [read]}, {api_key: []}, {oauth2: [write]}]
       responses:
         "204": {description: Done.}
   /write:
@@ -74,6 +75,10 @@ components:
         clientCredentials:
           tokenUrl: https://auth.example.com/token
           scopes: {read: Read, write: Write}
+    # Only the password flow: its token URL also refreshes.
+    staff:
+      type: oauth2
+      flows: {password: {tokenUrl: https://auth.example.com/staff/token, scopes: {}}}
     oidc: {type: openIdConnect, openIdConnectUrl: https://auth.example.com/.well-known/openid-configuration}
     api_key: {type: apiKey, in: header, name: X-Key}
     query_key: {type: apiKey, in: query, name: key}

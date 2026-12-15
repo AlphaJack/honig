@@ -122,6 +122,7 @@ pub type RejectedRequest = ::honig::RejectedRequest<Operation>;
 pub enum Credential<'a> {
     Bearer(&'a str),
     Oauth2(&'a str),
+    Staff(&'a str),
     Oidc(&'a str),
     ApiKey(&'a str),
     QueryKey(&'a str),
@@ -134,6 +135,7 @@ impl std::fmt::Debug for Credential<'_> {
         match self {
             Self::Bearer(_) => f.debug_tuple("Bearer").field(&HIDDEN).finish(),
             Self::Oauth2(_) => f.debug_tuple("Oauth2").field(&HIDDEN).finish(),
+            Self::Staff(_) => f.debug_tuple("Staff").field(&HIDDEN).finish(),
             Self::Oidc(_) => f.debug_tuple("Oidc").field(&HIDDEN).finish(),
             Self::ApiKey(_) => f.debug_tuple("ApiKey").field(&HIDDEN).finish(),
             Self::QueryKey(_) => f.debug_tuple("QueryKey").field(&HIDDEN).finish(),
@@ -156,6 +158,7 @@ pub fn credentials(request: &impl ::honig::Presents) -> Vec<Credential<'_>> {
         .filter_map(|(scheme, value)| match scheme.name() {
             "bearer" => Some(Credential::Bearer(value.as_str())),
             "oauth2" => Some(Credential::Oauth2(value.as_str())),
+            "staff" => Some(Credential::Staff(value.as_str())),
             "oidc" => Some(Credential::Oidc(value.as_str())),
             "api_key" => Some(Credential::ApiKey(value.as_str())),
             "query_key" => Some(Credential::QueryKey(value.as_str())),

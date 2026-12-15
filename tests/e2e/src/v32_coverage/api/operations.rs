@@ -70,6 +70,7 @@ pub enum Operation {
     ExportOrders,
     ListBetaOrders,
     CreateReceipt,
+    CreateReceiptDraft,
     GetReservationCancellation,
     CreateTasting,
     Move,
@@ -1465,14 +1466,14 @@ pub mod stream_product_links {
 /// List products
 pub mod list_products {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth, at_base,
-        body_response, check_media_of, content_type_of, cookie_text, decode_header,
-        decode_query, empty_value, encode_cookie, encode_header, encode_query, from_list,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Shape, StatusSet, Style, apply_auth, at_base, check_media_of,
+        content_type_of, cookie_text, decode_header, decode_query, empty_value,
+        encode_cookie, encode_header, encode_query, form_decode, form_encode, from_list,
         from_param, from_text, header_error, joined_header, json_decode, json_encode,
-        json_encode_unchecked, jsonl_decode, media_matches, new_request, new_response,
-        operation_path, query_list, query_text, response_parts, set_cookies, set_items,
-        trimmed_header, unexpected_status,
+        jsonl_decode, media_matches, new_request, new_response, operation_path,
+        query_list, query_text, response_parts, set_cookies, set_items, trimmed_header,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -1801,8 +1802,8 @@ pub mod list_products {
                 Self::Successful { status, .. } => {
                     write!(f, "status {} (Successful)", status.as_u16())
                 }
-                Self::Default { status, body, .. } => {
-                    write!(f, "status {} (Default): {}", status.as_u16(), JsonText(body))
+                Self::Default { status, .. } => {
+                    write!(f, "status {} (Default)", status.as_u16())
                 }
             }
         }
@@ -1816,8 +1817,8 @@ pub mod list_products {
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Default { status, body, .. } => {
-                    write!(f, "status {} (Default): {}", status.as_u16(), JsonText(body))
+                Self::Default { status, .. } => {
+                    write!(f, "status {} (Default)", status.as_u16())
                 }
             }
         }
@@ -2002,12 +2003,12 @@ pub mod list_products {
                 match p.media {
                     Media::Json => {
                         http::HeaderValue::from_static(
-                            "application/json, application/jsonl;q=0.9, application/problem+json",
+                            "application/json, application/jsonl;q=0.9, application/x-www-form-urlencoded, application/problem+json, application/vnd.shop.error+json",
                         )
                     }
                     Media::Jsonl => {
                         http::HeaderValue::from_static(
-                            "application/jsonl, application/json;q=0.9, application/problem+json",
+                            "application/jsonl, application/json;q=0.9, application/x-www-form-urlencoded, application/problem+json, application/vnd.shop.error+json",
                         )
                     }
                 },
@@ -2100,10 +2101,26 @@ pub mod list_products {
                 let Ok(typed) = DefaultStatus::try_from(status) else {
                     return unexpected_status(head, body);
                 };
-                check_media_of(&head, &body, &["application/problem+json"])?;
+                check_media_of(
+                    &head,
+                    &body,
+                    &[
+                        "application/x-www-form-urlencoded",
+                        "application/problem+json",
+                        "application/vnd.shop.error+json",
+                    ],
+                )?;
                 Ok(Response::Default {
                     status: typed,
-                    body: json_decode(Some(status), &body)?,
+                    body: if media_matches(ct, "application/x-www-form-urlencoded") {
+                        form_decode(Some(status), &body)?
+                    } else if media_matches(ct, "application/vnd.shop.error+json")
+                        || media_matches(ct, "application/problem+json")
+                    {
+                        json_decode(Some(status), &body)?
+                    } else {
+                        form_decode(Some(status), &body)?
+                    },
                 })
             }
         }
@@ -2238,11 +2255,13 @@ pub mod list_products {
                     }
                     Self::Successful { status } => new_response(status.status_code()),
                     Self::Default { status, body } => {
-                        body_response(
-                            status.status_code(),
-                            "application/problem+json",
-                            json_encode_unchecked(&body)?,
-                        )
+                        let mut r = new_response(status.status_code());
+                        Message::set_body(
+                            &mut r,
+                            "application/x-www-form-urlencoded",
+                            form_encode(&body)?,
+                        );
+                        r
                     }
                 },
             )
@@ -5792,6 +5811,222 @@ pub mod create_receipt {
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/receipts");
+        let query = Vec::new();
+        let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        if let Some(body) = &p.body {
+            Message::set_body(
+                &mut req,
+                "application/json",
+                json_encode_unchecked(body)?,
+            );
+        }
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::CREATED {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Created)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
+            Ok(Self {
+                body: if body.is_empty()
+                    && Message::header(req, "content-type").is_none()
+                {
+                    None
+                } else {
+                    Some(json_decode(Incoming, &body)?)
+                },
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Created(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::CREATED,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
+        }
+    }
+}
+pub mod create_receipt_draft {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "create_receipt_draft";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/receipt-drafts";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: Option<types::ReceiptDraftRequest>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { body: None }
+        }
+        #[must_use]
+        pub fn body(mut self, value: impl Into<types::ReceiptDraftRequest>) -> Self {
+            self.body = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            body: Option<types::ReceiptDraftRequest>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn body(mut self, value: impl Into<types::ReceiptDraftRequest>) -> Self {
+                self.body = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { body: self.body }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Created.
+        Created(types::ReceiptDraft),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Created(body) => {
+                    write!(f, "status 201 (Created): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::ReceiptDraft, ErrorResponse> {
+            match self {
+                Self::Created(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn created(body: types::ReceiptDraft) -> Self {
+            Self::Created(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!();
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/receipt-drafts");
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
         req.headers_mut()

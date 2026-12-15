@@ -717,7 +717,6 @@ fn kind_arms<'u>(space: &Space<'_>, u: &'u Union) -> (Vec<KindArm<'u>>, Vec<Json
     let mut kinds: Vec<(JsonKind, String, &Ty)> =
         u.variants.iter().map(|v| (space.kind_of(&v.ty), pascal(&v.name), &v.ty)).collect();
     kinds.sort_by_key(|(k, ..)| *k);
-    let has_integer = kinds.iter().any(|(k, ..)| *k == JsonKind::Integer);
     let mut covered: Vec<JsonKind> = vec![];
     let mut arms = vec![];
     for (kind, name, vty) in kinds {
@@ -725,8 +724,7 @@ fn kind_arms<'u>(space: &Space<'_>, u: &'u Union) -> (Vec<KindArm<'u>>, Vec<Json
             JsonKind::Null => vec![JsonKind::Null],
             JsonKind::Bool => vec![JsonKind::Bool],
             JsonKind::Integer => vec![JsonKind::Integer],
-            // A number variant also accepts integers when no integer variant exists.
-            JsonKind::Number if has_integer => vec![JsonKind::Number],
+            // A number variant also accepts integers. An integer variant sorts first and takes them.
             JsonKind::Number => vec![JsonKind::Integer, JsonKind::Number],
             JsonKind::String => vec![JsonKind::String],
             JsonKind::Array => vec![JsonKind::Array],

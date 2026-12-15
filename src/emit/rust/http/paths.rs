@@ -10,7 +10,7 @@ use crate::ir::media::MediaKind;
 /// Sorts key per path segment. It is 0 when fully literal, 1 when it mixes text and
 /// variables and 2 when it is one variable. Lower sorts first. So
 /// `/products/search` beats `/products/{id}` and `/media/{id}.{ext}` beats `/media/{id}`.
-/// Segments as the router sees them. An undeclared `{name}` is literal.
+/// Segments as the router sees them.
 pub(crate) fn specificity(op: &Operation) -> Vec<u8> {
     template_segs(op)
         .iter()
@@ -73,14 +73,7 @@ pub(crate) fn template_segs(op: &Operation) -> Vec<Seg> {
     let path = op.path.strip_prefix('/').unwrap_or(&op.path);
     path.split('/')
         .map(|seg| {
-            let pieces: Vec<Result<String, ()>> = template(seg)
-                .into_iter()
-                .map(|p| match p {
-                    Ok(l) => Ok(l),
-                    Err(name) if path_param(op, &name).is_some() => Err(()),
-                    Err(name) => Ok(format!("{{{name}}}")),
-                })
-                .collect();
+            let pieces: Vec<Result<String, ()>> = template(seg).into_iter().map(|p| p.map_err(drop)).collect();
             match pieces.as_slice() {
                 [Err(())] => Seg::Var,
                 ps if ps.iter().all(Result::is_ok) => Seg::Lit(pieces.into_iter().flatten().collect()),

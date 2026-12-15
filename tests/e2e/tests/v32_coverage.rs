@@ -380,6 +380,13 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn create_receipt_draft(
+        &self,
+        _: ops::create_receipt_draft::Request<Self>,
+    ) -> Answer<ops::create_receipt_draft::Response> {
+        Err(not_implemented())
+    }
+
     async fn get_order_notes(&self, _: ops::get_order_notes::Request<Self>) -> Answer<ops::get_order_notes::Response> {
         Err(not_implemented())
     }

@@ -13,6 +13,7 @@ pub enum Operation {
     Inherits,
     Ping,
     GetItem,
+    DeleteArchive,
     PostClosed,
     OptionalBody,
     PostProduct,
@@ -569,6 +570,93 @@ pub mod get_item {
                     }
                 },
             )
+        }
+    }
+}
+pub mod delete_archive {
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, StatusSet, apply_auth, new_request,
+        new_response, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    pub const NAME: &str = "delete_archive";
+    pub const METHOD: &str = "DELETE";
+    pub const PATH: &str = "/archive";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// any answer
+        Default { status: DefaultStatus },
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Default { status, .. } => {
+                    write!(f, "status {} (Default)", status.as_u16())
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    impl Response {
+        #[must_use]
+        pub const fn default(status: DefaultStatus) -> Self {
+            Self::Default { status }
+        }
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub struct DefaultStatusSet;
+    impl StatusSet for DefaultStatusSet {
+        const DECLARED: &'static [u16] = &[];
+    }
+    pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
+    pub type Security<A> = <A as super::Schemes>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub fn encode_request(
+        base_url: &str,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let mut path = String::from(base_url);
+        path.push_str("/archive");
+        let query = Vec::new();
+        let mut req = new_request("DELETE", path, query)?;
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        {
+            let Ok(typed) = DefaultStatus::try_from(status) else {
+                return unexpected_status(head, body);
+            };
+            Ok(Response::Default { status: typed })
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0 => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Default { status } = &self;
+            Ok(new_response(status.status_code()))
         }
     }
 }

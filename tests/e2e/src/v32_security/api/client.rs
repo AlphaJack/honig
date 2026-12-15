@@ -60,6 +60,14 @@ impl Client {
         self
     }
     #[must_use]
+    pub fn with_staff(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.credentials.values.insert("staff".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
     pub fn with_oidc(
         mut self,
         value: impl Into<::honig::Credential<ops::Operation>>,
@@ -265,6 +273,7 @@ impl Credentials {
     pub(super) const WITH: &[(&str, &str)] = &[
         ("bearer", "Client::with_bearer"),
         ("oauth2", "Client::with_oauth2"),
+        ("staff", "Client::with_staff"),
         ("oidc", "Client::with_oidc"),
         ("api_key", "Client::with_api_key"),
         ("query_key", "Client::with_query_key"),
@@ -300,6 +309,14 @@ impl Credentials {
         value: impl Into<::honig::Credential<ops::Operation>>,
     ) -> Self {
         self.values.insert("oauth2".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_staff(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("staff".to_owned(), Some(value.into()));
         self
     }
     #[must_use]
@@ -389,6 +406,52 @@ pub mod oauth {
             __private::refreshing(
                 client.transport.clone(),
                 "https://auth.example.com/token",
+                app,
+                token,
+            )
+        }
+    }
+    pub mod staff {
+        use ::honig::__private;
+        use super::super::Client;
+        pub async fn exchange_password(
+            client: &Client,
+            app: &::honig::OAuthClient,
+            username: &str,
+            password: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            __private::exchange_password(
+                    &client.transport,
+                    "https://auth.example.com/staff/token",
+                    username,
+                    password,
+                    app,
+                    [],
+                )
+                .await
+        }
+        pub async fn exchange_refresh_token(
+            client: &Client,
+            app: &::honig::OAuthClient,
+            refresh_token: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            __private::exchange_refresh_token(
+                    &client.transport,
+                    "https://auth.example.com/staff/token",
+                    refresh_token,
+                    app,
+                )
+                .await
+        }
+        #[must_use]
+        pub fn refreshing(
+            client: &Client,
+            app: ::honig::OAuthClient,
+            token: ::honig::Token,
+        ) -> ::honig::Refreshing {
+            __private::refreshing(
+                client.transport.clone(),
+                "https://auth.example.com/staff/token",
                 app,
                 token,
             )

@@ -15,6 +15,15 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Route'}
+        # A closed problem without `type`, which the default problem sends: `Api` requires `error_response`.
+        "422":
+          description: No route.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties: {title: {type: string}, status: {type: integer}, detail: {type: string}}
 components:
   schemas:
     Point:
@@ -33,4 +42,5 @@ components:
       properties:
         start: {$ref: '#/components/schemas/Point'}
         stops: {type: array, items: {$ref: '#/components/schemas/Point'}}
-        tags: {$ref: '#/components/schemas/Open'}
+        # The only deprecation of the description: the files allow `deprecated` for its uses.
+        tags: {$ref: '#/components/schemas/Open', deprecated: true}

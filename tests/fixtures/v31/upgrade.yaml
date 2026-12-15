@@ -28,3 +28,13 @@ paths:
       tags: [admin]
       responses:
         "204": {description: Done.}
+components:
+  schemas:
+    # A discriminator whose property a branch leaves optional, with no `defaultMapping` before 3.2: a tag that no
+    # branch names is kept as `Other`.
+    Parcel:
+      anyOf:
+        - {type: object, required: [kind], properties: {kind: {const: box}, width: {type: integer}}}
+        - {type: object, required: [kind], properties: {kind: {const: bag}, volume: {type: integer}}}
+        - {}
+      discriminator: {propertyName: kind}

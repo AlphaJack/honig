@@ -65,6 +65,12 @@ impl api::Api for Server {
     ) -> impl Future<Output = Result<ops::optional_body::Response, api::ApiError>> + Send {
         ok(ops::optional_body::Response::NoContent)
     }
+    fn delete_archive(
+        &self,
+        _: ops::delete_archive::Request<Self>,
+    ) -> impl Future<Output = Result<ops::delete_archive::Response, api::ApiError>> + Send {
+        ok(ops::delete_archive::Response::Default { status: ops::delete_archive::DefaultStatus::NO_CONTENT })
+    }
     fn post_product(
         &self,
         _: ops::post_product::Request<Self>,
@@ -271,4 +277,11 @@ async fn into_result_of_a_status_range_keeps_the_status() {
 fn ranges_of_the_same_codes_share_a_status_enum() {
     let status: ops::get_item::SuccessfulStatus = ops::ping::SuccessfulStatus::CREATED;
     assert_eq!(status.as_u16(), 201);
+}
+
+/// A `default` beside a `2XX` range stands for the codes outside it, one alone for every code.
+#[test]
+fn a_default_beside_a_range_leaves_out_its_codes() {
+    assert!(ops::get_item::DefaultStatus::try_from(200).is_err());
+    assert!(ops::delete_archive::DefaultStatus::try_from(200).is_ok());
 }
