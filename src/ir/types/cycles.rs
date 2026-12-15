@@ -253,4 +253,37 @@ mod tests {
         let comp = super::scc(n, &edges);
         assert!(comp.iter().all(|c| *c == comp[0]), "one ring");
     }
+
+    /// Every node gets an index of its own: a cycle reached through a chain is one component and the chain is not.
+    #[test]
+    fn a_cycle_at_the_end_of_a_chain_is_one_component() {
+        let comp = super::scc(4, &[vec![1], vec![2], vec![3], vec![2]]);
+        assert_eq!(comp[2], comp[3]);
+        assert!(comp[0] != comp[1] && comp[1] != comp[2] && comp[0] != comp[2], "{comp:?}");
+    }
+
+    /// A cycle through `Option`s is boxed: an `Option` stores its value in place.
+    #[test]
+    fn a_cycle_through_options_is_boxed() {
+        use serde_json::json;
+
+        use crate::diag::Diagnostics;
+        use crate::ir::names::{Name, Reserved};
+        use crate::ir::types::{Builder, Kind, Ty};
+        use crate::json::Doc;
+        let nullable = |to: &str| {
+            json!({"type": "object", "required": ["next"], "properties": {
+            "next": {"anyOf": [{"$ref": format!("#/components/schemas/{to}")}, {"type": "null"}]}}})
+        };
+        let doc =
+            Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": {"A": nullable("B"), "B": nullable("A")}}}));
+        let mut d = Diagnostics::default();
+        let mut b = Builder::new(&doc, &mut d, Reserved::default());
+        b.components();
+        let space = b.finish();
+        let a = space.defs.iter().find(|d| d.name == Name::new("A")).expect("A");
+        let Kind::Struct(s) = &a.kind else { panic!("a struct") };
+        let Ty::Option(inner) = &s.fields[0].ty else { panic!("{:?}", s.fields[0].ty) };
+        assert!(matches!(**inner, Ty::Indirect(_)), "{inner:?}");
+    }
 }

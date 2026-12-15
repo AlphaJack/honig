@@ -208,4 +208,35 @@ mod tests {
             assert_eq!(MediaKind::of(media).is_sequence(), kind != MediaKind::Json, "{media}");
         }
     }
+
+    /// A text body takes the type of its schema only when the type checks the text.
+    #[test]
+    fn only_keywords_on_text_limit_a_text_body() {
+        assert!(!super::limits_text(None));
+        assert!(!super::limits_text(Some(&serde_json::json!({"type": "string"}))));
+        assert!(super::limits_text(Some(&serde_json::json!({"type": "string", "maxLength": 5}))));
+        assert!(super::limits_text(Some(&serde_json::json!({"type": "string", "format": "date"}))));
+    }
+
+    /// A checked string in an XML body is a string: it stays the raw text of the document.
+    #[test]
+    fn a_checked_string_is_no_xml_value() {
+        use crate::diag::Diagnostics;
+        use crate::ir::names::Name;
+        use crate::ir::names::Reserved;
+        use crate::ir::types::{Builder, Ty};
+        use crate::json::Doc;
+        let doc = Doc::new(serde_json::json!({"openapi": "3.2.0", "components": {"schemas": {
+            "Code": {"type": "string", "maxLength": 5}, "Count": {"type": "integer", "minimum": 1}}}}));
+        let mut d = Diagnostics::default();
+        let mut b = Builder::new(&doc, &mut d, Reserved::default());
+        b.components();
+        let mut component = |name: &str| {
+            b.ty(&serde_json::json!({"$ref": format!("#/components/schemas/{name}")}), "/body/schema", &Name::new(name))
+        };
+        let (code, count) = (component("Code"), component("Count"));
+        assert!(matches!(code, Ty::Named(_)), "{code:?}");
+        assert_eq!(super::xml_ty(&mut b, code, "/body", "application/xml"), None);
+        assert_eq!(super::xml_ty(&mut b, count.clone(), "/body", "application/xml"), Some(count));
+    }
 }

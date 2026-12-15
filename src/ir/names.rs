@@ -291,4 +291,22 @@ mod tests {
         assert_eq!(unique(Name::new("fooBar"), &mut taken).words(), ["foo", "bar"]);
         assert_eq!(unique(Name::new("foo_bar"), &mut taken).words(), ["foo", "bar2"]);
     }
+
+    /// A cut keeps a word to start each name: a name whose first word is a number keeps all of them.
+    #[test]
+    fn no_common_prefix_leaves_names_whole() {
+        let (number, word) = (Name(vec!["2".to_owned(), "b".to_owned()]), Name::new("order"));
+        assert_eq!(Name::without_common_prefix(&[&number, &word]), None);
+    }
+
+    #[test]
+    fn a_star_is_named() {
+        assert_eq!(Name::new("*").key(), "Star");
+    }
+
+    #[test]
+    fn a_taken_name_gets_the_next_free_number() {
+        let mut taken = reserved(&["Order", "Order2"]);
+        assert_eq!(unique(Name::new("order"), &mut taken).key(), "Order3");
+    }
 }

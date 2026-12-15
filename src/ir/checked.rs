@@ -304,3 +304,88 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
         Ty::Leaf(_) | Ty::Tuple(_) => false,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::diag::Diagnostics;
+    use crate::ir::names::Reserved;
+    use crate::ir::types::Builder;
+    use crate::json::Doc;
+
+    /// Returns the types of the components `schemas` after the checks are wrapped.
+    fn wrapped(schemas: &Value) -> TypeSpace {
+        let doc = Doc::new(json!({"openapi": "3.2.0", "paths": {}, "components": {"schemas": schemas}}));
+        crate::ir::build_with(&doc, &mut Diagnostics::default(), false, false, Reserved::default(), &[], false).types
+    }
+
+    /// Returns the types of the components `schemas` as the builder leaves them.
+    fn built(schemas: &Value) -> TypeSpace {
+        let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}));
+        let mut d = Diagnostics::default();
+        let mut b = Builder::new(&doc, &mut d, Reserved::default());
+        b.components();
+        b.finish()
+    }
+
+    /// Returns the type `name` of `types`.
+    fn named(types: &TypeSpace, name: &str) -> Ty {
+        let i = types.defs.iter().position(|d| d.name == Name::new(name)).unwrap_or_else(|| panic!("no {name}"));
+        Ty::Named(TypeId(i))
+    }
+
+    /// The keywords of the values of an open struct are a checked type of their own.
+    #[test]
+    fn checked_additional_values_are_a_type_of_their_own() {
+        let types = wrapped(&json!({"Order": {"type": "object", "properties": {"sku": {}},
+            "additionalProperties": {"type": "string", "maxLength": 3}}}));
+        let Ty::Named(order) = named(&types, "Order") else { panic!("a named type") };
+        let Kind::Struct(s) = &types.get(order).kind else { panic!("a struct") };
+        assert_eq!(s.additional, Some(named(&types, "OrderValue")));
+    }
+
+    /// The tuple of a schema with an implied shape stays with the checks of the whole value.
+    #[test]
+    fn a_tuple_stays_with_the_checks_of_the_whole_value() {
+        let types = wrapped(&json!({"Pair": {"prefixItems": [{"type": "string"}], "properties": {"sku": {}}}}));
+        let Ty::Named(pair) = named(&types, "Pair") else { panic!("a named type") };
+        let Kind::Checked(c) = &types.get(pair).kind else { panic!("a checked type") };
+        assert!(c.constraints.tuple.is_some(), "{:?}", c.constraints);
+    }
+
+    /// A type of yours keeps its own invariants: nothing beside it is checked.
+    #[test]
+    fn a_type_of_yours_needs_no_checks() {
+        let types = built(&json!({"Sku": {"type": "string", "x-rust-type": "crate::Sku"}}));
+        let c = Constraints { max_length: Some(3), ..Constraints::default() };
+        assert!(!needs_checks(&types, &named(&types, "Sku"), &c, 0));
+        assert!(needs_checks(&types, &Ty::Leaf(Leaf::String), &c, 0));
+    }
+
+    /// A string needs a check for either length or a pattern.
+    #[test]
+    fn a_string_needs_a_check_for_each_of_its_keywords() {
+        let types = built(&json!({}));
+        let text = Ty::Leaf(Leaf::String);
+        for c in [
+            Constraints { min_length: Some(1), ..Constraints::default() },
+            Constraints { max_length: Some(1), ..Constraints::default() },
+            Constraints { pattern: Some("^a".to_owned()), ..Constraints::default() },
+        ] {
+            assert!(needs_checks(&types, &text, &c, 0), "{c:?}");
+        }
+        assert!(!needs_checks(&types, &text, &Constraints::default(), 0));
+    }
+
+    /// Beside an implied shape, keywords of one kind are checked on the value by its kind.
+    #[test]
+    fn keywords_of_one_kind_beside_an_implied_shape_need_checks() {
+        let types = built(&json!({"Line": {"properties": {"sku": {}}}}));
+        let shape = named(&types, "Line");
+        assert!(needs_checks(&types, &shape, &Constraints { min_length: Some(1), ..Constraints::default() }, 0));
+        assert!(needs_checks(&types, &shape, &Constraints { max_items: Some(1), ..Constraints::default() }, 0));
+        assert!(!needs_checks(&types, &shape, &Constraints::default(), 0));
+    }
+}
