@@ -410,6 +410,74 @@ paths:
         "200":
           description: The box.
           content: {application/json: {schema: {$ref: '#/components/schemas/Box'}}}
+  # Links whose `links` module refers to `types` through one thing each, or not at all.
+  /orders/{orderId}/notes:
+    post:
+      operationId: addOrderNote
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: integer}}
+        - {name: channel, in: query, required: true, schema: {$ref: '#/components/schemas/Channel'}}
+      requestBody: {required: true, content: {text/plain: {schema: {type: string}}}}
+      responses: {'204': {description: Added.}}
+    get:
+      operationId: getOrderNotes
+      parameters: [{name: orderId, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '204':
+          description: The notes.
+          links:
+            add: {operationId: addOrderNote, parameters: {orderId: '$request.path.orderId'}}
+  /orders/{orderId}/lines:
+    put:
+      operationId: replaceOrderLines
+      parameters: [{name: orderId, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
+      responses: {'204': {description: Replaced.}}
+    patch:
+      operationId: amendOrderLines
+      parameters: [{name: orderId, in: path, required: true, schema: {type: integer}}]
+      requestBody: {$ref: '#/components/requestBodies/ProductBody'}
+      responses: {'204': {description: Amended.}}
+  /orders/{orderId}/status:
+    get:
+      operationId: getOrderStatus
+      parameters: [{name: orderId, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '204':
+          description: The status.
+          headers: {X-Channel: {required: true, schema: {$ref: '#/components/schemas/Channel'}}}
+          links:
+            note: {operationId: addOrderNote, parameters: {orderId: '$request.path.orderId', channel: '$response.header.X-Channel'}}
+  /orders/{orderId}/history:
+    get:
+      operationId: getOrderHistory
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: integer}}
+        - {name: channel, in: query, required: true, schema: {$ref: '#/components/schemas/Channel'}}
+      responses:
+        '204':
+          description: The history.
+          links:
+            note: {operationId: addOrderNote, parameters: {orderId: '$request.path.orderId', channel: '$request.query.channel'}}
+  /orders/summary:
+    get:
+      operationId: getOrderSummary
+      responses:
+        '200':
+          description: The summary.
+          content: {application/json: {schema: {type: object, properties: {label: {type: string}}}}}
+          links:
+            # `label` is a string and `productId` an integer: the value is decoded from the JSON of the body.
+            product: {operationId: getProduct, parameters: {productId: '$response.body#/label'}}
+  /orders/copy:
+    get:
+      operationId: copyOrder
+      responses:
+        '204':
+          description: The copy.
+          links:
+            lines: {operationId: replaceOrderLines}
+            amend: {operationId: amendOrderLines}
 webhooks:
   newProduct:
     post:
@@ -417,6 +485,7 @@ webhooks:
       responses: {'200': {description: ok}}
 components:
   schemas:
+    Channel: {type: string, enum: [web, store]}
     # `null` alone, required and optional, in a builder whose setters cannot fail.
     ProductRetirement:
       type: object
