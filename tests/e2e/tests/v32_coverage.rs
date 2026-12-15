@@ -1709,3 +1709,85 @@ fn a_bound_past_the_type_leaves_no_value() {
     let none = serde_json::from_value::<types::ImpossibleRank>(json!(i64::MIN)).expect_err("no value");
     assert!(none.to_string().contains("leaves no value of this integer type"), "{none}");
 }
+
+/// `minLength` and `pattern` of base64 bytes judge the JSON text they decode from.
+#[test]
+fn base64_bytes_check_their_text() {
+    let scan = |text: &str| serde_json::from_value::<types::ScanImage>(json!(text));
+    assert!(scan("QUJD").is_ok());
+    assert!(scan("").is_err(), "minLength 4");
+    assert!(scan("aGk=").is_err(), "pattern ^[A-Z]");
+}
+
+/// `maxProperties` of a struct counts its required properties too.
+#[test]
+fn max_properties_counts_required_ones() {
+    let tag = |v: serde_json::Value| serde_json::from_value::<types::ProductTag>(v);
+    assert!(tag(json!({"sku": "ACA-0042"})).is_ok());
+    assert!(tag(json!({"sku": "ACA-0042", "note": "gift"})).is_err());
+}
+
+/// The bounds of an integer type are exact: a fraction rounds inward, and `multipleOf` past the largest value still
+/// takes the smallest.
+#[test]
+fn integer_bounds_are_exact_at_the_ends_of_the_type() {
+    fn decodes<T: serde::de::DeserializeOwned>(v: serde_json::Value) -> Result<(), serde_json::Error> {
+        serde_json::from_value::<T>(v).map(drop)
+    }
+    assert!(decodes::<types::SmallQuantity>(json!(1)).is_ok());
+    assert!(decodes::<types::SmallQuantity>(json!(2)).is_err(), "maximum 1.5 is 1");
+    assert!(decodes::<types::LedgerStep>(json!(i32::MIN)).is_ok());
+    assert!(decodes::<types::LedgerStep>(json!(1)).is_err());
+}
+
+/// An item that a branch evaluates is no unevaluated item, past `prefixItems` too.
+#[test]
+fn items_that_a_branch_evaluates_are_evaluated() {
+    let batch = |v: serde_json::Value| serde_json::from_value::<types::OrderLineBatch>(v);
+    assert!(batch(json!(["ACA-0042", "ACA-0043"])).is_ok());
+    assert!(batch(json!(["ACA-0042", 7])).is_err());
+}
+
+/// A negative or fractional `const` decodes its own value, and a schema that refers to itself decodes as deep as the
+/// value goes.
+#[test]
+fn constants_and_self_references_decode_their_values() {
+    assert!(serde_json::from_value::<types::MinusOne>(json!(-1)).is_ok());
+    assert!(serde_json::from_value::<types::MinusOne>(json!(0)).is_err());
+    assert!(serde_json::from_value::<types::HalfStep>(json!(1.5)).is_ok());
+    assert!(serde_json::from_value::<types::HalfStep>(json!(0)).is_err());
+    let tree: types::CategoryTree = serde_json::from_value(json!([[], [[]]])).unwrap();
+    assert_eq!(serde_json::to_value(&tree).unwrap(), json!([[], [[]]]));
+}
+
+/// The length of a format's text is checked where its library is off.
+#[test]
+fn the_length_of_a_formatted_text_is_checked() {
+    let id = "8f14e45f-ceea-467a-9575-2c0e1b2f2a1b";
+    assert!(serde_json::from_value::<types::ReceiptId>(json!(id)).is_ok());
+    assert!(serde_json::from_value::<types::ReceiptId>(json!(format!("{id}-0"))).is_err(), "maxLength 36");
+    assert!(serde_json::from_value::<types::OrderRef>(json!(id)).is_ok());
+    let nil = "00000000-0000-0000-0000-000000000000";
+    assert!(serde_json::from_value::<types::OrderRef>(json!(nil)).is_err(), "not the nil UUID");
+}
+
+/// Each property left out takes its default, a struct one with its own defaults filled in.
+#[test]
+fn left_out_properties_take_their_defaults() {
+    let slip: types::PackingSlip = serde_json::from_value(json!({})).unwrap();
+    let expected = json!({
+        "copies": 5,
+        "size": 20,
+        "shelf": {"row": 3, "bin": 1, "kind": "shelf"},
+        "limits": {"weight": 2},
+        "labels": {"gift": "yes"},
+    });
+    assert_eq!(serde_json::to_value(&slip).unwrap(), expected);
+}
+
+/// Without `prefixItems`, `contains` or a branch, every item is unevaluated and meets `unevaluatedItems`.
+#[test]
+fn unevaluated_items_check_every_item_when_none_is_evaluated() {
+    assert!(serde_json::from_value::<types::LooseCounts>(json!([1, 2])).is_ok());
+    assert!(serde_json::from_value::<types::LooseCounts>(json!([1, "a"])).is_err());
+}

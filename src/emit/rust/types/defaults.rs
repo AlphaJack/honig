@@ -70,7 +70,7 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
             let l = Literal::f32_suffixed(n.as_f64()? as f32);
             quote!(#l)
         }
-        (Ty::Option(inner), _) if !v.is_null() => {
+        (Ty::Option(inner), _) => {
             let inner = literal_expr(space, inner, v, qualify)?;
             quote!(Some(#inner))
         }
@@ -130,12 +130,11 @@ fn struct_literal(
                     Some(true) => quote!(::honig::Nullable::Value(#v)),
                 }
             }
-            (None, None) if field_default(space, f).is_some() => {
+            // A default without a required property does not decode: generation refuses it. So the property has its own.
+            (None, None) => {
                 let fun = format_ident!("default_{}", snake(&f.name));
                 quote!(#t::#fun())
             }
-            (None, None) if is_unit(space, f) => unit_value(space, f, &ty(space, &f.ty, qualify)),
-            (None, None) => return None,
             (None, Some(true)) => quote!(::honig::Nullable::Absent),
             (None, Some(false)) => quote!(None),
         };

@@ -35,6 +35,28 @@ fn wire(
 fn documented_examples_decode() {
     let mut mismatches = vec![];
     let examples: &[(&'static str, &str, fn(&'static str, &str) -> Option<String>)] = &[
+        ("/components/schemas/PackingSlip/properties/copies/default", "5", value::<u64>),
+        (
+            "/components/schemas/PackingSlip/properties/size/default",
+            "20",
+            value::<types::BoxSize>,
+        ),
+        (
+            "/components/schemas/PackingSlip/properties/shelf/default",
+            r#"{"row":3,"kind":"shelf"}"#,
+            value::<types::StockShelf>,
+        ),
+        (
+            "/components/schemas/PackingSlip/properties/limits/default",
+            r#"{"weight":2}"#,
+            value::<types::PackingLimits>,
+        ),
+        (
+            "/components/schemas/PackingSlip/properties/labels/default",
+            r#"{"gift":"yes"}"#,
+            value::<types::LabelSet>,
+        ),
+        ("/components/schemas/StockShelf/properties/bin/default", "1", value::<i64>),
         (
             "/components/schemas/GiftCard/properties/message/default",
             r#""""#,

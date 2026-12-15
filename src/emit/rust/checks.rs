@@ -554,12 +554,6 @@ pub(super) fn checks(
     if let Some(settled) = settled_checks(space, t, c, path) {
         return settled;
     }
-    // A Rust tuple carries the rules of its items in their types.
-    let c = &if crate::ir::checked::rust_tuple(space.types, t) {
-        Constraints { tuple: None, ..c.clone() }
-    } else {
-        c.clone()
-    };
     let json = c.json_checks();
     if !json.is_empty() {
         let held = crate::ir::checked::json_held_by_type(space.types, t, &json);
@@ -605,13 +599,9 @@ pub(super) fn checks(
         Ty::Map(_) => map_checks(c, value, path),
         Ty::Named(id) => match &space.types.get(*id).kind {
             Kind::Alias(x) => checks(space, x, c, value, path, whole),
-            // The fields of a struct share `dependentRequired`: the checked type of its shape runs it.
-            Kind::Struct(s)
-                if !c.dependent_required.is_empty()
-                    || c.property_names.is_some()
-                    || c.min_properties.is_some()
-                    || c.max_properties.is_some() =>
-            {
+            // The fields of a struct share `dependentRequired`, `propertyNames` and the count of properties: the
+            // checked type of its shape runs them.
+            Kind::Struct(s) => {
                 let names = c.property_names.as_deref().map(|n| struct_name_checks(space, s, n, value, path));
                 let dependents = dependent_checks(space, s, c, value, path);
                 let count = struct_count_checks(space, s, c, value, path);
@@ -625,8 +615,7 @@ pub(super) fn checks(
                 checks(space, &own.base, c, &base_of(space, own, value), path, None)
             }
             // Any other named type carries its own keywords: only a valid value decodes or is built.
-            Kind::Struct(_)
-            | Kind::StrEnum(_)
+            Kind::StrEnum(_)
             | Kind::IntEnum(_)
             | Kind::Union(_)
             | Kind::Newtype(_)

@@ -3361,9 +3361,11 @@ fn the_index_gives_each_type_and_operation_its_kind_line_and_pointer() {
             "discriminator": { "propertyName": "kind" },
         },
         "Jar": { "type": "object", "required": ["kind"], "properties": {
-            "kind": { "const": "Jar" }, "sku": { "$ref": "#/components/schemas/Sku" } } },
+            "kind": { "const": "Jar" }, "sku": { "$ref": "#/components/schemas/Sku" },
+            "origin": { "const": "shop" }, "size": { "type": "object", "properties": { "width": { "type": "integer" } } } } },
         "Course": { "type": "object", "required": ["kind"], "properties": {
-            "kind": { "const": "Course" }, "grade": { "$ref": "#/components/schemas/Grade" } } },
+            "kind": { "const": "Course" }, "grade": { "$ref": "#/components/schemas/Grade" },
+            "origin": { "const": "shop" }, "size": { "type": "object", "properties": { "width": { "type": "integer" } } } } },
         "Sku": { "type": "string", "pattern": "^[A-Z]+$" },
         "Grade": { "type": "string", "enum": ["a", "b"] },
     } });
@@ -3380,16 +3382,25 @@ fn the_index_gives_each_type_and_operation_its_kind_line_and_pointer() {
         "types.rs Struct Jar /components/schemas/Jar",
         "types.rs Newtype Sku /components/schemas/Sku",
         "types.rs Enum Grade /components/schemas/Grade",
+        "types.rs Struct JarOrigin /components/schemas/Jar/properties/origin",
+        "types.rs Alias CourseSize /components/schemas/Course/properties/size",
     ] {
         assert!(found.iter().any(|f| f == want), "no {want} in {found:#?}");
     }
+    // A constant twin comes in by `use`: it has no item of its own.
+    assert!(!found.iter().any(|f| f.contains(" CourseOrigin ")), "{found:#?}");
     for (i, item) in generated.items.iter().enumerate() {
         let lines: Vec<&str> = common::file(&generated.files, &item.file).lines().collect();
         let block = lines[item.line - 1..item.end].join("\n");
         let first = lines[item.line - 1];
         let starts = ["///", "#[", "pub ", "::honig::object!"];
         assert!(starts.iter().any(|s| first.starts_with(s)), "{} starts at {first:?}", item.name);
-        let declares = [format!("mod {} ", item.name), format!("struct {}", item.name), format!("enum {} ", item.name)];
+        let declares = [
+            format!("mod {} ", item.name),
+            format!("struct {}", item.name),
+            format!("enum {} ", item.name),
+            format!("type {} ", item.name),
+        ];
         assert!(declares.iter().any(|d| block.contains(d.as_str())), "{} is not in\n{block}", item.name);
         let last = lines[item.end - 1];
         assert!(last.starts_with('}') || last.ends_with(';'), "{} ends at {last:?}", item.name);

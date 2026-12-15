@@ -486,6 +486,36 @@ webhooks:
 components:
   schemas:
     Channel: {type: string, enum: [web, store]}
+    # Checks that each keyword below turns into, one schema per keyword.
+    ProductCodes: {type: array, items: {type: [string, "null"], minLength: 2}}
+    OrderLineBatch: {type: array, prefixItems: [{type: string}], anyOf: [{items: {type: string}}], unevaluatedItems: false}
+    PriceRange: {type: array, prefixItems: [{type: integer, minimum: 1}, {type: integer, minimum: 1}], items: false}
+    TrackingId: {type: string, format: uuid, minLength: 36}
+    ScanImage: {type: string, contentEncoding: base64, minLength: 4, pattern: '^[A-Z]'}
+    ProductTag: {type: object, required: [sku], properties: {sku: {type: string}, note: {type: string}}, maxProperties: 1}
+    LedgerStep: {type: integer, format: int32, multipleOf: 2147483648}
+    SmallQuantity: {type: integer, maximum: 1.5}
+    LooseCounts: {type: array, unevaluatedItems: {type: integer}}
+    CategoryTree: {type: array, items: {$ref: '#/components/schemas/CategoryTree'}}
+    LegacyChannel: {type: string, enum: [fax], deprecated: true}
+    MinusOne: {const: -1}
+    HalfStep: {const: 1.5}
+    ReceiptId: {type: string, format: uuid, maxLength: 36}
+    OrderRef: {type: string, format: uuid, minLength: 36, not: {const: 00000000-0000-0000-0000-000000000000}}
+    # Defaults of each kind of field: a `uint64`, an integer enum, a struct that fills the rest itself, a checked
+    # struct, and a struct that keeps undeclared properties, which no literal builds.
+    PackingSlip:
+      type: object
+      properties:
+        copies: {type: integer, format: uint64, default: 5}
+        size: {$ref: '#/components/schemas/BoxSize', default: 20}
+        shelf: {$ref: '#/components/schemas/StockShelf', default: {row: 3, kind: shelf}}
+        limits: {$ref: '#/components/schemas/PackingLimits', default: {weight: 2}}
+        labels: {$ref: '#/components/schemas/LabelSet', default: {gift: yes}}
+    BoxSize: {type: integer, enum: [10, 20, 30]}
+    StockShelf: {type: object, required: [row, kind], properties: {row: {type: integer}, bin: {type: integer, default: 1}, kind: {const: shelf}}}
+    PackingLimits: {type: object, properties: {weight: {type: integer}}, maxProperties: 1}
+    LabelSet: {type: object, properties: {gift: {type: string}}, additionalProperties: {type: string}}
     # `null` alone, required and optional, in a builder whose setters cannot fail.
     ProductRetirement:
       type: object
