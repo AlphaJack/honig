@@ -19,6 +19,24 @@ struct Server {
 }
 
 impl api::Api for Server {
+    fn receipt_in_two_media(
+        &self,
+        _: ops::receipt_in_two_media::Request,
+    ) -> impl Future<Output = Result<ops::receipt_in_two_media::Response, api::ApiError>> + Send {
+        ok(ops::receipt_in_two_media::Response::Ok(ops::responses::ReceiptBoth::Plain("r-1".to_owned())))
+    }
+    fn receipt_in_one_media(
+        &self,
+        _: ops::receipt_in_one_media::Request,
+    ) -> impl Future<Output = Result<ops::receipt_in_one_media::Response, api::ApiError>> + Send {
+        ok(ops::receipt_in_one_media::Response::Ok(api::types::Receipt::new()))
+    }
+    fn own_receipt(
+        &self,
+        _: ops::own_receipt::Request,
+    ) -> impl Future<Output = Result<ops::own_receipt::Response, api::ApiError>> + Send {
+        ok(ops::own_receipt::Response::Ok(api::types::Receipt::new()))
+    }
     fn search_orders(
         &self,
         _: ops::search_orders::Request,
@@ -342,4 +360,16 @@ async fn a_target_with_a_byte_outside_ascii_is_refused() {
     assert_eq!(status_on_the_wire(format!("GET /status/caf\u{e9} {host}").as_bytes()).await, "400");
     assert_eq!(status_on_the_wire(format!("GET /status/k1?note=caf\u{e9} {host}").as_bytes()).await, "400");
     assert_eq!(status_on_the_wire(format!("GET /status/caf%C3%A9 {host}").as_bytes()).await, "200");
+}
+
+/// A crate without a client serves a shared response of two media types and one of its own.
+#[tokio::test]
+async fn a_server_without_a_client_answers_with_shared_and_own_responses() {
+    for (path, body) in
+        [("/api/v1/receipts/both", "r-1"), ("/api/v1/receipts/one", "{}"), ("/api/v1/receipts/own", "{}")]
+    {
+        let resp = send("GET", path).await;
+        assert_eq!(resp.status(), 200, "{path}");
+        assert_eq!(resp.body().bytes(), body.as_bytes(), "{path}");
+    }
 }

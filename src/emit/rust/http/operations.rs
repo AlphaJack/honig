@@ -214,7 +214,7 @@ pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: 
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
     // A client call accepts the one value of `Params::new` or a set builder.
-    if client && conveniences {
+    if client {
         items.extend(one_value_arg(space, op));
         items.extend(built_arg(space, op));
     }
@@ -229,7 +229,7 @@ pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: 
                 r.contents.iter().filter(move |_| own).map(|c| &c.ty).chain(r.headers.iter().map(|h| &h.ty))
             }),
         );
-    let (uses_types, _) = all_tys.map(mentions).fold((false, false), |a, b| (a.0 || b.0, a.1 || b.1));
+    let uses_types = all_tys.map(mentions).any(|(named, _)| named);
     // `decode_response` decodes the bodies of shared responses too.
     let decodes_types = codec.is_some()
         && !super::client::only_sequence(op)

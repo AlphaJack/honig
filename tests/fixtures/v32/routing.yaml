@@ -95,3 +95,40 @@ paths:
         - {name: c, in: path, required: true, schema: {type: string}}
       responses:
         "202": {description: Accepted.}
+  # Without a client, an operation imports `types` only for bodies of its own: a shared response of two media types
+  # is typed in `responses`.
+  /receipts/both:
+    get:
+      operationId: receiptInTwoMedia
+      responses:
+        "200": {$ref: '#/components/responses/ReceiptBoth'}
+  /receipts/one:
+    get:
+      operationId: receiptInOneMedia
+      responses:
+        "200": {$ref: '#/components/responses/ReceiptOne'}
+  /receipts/own:
+    get:
+      operationId: ownReceipt
+      responses:
+        "200":
+          description: The receipt.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+components:
+  schemas:
+    Receipt: {type: object, properties: {id: {type: integer}}}
+  responses:
+    ReceiptBoth:
+      description: The receipt, as JSON or text.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Receipt'}
+        text/plain:
+          schema: {type: string}
+    ReceiptOne:
+      description: The receipt.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Receipt'}
