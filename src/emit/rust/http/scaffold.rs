@@ -296,7 +296,7 @@ fn main_code(served: bool, called: bool) -> String {
 fn unparse(file: TokenStream) -> String {
     let mut file: syn::File = syn::parse2(file).expect("the items of a file");
     let kind = |i: &Item| match i {
-        Item::Mod(m) if m.content.is_none() => 1,
+        Item::Mod(_) => 1,
         Item::Use(_) => 2,
         Item::Const(_)
         | Item::Enum(_)
@@ -305,7 +305,6 @@ fn unparse(file: TokenStream) -> String {
         | Item::ForeignMod(_)
         | Item::Impl(_)
         | Item::Macro(_)
-        | Item::Mod(_)
         | Item::Static(_)
         | Item::Struct(_)
         | Item::Trait(_)

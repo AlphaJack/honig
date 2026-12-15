@@ -528,4 +528,54 @@ client = true
         let product = &found[r#"types.rs "union" "Product""#];
         assert!(product.contains("impl From<Jar> for Product") && product.contains("impl Product {"), "{product}");
     }
+
+    /// The files around the module for `paths` under a server at `/v1`, with a client and a server as asked.
+    fn yours(paths: &serde_json::Value, client: bool, server: bool) -> serde_json::Map<String, serde_json::Value> {
+        let description = serde_json::json!({"openapi": "3.2.0", "info": {"title": "Shop", "version": "1"},
+            "servers": [{"url": "https://shop.example.com/v1/"}], "paths": paths});
+        let settings = format!(
+            "[package.metadata.honig.api]\ndescriptions = [\"openapi.yaml\"]\nclient = {client}\nserver = {server}\n\n\
+             [dependencies]\nhonig = {{ features = [] }}\n"
+        );
+        let files = serde_json::json!({ "Cargo.toml": settings, "openapi.yaml": description.to_string() }).to_string();
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files)).unwrap();
+        out["yours"].as_object().unwrap().clone()
+    }
+
+    /// The files around the module say where the server is, call the first operation that needs no argument, cast a
+    /// placeholder for bytes, lead each group of the server with one doc, and keep `mod` items together.
+    #[test]
+    fn the_scaffold_follows_the_description() {
+        let ok = serde_json::json!({"204": {"description": "Done."}});
+        let paths = serde_json::json!({
+            "/products/{productId}": {"get": {"operationId": "getProduct", "responses": ok,
+                "parameters": [{"name": "productId", "in": "path", "required": true, "schema": {"type": "integer"}}]}},
+            "/products": {"get": {"operationId": "listProducts", "responses": ok,
+                "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer"}}]}},
+            "/images": {"put": {"operationId": "uploadImage", "responses": ok,
+                "requestBody": {"required": true, "content": {"application/octet-stream": {}}}}},
+            "/orders": {"post": {"operationId": "createOrder", "responses": ok,
+                "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object"}}}}}},
+        });
+        let both = yours(&paths, true, true);
+        let text = |name: &str| both[name].as_str().unwrap().to_owned();
+        assert!(text("main.rs").starts_with("mod api;\nmod client;\nmod server;\n\n/// `cargo run -- serve`"));
+        let server = text("server.rs");
+        assert!(server.contains("println!(\"serving on http://{addr}/v1\");"), "{server}");
+        assert_eq!(server.matches("/// One method per operation").count(), 1, "{server}");
+        assert!(server.contains("operation's response.\n    async fn get_product("), "{server}");
+        assert!(!server.contains("error_response"), "{server}");
+        assert!(server.contains("    db: Db,\n}\n\nstruct Db;"), "a blank line between items: {server}");
+        let client = text("client.rs");
+        assert!(client.contains("format!(\"http://{addr}/v1\")"), "{client}");
+        assert!(client.contains("ops::list_products::Params::new()"), "{client}");
+        let only = |op: &str| yours(&serde_json::json!({op: paths[op]}), true, false);
+        assert_eq!(only("/images").keys().collect::<Vec<_>>(), ["main.rs", "client.rs"]);
+        let upload = only("/images")["client.rs"].as_str().unwrap().to_owned();
+        assert!(upload.contains("Params::new(todo!(\"body\") as Vec<u8>)"), "{upload}");
+        let order = only("/orders")["client.rs"].as_str().unwrap().to_owned();
+        assert!(order.contains("Params::new(todo!(\"body\"))"), "{order}");
+        let none = yours(&serde_json::json!({}), false, true)["server.rs"].as_str().unwrap().to_owned();
+        assert!(none.contains("impl api::Api for MyApi {}"), "{none}");
+    }
 }
