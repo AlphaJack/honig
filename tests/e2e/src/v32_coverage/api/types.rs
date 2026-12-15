@@ -4,7 +4,7 @@ use ::honig::__private::{
     TaggedUnion, char_count, check_closed_name, check_decimal_range, check_format,
     check_len, check_multiple, check_multiple_text, check_pattern, check_range,
     check_required, check_unique, collect_violations, content_equal, fail, fits_fields,
-    kept_members, merge_branch, no_branch, other_entries, pattern_entries,
+    json_decode, kept_members, merge_branch, no_branch, other_entries, pattern_entries,
     pattern_matches, point_into, record_unless, serialize_tagged, tagged, to_value,
     violation, violation_of,
 };
@@ -14,6 +14,493 @@ pub enum Channel {
     Store,
 }
 ::honig::str_enum_impls!(Channel { Store => "store", Web => "web" });
+pub type ProductCodes = Vec<Option<ProductCodesItem>>;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderLineBatch(pub(super) OrderLineBatch2);
+::honig::checked_deserialize!(OrderLineBatch, OrderLineBatch2, once);
+impl OrderLineBatch {
+    fn checked(
+        value: OrderLineBatch2,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if !json.matches::<OrderLineBatch2>() {
+                    violation(
+                        out,
+                        &InstanceLocation::Root,
+                        Keyword::AnyOf,
+                        "matches none of `anyOf`",
+                    );
+                }
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<String>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 0);
+                    violation_of(out, &at, "", e);
+                }
+                if let Err(e) = json.decode_ref::<CrateAnyOf0>() {
+                    violation_of(out, &InstanceLocation::Root, "", e);
+                }
+                if let Some(items) = json.as_array() {
+                    let matched_0 = json.matches::<OrderLineBatch2Empty>();
+                    for (i, _) in items.iter().enumerate() {
+                        if !(i < 1 || matched_0) {
+                            violation(
+                                out,
+                                &InstanceLocation::Index(&InstanceLocation::Root, i),
+                                Keyword::UnevaluatedItems,
+                                "is not allowed (unevaluatedItems)",
+                            );
+                        }
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderLineBatch, OrderLineBatch2);
+::honig::checked_impls!(OrderLineBatch, OrderLineBatch2);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct PriceRange(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(PriceRange, Vec < serde_json::Value >, once);
+impl PriceRange {
+    fn checked(
+        value: Vec<serde_json::Value>,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                if let Some(item) = items.first()
+                    && let Err(e) = item.decode_ref::<PriceRangePrefixItems0>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 0);
+                    violation_of(out, &at, "", e);
+                }
+                if let Some(item) = items.get(1usize)
+                    && let Err(e) = item.decode_ref::<PriceRangePrefixItems1>()
+                {
+                    let at = InstanceLocation::Index(&InstanceLocation::Root, 1);
+                    violation_of(out, &at, "", e);
+                }
+                if items.len() > 2 {
+                    violation(
+                        out,
+                        &InstanceLocation::Index(&InstanceLocation::Root, 2),
+                        Keyword::Items,
+                        "no value is allowed here",
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(PriceRange, Vec < serde_json::Value >);
+::honig::checked_impls!(PriceRange, Vec < serde_json::Value >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct TrackingId(pub(super) ::honig::UuidStr);
+impl TrackingId {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
+        collect_violations(|out| {
+            let n = text.chars().count();
+            check_len(
+                out,
+                &InstanceLocation::Root,
+                n,
+                Some(36),
+                None,
+                Counted::Characters,
+            );
+        })
+    }
+}
+::honig::checked_text!(TrackingId, ::honig::UuidStr, TrackingId);
+::honig::checked_impls!(TrackingId, ::honig::UuidStr);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ScanImage(pub(super) ::honig::Binary);
+::honig::checked_deserialize!(ScanImage, ::honig::Binary, once);
+impl ScanImage {
+    fn checked(
+        value: ::honig::Binary,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Content::Str(text) = json {
+                    let text: &str = text;
+                    let n = text.chars().count();
+                    check_len(
+                        out,
+                        &InstanceLocation::Root,
+                        n,
+                        Some(4),
+                        None,
+                        Counted::Characters,
+                    );
+                    check_pattern(
+                        out,
+                        &InstanceLocation::Root,
+                        {
+                            static RE: Pattern = Pattern::new("^[A-Z]");
+                            &RE
+                        },
+                        text,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(ScanImage, ::honig::Binary);
+::honig::checked_impls!(ScanImage, ::honig::Binary);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ProductTag(pub(super) ProductTagProperties);
+::honig::checked_deserialize!(ProductTag, ProductTagProperties);
+impl TryFrom<ProductTagProperties> for ProductTag {
+    type Error = ::honig::BuildError;
+    fn try_from(value: ProductTagProperties) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    1 + usize::from(value.note.is_some()),
+                    None,
+                    Some(1),
+                    Counted::Properties,
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(ProductTag, ProductTagProperties);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct LedgerStep(pub(super) i32);
+impl TryFrom<i32> for LedgerStep {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                record_unless(
+                    out,
+                    &InstanceLocation::Root,
+                    i128::from(value) % 2_147_483_648 == 0,
+                    Keyword::MultipleOf,
+                    "is not a multiple of 2147483648",
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_num_impls!(LedgerStep, i32);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct SmallQuantity(pub(super) i64);
+impl TryFrom<i64> for SmallQuantity {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        max: Some(1),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl SmallQuantity {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value <= 1 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(SmallQuantity, i64);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct LooseCounts(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(LooseCounts, Vec < serde_json::Value >, once);
+impl LooseCounts {
+    fn checked(
+        value: Vec<serde_json::Value>,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Some(items) = json.as_array() {
+                    for (i, item) in items.iter().enumerate() {
+                        if let Err(e) = item.decode_ref::<i64>() {
+                            violation_of(
+                                out,
+                                &InstanceLocation::Index(&InstanceLocation::Root, i),
+                                "",
+                                e,
+                            );
+                        }
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(LooseCounts, Vec < serde_json::Value >);
+::honig::checked_impls!(LooseCounts, Vec < serde_json::Value >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub struct CategoryTree(pub Vec<Self>);
+#[deprecated]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct LegacyChannel;
+impl LegacyChannel {
+    pub const VALUE: &'static str = "fax";
+}
+::honig::const_impls!(LegacyChannel, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct MinusOne;
+impl MinusOne {
+    pub const VALUE: i64 = -1i64;
+}
+::honig::const_impls!(MinusOne, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct HalfStep;
+impl HalfStep {
+    pub const VALUE: f64 = 1.5f64;
+}
+::honig::const_impls!(HalfStep, VALUE);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ReceiptId(pub(super) ::honig::UuidStr);
+impl ReceiptId {
+    fn check_text(text: &str) -> Result<(), ::honig::BuildError> {
+        collect_violations(|out| {
+            let n = text.chars().count();
+            check_len(
+                out,
+                &InstanceLocation::Root,
+                n,
+                None,
+                Some(36),
+                Counted::Characters,
+            );
+        })
+    }
+}
+::honig::checked_text!(ReceiptId, ::honig::UuidStr, ReceiptId);
+::honig::checked_impls!(ReceiptId, ::honig::UuidStr);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderRef(pub(super) ::honig::UuidStr);
+::honig::checked_deserialize!(OrderRef, ::honig::UuidStr, once);
+impl OrderRef {
+    fn checked(
+        value: ::honig::UuidStr,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if json.matches::<OrderRefNot>() {
+                    violation(
+                        out,
+                        &InstanceLocation::Root,
+                        Keyword::Not,
+                        "matches `not`",
+                    );
+                }
+                let n = (::core::convert::AsRef::<str>::as_ref(&value)).chars().count();
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    n,
+                    Some(36),
+                    None,
+                    Counted::Characters,
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderRef, ::honig::UuidStr);
+::honig::checked_impls!(OrderRef, ::honig::UuidStr);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PackingSlip {
+        #[serde(default = "PackingSlip::default_copies")]
+        pub copies: u64,
+        #[serde(default = "PackingSlip::default_size")]
+        pub size: BoxSize,
+        #[serde(default = "PackingSlip::default_shelf")]
+        pub shelf: StockShelf,
+        #[serde(default = "PackingSlip::default_limits")]
+        pub limits: PackingLimits,
+        #[serde(default = "PackingSlip::default_labels")]
+        pub labels: LabelSet,
+    }
+}
+impl PackingSlip {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            copies: Self::default_copies(),
+            size: Self::default_size(),
+            shelf: Self::default_shelf(),
+            limits: Self::default_limits(),
+            labels: Self::default_labels(),
+        }
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn default_copies() -> u64 {
+        5u64
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_size() -> BoxSize {
+        BoxSize::N20
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_shelf() -> StockShelf {
+        StockShelf {
+            row: 3i64,
+            bin: StockShelf::default_bin(),
+            kind: StockShelfKind,
+        }
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_limits() -> PackingLimits {
+        PackingLimits(PackingLimitsProperties {
+            weight: Some(2i64),
+        })
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub fn default_labels() -> LabelSet {
+        json_decode(None, br#"{"gift":"yes"}"#).expect("generation checked the default")
+    }
+}
+impl Default for PackingSlip {
+    fn default() -> Self {
+        Self {
+            copies: Self::default_copies(),
+            size: Self::default_size(),
+            shelf: Self::default_shelf(),
+            limits: Self::default_limits(),
+            labels: Self::default_labels(),
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum BoxSize {
+    N10,
+    N20,
+    N30,
+}
+impl BoxSize {
+    #[must_use]
+    pub const fn value(self) -> i64 {
+        match self {
+            Self::N10 => 10,
+            Self::N20 => 20,
+            Self::N30 => 30,
+        }
+    }
+}
+impl TryFrom<i64> for BoxSize {
+    type Error = ::honig::BuildError;
+    fn try_from(v: i64) -> Result<Self, ::honig::BuildError> {
+        match v {
+            10 => Ok(Self::N10),
+            20 => Ok(Self::N20),
+            30 => Ok(Self::N30),
+            _ => {
+                Err(
+                    ::honig::BuildError::value(
+                        ::honig::Keyword::Enum,
+                        "is not one of `10`, `20`, `30`".to_owned(),
+                    ),
+                )
+            }
+        }
+    }
+}
+::honig::int_enum_impls!(BoxSize);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct StockShelf {
+        pub row: i64,
+        #[serde(default = "StockShelf::default_bin")]
+        pub bin: i64,
+        pub kind: StockShelfKind,
+    }
+}
+impl StockShelf {
+    #[must_use]
+    pub fn new(row: impl Into<i64>) -> Self {
+        Self {
+            row: row.into(),
+            bin: Self::default_bin(),
+            kind: StockShelfKind {},
+        }
+    }
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn default_bin() -> i64 {
+        1i64
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct PackingLimits(pub(super) PackingLimitsProperties);
+::honig::checked_deserialize!(PackingLimits, PackingLimitsProperties);
+impl TryFrom<PackingLimitsProperties> for PackingLimits {
+    type Error = ::honig::BuildError;
+    fn try_from(value: PackingLimitsProperties) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    usize::from(value.weight.is_some()),
+                    None,
+                    Some(1),
+                    Counted::Properties,
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(PackingLimits, PackingLimitsProperties);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct LabelSet {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub gift: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, String>,
+    }
+}
+impl LabelSet {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            gift: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -5819,6 +6306,67 @@ impl Lease {
         Self { ttl: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for ProductCodesItem {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let n = (value.as_str()).chars().count();
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    n,
+                    Some(2),
+                    None,
+                    Counted::Characters,
+                );
+            })
+            .map(|()| Self(value.into()))
+    }
+}
+impl ProductCodesItem {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = char_count(value) as u64;
+        if n >= 2u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(ProductCodesItem);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderLineBatch2(pub(super) OrderLineBatch2Variants);
+::honig::checked_deserialize!(OrderLineBatch2, OrderLineBatch2Variants, once);
+impl OrderLineBatch2 {
+    fn checked(
+        value: OrderLineBatch2Variants,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<String>() {
+                        violation_of(
+                            out,
+                            &InstanceLocation::Index(&InstanceLocation::Root, i),
+                            "",
+                            e,
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderLineBatch2, OrderLineBatch2Variants);
+::honig::checked_impls!(OrderLineBatch2, OrderLineBatch2Variants);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct StockShelfKind;
+impl StockShelfKind {
+    pub const VALUE: &'static str = "shelf";
+}
+::honig::const_impls!(StockShelfKind, VALUE);
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
@@ -8346,6 +8894,55 @@ impl GetOrderSummaryOk {
         Self { label: None }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct PriceRangePrefixItems0(pub(super) i64);
+impl TryFrom<i64> for PriceRangePrefixItems0 {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        min: Some(1),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl PriceRangePrefixItems0 {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 1 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(PriceRangePrefixItems0, i64);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct PriceRangePrefixItems1(pub(super) i64);
+impl TryFrom<i64> for PriceRangePrefixItems1 {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        PriceRangePrefixItems0::try_from(value).map(|v| Self(v.0))
+    }
+}
+impl PriceRangePrefixItems1 {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 1 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(PriceRangePrefixItems1, i64);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct OrderRefNot;
+impl OrderRefNot {
+    pub const VALUE: &'static str = "00000000-0000-0000-0000-000000000000";
+}
+::honig::const_impls!(OrderRefNot, VALUE);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct BadgedTagsContains;
 impl BadgedTagsContains {
@@ -9707,6 +10304,46 @@ impl CreateProductBodyRequest {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ProductTagProperties {
+        pub sku: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub note: Option<String>,
+    }
+}
+impl ProductTagProperties {
+    #[must_use]
+    pub fn new(sku: impl Into<String>) -> Self {
+        Self {
+            sku: sku.into(),
+            note: None,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PackingLimitsProperties {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub weight: Option<i64>,
+    }
+}
+impl PackingLimitsProperties {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { weight: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     /// Product
     ///
     /// A product
@@ -10845,6 +11482,38 @@ impl From<Pickup> for FulfillmentVariants {
 impl From<Delivery> for FulfillmentVariants {
     fn from(branch: Delivery) -> Self {
         Self::Delivery(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OrderLineBatch2Variants {
+    Array(Vec<String>),
+    Other(serde_json::Value),
+}
+impl serde::Serialize for OrderLineBatch2Variants {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Array(v) => serde::Serialize::serialize(v, s),
+            Self::Other(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for OrderLineBatch2Variants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = <Content<'de> as serde::Deserialize>::deserialize(d)?;
+        match v.kind() {
+            Kind::Array => v.decode_into(Self::Array),
+            Kind::Null
+            | Kind::Bool
+            | Kind::Integer
+            | Kind::Number
+            | Kind::String
+            | Kind::Object => Ok(Self::Other(v.into_value())),
+        }
+    }
+}
+impl From<Vec<String>> for OrderLineBatch2Variants {
+    fn from(branch: Vec<String>) -> Self {
+        Self::Array(branch)
     }
 }
 pub type ProductAttrsProperties = AttrsProperties;
@@ -12597,6 +13266,47 @@ pub type ProductRequestTags = CandleTags;
 pub type ProductRequestPoint = CandlePoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
+pub struct CrateAnyOf0(pub(super) Vec<serde_json::Value>);
+::honig::checked_deserialize!(CrateAnyOf0, Vec < serde_json::Value >, once);
+impl CrateAnyOf0 {
+    fn checked(
+        value: Vec<serde_json::Value>,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        CrateArray::checked(value, json).map(|v| Self(v.0))
+    }
+}
+::honig::checked_json!(CrateAnyOf0, Vec < serde_json::Value >);
+::honig::checked_impls!(CrateAnyOf0, Vec < serde_json::Value >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct OrderLineBatch2Empty(pub(super) OrderLineBatch2);
+::honig::checked_deserialize!(OrderLineBatch2Empty, OrderLineBatch2, once);
+impl OrderLineBatch2Empty {
+    fn checked(
+        value: OrderLineBatch2,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let items = json.as_array().unwrap_or_default();
+                for (i, item) in items.iter().enumerate() {
+                    if let Err(e) = item.decode_ref::<String>() {
+                        violation_of(
+                            out,
+                            &InstanceLocation::Index(&InstanceLocation::Root, i),
+                            "",
+                            e,
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(OrderLineBatch2Empty, OrderLineBatch2);
+::honig::checked_impls!(OrderLineBatch2Empty, OrderLineBatch2);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
 pub struct OwnerNot(pub(super) serde_json::Value);
 ::honig::checked_deserialize!(OwnerNot, serde_json::Value);
 impl TryFrom<serde_json::Value> for OwnerNot {
@@ -12793,20 +13503,6 @@ impl OrderTagCommonChecked {
 }
 ::honig::checked_json!(OrderTagCommonChecked, OrderTagCommon);
 ::honig::checked_impls!(OrderTagCommonChecked, OrderTagCommon);
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(transparent)]
-pub struct CrateAnyOf0(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(CrateAnyOf0, Vec < serde_json::Value >, once);
-impl CrateAnyOf0 {
-    fn checked(
-        value: Vec<serde_json::Value>,
-        json: &Content<'_>,
-    ) -> Result<Self, ::honig::BuildError> {
-        CrateArray::checked(value, json).map(|v| Self(v.0))
-    }
-}
-::honig::checked_json!(CrateAnyOf0, Vec < serde_json::Value >);
-::honig::checked_impls!(CrateAnyOf0, Vec < serde_json::Value >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct PalletCommon(pub(super) serde_json::Value);
@@ -13228,6 +13924,353 @@ impl TryFrom<serde_json::Value> for WalletDependentSchemasCvc {
 pub mod builders {
     use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductTag<Sku = ::honig::Unset> {
+        sku: Option<String>,
+        note: Option<String>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Sku,)>,
+    }
+    impl ProductTag {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                note: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductTag {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductTag {
+        pub fn builder() -> ProductTag {
+            ProductTag::new()
+        }
+    }
+    impl<Sku> ProductTag<Sku> {
+        fn with_state<SkuNext>(self) -> ProductTag<SkuNext> {
+            ProductTag {
+                sku: self.sku,
+                note: self.note,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ProductTag<::honig::Unset> {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> ProductTag<::honig::Checked<String>> {
+            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Sku> ProductTag<Sku> {
+        pub fn note(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed("note", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.note = Some(value);
+            }
+            self
+        }
+    }
+    impl ProductTag<::honig::Checked<String>> {
+        pub fn build(self) -> Result<super::ProductTag, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(sku) = self.sku else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::ProductTagProperties {
+                sku,
+                note: self.note,
+            };
+            super::ProductTag::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PackingSlip {
+        copies: Option<u64>,
+        size: Option<types::BoxSize>,
+        shelf: Option<types::StockShelf>,
+        limits: Option<types::PackingLimits>,
+        labels: Option<types::LabelSet>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl PackingSlip {
+        pub const fn new() -> Self {
+            Self {
+                copies: None,
+                size: None,
+                shelf: None,
+                limits: None,
+                labels: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PackingSlip {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PackingSlip {
+        pub fn builder() -> PackingSlip {
+            PackingSlip::new()
+        }
+    }
+    impl PackingSlip {
+        pub fn copies(
+            mut self,
+            value: impl TryInto<u64, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed(
+                "copies",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.copies = Some(value);
+            }
+            self
+        }
+        pub fn size(
+            mut self,
+            value: impl TryInto<types::BoxSize, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed("size", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.size = Some(value);
+            }
+            self
+        }
+        pub fn shelf(
+            mut self,
+            value: impl TryInto<types::StockShelf, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed(
+                "shelf",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.shelf = Some(value);
+            }
+            self
+        }
+        pub fn limits(
+            mut self,
+            value: impl TryInto<types::PackingLimits, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed(
+                "limits",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.limits = Some(value);
+            }
+            self
+        }
+        pub fn labels(
+            mut self,
+            value: impl TryInto<types::LabelSet, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed(
+                "labels",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.labels = Some(value);
+            }
+            self
+        }
+        pub fn build(self) -> Result<super::PackingSlip, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::PackingSlip {
+                copies: self.copies.unwrap_or_else(super::PackingSlip::default_copies),
+                size: self.size.unwrap_or_else(super::PackingSlip::default_size),
+                shelf: self.shelf.unwrap_or_else(super::PackingSlip::default_shelf),
+                limits: self.limits.unwrap_or_else(super::PackingSlip::default_limits),
+                labels: self.labels.unwrap_or_else(super::PackingSlip::default_labels),
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StockShelf<Row = ::honig::Unset> {
+        row: Option<i64>,
+        bin: Option<i64>,
+        __state: ::core::marker::PhantomData<(Row,)>,
+    }
+    impl StockShelf {
+        pub const fn new() -> Self {
+            Self {
+                row: None,
+                bin: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for StockShelf {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::StockShelf {
+        pub fn builder() -> StockShelf {
+            StockShelf::new()
+        }
+    }
+    impl<Row> StockShelf<Row> {
+        fn with_state<RowNext>(self) -> StockShelf<RowNext> {
+            StockShelf {
+                row: self.row,
+                bin: self.bin,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl StockShelf<::honig::Unset> {
+        pub fn row(mut self, value: impl Into<i64>) -> StockShelf<::honig::Set<i64>> {
+            self.row = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Row> StockShelf<Row> {
+        pub fn bin(mut self, value: impl Into<i64>) -> Self {
+            self.bin = Some(value.into());
+            self
+        }
+    }
+    impl StockShelf<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::StockShelf {
+            super::StockShelf {
+                row: set_value(self.row),
+                bin: self.bin.unwrap_or_else(super::StockShelf::default_bin),
+                kind: types::StockShelfKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PackingLimits {
+        weight: Option<i64>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl PackingLimits {
+        pub const fn new() -> Self {
+            Self {
+                weight: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PackingLimits {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PackingLimits {
+        pub fn builder() -> PackingLimits {
+            PackingLimits::new()
+        }
+    }
+    impl PackingLimits {
+        pub fn weight(
+            mut self,
+            value: impl TryInto<i64, Error: ::core::fmt::Display>,
+        ) -> Self {
+            let (value, error) = parse_unless_failed(
+                "weight",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.weight = Some(value);
+            }
+            self
+        }
+        pub fn build(self) -> Result<super::PackingLimits, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let value = super::PackingLimitsProperties {
+                weight: self.weight,
+            };
+            super::PackingLimits::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct LabelSet {
+        gift: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl LabelSet {
+        pub const fn new() -> Self {
+            Self {
+                gift: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for LabelSet {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::LabelSet {
+        pub fn builder() -> LabelSet {
+            LabelSet::new()
+        }
+    }
+    impl LabelSet {
+        pub fn gift(mut self, value: impl Into<String>) -> Self {
+            self.gift = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::LabelSet {
+            super::LabelSet {
+                gift: self.gift,
+                additional_properties: std::collections::BTreeMap::new(),
+            }
+        }
+    }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct ProductRetirement<Sku = ::honig::Unset> {
@@ -76067,6 +77110,101 @@ pub mod builders {
                 photo: self.photo,
             };
             Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductTagProperties<Sku = ::honig::Unset> {
+        sku: Option<String>,
+        note: Option<String>,
+        __state: ::core::marker::PhantomData<(Sku,)>,
+    }
+    impl ProductTagProperties {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                note: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductTagProperties {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductTagProperties {
+        pub fn builder() -> ProductTagProperties {
+            ProductTagProperties::new()
+        }
+    }
+    impl<Sku> ProductTagProperties<Sku> {
+        fn with_state<SkuNext>(self) -> ProductTagProperties<SkuNext> {
+            ProductTagProperties {
+                sku: self.sku,
+                note: self.note,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl ProductTagProperties<::honig::Unset> {
+        pub fn sku(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductTagProperties<::honig::Set<String>> {
+            self.sku = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Sku> ProductTagProperties<Sku> {
+        pub fn note(mut self, value: impl Into<String>) -> Self {
+            self.note = Some(value.into());
+            self
+        }
+    }
+    impl ProductTagProperties<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::ProductTagProperties {
+            super::ProductTagProperties {
+                sku: set_value(self.sku),
+                note: self.note,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PackingLimitsProperties {
+        weight: Option<i64>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl PackingLimitsProperties {
+        pub const fn new() -> Self {
+            Self {
+                weight: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PackingLimitsProperties {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PackingLimitsProperties {
+        pub fn builder() -> PackingLimitsProperties {
+            PackingLimitsProperties::new()
+        }
+    }
+    impl PackingLimitsProperties {
+        pub fn weight(mut self, value: impl Into<i64>) -> Self {
+            self.weight = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PackingLimitsProperties {
+            super::PackingLimitsProperties {
+                weight: self.weight,
+            }
         }
     }
     #[derive(Debug)]
