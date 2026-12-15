@@ -751,6 +751,8 @@ components:
     # Checks that a union and an untyped value carry as a whole.
     OrderTag: {anyOf: [{type: array}, {type: string}], prefixItems: [{type: integer}]}
     LooseCode: {pattern: '^A'}
+    # A bound past every integer type, as YAML writes it: no value is left.
+    ImpossibleRank: {type: integer, maximum: -10000000000000000000}
     Crate: {anyOf: [{type: array, prefixItems: [{type: string}]}, {type: string}], unevaluatedItems: false}
     Pallet: {anyOf: [{type: array, items: {type: integer}}, {type: string}], contains: {const: 0}}
     # A store code of 1,100 values: the list of them is a static, not an array on the stack.

@@ -1533,6 +1533,33 @@ impl TryFrom<serde_json::Value> for LooseCode {
     }
 }
 ::honig::checked_impls!(LooseCode, serde_json::Value);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct ImpossibleRank(pub(super) i64);
+impl TryFrom<i64> for ImpossibleRank {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let got = value;
+                violation(
+                    out,
+                    &InstanceLocation::Root,
+                    Keyword::Maximum,
+                    format!(
+                        "`maximum: -1e+19` leaves no value of this integer type, not even {got}"
+                    ),
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl ImpossibleRank {
+    #[must_use]
+    pub const fn new(_: i64) -> Option<Self> {
+        None
+    }
+}
+::honig::checked_num_impls!(ImpossibleRank, i64);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Crate(pub(super) CrateVariants);

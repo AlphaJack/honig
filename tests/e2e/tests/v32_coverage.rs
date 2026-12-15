@@ -1702,3 +1702,10 @@ fn whole_value_checks_refuse_what_they_say() {
     assert!(from_value::<types::LooseCode>(json!("Amber")).is_ok());
     assert!(from_value::<types::LooseCode>(json!("Blue")).is_err(), "a text that does not match");
 }
+
+/// A bound past every integer type leaves no value, and says so.
+#[test]
+fn a_bound_past_the_type_leaves_no_value() {
+    let none = serde_json::from_value::<types::ImpossibleRank>(json!(i64::MIN)).expect_err("no value");
+    assert!(none.to_string().contains("leaves no value of this integer type"), "{none}");
+}
