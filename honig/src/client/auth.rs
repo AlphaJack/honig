@@ -284,4 +284,24 @@ mod tests {
         assert!(applied(&creds(&[]), &[key, &[]]).is_ok(), "an optional alternative sends none");
         assert!(applied(&creds(&[]), &[]).is_ok(), "no security needs none");
     }
+
+    #[derive(Clone)]
+    struct Resolved(Credentials<()>);
+
+    impl ClientCredentials for Resolved {
+        type Operation = ();
+        fn values(&self) -> &Credentials<()> {
+            &self.0
+        }
+        fn with(&self) -> &'static [(&'static str, &'static str)] {
+            &[("key", "Client::with_key")]
+        }
+    }
+
+    /// Credentials resolved for one call name the client methods of the client that they come from.
+    #[test]
+    fn resolved_credentials_name_the_methods_of_their_client() {
+        let resolved = Resolved(Credentials::default());
+        assert_eq!(Cow::Borrowed(&resolved).with(), [("key", "Client::with_key")]);
+    }
 }

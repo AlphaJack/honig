@@ -83,16 +83,10 @@ macro_rules! op {
 pub const fn span_bytes<const N: usize>(method: &str, path: &str) -> [u8; N] {
     let (method, path) = (method.as_bytes(), path.as_bytes());
     let mut out = [b' '; N];
-    let mut i = 0;
-    while i < method.len() {
-        out[i] = method[i];
-        i += 1;
-    }
-    let mut j = 0;
-    while j < path.len() {
-        out[method.len() + 1 + j] = path[j];
-        j += 1;
-    }
+    let (head, tail) = out.split_at_mut(method.len());
+    head.copy_from_slice(method);
+    let (_, rest) = tail.split_at_mut(1);
+    rest.split_at_mut(path.len()).0.copy_from_slice(path);
     out
 }
 
@@ -153,5 +147,11 @@ mod tests {
     fn op_joins_the_span_from_the_module() {
         let op = crate::op!(get_order);
         assert_eq!((op.name, op.method, op.route, op.span), ("get_order", "GET", "/orders/{id}", "GET /orders/{id}"));
+    }
+
+    #[test]
+    fn an_operation_gives_its_route() {
+        use super::Operation as _;
+        assert_eq!(crate::server::serve::TestOp.route(), "/products/{id}");
     }
 }

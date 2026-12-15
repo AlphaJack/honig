@@ -707,4 +707,22 @@ mod tests {
         let e = ApiError::of_layer(elapsed);
         assert_eq!((e.status.as_u16(), e.detail.as_deref()), (503, Some("request timed out")));
     }
+
+    /// A percent sign in a host name starts two hex digits.
+    #[test]
+    fn a_percent_in_a_host_name_takes_two_hex_digits() {
+        assert!(super::is_reg_name(b"a%41b"));
+        assert!(!super::is_reg_name(b"%ag"));
+    }
+
+    /// An IP literal is an IPv6 address or an `IPvFuture`: a hex version, a dot and an address that is not empty.
+    #[test]
+    fn an_ip_literal_is_ipv6_or_ipvfuture() {
+        assert!(super::is_ip_literal(b"::1"));
+        assert!(super::is_ip_literal(b"vF.a:b"));
+        assert!(!super::is_ip_literal(b"zz"));
+        assert!(!super::is_ip_literal(b"v.a"), "no version");
+        assert!(!super::is_ip_literal(b"vG.a"), "a version that is not hex");
+        assert!(!super::is_ip_literal(b"vF."), "no address");
+    }
 }

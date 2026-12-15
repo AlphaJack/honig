@@ -150,4 +150,24 @@ mod tests {
         assert_eq!(piece.try_into_mut().unwrap().capacity(), 9);
         assert!(incoming.next().is_none());
     }
+
+    /// A reader that fails once with `kind`, then gives `data`.
+    struct Fails(Option<std::io::ErrorKind>, &'static [u8]);
+
+    impl std::io::Read for Fails {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if let Some(kind) = self.0.take() {
+                return Err(kind.into());
+            }
+            std::io::Read::read(&mut self.1, buf)
+        }
+    }
+
+    /// An interrupted read is read again. Any other error ends the body.
+    #[test]
+    fn only_an_interrupted_read_is_read_again() {
+        let first = |kind| super::DecoderInput(Fails(Some(kind), b"x"), vec![0; 8]).next().unwrap();
+        assert_eq!(first(std::io::ErrorKind::Interrupted).unwrap(), &b"x"[..]);
+        assert!(first(std::io::ErrorKind::Other).is_err());
+    }
 }

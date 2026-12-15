@@ -60,3 +60,22 @@ impl<Id, V> DerefMut for OperationRequest<Id, V> {
         &mut self.request
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// What the `verify_` methods returned is what the request gives.
+    #[test]
+    fn a_request_gives_what_verification_returned() {
+        let request = crate::message::new_request("GET", "/".to_owned(), vec![]).unwrap();
+        let matched = crate::server::serve::MatchedOperation {
+            satisfied: crate::server::auth::PresentedCredentials::default(),
+            body_limit: 0,
+            uri: http::Uri::from_static("/"),
+            spans: crate::server::route::Spans::default(),
+            event: crate::server::event::Event::new(None, &http::Method::GET),
+        };
+        let passed = Some(crate::server::auth::SatisfiedSecurity { alternative: 0, values: vec![7] });
+        let req = super::OperationRequest { request, operation: (), passed, matched };
+        assert_eq!(req.verified(), [7]);
+    }
+}

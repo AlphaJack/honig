@@ -529,6 +529,32 @@ pub(crate) fn challenge(resp: &mut Response, security: &[&[Requirement]]) {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    /// The error renderer gets the `Accept` of the request.
+    #[test]
+    fn the_accept_of_a_request_is_kept() {
+        let mut headers = http::HeaderMap::new();
+        headers.insert(http::header::ACCEPT, http::HeaderValue::from_static("application/xml"));
+        assert_eq!(super::accept_of(&headers).as_ref().map(http::HeaderValue::as_bytes), Some(&b"application/xml"[..]));
+    }
+
+    /// A `HEAD` keeps the `Content-Length` that the response sets. Without one it gets the length of the body.
+    #[test]
+    fn a_head_keeps_a_declared_length() {
+        let head = |declared: Option<&'static str>| {
+            let mut resp = crate::message::body_response(http::StatusCode::OK, "text/plain", crate::Body::from("abc"));
+            if let Some(n) = declared {
+                resp.headers_mut().insert(http::header::CONTENT_LENGTH, http::HeaderValue::from_static(n));
+            }
+            let resp = super::for_method(&http::Method::HEAD, resp);
+            (resp.headers()[http::header::CONTENT_LENGTH].clone(), resp.body().len())
+        };
+        assert_eq!(head(Some("5")), (http::HeaderValue::from_static("5"), 0));
+        assert_eq!(head(None), (http::HeaderValue::from_static("3"), 0));
+    }
+}
+
 /// One operation for the tests of Honig.
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
