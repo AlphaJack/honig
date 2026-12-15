@@ -1800,3 +1800,12 @@ fn a_check_beside_a_nullable_reference_checks_its_text() {
     assert!(label(json!(null)).is_ok());
     assert!(label(json!("A")).is_err(), "minLength 2");
 }
+
+/// A bound at an end of an integer type leaves the one value there.
+#[test]
+fn a_bound_at_the_end_of_the_type_leaves_one_value() {
+    assert!(types::TopRank::new(i32::MAX).is_some());
+    assert!(types::TopRank::new(0).is_none());
+    assert!(types::BottomRank::new(i32::MIN).is_some());
+    assert!(types::BottomRank::new(0).is_none());
+}

@@ -2066,6 +2066,60 @@ impl ShelfLabel {
         Self { sku: None }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct TopRank(pub(super) i32);
+impl TryFrom<i32> for TopRank {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        min: Some(2_147_483_647),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl TopRank {
+    #[must_use]
+    pub const fn new(value: i32) -> Option<Self> {
+        if value == 2_147_483_647 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(TopRank, i32);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct BottomRank(pub(super) i32);
+impl TryFrom<i32> for BottomRank {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i32) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        max: Some(-2_147_483_648),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl BottomRank {
+    #[must_use]
+    pub const fn new(value: i32) -> Option<Self> {
+        if value == -2_147_483_648 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(BottomRank, i32);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Crate(pub(super) CrateVariants);

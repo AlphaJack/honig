@@ -1077,7 +1077,7 @@ fn literal_constructor(
     ty: &Ty,
     c: &crate::ir::types::Constraints,
 ) -> Option<TokenStream> {
-    use super::checks::{Bound, Within, integer_bound};
+    use super::checks::{Bound, Within, integer_bound, integer_range};
     let mut rest = c.clone();
     let bounds = [
         (rest.minimum.take(), Bound::AtLeast, quote!(>=)),
@@ -1106,13 +1106,19 @@ fn literal_constructor(
             let b = literal(*b);
             vec![quote!(value == #b)]
         }
-        _ => tests
-            .into_iter()
-            .map(|(_, op, b)| {
-                let b = literal(b);
-                quote!(value #op #b)
-            })
-            .collect(),
+        _ => {
+            let (lo, hi) = integer_range(ty);
+            tests
+                .into_iter()
+                .map(|(bound, op, b)| {
+                    // At an end of the type a bound leaves one value: clippy denies `value >= i32::MAX`.
+                    let one = matches!(bound, Bound::AtLeast) && b == hi || matches!(bound, Bound::AtMost) && b == lo;
+                    let op = if one { quote!(==) } else { op };
+                    let b = literal(b);
+                    quote!(value #op #b)
+                })
+                .collect()
+        }
     };
     let (arg, body) = match (none, tests.is_empty()) {
         (true, _) => (quote!(_), quote!({ None })),
