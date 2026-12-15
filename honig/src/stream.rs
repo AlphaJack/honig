@@ -1054,6 +1054,9 @@ mod tests {
             (framed(&retry, Framing::JsonLines), framed(&comment, Framing::JsonSeq)),
             (String::new(), String::new())
         );
+        let event = super::Sse::Event { id: Some("1".to_owned()), event: Some("tick".to_owned()), item: 5 };
+        assert_eq!(framed(&event, Framing::Sse), "id: 1\nevent: tick\ndata: 5\n\n");
+        assert_eq!(framed(&event, Framing::JsonLines), "5\n");
     }
 
     #[test]
@@ -1094,5 +1097,54 @@ mod tests {
         assert!(counted.at_end(None).is_none(), "once");
         assert!(counted.admit(None, 1).unwrap_err().to_string().contains("unique"));
         assert!(counted.admit(None, 4).unwrap_err().to_string().contains("at most 3"));
+    }
+
+    fn pieces(pieces: &[&'static str]) -> ByteStream {
+        let pieces: Vec<_> = pieces.iter().map(|p| Ok(Bytes::from_static(p.as_bytes()))).collect();
+        ByteStream::chunks(futures_util::stream::iter(pieces), None)
+    }
+
+    fn read<T: serde::de::DeserializeOwned>(stream: ItemStream<T>) -> Vec<Result<T, crate::ClientError>> {
+        crate::block_on(stream.take(8).collect())
+    }
+
+    /// The status of a stream is the status of its response, and none without one.
+    #[test]
+    fn a_stream_has_the_status_of_its_response() {
+        let status = |status| ItemStream::<i32>::new(status, body("1\n"), Framing::JsonLines).status();
+        assert_eq!(status(Some(201)), Some(http::StatusCode::CREATED));
+        assert_eq!(status(None), None);
+    }
+
+    /// An event of exactly `max_item_bytes` is read. One byte more is too large.
+    #[test]
+    fn an_event_may_have_max_item_bytes() {
+        let read = |limit| read(ItemStream::<i32>::new(None, body("data: 1\n\n"), Framing::Sse).max_item_bytes(limit));
+        assert_eq!(read(9).into_iter().map(Result::unwrap).collect::<Vec<_>>(), [1]);
+        assert!(matches!(read(8).as_slice(), [Err(crate::ClientError::TooLarge(8))]));
+    }
+
+    /// A line that arrives in pieces is too large once its bytes so far pass `max_item_bytes`.
+    #[test]
+    fn a_line_in_pieces_is_too_large_past_max_item_bytes() {
+        let stream = ItemStream::<i32>::new(None, pieces(&["1234", "56\n"]), Framing::JsonLines).max_item_bytes(2);
+        assert!(matches!(read(stream).first(), Some(Err(crate::ClientError::TooLarge(2)))));
+    }
+
+    /// Parts that arrive a byte at a time, after delimiter lines with transport padding (RFC 2046 section 5.1.1),
+    /// decode as the whole body does.
+    #[cfg(feature = "base64")]
+    #[test]
+    fn multipart_parts_in_pieces_decode_after_padded_delimiters() {
+        let text = concat!(
+            "preamble\r\n--b  \r\nContent-Type: application/json\r\n\r\n1\r\n",
+            "--b \t\r\nContent-Type: application/json\r\n\r\n2\r\n--b--\r\n"
+        );
+        for size in [1, 1024] {
+            let pieces: Vec<_> = text.as_bytes().chunks(size).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
+            let body = ByteStream::chunks(futures_util::stream::iter(pieces), None);
+            let items = read(ItemStream::<i32>::multipart(None, body, "multipart/mixed; boundary=b"));
+            assert_eq!(items.into_iter().map(Result::unwrap).collect::<Vec<_>>(), [1, 2], "pieces of {size}");
+        }
     }
 }

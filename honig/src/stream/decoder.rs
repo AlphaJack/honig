@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use super::state::State;
 use super::{Counted, Framing, Reconnected};
 use crate::ClientError;
-use crate::codec::{Fields, sse_boundary, sse_comment_only, sse_item, sse_item_of, sse_text};
+use crate::codec::{Fields, sse_boundary, sse_item, sse_item_of, sse_text};
 use crate::source::ByteStream;
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
@@ -306,7 +306,8 @@ impl<T: DeserializeOwned> Decoder<T> {
         ClientError::TooLarge(self.max_item_bytes)
     }
 
-    /// Returns a record that carries no item. It is blank or an SSE comment (a heartbeat).
+    /// Returns a record that carries no item. Only a multipart part gets here: lines and events are read before.
+    #[cfg_attr(not(feature = "base64"), expect(clippy::unused_self, reason = "no multipart part gets here"))]
     fn skips(&self, record: &[u8]) -> bool {
         #[cfg(feature = "base64")]
         if let State::Multipart { closed, .. } = self.state {
@@ -314,7 +315,6 @@ impl<T: DeserializeOwned> Decoder<T> {
             return closed && record.is_empty();
         }
         crate::codec::blank_record(record)
-            || (matches!(self.state, State::Sse(_)) && sse_comment_only(&sse_text(record)))
     }
 
     /// Returns where the next complete SSE event or multipart part lies in the buffer if it contains one. It counts as
@@ -386,10 +386,8 @@ impl<T: DeserializeOwned> Decoder<T> {
         };
         let after = next + needle.len();
         let rest = pending.get(after..)?;
-        // The delimiter line must be whole. `--` closes the body. Otherwise a line break opens the next part.
-        if rest.len() < 2 && !self.done {
-            return None;
-        }
+        // `--` closes the body. Otherwise the line break that ends the delimiter line opens the next part: until it
+        // arrives, the part waits.
         let record = self.pos..self.pos + next;
         if rest.starts_with(b"--") {
             if let State::Multipart { closed, .. } = &mut self.state {
@@ -422,5 +420,16 @@ mod tests {
         let text = "data: 2\n";
         let record = Record { event: Some((text, Fields::of(text))), ..Record::new(None, Framing::Sse, b"data: 1\n") };
         assert_eq!(decode::<u32>(&record).unwrap(), 2);
+    }
+
+    /// `poll_item` hands an event to the reader with the fields that it parsed.
+    #[test]
+    fn an_event_reaches_the_reader_with_its_fields() {
+        let body = futures_util::stream::iter([Ok(bytes::Bytes::from_static(b"id: 1\ndata: 2\n\n"))]);
+        let mut decoder =
+            super::Decoder::<bool>::new(None, super::ByteStream::chunks(body, None), super::State::of(Framing::Sse));
+        decoder.item = |record| Ok(record.event.is_some());
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        assert!(matches!(decoder.poll_item(&mut cx), std::task::Poll::Ready(Some(Ok(true)))));
     }
 }

@@ -49,13 +49,17 @@ exclude_re = [
   # A fragment that is empty or a pointer finds no anchor either way.
   'src/resolve\.rs:\d+:\d+: replace && with \|\| in fetch$',
   # When a decoder drops the records it returned. Later only costs memory.
-  'honig/src/stream\.rs:\d+:\d+: replace (/ with \*|> with <|> with >=) in Decoder<T>::poll_item$',
+  'honig/src/stream/decoder\.rs:190:\d+: replace (/ with [*%]|> with (<|==|>=)) in Decoder<T>::poll_item$',
+  # The scan resumes at most one byte off after the drop: one byte that starts no blank line and no delimiter.
+  'honig/src/stream/decoder\.rs:192:\d+: replace -= with /= in Decoder<T>::poll_item$',
   # One more item in a piece of a streamed body. The bytes are the same.
-  'honig/src/stream\.rs:319:\d+: replace < with <= in ',
+  'honig/src/stream\.rs:481:\d+: replace < with <= in ',
   # Three bytes contain no whole event: waiting for a fourth changes nothing.
-  'honig/src/stream\.rs:872:\d+: replace < with <= in ',
+  'honig/src/stream/decoder\.rs:328:\d+: replace < with <= in ',
   # `eol + 1` and `eol * 1`: past the line break either way.
-  'honig/src/stream\.rs:(930:34|948:37): replace \+ with \* in ',
+  'honig/src/stream/decoder\.rs:(374:34|398:37): replace \+ with \* in ',
+  # The search after a miss starts one byte earlier.
+  'honig/src/stream/decoder\.rs:383:\d+: replace \+ with \* in Decoder<T>::take_part$',
   # The base64 engine without `simd`. The build has `simd` on.
   'honig/src/base64\.rs:(2[4-9]|3\d|4[0-4]):',
   # `from_str` checks what the guard checks: the guard only saves the check.
