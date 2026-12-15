@@ -17,7 +17,7 @@ pub(crate) fn raw_strings(code: &str) -> String {
             [b'\'', ..] => from.char_indices().nth(2).filter(|(_, c)| *c == '\'').map_or(1, |(i, _)| i + 1),
             [b'"', ..] => quoted(from),
             [b'b' | b'c', b'"', ..] => 1 + quoted(from.split_at(1).1),
-            [b'r', b'#' | b'"', ..] | [b'b' | b'c', b'r', b'#' | b'"', ..] => raw_len(from),
+            [b'r', b'#' | b'"', ..] | [b'b' | b'c', b'r', b'#' | b'"', ..] if opens_raw(from) => raw_len(from),
             _ => 1,
         };
         let (literal, after) = from.split_at(len);
@@ -51,6 +51,11 @@ fn quoted(from: &str) -> usize {
         }
     }
     from.len()
+}
+
+/// Whether `from` opens a raw literal: its prefix and `#` come before a `"`, which a raw identifier (`r#type`) lacks.
+fn opens_raw(from: &str) -> bool {
+    from.trim_start_matches(['b', 'c', 'r']).trim_start_matches('#').starts_with('"')
 }
 
 /// The length of the raw literal at the start of `from`, its prefix, quotes and `#` included.
@@ -103,6 +108,11 @@ mod tests {
         assert_eq!(raw_strings(r#"f("{\"id\":7}")"#), r##"f(r#"{"id":7}"#)"##);
         assert_eq!(raw_strings(r#"f("C:\\shop")"#), r#"f(r"C:\shop")"#);
         assert_eq!(raw_strings(r##"f("say \"#1\"")"##), "f(r##\"say \"#1\"\"##)");
+    }
+
+    #[test]
+    fn a_raw_identifier_leaves_the_strings_after_it_raw() {
+        assert_eq!(raw_strings(r#"let r#type = "{\"id\":7}";"#), r##"let r#type = r#"{"id":7}"#;"##);
     }
 
     #[test]
