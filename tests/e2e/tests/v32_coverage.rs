@@ -1791,3 +1791,12 @@ fn unevaluated_items_check_every_item_when_none_is_evaluated() {
     assert!(serde_json::from_value::<types::LooseCounts>(json!([1, 2])).is_ok());
     assert!(serde_json::from_value::<types::LooseCounts>(json!([1, "a"])).is_err());
 }
+
+/// A `minLength` beside a `$ref` to a nullable text checks the text and lets `null` through.
+#[test]
+fn a_check_beside_a_nullable_reference_checks_its_text() {
+    let label = |v: serde_json::Value| serde_json::from_value::<types::ShelfLabel>(json!({ "sku": v }));
+    assert!(label(json!("AB")).is_ok());
+    assert!(label(json!(null)).is_ok());
+    assert!(label(json!("A")).is_err(), "minLength 2");
+}
