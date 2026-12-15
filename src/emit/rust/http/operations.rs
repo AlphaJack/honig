@@ -988,7 +988,8 @@ fn const_default(space: &Space<'_>, p: &Param) -> bool {
     };
     match &space.types.get(*id).kind {
         Kind::StrEnum(values) => values.iter().any(|v| d.as_str() == Some(v.wire.as_str())),
-        Kind::IntEnum(values) => values.iter().any(|(_, v)| d.as_i64() == Some(*v)),
+        // Validation leaves out a default that is not one of the values.
+        Kind::IntEnum(_) => true,
         // A number default is the tuple of its literal. A string one is built at run time.
         Kind::Checked(c) => !matches!(c.base, Ty::Leaf(Leaf::String | Leaf::Decimal | Leaf::Decimal128)),
         Kind::Struct(_) | Kind::Alias(_) | Kind::Union(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => false,
