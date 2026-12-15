@@ -191,6 +191,40 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::find_box::Request<Self>,
     ) -> impl Future<Output = Result<ops::find_box::Response, ApiError>> + Send;
+    fn get_order_notes(
+        &self,
+        req: ops::get_order_notes::Request<Self>,
+    ) -> impl Future<Output = Result<ops::get_order_notes::Response, ApiError>> + Send;
+    fn add_order_note(
+        &self,
+        req: ops::add_order_note::Request<Self>,
+    ) -> impl Future<Output = Result<ops::add_order_note::Response, ApiError>> + Send;
+    fn replace_order_lines(
+        &self,
+        req: ops::replace_order_lines::Request<Self>,
+    ) -> impl Future<
+        Output = Result<ops::replace_order_lines::Response, ApiError>,
+    > + Send;
+    fn amend_order_lines(
+        &self,
+        req: ops::amend_order_lines::Request<Self>,
+    ) -> impl Future<Output = Result<ops::amend_order_lines::Response, ApiError>> + Send;
+    fn get_order_status(
+        &self,
+        req: ops::get_order_status::Request<Self>,
+    ) -> impl Future<Output = Result<ops::get_order_status::Response, ApiError>> + Send;
+    fn get_order_history(
+        &self,
+        req: ops::get_order_history::Request<Self>,
+    ) -> impl Future<Output = Result<ops::get_order_history::Response, ApiError>> + Send;
+    fn get_order_summary(
+        &self,
+        req: ops::get_order_summary::Request<Self>,
+    ) -> impl Future<Output = Result<ops::get_order_summary::Response, ApiError>> + Send;
+    fn copy_order(
+        &self,
+        req: ops::copy_order::Request<Self>,
+    ) -> impl Future<Output = Result<ops::copy_order::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
 impl Sealed for Operation {}
@@ -233,6 +267,14 @@ impl ::honig::Operation for Operation {
             Self::Unarchive => &UNARCHIVE_OP,
             Self::AddNote => &ADD_NOTE_OP,
             Self::FindBox => &FIND_BOX_OP,
+            Self::GetOrderNotes => &GET_ORDER_NOTES_OP,
+            Self::AddOrderNote => &ADD_ORDER_NOTE_OP,
+            Self::ReplaceOrderLines => &REPLACE_ORDER_LINES_OP,
+            Self::AmendOrderLines => &AMEND_ORDER_LINES_OP,
+            Self::GetOrderStatus => &GET_ORDER_STATUS_OP,
+            Self::GetOrderHistory => &GET_ORDER_HISTORY_OP,
+            Self::GetOrderSummary => &GET_ORDER_SUMMARY_OP,
+            Self::CopyOrder => &COPY_ORDER_OP,
         }
     }
 }
@@ -581,6 +623,8 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::ExportOrders)],
     &[("GET", Operation::ListBetaOrders)],
     &[("GET", Operation::GetCatalogParams)],
+    &[("GET", Operation::GetOrderSummary)],
+    &[("GET", Operation::CopyOrder)],
     &[
         ("GET", Operation::GetBlob),
         ("PUT", Operation::PutBlob),
@@ -599,13 +643,17 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::GetReservationCancellation)],
     &[("POST", Operation::Move)],
     &[("GET", Operation::Match)],
+    &[("GET", Operation::GetOrderNotes), ("POST", Operation::AddOrderNote)],
+    &[("PUT", Operation::ReplaceOrderLines), ("PATCH", Operation::AmendOrderLines)],
+    &[("GET", Operation::GetOrderStatus)],
+    &[("GET", Operation::GetOrderHistory)],
 ];
 static ROUTES: &[Node] = &[
     node(
         &[
             ("jars", 16),
             ("ping", 9),
-            ("blobs", 21),
+            ("blobs", 23),
             ("boxes", 12),
             ("forms", 1),
             ("notes", 11),
@@ -614,11 +662,11 @@ static ROUTES: &[Node] = &[
             ("search", 4),
             ("archive", 10),
             ("catalog", 8),
-            ("reports", 24),
+            ("reports", 26),
             ("products", 3),
             ("receipts", 5),
             ("tastings", 6),
-            ("reservations", 26),
+            ("reservations", 28),
             ("product-links", 2),
         ],
         &[],
@@ -627,7 +675,7 @@ static ROUTES: &[Node] = &[
     ),
     node(&[], &[], Node::NONE, 0),
     node(&[], &[], Node::NONE, 1),
-    node(&[], &[], 23, 2),
+    node(&[], &[], 25, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
     node(&[], &[], Node::NONE, 5),
@@ -638,29 +686,48 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 10),
     node(&[], &[], Node::NONE, 11),
     node(
-        &[("beta", 19), ("export", 18), ("lookup", 14), ("select", 15)],
+        &[
+            ("beta", 19),
+            ("copy", 22),
+            ("export", 18),
+            ("lookup", 14),
+            ("select", 15),
+            ("summary", 21),
+        ],
         &[],
-        Node::NONE,
+        34,
         Node::NONE,
     ),
     node(&[], &[], Node::NONE, 12),
     node(&[], &[], Node::NONE, 13),
-    node(&[("search", 17)], &[], 29, Node::NONE),
+    node(&[("search", 17)], &[], 31, Node::NONE),
     node(&[], &[], Node::NONE, 14),
     node(&[], &[], Node::NONE, 15),
     node(&[], &[], Node::NONE, 16),
     node(&[], &[], Node::NONE, 17),
-    node(&[], &[], 22, Node::NONE),
     node(&[], &[], Node::NONE, 18),
     node(&[], &[], Node::NONE, 19),
-    node(&[], &[], 25, Node::NONE),
+    node(&[], &[], 24, Node::NONE),
     node(&[], &[], Node::NONE, 20),
-    node(&[], &[], 27, Node::NONE),
-    node(&[("cancellation", 28)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 21),
-    node(&[("move", 30), ("match", 31)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 27, Node::NONE),
     node(&[], &[], Node::NONE, 22),
+    node(&[], &[], 29, Node::NONE),
+    node(&[("cancellation", 30)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 23),
+    node(&[("move", 32), ("match", 33)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], Node::NONE, 24),
+    node(&[], &[], Node::NONE, 25),
+    node(
+        &[("lines", 36), ("notes", 35), ("status", 37), ("history", 38)],
+        &[],
+        Node::NONE,
+        Node::NONE,
+    ),
+    node(&[], &[], Node::NONE, 26),
+    node(&[], &[], Node::NONE, 27),
+    node(&[], &[], Node::NONE, 28),
+    node(&[], &[], Node::NONE, 29),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -812,6 +879,14 @@ fn dispatch<A: Api>(
         Operation::Unarchive => dispatch_1(8, routes, req, call),
         Operation::AddNote => dispatch_1(9, routes, req, call),
         Operation::FindBox => dispatch_1(10, routes, req, call),
+        Operation::GetOrderNotes => dispatch_1(11, routes, req, call),
+        Operation::AddOrderNote => dispatch_1(12, routes, req, call),
+        Operation::ReplaceOrderLines => dispatch_1(13, routes, req, call),
+        Operation::AmendOrderLines => dispatch_1(14, routes, req, call),
+        Operation::GetOrderStatus => dispatch_1(15, routes, req, call),
+        Operation::GetOrderHistory => dispatch_1(16, routes, req, call),
+        Operation::GetOrderSummary => dispatch_1(17, routes, req, call),
+        Operation::CopyOrder => dispatch_1(18, routes, req, call),
     }
 }
 fn dispatch_0<A: Api>(
@@ -867,7 +942,15 @@ fn dispatch_1<A: Api>(
         7 => Box::pin(call.serve(routes, Routes::api, req, archive)),
         8 => Box::pin(call.serve(routes, Routes::api, req, unarchive)),
         9 => Box::pin(call.serve(routes, Routes::api, req, add_note)),
-        _ => Box::pin(call.serve(routes, Routes::api, req, find_box)),
+        10 => Box::pin(call.serve(routes, Routes::api, req, find_box)),
+        11 => Box::pin(call.serve(routes, Routes::api, req, get_order_notes)),
+        12 => Box::pin(call.serve(routes, Routes::api, req, add_order_note)),
+        13 => Box::pin(call.serve(routes, Routes::api, req, replace_order_lines)),
+        14 => Box::pin(call.serve(routes, Routes::api, req, amend_order_lines)),
+        15 => Box::pin(call.serve(routes, Routes::api, req, get_order_status)),
+        16 => Box::pin(call.serve(routes, Routes::api, req, get_order_history)),
+        17 => Box::pin(call.serve(routes, Routes::api, req, get_order_summary)),
+        _ => Box::pin(call.serve(routes, Routes::api, req, copy_order)),
     }
 }
 type OpCall<A> = Call<
@@ -1453,5 +1536,126 @@ async fn find_box<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::find_box).await?;
+    done.encode()
+}
+static GET_ORDER_NOTES_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::get_order_notes)
+};
+async fn get_order_notes<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::get_order_notes::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order_notes).await?;
+    done.encode()
+}
+static ADD_ORDER_NOTE_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::add_order_note)
+};
+async fn add_order_note<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::add_order_note::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_order_note).await?;
+    done.encode()
+}
+static REPLACE_ORDER_LINES_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::replace_order_lines)
+};
+async fn replace_order_lines<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::replace_order_lines::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::replace_order_lines).await?;
+    done.encode()
+}
+static AMEND_ORDER_LINES_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::amend_order_lines)
+};
+async fn amend_order_lines<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::amend_order_lines::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::amend_order_lines).await?;
+    done.encode()
+}
+static GET_ORDER_STATUS_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::get_order_status)
+};
+async fn get_order_status<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::get_order_status::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order_status).await?;
+    done.encode()
+}
+static GET_ORDER_HISTORY_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::get_order_history)
+};
+async fn get_order_history<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::get_order_history::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order_history).await?;
+    done.encode()
+}
+static GET_ORDER_SUMMARY_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    produces: &["application/json"],
+    ..::honig::op!(ops::get_order_summary)
+};
+async fn get_order_summary<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::get_order_summary::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order_summary).await?;
+    done.encode()
+}
+static COPY_ORDER_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    ..::honig::op!(ops::copy_order)
+};
+async fn copy_order<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::copy_order::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::copy_order).await?;
     done.encode()
 }

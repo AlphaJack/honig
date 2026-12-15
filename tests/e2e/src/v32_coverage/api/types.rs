@@ -8,6 +8,12 @@ use ::honig::__private::{
     pattern_matches, point_into, record_unless, serialize_tagged, tagged, to_value,
     violation, violation_of,
 };
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Channel {
+    Web,
+    Store,
+}
+::honig::str_enum_impls!(Channel { Store => "store", Web => "web" });
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -8243,6 +8249,24 @@ impl AddNoteCreatedXTags {
     #[must_use]
     pub const fn new() -> Self {
         Self { a: None, b: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct GetOrderSummaryOk {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub label: Option<String>,
+    }
+}
+impl GetOrderSummaryOk {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { label: None }
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -74558,6 +74582,42 @@ pub mod builders {
             super::AddNoteCreatedXTags {
                 a: self.a,
                 b: self.b,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetOrderSummaryOk {
+        label: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl GetOrderSummaryOk {
+        pub const fn new() -> Self {
+            Self {
+                label: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for GetOrderSummaryOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::GetOrderSummaryOk {
+        pub fn builder() -> GetOrderSummaryOk {
+            GetOrderSummaryOk::new()
+        }
+    }
+    impl GetOrderSummaryOk {
+        pub fn label(mut self, value: impl Into<String>) -> Self {
+            self.label = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::GetOrderSummaryOk {
+            super::GetOrderSummaryOk {
+                label: self.label,
             }
         }
     }

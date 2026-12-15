@@ -1223,6 +1223,138 @@ impl Client {
             )
             .await
     }
+    pub async fn get_order_notes(
+        &self,
+        p: impl IntoArg<'_, ops::get_order_notes::Params>,
+    ) -> Result<ops::get_order_notes::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_order_notes::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrderNotes,
+                encode,
+                ops::get_order_notes::decode_response,
+            )
+            .await
+    }
+    pub async fn add_order_note(
+        &self,
+        p: impl IntoArg<'_, ops::add_order_note::Params>,
+    ) -> Result<ops::add_order_note::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::add_order_note::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::AddOrderNote,
+                encode,
+                ops::add_order_note::decode_response,
+            )
+            .await
+    }
+    pub async fn replace_order_lines(
+        &self,
+        p: impl IntoArg<'_, ops::replace_order_lines::Params>,
+    ) -> Result<ops::replace_order_lines::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::replace_order_lines::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ReplaceOrderLines,
+                encode,
+                ops::replace_order_lines::decode_response,
+            )
+            .await
+    }
+    pub async fn amend_order_lines(
+        &self,
+        p: impl IntoArg<'_, ops::amend_order_lines::Params>,
+    ) -> Result<ops::amend_order_lines::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::amend_order_lines::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::AmendOrderLines,
+                encode,
+                ops::amend_order_lines::decode_response,
+            )
+            .await
+    }
+    pub async fn get_order_status(
+        &self,
+        p: impl IntoArg<'_, ops::get_order_status::Params>,
+    ) -> Result<ops::get_order_status::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_order_status::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrderStatus,
+                encode,
+                ops::get_order_status::decode_response,
+            )
+            .await
+    }
+    pub async fn get_order_history(
+        &self,
+        p: impl IntoArg<'_, ops::get_order_history::Params>,
+    ) -> Result<ops::get_order_history::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_order_history::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrderHistory,
+                encode,
+                ops::get_order_history::decode_response,
+            )
+            .await
+    }
+    pub async fn get_order_summary(
+        &self,
+    ) -> Result<ops::get_order_summary::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_order_summary::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrderSummary,
+                encode,
+                ops::get_order_summary::decode_response,
+            )
+            .await
+    }
+    pub async fn copy_order(
+        &self,
+    ) -> Result<ops::copy_order::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::copy_order::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::CopyOrder,
+                encode,
+                ops::copy_order::decode_response,
+            )
+            .await
+    }
 }
 #[derive(Clone, Default)]
 pub struct Credentials {

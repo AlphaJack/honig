@@ -176,11 +176,7 @@ pub(crate) fn tags_mod(api: &Api) -> Option<TokenStream> {
         let children = api
             .tags
             .iter()
-            .filter(|c| {
-                c.parent.as_deref() == Some(tag.name.as_str())
-                    && depth < MAX_TAG_DEPTH
-                    && shown(api, &c.name, used, depth + 1)
-            })
+            .filter(|c| c.parent.as_deref() == Some(tag.name.as_str()) && shown(api, &c.name, used, depth + 1))
             .map(|c| module(api, c, used, depth + 1, &mut inner));
         quote! { #doc pub mod #name { #reexport #(#children)* } }
     }
@@ -263,7 +259,7 @@ fn one_value_arg(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
             let branches = match &b.contents[..] {
                 // A sequence is `Items`, which a `Vec` of its items converts into.
                 [c] if c.streams() && matches!(c.ty, Ty::Vec(_)) => vec![ty(space, &c.ty, true)],
-                [c] if !blob(c) => crate::emit::rust::types::access::branch_types(space, &c.ty),
+                [c] => crate::emit::rust::types::access::branch_types(space, &c.ty),
                 _ => vec![],
             };
             (body_ty(space, &b.contents, "Body"), branches)
@@ -917,7 +913,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     let mut members: Vec<Member> = new_args(space, op).into_iter().map(member).collect();
     let body_member = |(t, unit): &(TokenStream, bool)| Member::new(&Name::new("body"), t.clone(), "body").unit(*unit);
     let body = op.body.as_ref().map(|b| match &b.contents[..] {
-        [c] => (b.required, (content_ty(space, c), !blob(c) && is_unit_ty(space, &c.ty))),
+        [c] => (b.required, (content_ty(space, c), is_unit_ty(space, &c.ty))),
         _ => (b.required, (quote!(super::Body), false)),
     });
     if let Some((true, t)) = &body {
@@ -1476,13 +1472,4 @@ pub(crate) fn content_enum(space: &Space<'_>, name: &str, contents: &[Content], 
 }
 
 #[cfg(test)]
-mod tests {
-    /// A template splits at each `{$..}` into one more literal than expressions. Other braces stay literal.
-    #[test]
-    fn a_template_splits_at_each_expression() {
-        let (literals, exprs) = super::split_template("/orders/{$request.path.id}/{lines}?at={$response.body#/at}");
-        assert_eq!(literals, ["/orders/", "/{lines}?at=", ""]);
-        assert_eq!(exprs, ["$request.path.id", "$response.body#/at"]);
-        assert_eq!(super::split_template("{$open"), (vec!["{$open".to_owned()], vec![]), "an unclosed expression");
-    }
-}
+mod tests;

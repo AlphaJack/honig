@@ -379,6 +379,53 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn get_order_notes(&self, _: ops::get_order_notes::Request<Self>) -> Answer<ops::get_order_notes::Response> {
+        Err(not_implemented())
+    }
+
+    async fn add_order_note(&self, _: ops::add_order_note::Request<Self>) -> Answer<ops::add_order_note::Response> {
+        Err(not_implemented())
+    }
+
+    async fn replace_order_lines(
+        &self,
+        _: ops::replace_order_lines::Request<Self>,
+    ) -> Answer<ops::replace_order_lines::Response> {
+        Err(not_implemented())
+    }
+
+    async fn amend_order_lines(
+        &self,
+        _: ops::amend_order_lines::Request<Self>,
+    ) -> Answer<ops::amend_order_lines::Response> {
+        Err(not_implemented())
+    }
+
+    async fn get_order_status(
+        &self,
+        _: ops::get_order_status::Request<Self>,
+    ) -> Answer<ops::get_order_status::Response> {
+        Err(not_implemented())
+    }
+
+    async fn get_order_history(
+        &self,
+        _: ops::get_order_history::Request<Self>,
+    ) -> Answer<ops::get_order_history::Response> {
+        Err(not_implemented())
+    }
+
+    async fn get_order_summary(
+        &self,
+        _: ops::get_order_summary::Request<Self>,
+    ) -> Answer<ops::get_order_summary::Response> {
+        Err(not_implemented())
+    }
+
+    async fn copy_order(&self, _: ops::copy_order::Request<Self>) -> Answer<ops::copy_order::Response> {
+        Err(not_implemented())
+    }
+
     async fn get_reservation_cancellation(
         &self,
         _: ops::get_reservation_cancellation::Request<Self>,
