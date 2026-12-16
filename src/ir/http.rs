@@ -427,12 +427,9 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     let mut taken = b.reserved_operations.clone();
     let mut owners = BTreeMap::new();
     let mut found = vec![];
-    let mut path_ops = vec![];
     if let Some(Value::Object(paths)) = root.get("paths") {
         for (path, _) in paths.iter().filter(|(k, _)| !k.starts_with("x-")) {
-            let item = methods_of(b, path, &join("/paths", path), &OpKind::Path, false);
-            path_ops.push((join("/paths", path), found.len()..found.len() + item.len()));
-            found.extend(item);
+            found.extend(methods_of(b, path, &join("/paths", path), &OpKind::Path, false));
         }
     }
     // Webhooks: path items keyed by name. The API sends them to subscribers.
@@ -443,7 +440,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
         }
     }
     build_all(b, found, &mut ops, &mut taken, &mut owners, global_security.as_ref(), schemes);
-    let callbacks = callback_items(b, &root, &ops, path_ops);
+    let callbacks = callback_items(b, &root, &ops);
     let shared = shared_callbacks(callbacks.iter().map(|(_, kind)| kind));
     let mut found = vec![];
     for (ptr, kind) in &callbacks {
@@ -595,32 +592,19 @@ fn one_operation_per_hook(b: &mut Builder<'_>, ops: &[Operation]) {
 
 /// Returns callbacks: per path operation a map of runtime expressions to path
 /// items. Returns (path item pointer, kind) for each.
-fn callback_items(
-    b: &Builder<'_>,
-    root: &Value,
-    ops: &[Operation],
-    path_ops: Vec<(String, std::ops::Range<usize>)>,
-) -> Vec<(String, OpKind)> {
+fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(String, OpKind)> {
     let mut callbacks = vec![];
-    for (item_ptr, range) in path_ops {
-        let item = resolve_obj(b, &item_ptr).map(|(_, p)| p).unwrap_or(item_ptr);
-        for i in range {
-            let parent = ops[i].name.clone();
-            let op_ptr = join(&item, &ops[i].method.to_lowercase());
-            let Some(Value::Object(cbs)) = pointer(root, &op_ptr).and_then(|o| o.get("callbacks")).cloned() else {
-                continue;
-            };
-            for (cb_name, _) in cbs.iter().filter(|(k, _)| !k.starts_with("x-")) {
-                let cb_ptr = join(&join(&op_ptr, "callbacks"), cb_name);
-                let Some((Value::Object(exprs), cb_ptr)) = resolve_obj(b, &cb_ptr) else { continue };
-                for expression in exprs.keys().filter(|k| !k.starts_with("x-")) {
-                    let kind = OpKind::Callback {
-                        parent: parent.clone(),
-                        name: cb_name.clone(),
-                        expression: expression.clone(),
-                    };
-                    callbacks.push((join(&cb_ptr, expression), kind));
-                }
+    for op in ops.iter().filter(|op| matches!(op.kind, OpKind::Path)) {
+        let Some(Value::Object(cbs)) = pointer(root, &op.pointer).and_then(|o| o.get("callbacks")).cloned() else {
+            continue;
+        };
+        for (cb_name, _) in cbs.iter().filter(|(k, _)| !k.starts_with("x-")) {
+            let cb_ptr = join(&join(&op.pointer, "callbacks"), cb_name);
+            let Some((Value::Object(exprs), cb_ptr)) = resolve_obj(b, &cb_ptr) else { continue };
+            for expression in exprs.keys().filter(|k| !k.starts_with("x-")) {
+                let kind =
+                    OpKind::Callback { parent: op.name.clone(), name: cb_name.clone(), expression: expression.clone() };
+                callbacks.push((join(&cb_ptr, expression), kind));
             }
         }
     }

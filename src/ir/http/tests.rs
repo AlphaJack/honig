@@ -219,3 +219,23 @@ fn a_renamed_operation_names_the_one_that_keeps_its_name() {
     assert!(w.message.contains("`/paths/~1b/get`") || w.message.contains("`/paths/~1a/get`"), "{w:#?}");
     assert!(!w.message.contains(&format!("`{}`", w.pointer)), "names the other operation: {w:#?}");
 }
+
+/// An operation of `additionalOperations` sends its callbacks like one of a fixed method.
+#[test]
+fn an_additional_operation_has_its_callbacks() {
+    let hook = json!({"{$request.body#/url}": {"post": {"responses": {"204": {"description": "Received."}}}}});
+    let copy = json!({"operationId": "copyProduct", "callbacks": {"productCopied": hook},
+        "responses": {"201": {"description": "Copied."}}});
+    let (api, d) = api(&json!({"/products": {"additionalOperations": {"COPY": copy}}}), &json!({}));
+    assert!(d.is_empty(), "{d:?}");
+    let callbacks: Vec<&str> = api
+        .http
+        .operations
+        .iter()
+        .filter_map(|op| match &op.kind {
+            super::OpKind::Callback { name, .. } => Some(name.as_str()),
+            super::OpKind::Path | super::OpKind::Webhook { .. } => None,
+        })
+        .collect();
+    assert_eq!(callbacks, ["productCopied"]);
+}
