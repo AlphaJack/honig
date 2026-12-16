@@ -214,7 +214,7 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
         OpKind::Path | OpKind::Webhook { .. } => keeps(op),
     });
     let (stack, subschemas) = sides::roots(&api, Sides::BOTH, Sides::BOTH);
-    let reached = sides::reach(&api, stack, subschemas);
+    let reached = sides::reach(&api, stack, subschemas, true);
     for (def, on) in api.types.defs.iter_mut().zip(reached) {
         if on == Sides::NONE {
             def.kind = Kind::Pending;
@@ -355,7 +355,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let mut space = Space::new(types, &opts.rust.libs);
     // A box can make two unions twins: the files find them again in the types as emitted.
     let aliases = types::aliases(&space, &opts.rust.derives);
-    space.set_sides(sides::sides(api, opts), &aliases);
+    space.set_sides(sides::sides(api, opts), sides::built(api, opts), &aliases);
     let space = &space;
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
     let (attrs, modules) = root(api, opts, examples.is_some());

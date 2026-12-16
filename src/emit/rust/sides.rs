@@ -52,9 +52,14 @@ pub(super) fn roots(api: &Api, request: Sides, response: Sides) -> (Vec<(TypeId,
     (stack, subschemas)
 }
 
-/// Returns the sides that `roots` reach each type on. A subschema of a check is reached on both sides, and so is what
-/// a union, a checked type or a JSON text refers to: their own impls call both.
-pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: Vec<usize>) -> Vec<Sides> {
+/// Returns the sides that `roots` reach each type on. A subschema of a check is reached on both sides. With `spread`,
+/// so is what a union, a checked type or a JSON text refers to: their own impls call both.
+pub(super) fn reach(
+    api: &Api,
+    mut stack: Vec<(TypeId, Sides)>,
+    mut subschemas: Vec<usize>,
+    spread: bool,
+) -> Vec<Sides> {
     let mut reached = vec![Sides::NONE; api.types.defs.len()];
     let mut seen = vec![false; api.types.subschemas.len()];
     loop {
@@ -75,7 +80,7 @@ pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: 
         let def = &api.types.defs[id.0];
         let kind = &def.kind;
         let both = matches!(kind, Kind::JsonText(_) | Kind::Union(_) | Kind::Checked(_));
-        let inner = if both { Sides::BOTH } else { new };
+        let inner = if both && spread { Sides::BOTH } else { new };
         for t in def_types(kind) {
             push(&mut stack, t, inner);
         }
@@ -116,14 +121,27 @@ pub(super) fn sides(api: &Api, opts: &crate::emit::Options) -> Vec<Sides> {
         }
         stack.push((TypeId(i), sides));
     }
-    let reached = reach(api, stack, subschemas);
+    let reached = reach(api, stack, subschemas, true);
     reached.into_iter().map(|s| if s == Sides::NONE { Sides::BOTH } else { s }).collect()
+}
+
+/// Returns for each type whether the crate builds it, so it gets a builder: a client builds what its requests carry, a
+/// server what its responses carry, and the branches and members of those. A parameter, a type that no operation
+/// reaches and every type of a crate with tests count as built.
+pub(super) fn built(api: &Api, opts: &crate::emit::Options) -> Vec<bool> {
+    if opts.tests {
+        return vec![true; api.types.defs.len()];
+    }
+    // `deserialize` marks a type reached, `serialize` one that the crate builds.
+    let side = |builds: bool| Sides { serialize: builds, deserialize: true };
+    let (stack, subschemas) = roots(api, side(opts.client.is_some()), side(opts.server.is_some()));
+    reach(api, stack, subschemas, false).into_iter().map(|s| s.serialize || s == Sides::NONE).collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Sides, sides};
-    use crate::settings::ServerSettings;
+    use super::{Sides, built, sides};
+    use crate::settings::{ClientSettings, ServerSettings};
 
     /// Of a server alone: a request body decodes, and so does a type that a check refers to, which also encodes. A
     /// `derives` setting that lists `Serialize` alone gives a type no operation reaches that side alone.
@@ -154,5 +172,37 @@ mod tests {
         let of = |name: &str| found[api.types.defs.iter().position(|d| d.name.key() == name).unwrap()];
         assert_eq!(of("Order"), Sides::BOTH);
         assert_eq!(of("Note"), Sides { serialize: true, deserialize: false });
+    }
+
+    /// A client builds the body that it sends and a server the one that it answers with, branches of a union included.
+    /// A type that only the other side builds, as a client the `Receipt` of a response, gets no builder. A crate of
+    /// both sides builds both.
+    #[test]
+    fn a_client_builds_requests_and_a_server_responses() {
+        let doc = crate::json::Doc::new(serde_json::json!({
+            "openapi": "3.2.0",
+            "paths": {"/orders": {"post": {"operationId": "createOrder",
+                "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}},
+                "responses": {"200": {"description": "Ok.", "content": {"application/json": {"schema": {"oneOf": [
+                    {"$ref": "#/components/schemas/Receipt"}, {"$ref": "#/components/schemas/Backorder"}]}}}}}}}},
+            "components": {"schemas": {
+                "Order": {"type": "object", "properties": {"sku": {"type": "string"}}},
+                "Receipt": {"type": "object", "required": ["total"], "properties": {"total": {"type": "integer"}}},
+                "Backorder": {"type": "object", "required": ["days"], "properties": {"days": {"type": "integer"}}}
+            }},
+        }));
+        let mut d = crate::diag::Diagnostics::default();
+        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let client = Some(ClientSettings::default());
+        let server = Some(ServerSettings { allow_unimplemented: false });
+        let builds = |client, server| {
+            let opts = crate::emit::Options { client, server, ..crate::emit::Options::default() };
+            let found = built(&api, &opts);
+            ["Order", "Receipt", "Backorder"]
+                .map(|name| found[api.types.defs.iter().position(|d| d.name.key() == name).unwrap()])
+        };
+        assert_eq!(builds(client, None), [true, false, false]);
+        assert_eq!(builds(None, server), [false, true, true]);
+        assert_eq!(builds(client, server), [true, true, true]);
     }
 }

@@ -77,8 +77,10 @@ pub(super) fn emit(
         match &def.kind {
             Kind::Struct(s) => {
                 structure(&mut items, &doc, space, id, s, &attrs);
-                builders.push(builder(space, &name, &name, s));
-                builders_name_types |= names_types(space, s);
+                if space.builds(id) {
+                    builders.push(builder(space, &name, &name, s));
+                    builders_name_types |= names_types(space, s);
+                }
                 if xml {
                     items.push(xml_shape(space, def, s));
                 }
@@ -88,7 +90,9 @@ pub(super) fn emit(
             Kind::Const(value) => constant(&mut items, &doc, def, value),
             Kind::Checked(c) => {
                 checked_type(&mut items, &doc, space, id, def, c);
-                if let Some((b, names_types)) = checked_builder(space, &name, c) {
+                if space.builds(id)
+                    && let Some((b, names_types)) = checked_builder(space, &name, c)
+                {
                     builders.push(b);
                     builders_name_types |= names_types;
                 }
