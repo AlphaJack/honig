@@ -483,20 +483,20 @@ fn a_transfer_encoded_part_is_decoded_and_a_declared_one_encoded() {
 
 #[test]
 fn a_one_value_query_parameter_sent_twice_is_refused() {
-    use honig::__private::{Shape, Style, decode_query, query_text};
+    use honig::__private::{Explode, Shape, Style, decode_query, query_text};
     use honig::Rejection;
     let pairs = parse_query("a=1&a=2&tags=x&tags=y&f%5Bk%5D=1&f%5Bk%5D=2&d=x%20y&d=z");
     // Servers disagree on which value counts (first or last). So none is picked.
     let twice = Rejection::invalid("/query/a", "is sent more than once, but it carries one value");
     assert_eq!(query_text(&pairs, "a", "/query/a").unwrap_err(), twice);
-    assert_eq!(decode_query(&pairs, "a", "/query/a", Style::Form, Shape::Primitive, true).unwrap_err(), twice);
-    assert!(decode_query(&pairs, "d", "/query/d", Style::SpaceDelimited, Shape::Array, false).is_err());
+    assert_eq!(decode_query(&pairs, "a", "/query/a", Style::Form, Shape::Primitive, Explode(true)).unwrap_err(), twice);
+    assert!(decode_query(&pairs, "d", "/query/d", Style::SpaceDelimited, Shape::Array, Explode(false)).is_err());
     // An exploded array and a deepObject key that contains a list are many values by design.
     assert_eq!(
-        decode_query(&pairs, "tags", "/query/tags", Style::Form, Shape::Array, true).unwrap(),
+        decode_query(&pairs, "tags", "/query/tags", Style::Form, Shape::Array, Explode(true)).unwrap(),
         Some(serde_json::json!(["x", "y"]))
     );
-    assert!(decode_query(&pairs, "f", "/query/f", Style::DeepObject, Shape::Object, true).unwrap().is_some());
+    assert!(decode_query(&pairs, "f", "/query/f", Style::DeepObject, Shape::Object, Explode(true)).unwrap().is_some());
     let once = parse_query("a=1");
     assert_eq!(query_text(&once, "a", "/query/a").unwrap().as_deref(), Some("1"));
     assert_eq!(query_text(&once, "b", "/query/b").unwrap(), None);

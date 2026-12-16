@@ -361,7 +361,7 @@ pub mod get_thumbnail {
 }
 pub mod count_sections {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Style, apply_auth, encode_path, encode_query, from_list,
         new_request, new_response, path_param, query_list, response_parts,
         unexpected_status,
@@ -506,7 +506,13 @@ pub mod count_sections {
             let DecoderInput { captures, query, .. } = incoming;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                names: query_list(query, "names", "/query/names", Style::Form, false)
+                names: query_list(
+                        query,
+                        "names",
+                        "/query/names",
+                        Style::Form,
+                        Explode(false),
+                    )
                     .and_then(|items| from_list(items, "/query/names"))?,
             })
         }
@@ -523,7 +529,7 @@ pub mod count_sections {
 }
 pub mod get_manifest {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Shape, Style, apply_auth, check_media_of,
         decode_header, encode_header, encode_path, from_param, header_error,
         joined_header, json_decode, json_encode_unchecked, new_request, new_response,
@@ -699,7 +705,7 @@ pub mod get_manifest {
                                     "/header/ETag",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/ETag",
@@ -711,7 +717,7 @@ pub mod get_manifest {
                                     "/header/Last-Modified",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/Last-Modified",

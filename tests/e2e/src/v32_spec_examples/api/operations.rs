@@ -180,8 +180,8 @@ pub mod form_with_xml {
 }
 pub mod parameter_examples {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, cookie_text, decode_cookie,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, cookie_text, decode_cookie,
         decode_header, decode_query, encode_cookie, encode_header, encode_path,
         encode_query, from_json_param, from_list, from_param, from_text, joined_header,
         json_param, new_request, new_response, path_param, query_list, response_parts,
@@ -407,7 +407,7 @@ pub mod parameter_examples {
                         "/header/X-Token",
                         Style::Simple,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/X-Token",
                 )?,
@@ -418,7 +418,7 @@ pub mod parameter_examples {
                         "/cookie/cookie",
                         Style::Cookie,
                         Shape::Object,
-                        true,
+                        Explode(true),
                     )?,
                     "/cookie/cookie",
                 )?,
@@ -430,7 +430,13 @@ pub mod parameter_examples {
                     )
                     .and_then(|text| from_text(text, "/cookie/greeting"))?,
                 username: path_param(captures, 0, Style::Simple, "/path/username")?,
-                thing: query_list(query, "thing", "/query/thing", Style::Form, true)
+                thing: query_list(
+                        query,
+                        "thing",
+                        "/query/thing",
+                        Style::Form,
+                        Explode(true),
+                    )
                     .and_then(|items| from_list(items, "/query/thing"))?,
                 free_form: from_param(
                     without_keys(
@@ -440,7 +446,7 @@ pub mod parameter_examples {
                             "/query/freeForm",
                             Style::Form,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         )?,
                         &["thing", "coordinates"],
                     ),
@@ -453,7 +459,7 @@ pub mod parameter_examples {
                         "/query/coordinates",
                         Style::Form,
                         Shape::Primitive,
-                        true,
+                        Explode(true),
                     )?,
                     "/query/coordinates",
                 )?,
@@ -892,8 +898,8 @@ pub mod basic_multipart_form {
 }
 pub mod multipart_form_with_encoding_objects {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
         decode_header, encode_header, from_param, multipart_decode,
         multipart_encode_with, new_request, new_response, part_header, response_parts,
         unexpected_status,
@@ -1085,7 +1091,7 @@ pub mod multipart_form_with_encoding_objects {
                         "/body/profileImage/X-Rate-Limit-Limit",
                         Style::Simple,
                         Shape::Primitive,
-                        false,
+                        Explode(false),
                     )?,
                     "/body/profileImage/X-Rate-Limit-Limit",
                 )?,

@@ -1404,7 +1404,7 @@ pub mod cookies {
 }
 pub mod filter {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         from_text, new_request, new_response, query_text, response_parts,
         unexpected_status, without_keys,
@@ -1562,7 +1562,7 @@ pub mod filter {
                             "/query/where",
                             Style::Form,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         )?,
                         &["page"],
                     ),

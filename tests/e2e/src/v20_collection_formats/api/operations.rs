@@ -10,12 +10,12 @@ pub enum Operation {
 }
 pub mod list_items {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Message, Serialization, Shape, Style, apply_auth, body_response,
-        check_media_of, decode_header, decode_path, decode_query, empty_value,
-        encode_header, encode_path, encode_query, from_list, from_param, joined_header,
-        json_decode, json_encode_unchecked, new_request, query_list, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EmptyValue, EncodeResponse,
+        Explode, IntoArg, JsonText, Message, Serialization, Shape, Style, apply_auth,
+        body_response, check_media_of, decode_header, decode_path, decode_query,
+        empty_value, encode_header, encode_path, encode_query, from_list, from_param,
+        joined_header, json_decode, json_encode_unchecked, new_request, query_list,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "list_items";
@@ -327,26 +327,44 @@ pub mod list_items {
                             "/path/ids",
                             Style::Simple,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/ids",
                 )?,
-                csv: query_list(query, "csv", "/query/csv", Style::Form, false)
+                csv: query_list(query, "csv", "/query/csv", Style::Form, Explode(false))
                     .and_then(|items| from_list(items, "/query/csv"))?,
-                ssv: query_list(query, "ssv", "/query/ssv", Style::SpaceDelimited, false)
+                ssv: query_list(
+                        query,
+                        "ssv",
+                        "/query/ssv",
+                        Style::SpaceDelimited,
+                        Explode(false),
+                    )
                     .and_then(|items| from_list(items, "/query/ssv"))?,
-                tsv: query_list(query, "tsv", "/query/tsv", Style::TabDelimited, false)
+                tsv: query_list(
+                        query,
+                        "tsv",
+                        "/query/tsv",
+                        Style::TabDelimited,
+                        Explode(false),
+                    )
                     .and_then(|items| from_list(items, "/query/tsv"))?,
                 pipes: query_list(
                         query,
                         "pipes",
                         "/query/pipes",
                         Style::PipeDelimited,
-                        false,
+                        Explode(false),
                     )
                     .and_then(|items| from_list(items, "/query/pipes"))?,
-                multi: query_list(query, "multi", "/query/multi", Style::Form, true)
+                multi: query_list(
+                        query,
+                        "multi",
+                        "/query/multi",
+                        Style::Form,
+                        Explode(true),
+                    )
                     .and_then(|items| from_list(items, "/query/multi"))?,
                 x_tags: from_param(
                     decode_header(
@@ -354,7 +372,7 @@ pub mod list_items {
                         "/header/X-Tags",
                         Style::Simple,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/X-Tags",
                 )?,
@@ -366,10 +384,9 @@ pub mod list_items {
                             "/query/flag",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?,
-                        true,
-                        false,
+                        EmptyValue::True,
                     ),
                     "/query/flag",
                 )?,
@@ -381,10 +398,9 @@ pub mod list_items {
                             "/query/page",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?,
-                        false,
-                        false,
+                        EmptyValue::Absent,
                     ),
                     "/query/page",
                 )?,
@@ -554,8 +570,8 @@ pub mod upload {
 }
 pub mod tag {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
         form_decode_styled, form_encode_styled, new_request, new_response,
         response_parts, unexpected_status,
     };
@@ -711,8 +727,13 @@ pub mod tag {
                             Incoming,
                             &body,
                             &[
-                                ("ids", Style::Form, Shape::Array, false),
-                                ("pipes", Style::PipeDelimited, Shape::Array, false),
+                                ("ids", Style::Form, Shape::Array, Explode(false)),
+                                (
+                                    "pipes",
+                                    Style::PipeDelimited,
+                                    Shape::Array,
+                                    Explode(false),
+                                ),
                             ],
                         )?,
                     )
@@ -732,8 +753,8 @@ pub mod tag {
 }
 pub mod rows {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, decode_path,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, decode_path,
         encode_header, encode_path, from_param, joined_header, new_request, new_response,
         response_parts, unexpected_status,
     };
@@ -990,7 +1011,7 @@ pub mod rows {
                             "/path/ssv",
                             Style::SpaceDelimited,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/ssv",
@@ -1003,7 +1024,7 @@ pub mod rows {
                             "/path/pipes",
                             Style::PipeDelimited,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/pipes",
@@ -1016,7 +1037,7 @@ pub mod rows {
                             "/path/tsv",
                             Style::TabDelimited,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/tsv",
@@ -1027,7 +1048,7 @@ pub mod rows {
                         "/header/X-Ssv",
                         Style::SpaceDelimited,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/X-Ssv",
                 )?,
@@ -1037,7 +1058,7 @@ pub mod rows {
                         "/header/X-Pipes",
                         Style::PipeDelimited,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/X-Pipes",
                 )?,
@@ -1047,7 +1068,7 @@ pub mod rows {
                         "/header/X-Tsv",
                         Style::TabDelimited,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/X-Tsv",
                 )?,

@@ -76,7 +76,7 @@ impl<A: Schemes> SchemeValue<A> {
 }
 pub mod list_orders {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
         body_response, check_media_of, decode_header, decode_query, encode_header,
         encode_query, from_list, from_param, from_text, header_error, joined_header,
@@ -437,7 +437,7 @@ pub mod list_orders {
                                     "/header/X-Next-Cursor",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-Next-Cursor",
@@ -483,7 +483,13 @@ pub mod list_orders {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                status: query_list(query, "status", "/query/status", Style::Form, false)
+                status: query_list(
+                        query,
+                        "status",
+                        "/query/status",
+                        Style::Form,
+                        Explode(false),
+                    )
                     .and_then(|items| from_list(items, "/query/status"))?,
                 created_after: query_text(query, "createdAfter", "/query/createdAfter")
                     .and_then(|text| from_text(text, "/query/createdAfter"))?,
@@ -494,7 +500,7 @@ pub mod list_orders {
                             "/query/limit",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?
                         .or_else(|| Some(serde_json::Value::from(20i64))),
                     "/query/limit",
@@ -506,7 +512,7 @@ pub mod list_orders {
                             "/query/sort",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?
                         .or_else(|| Some(
                             serde_json::Value::String("newest".to_owned()),
@@ -867,7 +873,7 @@ pub mod create_order {
 }
 pub mod get_order {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
         body_response, check_media_of, decode_header, encode_header, encode_path,
         from_param, header_error, joined_header, json_decode, json_encode_unchecked,
@@ -1142,7 +1148,7 @@ pub mod get_order {
                                     "/header/X-Request-Id",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-Request-Id",
@@ -1491,8 +1497,8 @@ pub mod upload_document {
 }
 pub mod cookie_form_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
         from_param, new_request, new_response, response_parts, set_cookies,
         unexpected_status,
     };
@@ -1628,7 +1634,7 @@ pub mod cookie_form_fa {
                         "/cookie/color",
                         Style::Form,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/cookie/color",
                 )?,
@@ -1647,7 +1653,7 @@ pub mod cookie_form_fa {
 }
 pub mod cookie_form_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Shape, Style, apply_auth, body_response,
         check_media_of, decode_cookie, encode_cookie, from_param, json_decode,
         json_encode_unchecked, new_request, new_response, response_parts, set_cookies,
@@ -1835,7 +1841,7 @@ pub mod cookie_form_fo {
                         "/cookie/color",
                         Style::Form,
                         Shape::Object,
-                        false,
+                        Explode(false),
                     )?,
                     "/cookie/color",
                 )?,

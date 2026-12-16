@@ -187,7 +187,7 @@ pub mod matrix_fs {
 }
 pub mod matrix_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -332,7 +332,7 @@ pub mod matrix_fa {
                             "/path/color",
                             Style::Matrix,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -352,7 +352,7 @@ pub mod matrix_fa {
 }
 pub mod matrix_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -497,7 +497,7 @@ pub mod matrix_fo {
                             "/path/color",
                             Style::Matrix,
                             Shape::Object,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -517,7 +517,7 @@ pub mod matrix_fo {
 }
 pub mod matrix_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -662,7 +662,7 @@ pub mod matrix_ta {
                             "/path/color",
                             Style::Matrix,
                             Shape::Array,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -682,7 +682,7 @@ pub mod matrix_ta {
 }
 pub mod matrix_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -827,7 +827,7 @@ pub mod matrix_to {
                             "/path/color",
                             Style::Matrix,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1000,7 +1000,7 @@ pub mod label_fs {
 }
 pub mod label_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1145,7 +1145,7 @@ pub mod label_fa {
                             "/path/color",
                             Style::Label,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1165,7 +1165,7 @@ pub mod label_fa {
 }
 pub mod label_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1310,7 +1310,7 @@ pub mod label_fo {
                             "/path/color",
                             Style::Label,
                             Shape::Object,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1330,7 +1330,7 @@ pub mod label_fo {
 }
 pub mod label_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1475,7 +1475,7 @@ pub mod label_ta {
                             "/path/color",
                             Style::Label,
                             Shape::Array,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1495,7 +1495,7 @@ pub mod label_ta {
 }
 pub mod label_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1640,7 +1640,7 @@ pub mod label_to {
                             "/path/color",
                             Style::Label,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1660,7 +1660,7 @@ pub mod label_to {
 }
 pub mod simple_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1795,7 +1795,7 @@ pub mod simple_fa {
                             "/path/color",
                             Style::Simple,
                             Shape::Array,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1815,7 +1815,7 @@ pub mod simple_fa {
 }
 pub mod simple_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -1950,7 +1950,7 @@ pub mod simple_fo {
                             "/path/color",
                             Style::Simple,
                             Shape::Object,
-                            false,
+                            Explode(false),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -1970,7 +1970,7 @@ pub mod simple_fo {
 }
 pub mod simple_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -2115,7 +2115,7 @@ pub mod simple_ta {
                             "/path/color",
                             Style::Simple,
                             Shape::Array,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -2135,7 +2135,7 @@ pub mod simple_ta {
 }
 pub mod simple_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_path, encode_path, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -2280,7 +2280,7 @@ pub mod simple_to {
                             "/path/color",
                             Style::Simple,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         ))
                         .transpose()?,
                     "/path/color",
@@ -2300,7 +2300,7 @@ pub mod simple_to {
 }
 pub mod form_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Style, apply_auth, encode_query, from_list, new_request,
         new_response, query_list, response_parts, unexpected_status,
     };
@@ -2429,7 +2429,13 @@ pub mod form_fa {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: query_list(query, "color", "/query/color", Style::Form, false)
+                color: query_list(
+                        query,
+                        "color",
+                        "/query/color",
+                        Style::Form,
+                        Explode(false),
+                    )
                     .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
@@ -2446,7 +2452,7 @@ pub mod form_fa {
 }
 pub mod form_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -2582,7 +2588,7 @@ pub mod form_fo {
                         "/query/color",
                         Style::Form,
                         Shape::Object,
-                        false,
+                        Explode(false),
                     )?,
                     "/query/color",
                 )?,
@@ -2601,7 +2607,7 @@ pub mod form_fo {
 }
 pub mod form_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Style, apply_auth, encode_query, from_list, new_request,
         new_response, query_list, response_parts, unexpected_status,
     };
@@ -2721,7 +2727,13 @@ pub mod form_ta {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { query, .. } = incoming;
             Ok(Self {
-                color: query_list(query, "color", "/query/color", Style::Form, true)
+                color: query_list(
+                        query,
+                        "color",
+                        "/query/color",
+                        Style::Form,
+                        Explode(true),
+                    )
                     .and_then(|items| from_list(items, "/query/color"))?,
             })
         }
@@ -2738,7 +2750,7 @@ pub mod form_ta {
 }
 pub mod form_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         new_request, new_response, response_parts, unexpected_status, without_keys,
     };
@@ -2866,7 +2878,7 @@ pub mod form_to {
                             "/query/color",
                             Style::Form,
                             Shape::Object,
-                            true,
+                            Explode(true),
                         )?,
                         &[],
                     ),
@@ -2887,7 +2899,7 @@ pub mod form_to {
 }
 pub mod space_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Style, apply_auth, encode_query, from_list, new_request,
         new_response, query_list, response_parts, unexpected_status,
     };
@@ -3021,7 +3033,7 @@ pub mod space_fa {
                         "color",
                         "/query/color",
                         Style::SpaceDelimited,
-                        false,
+                        Explode(false),
                     )
                     .and_then(|items| from_list(items, "/query/color"))?,
             })
@@ -3039,7 +3051,7 @@ pub mod space_fa {
 }
 pub mod space_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -3175,7 +3187,7 @@ pub mod space_fo {
                         "/query/color",
                         Style::SpaceDelimited,
                         Shape::Object,
-                        false,
+                        Explode(false),
                     )?,
                     "/query/color",
                 )?,
@@ -3194,7 +3206,7 @@ pub mod space_fo {
 }
 pub mod pipe_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Style, apply_auth, encode_query, from_list, new_request,
         new_response, query_list, response_parts, unexpected_status,
     };
@@ -3328,7 +3340,7 @@ pub mod pipe_fa {
                         "color",
                         "/query/color",
                         Style::PipeDelimited,
-                        false,
+                        Explode(false),
                     )
                     .and_then(|items| from_list(items, "/query/color"))?,
             })
@@ -3346,7 +3358,7 @@ pub mod pipe_fa {
 }
 pub mod pipe_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -3482,7 +3494,7 @@ pub mod pipe_fo {
                         "/query/color",
                         Style::PipeDelimited,
                         Shape::Object,
-                        false,
+                        Explode(false),
                     )?,
                     "/query/color",
                 )?,
@@ -3501,7 +3513,7 @@ pub mod pipe_fo {
 }
 pub mod deep_o {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         new_request, new_response, response_parts, unexpected_status,
     };
@@ -3637,7 +3649,7 @@ pub mod deep_o {
                         "/query/color",
                         Style::DeepObject,
                         Shape::Object,
-                        true,
+                        Explode(true),
                     )?,
                     "/query/color",
                 )?,
@@ -3656,8 +3668,8 @@ pub mod deep_o {
 }
 pub mod header_fa {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, encode_header,
         from_param, joined_header, new_request, new_response, response_parts,
         unexpected_status,
     };
@@ -3785,7 +3797,7 @@ pub mod header_fa {
                         "/header/color",
                         Style::Simple,
                         Shape::Array,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/color",
                 )?,
@@ -3804,8 +3816,8 @@ pub mod header_fa {
 }
 pub mod header_fo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, encode_header,
         from_param, joined_header, new_request, new_response, response_parts,
         unexpected_status,
     };
@@ -3933,7 +3945,7 @@ pub mod header_fo {
                         "/header/color",
                         Style::Simple,
                         Shape::Object,
-                        false,
+                        Explode(false),
                     )?,
                     "/header/color",
                 )?,
@@ -3952,8 +3964,8 @@ pub mod header_fo {
 }
 pub mod header_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, encode_header,
         from_param, joined_header, new_request, new_response, response_parts,
         unexpected_status,
     };
@@ -4088,7 +4100,7 @@ pub mod header_ta {
                         "/header/color",
                         Style::Simple,
                         Shape::Array,
-                        true,
+                        Explode(true),
                     )?,
                     "/header/color",
                 )?,
@@ -4107,8 +4119,8 @@ pub mod header_ta {
 }
 pub mod header_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, encode_header,
         from_param, joined_header, new_request, new_response, response_parts,
         unexpected_status,
     };
@@ -4243,7 +4255,7 @@ pub mod header_to {
                         "/header/color",
                         Style::Simple,
                         Shape::Object,
-                        true,
+                        Explode(true),
                     )?,
                     "/header/color",
                 )?,
@@ -4262,8 +4274,8 @@ pub mod header_to {
 }
 pub mod cookie_ta {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
         from_param, new_request, new_response, response_parts, set_cookies,
         unexpected_status,
     };
@@ -4401,7 +4413,7 @@ pub mod cookie_ta {
                         "/cookie/color",
                         Style::Cookie,
                         Shape::Array,
-                        true,
+                        Explode(true),
                     )?,
                     "/cookie/color",
                 )?,
@@ -4420,8 +4432,8 @@ pub mod cookie_ta {
 }
 pub mod cookie_to {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_cookie, encode_cookie,
         from_param, new_request, new_response, response_parts, set_cookies,
         unexpected_status,
     };
@@ -4559,7 +4571,7 @@ pub mod cookie_to {
                         "/cookie/color",
                         Style::Cookie,
                         Shape::Object,
-                        true,
+                        Explode(true),
                     )?,
                     "/cookie/color",
                 )?,

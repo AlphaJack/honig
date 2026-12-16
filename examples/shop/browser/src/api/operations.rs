@@ -42,8 +42,8 @@ pub enum Operation {
 }
 pub mod sign_in {
     use ::honig::__private::{
-        self, ClientCredentials, IntoArg, JsonText, Message, Shape, StatusSet, Style,
-        apply_auth, check_media_of, decode_header, from_param, header_error,
+        self, ClientCredentials, Explode, IntoArg, JsonText, Message, Shape, StatusSet,
+        Style, apply_auth, check_media_of, decode_header, from_param, header_error,
         joined_header, json_decode, json_encode_unchecked, new_request, response_parts,
         unexpected_status,
     };
@@ -250,7 +250,7 @@ pub mod sign_in {
                                     "/header/X-CSRF-Token",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-CSRF-Token",

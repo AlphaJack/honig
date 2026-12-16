@@ -7,8 +7,9 @@ use serde::de::{DeserializeOwned, Deserializer, Visitor};
 use serde_json::{Map, Value};
 
 use super::cookie_pairs;
-use super::{Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
+use super::{EmptyValue, Explode, Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
+use crate::message::lines;
 use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, json::to_value};
 
 /// Splits a parameter value in its style. `None` for an object member without `=` or a list of names and values
@@ -77,7 +78,13 @@ fn malformed(at: &str) -> Rejection {
 ///
 /// # Errors
 /// It does not decode in its style.
-pub fn decode_path(raw: &str, at: &str, style: Style, shape: Shape, explode: bool) -> Result<Value, Rejection> {
+pub fn decode_path(
+    raw: &str,
+    at: &str,
+    style: Style,
+    shape: Shape,
+    Explode(explode): Explode,
+) -> Result<Value, Rejection> {
     let v = match style {
         Style::Label => {
             let body = raw.strip_prefix('.').unwrap_or(raw);
@@ -124,6 +131,21 @@ pub fn encode_json_header(v: &Value) -> Option<String> {
     (!v.is_null()).then(|| v.to_string())
 }
 
+/// Returns every line of a header as its own value.
+///
+/// `Set-Cookie` "can only use the
+/// one-value-per-line form" (RFC 9110 section 5.3 and 3.2 Header Object). The
+/// `Expires` of a cookie contains a comma. `None` when the header is absent. One
+/// string for a schema that is no array. Otherwise an array.
+pub fn header_lines(headers: &http::HeaderMap, name: &str, shape: Shape) -> Option<Value> {
+    let lines: Vec<Value> = lines(headers, name).map(|v| Value::String(v.into_owned())).collect();
+    match (lines.is_empty(), shape) {
+        (true, Shape::Primitive | Shape::Array | Shape::Object) => None,
+        (false, Shape::Array) => Some(Value::Array(lines)),
+        (false, Shape::Primitive | Shape::Object) => lines.into_iter().next(),
+    }
+}
+
 /// Parses a header value. `None` when the header is absent.
 ///
 /// # Errors
@@ -133,7 +155,7 @@ pub fn decode_header(
     at: &str,
     style: Style,
     shape: Shape,
-    explode: bool,
+    Explode(explode): Explode,
 ) -> Result<Option<Value>, Rejection> {
     raw.map(|r| split_value(r.trim(), shape, explode, style.header_separator()).ok_or_else(|| malformed(at)))
         .transpose()
@@ -164,7 +186,7 @@ pub fn decode_query(
     at: &str,
     style: Style,
     shape: Shape,
-    explode: bool,
+    Explode(explode): Explode,
 ) -> Result<Option<Value>, Rejection> {
     // The values of the parameter are found again where needed. Nothing is collected.
     let values = || pairs.iter().filter(|(k, _, _)| k == name).map(|(_, v, _)| v.as_ref());
@@ -288,13 +310,12 @@ fn insert_deep(root: &mut Map<String, Value>, keys: &[&str], v: &str) -> Result<
     Ok(())
 }
 
-/// Returns `allowEmptyValue`: an empty query value is `true` for a flag. It is kept for a
-/// string. Otherwise it is absent.
-pub fn empty_value(v: Option<Value>, flag: bool, text: bool) -> Option<Value> {
-    match v {
-        Some(Value::String(s)) if s.is_empty() && flag => Some(Value::Bool(true)),
-        Some(Value::String(s)) if s.is_empty() && !text => None,
-        other => other,
+/// Returns `v` with an empty query value made `empty` (`allowEmptyValue`).
+pub fn empty_value(v: Option<Value>, empty: EmptyValue) -> Option<Value> {
+    match (v, empty) {
+        (Some(Value::String(s)), EmptyValue::True) if s.is_empty() => Some(Value::Bool(true)),
+        (Some(Value::String(s)), EmptyValue::Absent) if s.is_empty() => None,
+        (other, EmptyValue::True | EmptyValue::Kept | EmptyValue::Absent) => other,
     }
 }
 
@@ -333,7 +354,7 @@ pub fn decode_cookie(
     at: &str,
     style: Style,
     shape: Shape,
-    explode: bool,
+    Explode(explode): Explode,
 ) -> Result<Option<Value>, Rejection> {
     // Borrowed (name, value) pairs. Only the cookie that was asked for is copied.
     let pairs = || cookie_pairs(header.unwrap_or(""));
@@ -440,7 +461,7 @@ pub fn query_list<'q>(
     name: &str,
     at: &str,
     style: Style,
-    explode: bool,
+    Explode(explode): Explode,
 ) -> Result<Option<Vec<Cow<'q, str>>>, Rejection> {
     let mut sent = pairs.iter().filter(|(k, _, _)| k == name).peekable();
     if sent.peek().is_none() {
@@ -716,8 +737,18 @@ pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::{QueryMedia, Shape, Style, decode_path};
+    use super::{Explode, QueryMedia, Shape, Style, decode_path};
     use serde_json::json;
+
+    /// A header with lines is one string, or an array of each.
+    #[test]
+    fn header_lines_are_a_string_or_an_array() {
+        let mut headers = http::HeaderMap::new();
+        assert_eq!(super::header_lines(&headers, "x-tag", Shape::Primitive), None);
+        headers.append("x-tag", http::HeaderValue::from_static("a"));
+        assert_eq!(super::header_lines(&headers, "x-tag", Shape::Primitive), Some(json!("a")));
+        assert_eq!(super::header_lines(&headers, "x-tag", Shape::Array), Some(json!(["a"])));
+    }
 
     /// A `deepObject` name nested past 128 levels is refused before it is decoded: on a 2 MB stack, as a server thread
     /// may have, 8000 levels would overflow it. 128 levels still decode.
@@ -738,7 +769,7 @@ mod tests {
     fn a_deep_object_key_that_is_a_value_and_an_object_is_refused() {
         for query in ["a[b]=1&a[b][c]=2", "a[b][c]=2&a[b]=1"] {
             let pairs = super::parse_query(query);
-            let decoded = super::decode_query(&pairs, "a", "/query/a", Style::DeepObject, Shape::Object, true);
+            let decoded = super::decode_query(&pairs, "a", "/query/a", Style::DeepObject, Shape::Object, Explode(true));
             let Err(reason) = decoded else { panic!("{query}: {decoded:?}") };
             assert!(format!("{reason:?}").contains("/query/a/b"), "{query}: {reason:?}");
         }
@@ -753,7 +784,7 @@ mod tests {
                 .spawn(move || {
                     let q = query(levels);
                     let pairs = super::parse_query(&q);
-                    super::decode_query(&pairs, "a", "/query/a", Style::DeepObject, Shape::Object, true)
+                    super::decode_query(&pairs, "a", "/query/a", Style::DeepObject, Shape::Object, Explode(true))
                         .map(|v| v.is_some())
                 })
                 .expect("a thread")
@@ -774,7 +805,7 @@ mod tests {
     #[test]
     fn a_cookie_is_found_by_its_name() {
         assert_eq!(
-            super::decode_cookie(Some("a=1; b=2"), "b", "/cookie/b", Style::Form, Shape::Primitive, true),
+            super::decode_cookie(Some("a=1; b=2"), "b", "/cookie/b", Style::Form, Shape::Primitive, Explode(true)),
             Ok(Some(json!("2")))
         );
     }
@@ -782,11 +813,11 @@ mod tests {
     #[test]
     fn a_label_object_splits_at_its_separator() {
         assert_eq!(
-            decode_path(".a=1.b=2", "/path/p", Style::Label, Shape::Object, true),
+            decode_path(".a=1.b=2", "/path/p", Style::Label, Shape::Object, Explode(true)),
             Ok(json!({"a": "1", "b": "2"}))
         );
         assert_eq!(
-            decode_path(".a,1,b,2", "/path/p", Style::Label, Shape::Object, false),
+            decode_path(".a,1,b,2", "/path/p", Style::Label, Shape::Object, Explode(false)),
             Ok(json!({"a": "1", "b": "2"}))
         );
     }
@@ -794,7 +825,7 @@ mod tests {
     /// A delimited style splits only an array in a path. Any other shape is one value.
     #[test]
     fn a_delimited_path_splits_only_an_array() {
-        let path = |shape| decode_path("a%20b", "/path/p", Style::SpaceDelimited, shape, false).ok();
+        let path = |shape| decode_path("a%20b", "/path/p", Style::SpaceDelimited, shape, Explode(false)).ok();
         assert_eq!(path(Shape::Primitive), Some(json!("a b")));
         assert_eq!(path(Shape::Array), Some(json!(["a", "b"])));
     }
@@ -802,7 +833,8 @@ mod tests {
     /// `style: cookie` keeps a value as sent. `form` percent-decodes it.
     #[test]
     fn only_a_form_cookie_is_percent_decoded() {
-        let cookie = |header, style, shape| super::decode_cookie(Some(header), "c", "/cookie/c", style, shape, false);
+        let cookie =
+            |header, style, shape| super::decode_cookie(Some(header), "c", "/cookie/c", style, shape, Explode(false));
         assert_eq!(cookie("c=a%20b", Style::Cookie, Shape::Primitive).unwrap(), Some(json!("a%20b")));
         assert_eq!(cookie("c=a%20b", Style::Form, Shape::Primitive).unwrap(), Some(json!("a b")));
         assert_eq!(cookie("c=a%20b,d", Style::Cookie, Shape::Array).unwrap(), Some(json!(["a%20b", "d"])));

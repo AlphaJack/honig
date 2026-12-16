@@ -599,9 +599,10 @@ fn kept_scores(
         members
             .into_iter()
             .map(|m| match m {
-                Some((names, all)) => {
+                Some((_, true)) => quote!(::honig::__private::kept_members(#value, ::honig::__private::Members::All)),
+                Some((names, false)) => {
                     let names = names.iter().map(|n| lit(n));
-                    quote!(::honig::__private::kept_members(#value, &[#(#names),*], #all))
+                    quote!(::honig::__private::kept_members(#value, ::honig::__private::Members::Declared(&[#(#names),*])))
                 }
                 None => quote!(0_usize),
             })

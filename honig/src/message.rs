@@ -175,7 +175,10 @@ pub fn first_header(headers: &http::HeaderMap, name: impl http::header::AsHeader
 }
 
 /// Returns every line of header `name` in order as text.
-fn lines(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> impl Iterator<Item = Cow<'_, str>> {
+pub(crate) fn lines(
+    headers: &http::HeaderMap,
+    name: impl http::header::AsHeaderName,
+) -> impl Iterator<Item = Cow<'_, str>> {
     headers.get_all(name).into_iter().map(|v| header_text(v.as_bytes()))
 }
 
@@ -184,7 +187,7 @@ fn lines(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> im
 /// RFC 9110 section 5.3 makes
 /// `X: a` + `X: b` the same as `X: a,b` (3.2 Header Object "Representing the
 /// `Set-Cookie` Header"). So a list-valued header decodes the same either way.
-/// Borrowed when there is one line. Not for `Set-Cookie` ([`header_lines`]).
+/// Borrowed when there is one line. Not for `Set-Cookie`, whose lines are values of their own.
 pub fn joined_header(headers: &http::HeaderMap, name: impl http::header::AsHeaderName) -> Option<Cow<'_, str>> {
     let mut lines = lines(headers, name);
     let first = lines.next()?;
@@ -198,21 +201,6 @@ pub fn joined_header(headers: &http::HeaderMap, name: impl http::header::AsHeade
             }
             Some(Cow::Owned(out))
         }
-    }
-}
-
-/// Returns every line of a header as its own value.
-///
-/// `Set-Cookie` "can only use the
-/// one-value-per-line form" (RFC 9110 section 5.3 and 3.2 Header Object). The
-/// `Expires` of a cookie contains a comma. `None` when the header is absent. One
-/// string for a single-valued schema. Otherwise an array.
-pub fn header_lines(headers: &http::HeaderMap, name: &str, array: bool) -> Option<Value> {
-    let lines: Vec<Value> = lines(headers, name).map(|v| Value::String(v.into_owned())).collect();
-    match (lines.is_empty(), array) {
-        (true, _) => None,
-        (false, true) => Some(Value::Array(lines)),
-        (false, false) => lines.into_iter().next(),
     }
 }
 
@@ -242,19 +230,19 @@ pub fn encode_header_lines<T: Serialize + ?Sized>(v: &T) -> Result<Vec<String>, 
 
 /// Returns a base URL without its trailing slashes.
 ///
-/// A client puts it before the path of each request. `relative`: a path such as `/api`, or `""`, is one too: a browser
-/// resolves it against the origin of the page, and a service in the same process needs no host.
+/// A client puts it before the path of each request. A path such as `/api`, or `""`, is one too: a browser resolves it
+/// against the origin of the page, and a service in the same process needs no host.
 ///
 /// # Errors
-/// It has no scheme or no host and is no path that `relative` allows, or it has a query or a fragment.
-pub fn base_url(url: impl Into<String>, relative: bool) -> Result<String, ClientError> {
+/// It has no scheme or no host and is no path, or it has a query or a fragment.
+pub fn base_url(url: impl Into<String>) -> Result<String, ClientError> {
     let url = url.into();
-    if relative && url.is_empty() {
+    if url.is_empty() {
         return Ok(url);
     }
     let uri = http::Uri::try_from(url.as_str()).map_err(ClientError::transport)?;
     let absolute = uri.scheme().is_some() && uri.authority().is_some();
-    if !(absolute || relative && url.starts_with('/')) || uri.query().is_some() || url.contains('#') {
+    if !(absolute || url.starts_with('/')) || uri.query().is_some() || url.contains('#') {
         return Err(ClientError::Transport(format!(
             "`{url}` is no base URL: write a scheme and a host, such as `https://api.example.com/v1`, and no query"
         )));
@@ -328,8 +316,7 @@ mod tests {
     /// An empty base URL sends each request to its path alone, as a service in the same process receives it.
     #[test]
     fn an_empty_base_url_is_the_path_alone() {
-        assert_eq!(super::base_url("", true).unwrap(), "");
-        assert!(super::base_url("", false).is_err());
+        assert_eq!(super::base_url("").unwrap(), "");
     }
 
     #[test]
@@ -362,12 +349,11 @@ mod tests {
 
     #[test]
     fn a_base_url_needs_a_scheme_and_a_host() {
-        assert!(super::base_url("localhost:3000", false).is_err());
-        assert!(super::base_url("/v1", false).is_err());
-        assert_eq!(super::base_url("/v1/", true).ok().as_deref(), Some("/v1"), "a browser resolves a path");
-        assert!(super::base_url("https://api.example.com/v1?a=1", true).is_err());
-        assert!(super::base_url("https://api.example.com/v1#a", true).is_err());
-        let base = super::base_url("https://api.example.com/v1/", false);
+        assert!(super::base_url("localhost:3000").is_err());
+        assert_eq!(super::base_url("/v1/").ok().as_deref(), Some("/v1"), "a browser resolves a path");
+        assert!(super::base_url("https://api.example.com/v1?a=1").is_err());
+        assert!(super::base_url("https://api.example.com/v1#a").is_err());
+        let base = super::base_url("https://api.example.com/v1/");
         assert_eq!(base.ok().as_deref(), Some("https://api.example.com/v1"));
     }
 
@@ -380,15 +366,5 @@ mod tests {
         };
         assert!(super::check_media_of(&head("application/json"), b"{}", &["application/json"]).is_ok());
         assert!(super::check_media_of(&head("text/html"), b"<p>", &["application/json"]).is_err());
-    }
-
-    /// A header with lines is one string, or an array of each.
-    #[test]
-    fn header_lines_are_a_string_or_an_array() {
-        let mut headers = http::HeaderMap::new();
-        assert_eq!(super::header_lines(&headers, "x-tag", false), None);
-        headers.append("x-tag", http::HeaderValue::from_static("a"));
-        assert_eq!(super::header_lines(&headers, "x-tag", false), Some(serde_json::json!("a")));
-        assert_eq!(super::header_lines(&headers, "x-tag", true), Some(serde_json::json!(["a"])));
     }
 }

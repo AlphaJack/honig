@@ -9,8 +9,8 @@ pub enum Operation {
 }
 pub mod upload {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
         decode_header, encode_header, from_param, multipart_decode,
         multipart_encode_with, new_request, new_response, part_header, response_parts,
         unexpected_status,
@@ -246,7 +246,7 @@ pub mod upload {
                         "/body/image/X-Checksum",
                         Style::Simple,
                         Shape::Primitive,
-                        false,
+                        Explode(false),
                     )?,
                     "/body/image/X-Checksum",
                 )?,
@@ -262,7 +262,7 @@ pub mod upload {
                         "/body/meta/X-Revision",
                         Style::Simple,
                         Shape::Primitive,
-                        false,
+                        Explode(false),
                     )?,
                     "/body/meta/X-Revision",
                 )?,
