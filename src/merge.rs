@@ -25,9 +25,9 @@ pub(crate) fn merge(
     specs: &[PathBuf],
     read: resolve::Read<'_>,
     diags: &mut Diagnostics,
-) -> Option<(Value, crate::messaging::Messaging)> {
+) -> Option<(Value, crate::asyncapi::Messaging)> {
     let mut docs = vec![];
-    let mut messaging = crate::messaging::Messaging::default();
+    let mut messaging = crate::asyncapi::Messaging::default();
     let mut socket_files = vec![];
     let mut asyncapi = vec![];
     for path in specs {
@@ -165,7 +165,7 @@ fn one(
     specs: &[PathBuf],
     read: resolve::Read<'_>,
     diags: &mut Diagnostics,
-    messaging: &mut crate::messaging::Messaging,
+    messaging: &mut crate::asyncapi::Messaging,
 ) -> Option<(Value, bool)> {
     let base = resolve::Base::new(path.parent()).reading(read);
     let value = match base.load(path) {
@@ -175,9 +175,9 @@ fn one(
             return None;
         }
     };
-    if crate::asyncapi::is_asyncapi(&value) {
+    if crate::asyncapi::read::is_asyncapi(&value) {
         let value = resolve::inline_externals(value, base, specs, diags);
-        let (openapi, read) = crate::messaging::read(&value, diags)?;
+        let (openapi, read) = crate::asyncapi::read(&value, diags)?;
         messaging.extend(read);
         return Some((openapi, true));
     }

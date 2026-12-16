@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};
 
-use crate::emit::rust::channels::socket_variants;
+use crate::emit::rust::asyncapi::ws::channels::socket_variants;
 use crate::emit::rust::http::paths::specificity;
 use crate::emit::rust::http::paths::{Seg, segs, template_segs};
 use crate::emit::rust::http::shared::{DISPATCH_CHUNK, is_path, num, operation_variant};
@@ -331,7 +331,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
         .map(|(channel, (v, _))| (v, ident(&snake_with(&Name::new(&channel.key), "socket"))))
         .collect();
     let dispatch = dispatch_fns(&path_ops, &sockets);
-    let socket_fns = crate::emit::rust::ws::server::socket_fns(api);
+    let socket_fns = crate::emit::rust::asyncapi::ws::server::socket_fns(api);
     let served = super::requirements_of(api, &path_ops, true);
     let verify = super::verify_fn(api, &served, &quote!(&*self.0), &quote!(SchemeValue));
     let value = super::value_type(api, &served, "SchemeValue");

@@ -4,8 +4,9 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::Message;
-use crate::emit::rust::channels::{
+use crate::asyncapi::read::Message;
+use crate::asyncapi::ws::{Role, Socket};
+use crate::emit::rust::asyncapi::ws::channels::{
     argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, operation, schema_type,
     sides, wrap,
 };
@@ -16,7 +17,6 @@ use crate::ir::Api;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind as TypeKind, Ty};
 use crate::json::escape_token;
-use crate::ws::{Role, Socket};
 
 /// Returns the pointers of the correlation IDs of `messages`, each once.
 fn correlations(messages: &[Message]) -> Vec<&str> {

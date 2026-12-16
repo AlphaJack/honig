@@ -26,7 +26,6 @@ mod lines;
 mod load;
 mod manifest;
 mod merge;
-mod messaging;
 #[cfg(feature = "overlays")]
 mod overlay;
 mod parse;
@@ -40,7 +39,6 @@ mod upgrade;
 mod validate;
 mod version;
 mod walk;
-mod ws;
 
 #[cfg(test)]
 mod tests;

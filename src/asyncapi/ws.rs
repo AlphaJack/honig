@@ -5,7 +5,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::asyncapi::{Channel, Kind, Message, Operation, Reply, Security, Server};
+use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, Server};
 use crate::diag::Diagnostics;
 use crate::json::{escape_token, join};
 
@@ -205,7 +205,7 @@ fn handshake(
         return None;
     }
     let mut schema = |field: &str, suffix: &str| {
-        let upgraded = crate::asyncapi::schema_2020(ws.get(field)?, &format!("{at}/bindings/ws/{field}"), diags);
+        let upgraded = crate::asyncapi::read::schema_2020(ws.get(field)?, &format!("{at}/bindings/ws/{field}"), diags);
         let name = format!("{key}{suffix}");
         schemas.insert(name.clone(), upgraded);
         Some(name)
@@ -343,10 +343,10 @@ mod tests {
     use super::Role;
     use crate::diag::{Diagnostics, Level};
 
-    fn read(text: &str) -> (serde_json::Value, crate::messaging::Messaging, Diagnostics) {
+    fn read(text: &str) -> (serde_json::Value, crate::asyncapi::Messaging, Diagnostics) {
         let mut diags = Diagnostics::default();
         let (openapi, messaging) =
-            crate::messaging::read(&crate::parse::parse_str(text).unwrap().0, &mut diags).unwrap();
+            crate::asyncapi::read(&crate::parse::parse_str(text).unwrap().0, &mut diags).unwrap();
         (openapi, messaging, diags)
     }
 

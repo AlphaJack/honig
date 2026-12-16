@@ -68,7 +68,7 @@ pub struct Loaded {
     doc: crate::json::Doc,
     diagnostics: Diagnostics,
     from_v20: bool,
-    messaging: crate::messaging::Messaging,
+    messaging: crate::asyncapi::Messaging,
 }
 
 /// The types and operations of a description: what [`emit()`] turns into syntax trees.
@@ -168,7 +168,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     let mut diagnostics = loaded.diagnostics.clone();
     diagnostics.0.extend(built.diagnostics.0);
     let api = &built.api;
-    for (at, message) in rust::ws::ungenerated(api) {
+    for (at, message) in rust::asyncapi::ws::ungenerated(api) {
         diagnostics.warning(at, message);
     }
     for name in rust::unknown_operations(api, opts) {

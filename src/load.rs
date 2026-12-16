@@ -24,7 +24,7 @@ pub(crate) struct Loaded {
     /// The version that the document was written in before its upgrade to 3.2.
     pub source: Option<crate::version::Version>,
     /// The WebSocket channels of the AsyncAPI documents.
-    pub messaging: crate::messaging::Messaging,
+    pub messaging: crate::asyncapi::Messaging,
 }
 
 impl Loaded {
@@ -35,7 +35,7 @@ impl Loaded {
             diagnostics,
             externals: Externals::new(),
             source: None,
-            messaging: crate::messaging::Messaging::default(),
+            messaging: crate::asyncapi::Messaging::default(),
         }
     }
 
@@ -75,9 +75,9 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
     let mut diagnostics = Diagnostics::default();
     match base.load(path) {
         Ok((mut v, _)) => {
-            let mut messaging = crate::messaging::Messaging::default();
-            if crate::asyncapi::is_asyncapi(&v) {
-                match crate::messaging::read(&v, &mut diagnostics) {
+            let mut messaging = crate::asyncapi::Messaging::default();
+            if crate::asyncapi::read::is_asyncapi(&v) {
+                match crate::asyncapi::read(&v, &mut diagnostics) {
                     Some((openapi, read)) => (v, messaging) = (openapi, read),
                     None => return Loaded::failed(diagnostics),
                 }
@@ -239,13 +239,13 @@ fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) 
         Ok(m) => m,
         Err(d) => {
             push_decode_error(&mut diagnostics, d);
-            let messaging = crate::messaging::Messaging::default();
+            let messaging = crate::asyncapi::Messaging::default();
             return Loaded { value: Some(value), model: None, diagnostics, externals, source, messaging };
         }
     };
     let doc = Doc::new(value.clone());
     let version = source.unwrap_or(crate::version::Version::V32);
     validate::v32::validate_as(&model, &doc, version, &mut diagnostics);
-    let messaging = crate::messaging::Messaging::default();
+    let messaging = crate::asyncapi::Messaging::default();
     Loaded { value: Some(value), model: Some(model), diagnostics, externals, source, messaging }
 }

@@ -53,7 +53,7 @@ pub(crate) fn scaffold(
     client: bool,
 ) -> Scaffold {
     let ops: Vec<&Operation> = ops.iter().copied().filter(|op| is_path(op)).collect();
-    let (sockets, connections) = crate::emit::rust::ws::server::scaffold(api, space);
+    let (sockets, connections) = crate::emit::rust::asyncapi::ws::server::scaffold(api, space);
     let server = server.then(|| {
         let [types, checks, error_response, handlers] = server_items(api, space, twins, &ops);
         [types, checks, error_response, handlers, sockets]

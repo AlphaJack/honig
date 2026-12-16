@@ -1,5 +1,6 @@
 //! WebSocket: the AsyncAPI channels that `ws` and `wss` servers carry.
 
+pub(crate) mod channels;
 pub(crate) mod client;
 pub(crate) mod server;
 
@@ -7,10 +8,14 @@ pub(crate) mod server;
 pub(crate) fn ungenerated(api: &crate::ir::Api) -> Vec<(String, String)> {
     let mut warnings = vec![];
     for channel in &api.messaging.channels {
-        let mut others: Vec<&str> =
-            channel.servers.iter().map(|s| s.protocol.as_str()).filter(|p| !crate::ws::PROTOCOLS.contains(p)).collect();
+        let mut others: Vec<&str> = channel
+            .servers
+            .iter()
+            .map(|s| s.protocol.as_str())
+            .filter(|p| !crate::asyncapi::ws::PROTOCOLS.contains(p))
+            .collect();
         others.dedup();
-        let message = match (others.as_slice(), crate::ws::on_websocket(channel)) {
+        let message = match (others.as_slice(), crate::asyncapi::ws::on_websocket(channel)) {
             ([], true) => continue,
             ([], false) => format!("channel `{}` runs on no server: Honig generates nothing for it", channel.key),
             (others, websocket) => format!(

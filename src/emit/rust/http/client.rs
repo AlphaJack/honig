@@ -65,8 +65,8 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let ops_import = ops_import(api);
     let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
     let (sockets, handles) = (
-        crate::emit::rust::ws::client::open_methods(api, &sec.handshakes(api)),
-        crate::emit::rust::ws::client::handles(api, space),
+        crate::emit::rust::asyncapi::ws::client::open_methods(api, &sec.handshakes(api)),
+        crate::emit::rust::asyncapi::ws::client::handles(api, space),
     );
     quote! {
         #header

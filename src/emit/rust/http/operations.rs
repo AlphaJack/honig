@@ -67,7 +67,7 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         }
     });
     let paths: Vec<&Operation> = api.http.operations.iter().filter(|o| super::shared::is_path(o)).collect();
-    let all = [variants(&paths), crate::emit::rust::channels::socket_variants(api)].concat();
+    let all = [variants(&paths), crate::emit::rust::asyncapi::ws::channels::socket_variants(api)].concat();
     let operation = (!all.is_empty()).then(|| operation_type(&format_ident!("Operation"), &all));
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !super::shared::is_path(o)).collect();
     let hook_operation =

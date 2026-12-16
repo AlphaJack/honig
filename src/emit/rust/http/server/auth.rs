@@ -483,7 +483,7 @@ pub(crate) fn handshake_modules<'a>(
 ) -> impl Iterator<Item = (String, String, TokenStream)> + 'a {
     api.messaging.sockets.iter().map(move |channel| {
         let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
-        let (params, decode) = crate::emit::rust::ws::server::handshake_params(channel, space);
+        let (params, decode) = crate::emit::rust::asyncapi::ws::server::handshake_params(channel, space);
         let request = if channel.security.is_empty() {
             quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation>;)
         } else {

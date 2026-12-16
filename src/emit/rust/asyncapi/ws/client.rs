@@ -4,8 +4,8 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::{Kind, Message};
-use crate::emit::rust::channels::{
+use crate::asyncapi::read::{Kind, Message};
+use crate::emit::rust::asyncapi::ws::channels::{
     address, argument, client_asks, decode_path, encode_path, message_type, method, operation, parameter_args,
     schema_type, sides, wrap,
 };
@@ -21,7 +21,7 @@ pub(crate) fn open_methods(api: &Api, requirements: &[TokenStream]) -> Option<To
     if api.messaging.sockets.is_empty() {
         return None;
     }
-    let variants = crate::emit::rust::channels::socket_variants(api);
+    let variants = crate::emit::rust::asyncapi::ws::channels::socket_variants(api);
     let sockets = api.messaging.sockets.iter().zip(requirements).zip(variants);
     let methods = sockets.map(|((channel, requirements), (variant, _))| {
         let name = Name::new(&channel.key);

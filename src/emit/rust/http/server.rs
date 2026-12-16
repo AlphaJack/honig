@@ -18,7 +18,7 @@ use quote::quote;
 
 use super::security::Securities;
 use super::shared::{boxing, hook_name, is_path, op_path, op_static, operation_variant};
-use crate::emit::rust::channels::socket_variants;
+use crate::emit::rust::asyncapi::ws::channels::socket_variants;
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, snake_ident};
@@ -184,8 +184,8 @@ pub(crate) fn server(
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let typed = typed_error(&path_ops, space, twins, filled, &quote!(super::types));
     let router = router(api, live.as_ref(), &renderer(typed.is_some()));
-    let channels = crate::emit::rust::ws::server::api_items(api);
-    let sockets = crate::emit::rust::ws::server::channel_items(api, space);
+    let channels = crate::emit::rust::asyncapi::ws::server::api_items(api);
+    let sockets = crate::emit::rust::asyncapi::ws::server::channel_items(api, space);
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));

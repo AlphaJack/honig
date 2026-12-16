@@ -34,7 +34,7 @@ pub(crate) struct Api {
     /// Top-level `tags` plus tags that operations use without declaring them.
     pub tags: Vec<Tag>,
     /// The WebSocket channels of the AsyncAPI descriptions.
-    pub messaging: crate::messaging::Messaging,
+    pub messaging: crate::asyncapi::Messaging,
 }
 
 /// The Info Object.
@@ -116,15 +116,7 @@ pub(crate) fn build_with(doc: &Doc, diags: &mut Diagnostics, opts: &BuildOptions
         .map(|a| a.iter().filter_map(http::servers::server).collect())
         .unwrap_or_default();
     let tags = tags(&doc.root, http.operations.iter().flat_map(|o| o.tags.iter().map(String::as_str)));
-    Api {
-        info: info(&doc.root),
-        tags,
-        servers,
-        types,
-        http,
-        schemes,
-        messaging: crate::messaging::Messaging::default(),
-    }
+    Api { info: info(&doc.root), tags, servers, types, http, schemes, messaging: crate::asyncapi::Messaging::default() }
 }
 
 /// Returns the top-level `tags` of `root` and then each name in `used` that they do not declare.

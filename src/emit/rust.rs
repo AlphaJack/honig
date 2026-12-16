@@ -6,8 +6,8 @@
 //! Text from the spec only reaches code through `lit()` (string literals) or
 //! sanitized identifiers.
 
+pub(crate) mod asyncapi;
 mod builder;
-mod channels;
 mod checks;
 mod http;
 mod jobs;
@@ -21,7 +21,6 @@ mod sides;
 mod space;
 pub(crate) mod syntax;
 mod types;
-pub(crate) mod ws;
 
 use std::collections::BTreeSet;
 
@@ -374,7 +373,7 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
     if !api.messaging.sockets.is_empty() {
-        files.push(("channels.rs", Box::new(|| vec![(None, channels::emit(api))])));
+        files.push(("channels.rs", Box::new(|| vec![(None, asyncapi::ws::channels::emit(api))])));
     }
     if opts.server.is_some() {
         files.push(("server.rs", Box::new(|| vec![(None, http::server(api, space, aliases, opts))])));
