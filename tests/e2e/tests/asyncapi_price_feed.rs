@@ -70,7 +70,7 @@ fn heartbeat() -> types::Heartbeat {
 impl server::FeedSocket for Prices {
     async fn open(&mut self, mut sender: server::FeedSender) -> Result<(), CloseFrame> {
         let closed = |e: SocketError| CloseFrame { code: CloseCode::INTERNAL, reason: e.to_string() };
-        sender.send(heartbeat()).await.map_err(closed)?;
+        sender.heartbeat(heartbeat()).await.map_err(closed)?;
         if self.going_away {
             return Err(CloseFrame { code: CloseCode::GOING_AWAY, reason: "restarting".to_owned() });
         }
@@ -137,7 +137,7 @@ async fn a_reply_comes_back_with_the_id_of_its_request() {
     let mut prices = client.open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
-    let pong = prices.ping(&ping).await.unwrap();
+    let pong = prices.receive_ping(&ping).await.unwrap();
     assert_eq!(pong.reqid, Some(7));
     let pushed = prices.recv().await.unwrap().unwrap();
     assert_eq!(pushed, heartbeat().into());
@@ -177,7 +177,7 @@ async fn an_operation_layer_sees_the_handshake() {
     });
     let base = serve_service(Server::new(Feed::default()).operation_layer(record).into_service()).await;
     let mut prices = client(&base).open_feed().await.unwrap();
-    prices.ping(&types::Ping::new()).await.unwrap();
+    prices.receive_ping(&types::Ping::new()).await.unwrap();
     assert_eq!(*seen.lock().unwrap(), [ops::Operation::FeedSocket]);
 }
 
@@ -266,6 +266,6 @@ async fn the_client_signs_the_handshake() {
     assert!(matches!(anonymous.open_feed().await, Err(ClientError::MissingCredentials(_))));
     let staff = Client::new(&base, ReqwestTransport::new()).unwrap().with_staff("reader");
     let mut prices = staff.open_feed().await.unwrap();
-    prices.ping(&types::Ping::new()).await.unwrap();
+    prices.receive_ping(&types::Ping::new()).await.unwrap();
     assert_eq!(*feed.openers.lock().unwrap(), ["reader"]);
 }

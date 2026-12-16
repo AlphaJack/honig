@@ -111,15 +111,17 @@ pub trait CatalogSocket: Send + 'static {
 #[derive(Debug, Clone)]
 pub struct CatalogSender(::honig::websocket::Sender);
 impl CatalogSender {
-    /// Sends one message.
+    /// Tells the client that a product was created or deleted.
     ///
     /// # Errors
     /// The connection is closed, or the message does not encode.
-    pub async fn send(
+    pub async fn push_change(
         &mut self,
-        message: impl Into<super::types::CatalogServerMessage>,
+        message: super::types::ProductEvent,
     ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(message.into())
+        let frame = ::honig::websocket::encode_json(
+                super::types::CatalogServerMessage::from(message),
+            )
             .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
         self.0.send(frame).await
     }

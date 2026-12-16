@@ -18,14 +18,6 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 /// A connection to `/v1/{region}/orders`.
 pub trait OrdersSocket: Send + 'static {
-    /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
-    /// An error closes the connection with its code.
-    fn open(
-        &mut self,
-        _sender: OrdersSender,
-    ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send {
-        async { Ok(()) }
-    }
     /// Answers the message `Subscribe`.
     ///
     /// An error closes the connection with its code.
@@ -43,31 +35,10 @@ pub trait OrdersSocket: Send + 'static {
         message: super::types::Track,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
-/// Sends messages to the client of a connection to `/v1/{region}/orders`.
-#[derive(Debug, Clone)]
-pub struct OrdersSender(::honig::websocket::Sender);
-impl OrdersSender {
-    /// Sends one message.
-    ///
-    /// # Errors
-    /// The connection is closed, or the message does not encode.
-    pub async fn send(
-        &mut self,
-        message: impl Into<super::types::OrdersServerMessage>,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(message.into())
-            .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
-        self.0.send(frame).await
-    }
-}
 async fn orders_session<S: OrdersSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
 ) {
-    if let Err(close) = connection.open(OrdersSender(socket.sender())).await {
-        socket.close(close).await;
-        return;
-    }
     while let Some(Ok(message)) = socket.recv().await {
         let message = match ::honig::websocket::decode_json(message) {
             Ok(decoded) => decoded,

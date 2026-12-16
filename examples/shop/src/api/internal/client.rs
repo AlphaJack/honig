@@ -717,18 +717,6 @@ impl CatalogClient {
     pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
         self.0.set_reconnect(reconnect);
     }
-    /// Sends one message.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection is closed and does not open again.
-    pub async fn send(
-        &mut self,
-        message: impl Into<types::CatalogClientMessage>,
-    ) -> Result<(), ::honig::ClientError> {
-        let frame = ::honig::websocket::encode_json(message.into())
-            .map_err(|close| ::honig::ClientError::Encode(close.reason))?;
-        self.0.send(frame).await
-    }
     /// Returns the next message of the server, or `None` once the connection is closed and does not open
     /// again.
     ///
@@ -743,7 +731,7 @@ impl CatalogClient {
     ///
     /// # Errors
     /// The message does not encode, or the connection closed before the reply came.
-    pub async fn lookup(
+    pub async fn look_up_product(
         &mut self,
         message: &types::Lookup,
     ) -> Result<types::Found, ::honig::ClientError> {

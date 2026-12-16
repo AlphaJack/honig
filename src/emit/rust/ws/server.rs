@@ -4,8 +4,11 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::{Kind, Message, Operation};
-use crate::emit::rust::channels::{client_asks, decode_path, encode_path, json, message_type, schema_type, sides};
+use crate::asyncapi::Message;
+use crate::emit::rust::channels::{
+    argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, operation, schema_type,
+    sides, wrap,
+};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, type_ident};
@@ -114,7 +117,7 @@ pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<T
             };
             let (from_client, _) = sides(channel, channel.role);
             let methods = from_client.iter().map(|m| {
-                let (method, arg) = (method(channel, m), argument(m, &module, space));
+                let (method, arg) = (method(channel, m, true), argument(m, &quote!(#module::types), space));
                 let returns = reply_type(channel, m, &module, space);
                 quote! {
                     async fn #method(&mut self, message: #arg) -> Result<#returns, ::honig::websocket::CloseFrame> {
@@ -146,9 +149,9 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
         let server =
             message_type(channel, from_server, "ServerMessage", &quote!(super::types), &quote!(super::channels), space);
         let methods = from_client.iter().map(|m| {
-            let method = method(channel, m);
-            let (arg, returns) = (argument(m, &quote!(super), space), reply_type(channel, m, &quote!(super), space));
-            let doc = match operation(channel, m).and_then(|op| op.doc.as_deref()) {
+            let method = method(channel, m, true);
+            let (arg, returns) = (argument(m, &quote!(super::types), space), reply_type(channel, m, &quote!(super), space));
+            let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
                 Some(doc) => format!(" {doc}"),
                 None => format!(" Answers the message `{}`.", m.schema),
             };
@@ -161,9 +164,30 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
             }
         });
         let sender = ident(&pascal_with(&name, "Sender"));
-        let (open, sender_type) = match &server {
+        // A message that only answers a request is no operation of the server's: only its reply sends it.
+        let pushes: Vec<&Message> = from_server.iter().filter(|m| operation(channel, m, false).is_some()).collect();
+        let (open, sender_type) = match server.as_ref().filter(|_| !pushes.is_empty()) {
             Some(ty) => {
                 let encode = encode_path(channel, from_server, "ServerMessage");
+                let pushers = pushes.iter().map(|m| {
+                    let (name, arg) = (method(channel, m, false), argument(m, &quote!(super::types), space));
+                    let value = wrap(ty, from_server, m);
+                    let doc = match operation(channel, m, false).and_then(|op| op.doc.as_deref()) {
+                        Some(doc) => format!(" {doc}"),
+                        None => format!(" Sends the message `{}`.", m.schema),
+                    };
+                    quote! {
+                        #[doc = #doc]
+                        ///
+                        /// # Errors
+                        /// The connection is closed, or the message does not encode.
+                        pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
+                            let frame = #encode(#value)
+                                .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
+                            self.0.send(frame).await
+                        }
+                    }
+                });
                 let doc = format!(" Sends messages to the client of a connection to `{}`.", channel.address);
                 let open = quote! {
                     /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
@@ -179,23 +203,14 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                     pub struct #sender(::honig::websocket::Sender);
 
                     impl #sender {
-                        /// Sends one message.
-                        ///
-                        /// # Errors
-                        /// The connection is closed, or the message does not encode.
-                        pub async fn send(&mut self, message: impl Into<#ty>)
-                            -> Result<(), ::honig::websocket::SocketError> {
-                            let frame = #encode(message.into())
-                                .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
-                            self.0.send(frame).await
-                        }
+                        #(#pushers)*
                     }
                 };
                 (Some(open), Some(sender_type))
             }
             None => (None, None),
         };
-        let session = session_fn(channel, role, &socket, server.is_some(), space);
+        let session = session_fn(channel, role, &socket, sender_type.is_some(), space);
         let doc = format!(" A connection to `{}`.", channel.address);
         quote! {
             #[doc = #doc]
@@ -209,36 +224,6 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
         }
     });
     quote!(#(#items)*)
-}
-
-/// Returns the operation of the client side that covers `message`: the first that lists it.
-fn operation<'a>(channel: &'a Socket, message: &Message) -> Option<&'a Operation> {
-    let receives = channel.role == Role::Server;
-    channel.operations.iter().find(|op| op.receives == receives && op.messages.contains(&message.schema))
-}
-
-/// Returns the method that answers `message`: named after its operation, and after the message too when the operation
-/// lists several.
-fn method(channel: &Socket, message: &Message) -> proc_macro2::Ident {
-    match operation(channel, message) {
-        Some(op) if op.messages.len() == 1 => snake_ident(&Name::new(&op.key)),
-        Some(op) => snake_ident(&Name::new(&format!("{} {}", op.key, message.schema))),
-        None => snake_ident(&Name::new(&message.schema)),
-    }
-}
-
-/// Returns the type of the JSON schema `name` under `types`, or `serde_json::Value` when it has none.
-fn json_type(name: &str, types: &TokenStream, space: &Space<'_>) -> TokenStream {
-    schema_type(name, types, space).unwrap_or_else(|| quote!(::serde_json::Value))
-}
-
-/// Returns the type of `message` as its method receives it, in a file that refers to the generated module as `module`.
-fn argument(message: &Message, module: &TokenStream, space: &Space<'_>) -> TokenStream {
-    match message.kind {
-        Kind::Json => json_type(&message.schema, &quote!(#module::types), space),
-        Kind::Text => quote!(String),
-        Kind::Binary => quote!(::honig::Bytes),
-    }
 }
 
 /// Returns the schemas of the messages that answer `message`.
@@ -327,7 +312,7 @@ fn session_fn(
         (quote!(message), quote!(#decode(message)), encode)
     };
     let call = |m: &Message| {
-        let method = method(channel, m);
+        let method = method(channel, m, true);
         if answers(channel, m).is_empty() {
             quote!(connection.#method(message).await.map(|()| None))
         } else {

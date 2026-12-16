@@ -73,15 +73,31 @@ pub trait FeedSocket: Send + 'static {
 #[derive(Debug, Clone)]
 pub struct FeedSender(::honig::websocket::Sender);
 impl FeedSender {
-    /// Sends one message.
+    /// Sends the message `heartbeat`.
     ///
     /// # Errors
     /// The connection is closed, or the message does not encode.
-    pub async fn send(
+    pub async fn heartbeat(
         &mut self,
-        message: impl Into<super::types::FeedServerMessage>,
+        message: super::types::Heartbeat,
     ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(message.into())
+        let frame = ::honig::websocket::encode_json(
+                super::types::FeedServerMessage::from(message),
+            )
+            .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
+        self.0.send(frame).await
+    }
+    /// Sends the message `storeStatus`.
+    ///
+    /// # Errors
+    /// The connection is closed, or the message does not encode.
+    pub async fn store_status(
+        &mut self,
+        message: super::types::StoreStatus,
+    ) -> Result<(), ::honig::websocket::SocketError> {
+        let frame = ::honig::websocket::encode_json(
+                super::types::FeedServerMessage::from(message),
+            )
             .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
         self.0.send(frame).await
     }

@@ -6,11 +6,12 @@ use quote::quote;
 
 use crate::asyncapi::{Kind, Message};
 use crate::emit::rust::channels::{
-    address, client_asks, decode_path, encode_path, message_type, parameter_args, schema_type, sides,
+    address, argument, client_asks, decode_path, encode_path, message_type, method, operation, parameter_args,
+    schema_type, sides, wrap,
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{ident, lit, snake_ident};
+use crate::emit::rust::syntax::{ident, lit};
 use crate::ir::Api;
 use crate::ir::names::Name;
 
@@ -80,37 +81,44 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         let (from_client, from_server) = sides(channel, role);
         let name = Name::new(&channel.key);
         let handle = ident(&pascal_with(&name, "Client"));
-        let send = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space).map(|ty| {
-            let encode = encode_path(channel, from_client, "ClientMessage");
-            quote! {
-                /// Sends one message.
+        let sent = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space);
+        let sends = from_client.iter().filter_map(|m| {
+            let name = method(channel, m, true);
+            let asked = channel.replies.iter().find(|r| r.request == m.schema && client_asks(role, r.asks));
+            if let Some(request) = asked.and_then(|r| request_method(&name, m, from_server, &r.answers, space)) {
+                return Some(request);
+            }
+            let (ty, arg) = (sent.as_ref()?, argument(m, &quote!(types), space));
+            let (encode, value) = (encode_path(channel, from_client, "ClientMessage"), wrap(ty, from_client, m));
+            let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
+                Some(doc) => format!(" {doc}"),
+                None => format!(" Sends the message `{}`.", m.schema),
+            };
+            Some(quote! {
+                #[doc = #doc]
                 ///
                 /// # Errors
                 /// The message does not encode, or the connection is closed and does not open again.
-                pub async fn send(&mut self, message: impl Into<#ty>) -> Result<(), ::honig::ClientError> {
-                    let frame = #encode(message.into()).map_err(|close| ::honig::ClientError::Encode(close.reason))?;
+                pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::ClientError> {
+                    let frame = #encode(#value).map_err(|close| ::honig::ClientError::Encode(close.reason))?;
                     self.0.send(frame).await
                 }
-            }
+            })
         });
-        let recv = message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space).map(|ty| {
-            let decode = decode_path(channel, from_server, "ServerMessage");
-            quote! {
-                /// Returns the next message of the server, or `None` once the connection is closed and does not open
-                /// again.
-                ///
-                /// # Errors
-                /// The message is none that the channel declares, or the connection failed.
-                pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
-                    self.0.recv_as(#decode).await
+        let recv = message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space)
+            .map(|ty| {
+                let decode = decode_path(channel, from_server, "ServerMessage");
+                quote! {
+                    /// Returns the next message of the server, or `None` once the connection is closed and does not open
+                    /// again.
+                    ///
+                    /// # Errors
+                    /// The message is none that the channel declares, or the connection failed.
+                    pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
+                        self.0.recv_as(#decode).await
+                    }
                 }
-            }
-        });
-        let requests = channel
-            .replies
-            .iter()
-            .filter(|r| client_asks(role, r.asks))
-            .filter_map(|r| request_method(from_client, from_server, &r.request, &r.answers, space));
+            });
         let doc = format!(" A connection to `{}`, from [`Client`].", channel.address);
         quote! {
             #[doc = #doc]
@@ -124,24 +132,24 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                     self.0.set_reconnect(reconnect);
                 }
 
-                #send
                 #recv
-                #(#requests)*
+                #(#sends)*
             }
         }
     });
     quote!(#(#items)*)
 }
 
-/// Returns the method that sends the JSON request `request` and waits for one of `answers`.
+/// Returns the method `method` that sends the JSON request `asked` and waits for one of `answers`.
 fn request_method(
-    from_client: &[Message],
+    method: &proc_macro2::Ident,
+    asked: &Message,
     from_server: &[Message],
-    request: &str,
     answers: &[String],
     space: &Space<'_>,
 ) -> Option<TokenStream> {
-    let asked = from_client.iter().find(|m| m.schema == request).filter(|m| m.kind == Kind::Json)?;
+    let request = asked.schema.as_str();
+    (asked.kind == Kind::Json).then_some(())?;
     let answered: Vec<&Message> = from_server.iter().filter(|m| answers.contains(&m.schema)).collect();
     if answered.is_empty() || answered.iter().any(|m| m.kind != Kind::Json) {
         return None;
@@ -161,7 +169,6 @@ fn request_method(
     };
     let asks_at = at(asked.correlation.as_deref());
     let answers_at = at(answered.iter().find_map(|m| m.correlation.as_deref()));
-    let method = snake_ident(&Name::new(request));
     let matched = if asked.correlation.is_some() { " and carries its correlation ID" } else { "" };
     let doc =
         format!(" Sends `{request}` and returns its reply: the next message that is one of its answers{matched}.");

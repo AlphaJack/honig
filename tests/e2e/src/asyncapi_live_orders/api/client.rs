@@ -69,18 +69,6 @@ impl OrdersClient {
     pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
         self.0.set_reconnect(reconnect);
     }
-    /// Sends one message.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection is closed and does not open again.
-    pub async fn send(
-        &mut self,
-        message: impl Into<types::OrdersClientMessage>,
-    ) -> Result<(), ::honig::ClientError> {
-        let frame = ::honig::websocket::encode_json(message.into())
-            .map_err(|close| ::honig::ClientError::Encode(close.reason))?;
-        self.0.send(frame).await
-    }
     /// Returns the next message of the server, or `None` once the connection is closed and does not open
     /// again.
     ///
@@ -95,10 +83,24 @@ impl OrdersClient {
     ///
     /// # Errors
     /// The message does not encode, or the connection closed before the reply came.
-    pub async fn subscribe(
+    pub async fn receive_subscribe(
         &mut self,
         message: &types::Subscribe,
     ) -> Result<types::Subscribed, ::honig::ClientError> {
         self.0.request(message, None, None).await
+    }
+    /// Records that the client looked at an order. Nothing answers it.
+    ///
+    /// # Errors
+    /// The message does not encode, or the connection is closed and does not open again.
+    pub async fn receive_track(
+        &mut self,
+        message: types::Track,
+    ) -> Result<(), ::honig::ClientError> {
+        let frame = ::honig::websocket::encode_json(
+                types::OrdersClientMessage::from(message),
+            )
+            .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
+        self.0.send(frame).await
     }
 }

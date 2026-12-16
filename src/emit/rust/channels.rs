@@ -5,7 +5,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::{Kind, Message};
+use crate::asyncapi::{Kind, Message, Operation};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
@@ -198,5 +198,46 @@ fn encode_fn(name: &proc_macro2::Ident, ty: &proc_macro2::Ident, messages: &[Mes
         pub fn #name(message: #ty) -> Result<::honig::websocket::Message, ::honig::websocket::CloseFrame> {
             Ok(match message { #(#arms)* })
         }
+    }
+}
+
+/// Returns the operation that covers `message`: the first that lists it among those of the client with `from_client`,
+/// else among those of the server.
+pub(crate) fn operation<'a>(channel: &'a Socket, message: &Message, from_client: bool) -> Option<&'a Operation> {
+    let receives = (channel.role == Role::Server) == from_client;
+    channel.operations.iter().find(|op| op.receives == receives && op.messages.contains(&message.schema))
+}
+
+/// Returns the method of `message` on either side, the client's with `from_client`: named after its operation, and
+/// after the message too when the operation lists several.
+pub(crate) fn method(channel: &Socket, message: &Message, from_client: bool) -> proc_macro2::Ident {
+    match operation(channel, message, from_client) {
+        Some(op) if op.messages.len() == 1 => snake_ident(&Name::new(&op.key)),
+        Some(op) => snake_ident(&Name::new(&format!("{} {}", op.key, message.schema))),
+        None => snake_ident(&Name::new(&message.schema)),
+    }
+}
+
+/// Returns `message`, the argument of a method of `msg`, as a value of `ty`: the type of `messages`, the side's.
+pub(crate) fn wrap(ty: &TokenStream, messages: &[Message], msg: &Message) -> TokenStream {
+    if json(messages) {
+        quote!(#ty::from(message))
+    } else {
+        let variant = pascal_ident(&Name::new(&msg.schema));
+        quote!(#ty::#variant(message))
+    }
+}
+
+/// Returns the type of the JSON schema `name` under `types`, or `serde_json::Value` when it has none.
+pub(crate) fn json_type(name: &str, types: &TokenStream, space: &Space<'_>) -> TokenStream {
+    schema_type(name, types, space).unwrap_or_else(|| quote!(::serde_json::Value))
+}
+
+/// Returns the type of `message` as its method receives it, in a file that refers to `types.rs` as `types`.
+pub(crate) fn argument(message: &Message, types: &TokenStream, space: &Space<'_>) -> TokenStream {
+    match message.kind {
+        Kind::Json => json_type(&message.schema, types, space),
+        Kind::Text => quote!(String),
+        Kind::Binary => quote!(::honig::Bytes),
     }
 }

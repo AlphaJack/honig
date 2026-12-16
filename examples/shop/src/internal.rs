@@ -368,7 +368,7 @@ impl api::server::CatalogSocket for Watcher {
         let Some(mut changes) = self.changes.take() else { return Ok(()) };
         tokio::spawn(async move {
             while let Ok(event) = changes.recv().await {
-                if sender.send(event).await.is_err() {
+                if sender.push_change(event).await.is_err() {
                     return;
                 }
             }
