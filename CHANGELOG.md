@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.0.7](https://github.com/AlphaJack/honig/compare/v0.0.6...v0.0.7) - 2026-12-16
+
+### Added
+
+#### Generator
+
+- **Breaking:** Name the alias of a handler's request ops::x::Request ([#1411](https://github.com/AlphaJack/honig/pull/1411))
+- Convert a branch into its checked union when no other branch can match it ([#1459](https://github.com/AlphaJack/honig/pull/1459))
+
+### Fixed
+
+#### Runtime
+
+- Send no Content-Length for the empty body of a declared HEAD operation ([#1448](https://github.com/AlphaJack/honig/pull/1448))
+
+#### Generator
+
+- **Breaking:** Drop the credentials of a client without path operations ([#1436](https://github.com/AlphaJack/honig/pull/1436))
+- **Breaking:** Name every leading sign of a string enum value as a word ([#1430](https://github.com/AlphaJack/honig/pull/1430))
+- Drop the content-type check of the fallback media type of a response ([#1453](https://github.com/AlphaJack/honig/pull/1453))
+- Load an external Example Object of an examples map ([#1457](https://github.com/AlphaJack/honig/pull/1457))
+- Keep the JSON of a link's response body apart from its arguments ([#1446](https://github.com/AlphaJack/honig/pull/1446))
+- Check the example of a JSON response header ([#1452](https://github.com/AlphaJack/honig/pull/1452))
+- Keep deprecated on an inline item type ([#1450](https://github.com/AlphaJack/honig/pull/1450))
+- Check the keywords beside the $ref of additionalProperties ([#1449](https://github.com/AlphaJack/honig/pull/1449))
+- Keep the strings after a raw identifier raw ([#1443](https://github.com/AlphaJack/honig/pull/1443))
+- Leave out a default beside a $ref that its target refuses ([#1444](https://github.com/AlphaJack/honig/pull/1444))
+- Compare a bound at an end of an integer type with == ([#1438](https://github.com/AlphaJack/honig/pull/1438))
+- Type a reference to a nullable alias the same in every order ([#1439](https://github.com/AlphaJack/honig/pull/1439))
+- Start the line after a short inner attribute of a file on its own ([#1403](https://github.com/AlphaJack/honig/pull/1403))
+
+#### CLI
+
+- Keep the places of a description with an integer past 64 bits ([#1437](https://github.com/AlphaJack/honig/pull/1437))
+
+### Optimized
+
+#### Generator
+
+- **Breaking:** Generate no request type that no request carries ([#1415](https://github.com/AlphaJack/honig/pull/1415))
+
 ## [0.0.6](https://github.com/AlphaJack/honig/compare/v0.0.5...v0.0.6) - 2026-12-13
 
 ### Added
