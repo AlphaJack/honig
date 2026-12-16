@@ -28,27 +28,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
     let Value::Object(mut doc) = doc else { return (doc, vec![]) };
     let mut moves = vec![];
     doc.insert("asyncapi".into(), json!("2.0.0"));
-    let security = doc.remove("security");
-    if let Some(Value::Array(servers)) = doc.remove("servers") {
-        let at = Pointer::from_escaped("/servers");
-        let mut named = Obj::new();
-        for (i, mut server) in servers.into_iter().enumerate() {
-            let name = if i == 0 { "default".to_owned() } else { format!("server{i}") };
-            if let Value::Object(server) = &mut server {
-                for (from, to) in [("scheme", "protocol"), ("schemeVersion", "protocolVersion")] {
-                    if let Some(v) = server.remove(from) {
-                        server.insert(to.into(), v);
-                    }
-                }
-                if let Some(security) = &security {
-                    server.insert("security".into(), security.clone());
-                }
-            }
-            moves.push((join(&at, &i.to_string()), join(&at, &name)));
-            named.insert(name, server);
-        }
-        doc.insert("servers".into(), Value::Object(named));
-    }
+    servers(&mut doc, &mut moves);
     let base = doc.remove("baseTopic");
     let base = base.as_ref().and_then(Value::as_str).filter(|b| !b.is_empty()).map(|b| format!("{b}."));
     let channels_at = Pointer::from_escaped("/channels");
@@ -72,7 +52,11 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
                             moves.push((old, join(&new, "oneOf")));
                             json!({"oneOf": list})
                         }
-                        message => {
+                        message @ (Value::Null
+                        | Value::Bool(_)
+                        | Value::Number(_)
+                        | Value::String(_)
+                        | Value::Object(_)) => {
                             moves.push((old, new));
                             message
                         }
@@ -109,6 +93,30 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
         }
     }
     (Value::Object(doc), moves)
+}
+
+/// Turns the list of `servers` of `doc` into a map, each server with the root `security`.
+fn servers(doc: &mut Obj, moves: &mut Vec<Move>) {
+    let security = doc.remove("security");
+    let Some(Value::Array(servers)) = doc.remove("servers") else { return };
+    let at = Pointer::from_escaped("/servers");
+    let mut named = Obj::new();
+    for (i, mut server) in servers.into_iter().enumerate() {
+        let name = if i == 0 { "default".to_owned() } else { format!("server{i}") };
+        if let Value::Object(server) = &mut server {
+            for (from, to) in [("scheme", "protocol"), ("schemeVersion", "protocolVersion")] {
+                if let Some(v) = server.remove(from) {
+                    server.insert(to.into(), v);
+                }
+            }
+            if let Some(security) = &security {
+                server.insert("security".into(), security.clone());
+            }
+        }
+        moves.push((join(&at, &i.to_string()), join(&at, &name)));
+        named.insert(name, server);
+    }
+    doc.insert("servers".into(), Value::Object(named));
 }
 
 /// Returns the channel `/` of the `stream` or `events` object `object` at `at`: each of its lists of messages, by

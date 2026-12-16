@@ -58,7 +58,7 @@ fn step(
 /// Returns `pointer` moved by the longest of `moves` that it is under. `None` when it is under none.
 fn moved<'m>(pointer: &Pointer, moves: impl Iterator<Item = (&'m Pointer, &'m Pointer)>) -> Option<Pointer> {
     let (from, to) = moves.filter(|(from, _)| pointer.starts_with(from)).max_by_key(|(from, _)| from.as_str().len())?;
-    Some(to.concat(&Pointer::from_escaped(&pointer.as_str()[from.as_str().len()..])))
+    Some(to.concat(&Pointer::from_escaped(pointer.as_str().strip_prefix(from.as_str())?)))
 }
 
 /// Points each local `$ref` of `doc` at where `moves` moved its target.

@@ -147,7 +147,12 @@ impl Cx<'_> {
                 Value::Object(channel) if !channel.contains_key("$ref") => {
                     Value::Object(self.channel(channel, &address, &old, &new, operations))
                 }
-                other => other,
+                other @ (Value::Object(_)
+                | Value::Null
+                | Value::Bool(_)
+                | Value::Number(_)
+                | Value::String(_)
+                | Value::Array(_)) => other,
             };
             out.insert(id, channel);
         }
