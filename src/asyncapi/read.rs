@@ -758,6 +758,34 @@ operations:
         assert_eq!((placed.kind, placed.correlation.as_deref()), (Kind::Text, Some("/second")));
     }
 
+    /// Operation traits merge as message traits do: in order, under the operation's own fields.
+    #[test]
+    fn operation_traits_merge_under_the_fields_of_their_operation() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Orders, version: 1.0.0}
+channels:
+  orders:
+    address: /
+    messages:
+      placed: {payload: {type: object}}
+operations:
+  sendPlaced:
+    action: send
+    channel: {$ref: '#/channels/orders'}
+    traits: [{summary: Sends an order.}, {summary: Sends a placed order.}]
+  receivePlaced:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    summary: Receives a placed order.
+    traits: [{summary: Receives an order.}]
+";
+        let mut diags = Diagnostics::default();
+        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let docs: Vec<Option<&str>> = channels[0].operations.iter().map(|o| o.doc.as_deref()).collect();
+        assert_eq!(docs, [Some("Sends a placed order."), Some("Receives a placed order.")]);
+    }
+
     /// A payload in a JSON Schema or `OpenAPI` 3.0 format is a typed schema. One in another format is any JSON value,
     /// with a warning.
     #[test]
