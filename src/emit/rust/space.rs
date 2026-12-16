@@ -27,6 +27,8 @@ pub(crate) struct Space<'a> {
     checked_firsts: Vec<Option<TypeId>>,
     /// The serde traits of each definition by `TypeId`: both until [`Space::set_sides`].
     sides: Vec<Sides>,
+    /// Whether the crate builds each definition by `TypeId`, so it gets a builder ([`Space::builds`]).
+    built: Vec<bool>,
     /// The declared type of each twin that `types.rs` writes as an alias of it, by `TypeId`.
     declared: BTreeMap<usize, usize>,
 }
@@ -70,16 +72,20 @@ impl<'a> Space<'a> {
             cyclic: on_cycle(&types.defs),
             checked_firsts: checked_firsts(types),
             sides: vec![Sides::BOTH; types.defs.len()],
+            built: vec![true; types.defs.len()],
             declared: BTreeMap::new(),
         }
     }
 
     /// Sets the serde traits of each definition. A twin declared as an alias of another adds its own to that one.
-    pub(crate) fn set_sides(&mut self, mut sides: Vec<Sides>, aliases: &BTreeMap<usize, usize>) {
+    /// A twin also adds whether the crate builds it.
+    pub(crate) fn set_sides(&mut self, mut sides: Vec<Sides>, mut built: Vec<bool>, aliases: &BTreeMap<usize, usize>) {
         for (&twin, &first) in aliases {
             sides[first] = sides[first].or(sides[twin]);
+            built[first] |= built[twin];
         }
         self.sides = sides;
+        self.built = built;
         self.declared.clone_from(aliases);
     }
 
@@ -91,6 +97,11 @@ impl<'a> Space<'a> {
     /// The serde traits of `id`.
     pub(crate) fn sides(&self, id: TypeId) -> Sides {
         self.sides[id.0]
+    }
+
+    /// Whether the crate builds `id`: a client its requests, a server its responses.
+    pub(crate) fn builds(&self, id: TypeId) -> bool {
+        self.built[id.0]
     }
 
     /// The earlier checked type of the same base and keywords as the checked type `id`: its checks serve `id`.

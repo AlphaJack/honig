@@ -324,55 +324,6 @@ pub mod builders {
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Problem<Message = ::honig::Unset> {
-        message: Option<String>,
-        __state: ::core::marker::PhantomData<(Message,)>,
-    }
-    impl Problem {
-        pub const fn new() -> Self {
-            Self {
-                message: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Problem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Problem {
-        pub fn builder() -> Problem {
-            Problem::new()
-        }
-    }
-    impl<Message> Problem<Message> {
-        fn with_state<MessageNext>(self) -> Problem<MessageNext> {
-            Problem {
-                message: self.message,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Problem<::honig::Unset> {
-        pub fn message(
-            mut self,
-            value: impl Into<String>,
-        ) -> Problem<::honig::Set<String>> {
-            self.message = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Problem<::honig::Set<String>> {
-        #[must_use]
-        pub fn build(self) -> super::Problem {
-            super::Problem {
-                message: set_value(self.message),
-            }
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
     pub struct Shipment<
         Id = ::honig::Unset,
         Recipient = ::honig::Unset,
