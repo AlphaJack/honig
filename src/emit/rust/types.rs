@@ -448,7 +448,7 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
         let node = f.xml.node;
         let wrapped = list && node == Some(NodeType::Element);
         let attribute = node == Some(NodeType::Attribute);
-        let text = matches!(node, Some(NodeType::Text | NodeType::Cdata));
+        let text = node == Some(NodeType::Text);
         let cdata = node == Some(NodeType::Cdata);
         // `nodeType: none` on an array means no wrapper (an unwrapped list):
         // only an object's fields sit inline in the parent.
@@ -475,12 +475,18 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
         ];
         let texts = texts.into_iter().flatten().map(|(k, v)| quote!(#k: #v,));
         // One place: an attribute or the text wins over the rest, as the runtime reads them.
-        let placement =
-            [(attribute, "Attribute"), (text, "Text"), (inline, "Inline"), (wrapped, "Wrapped"), (list, "List")]
-                .into_iter()
-                .find_map(|(on, place)| on.then(|| ident(place)))
-                .map(|place| quote!(placement: ::honig::__private::Placement::#place,));
-        let flags = [("required", required), ("cdata", cdata), ("nullable", nullable), ("object", object)];
+        let placement = [
+            (attribute, "Attribute"),
+            (text, "Text"),
+            (cdata, "Cdata"),
+            (inline, "Inline"),
+            (wrapped, "Wrapped"),
+            (list, "List"),
+        ]
+        .into_iter()
+        .find_map(|(on, place)| on.then(|| ident(place)))
+        .map(|place| quote!(placement: ::honig::__private::Placement::#place,));
+        let flags = [("required", required), ("nullable", nullable), ("object", object)];
         let flags = flags.into_iter().filter(|(_, on)| *on).map(|(k, _)| {
             let k = ident(k);
             quote!(#k: true,)

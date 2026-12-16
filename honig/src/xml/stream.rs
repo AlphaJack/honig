@@ -521,7 +521,7 @@ impl<'a> Fields<'_, 'a> {
             if f.text() {
                 // No text. An optional text field stays absent. A required one is empty.
                 let t = text.take().unwrap_or_default();
-                let t = if f.cdata { self.cdata.take().unwrap_or(t) } else { t };
+                let t = if f.cdata() { self.cdata.take().unwrap_or(t) } else { t };
                 if f.required || !t.is_empty() {
                     self.queue.push((i, f.wire, Xml::Text(t)));
                 }
@@ -910,7 +910,7 @@ mod tests {
         name: "n",
         namespace: "",
         prefix: "",
-        fields: &[XmlField { placement: Placement::Text, cdata: true, ..field("note") }],
+        fields: &[XmlField { placement: Placement::Cdata, ..field("note") }],
     };
 
     /// The text of an element in a `nodeType: cdata` field is its CDATA sections alone: the whitespace that pretty-prints

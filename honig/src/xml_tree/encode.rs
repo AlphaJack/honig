@@ -450,12 +450,12 @@ impl Streamed {
                 return other_way();
             }
             let mark = out.len();
-            if f.cdata {
+            if f.cdata() {
                 write::cdata_start(out);
             }
-            if !v.serialize(Scalar { out, cdata: f.cdata })? {
+            if !v.serialize(Scalar { out, cdata: f.cdata() })? {
                 out.truncate(mark);
-            } else if f.cdata {
+            } else if f.cdata() {
                 write::cdata_end(out);
             }
             return Ok(());
@@ -492,7 +492,7 @@ fn or_value<T: Serialize + ?Sized>(
 fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Result<Option<String>> {
     let mut s = String::new();
     if f.attribute() || f.text() {
-        let present = match v.serialize(Scalar { out: &mut s, cdata: f.cdata }) {
+        let present = match v.serialize(Scalar { out: &mut s, cdata: f.cdata() }) {
             Err(Stop::OtherWay) => {
                 s.clear();
                 // An array or an object as an attribute or text is its JSON.
@@ -501,7 +501,7 @@ fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Resu
                     false
                 } else {
                     let text = crate::scalar::scalar_ref(&value);
-                    if f.cdata {
+                    if f.cdata() {
                         write::cdata_text(&mut s, &text);
                     } else {
                         s.push_str(&write::escape(&text));
@@ -519,7 +519,7 @@ fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Resu
             write::attribute_start(&mut out, write::field(f));
             out.push_str(&s);
             write::attribute_end(&mut out);
-        } else if f.cdata {
+        } else if f.cdata() {
             write::cdata_start(&mut out);
             out.push_str(&s);
             write::cdata_end(&mut out);
@@ -894,7 +894,7 @@ mod tests {
         prefix: "",
         fields: &[
             XmlField { placement: Placement::Attribute, ..XmlField::new("id") },
-            XmlField { placement: Placement::Text, cdata: true, ..XmlField::new("body") },
+            XmlField { placement: Placement::Cdata, ..XmlField::new("body") },
         ],
     };
 

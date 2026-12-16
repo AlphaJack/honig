@@ -108,7 +108,7 @@ static REMARK: XmlNode = XmlNode {
     name: "remark",
     namespace: "",
     prefix: "",
-    fields: &[XmlField { placement: Placement::Text, cdata: true, ..XmlField::new("text") }],
+    fields: &[XmlField { placement: Placement::Cdata, ..XmlField::new("text") }],
 };
 
 static REMARK_LIST: XmlNode = XmlNode {

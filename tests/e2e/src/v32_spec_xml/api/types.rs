@@ -70,8 +70,7 @@ impl XmlShape for Documentation {
             prefix: "",
             fields: &[
                 XmlField {
-                    placement: Placement::Text,
-                    cdata: true,
+                    placement: Placement::Cdata,
                     ..XmlField::new("content")
                 },
             ],

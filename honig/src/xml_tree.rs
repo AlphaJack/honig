@@ -47,6 +47,8 @@ pub enum Placement {
     Attribute,
     /// The text content of the parent element.
     Text,
+    /// The text content of the parent element, written as a CDATA section (3.2 `nodeType: cdata`).
+    Cdata,
     /// No element of its own: an object's fields sit in the parent (3.2 `nodeType: none`).
     Inline,
     /// An array: one element per item.
@@ -72,8 +74,6 @@ pub struct XmlField<N: 'static> {
     pub item: &'static str,
     /// The shape of an object (or object item) value.
     pub child: Option<fn() -> &'static N>,
-    /// The text is written as a CDATA section (3.2 `nodeType: cdata`).
-    pub cdata: bool,
     /// The property may be `null`: an omitted attribute decodes as `null` (3.2 "Handling `null` Values").
     pub nullable: bool,
     /// A free-form object (a map): an empty element decodes as `{}`.
@@ -93,7 +93,6 @@ impl<N> XmlField<N> {
             required: false,
             item: wire,
             child: None,
-            cdata: false,
             nullable: false,
             object: false,
         }
@@ -106,7 +105,12 @@ impl<N> XmlField<N> {
 
     /// The text content of the parent element.
     pub(crate) const fn text(&self) -> bool {
-        matches!(self.placement, Placement::Text)
+        matches!(self.placement, Placement::Text | Placement::Cdata)
+    }
+
+    /// The text content of the parent element, written as a CDATA section.
+    pub(crate) const fn cdata(&self) -> bool {
+        matches!(self.placement, Placement::Cdata)
     }
 
     /// No element of its own: an object's fields sit in the parent.
@@ -429,7 +433,7 @@ fn shaped(
         if f.text() {
             // No text. An optional text field stays absent. A required one is empty.
             // A CDATA field is the content of its sections without the formatting around them.
-            let t = text.take().map(|t| if f.cdata { cdata.map_or(t, str::to_owned) } else { t }).unwrap_or_default();
+            let t = text.take().map(|t| if f.cdata() { cdata.map_or(t, str::to_owned) } else { t }).unwrap_or_default();
             if f.required || !t.is_empty() {
                 o.push((Cow::Borrowed(f.wire), Xml::Text(t)));
             }

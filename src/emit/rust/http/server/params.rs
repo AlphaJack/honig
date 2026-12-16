@@ -15,6 +15,10 @@ use crate::ir::http::{Content, Location, Operation, Param};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Leaf, Ty};
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says whether the handler reads one input of the request: any set of them occurs"
+)]
 pub(crate) struct ParamInputs {
     pub(crate) req: bool,
     pub(crate) captures: bool,
