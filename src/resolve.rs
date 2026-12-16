@@ -538,9 +538,7 @@ impl Hoist<'_> {
         let mut changed = false;
         match v {
             Value::Object(o) => {
-                if let Some(r) =
-                    o.get("$ref").and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(String::from)
-                {
+                if let Some(r) = self.external_ref(o) {
                     // A kind the version has no section for (2.0 headers) is inlined.
                     let kind = component_kind(container, key).filter(|k| self.layout.section(k).is_some());
                     *v = match kind {
@@ -552,6 +550,23 @@ impl Hoist<'_> {
                     return true;
                 }
                 for (k, c) in o.iter_mut() {
+                    // A map of Example Objects, each of which may be a Reference Object. A schema's `examples` is a
+                    // list, and a 2.0 response's map holds values: both are data.
+                    if k == "examples"
+                        && is_data(key, k)
+                        && !self.layout.v20
+                        && let Value::Object(examples) = c
+                    {
+                        for (name, example) in examples.iter_mut() {
+                            if let Some(r) = example.as_object().and_then(|e| self.external_ref(e)) {
+                                let at = crate::json::join(&crate::json::join(ptr, k), name);
+                                *example =
+                                    fetch(&r, self.base, self.cache, self.diags, &at).unwrap_or_else(|| json!({}));
+                                changed = true;
+                            }
+                        }
+                        continue;
+                    }
                     if !is_data(key, k) && !k.starts_with("x-") {
                         changed |= self.run(c, key, k, &crate::json::join(ptr, k));
                     }
@@ -566,6 +581,11 @@ impl Hoist<'_> {
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
         }
         changed
+    }
+
+    /// Returns the `$ref` of `o` when it refers to another file.
+    fn external_ref(&self, o: &Map<String, Value>) -> Option<String> {
+        o.get("$ref").and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(String::from)
     }
 
     /// Names of the component that contains the target of `r`. It is fetched once.
@@ -833,6 +853,30 @@ mod tests {
         assert!(d.is_empty(), "{d:?}");
         let content = &out["paths"]["/products"]["get"]["parameters"][0]["content"];
         assert_eq!(content["text/plain"], json!({"schema": {"type": "string"}}), "{out:#}");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// An external Example Object in the `examples` map of a parameter or a media type is inlined. A schema's
+    /// `examples` list is data: an item shaped like a reference stays as it is.
+    #[test]
+    fn an_external_example_is_inlined_and_a_schema_example_stays_data() {
+        let dir = files("examples", &[("examples/sku.yaml", "summary: A jar\nvalue: ACA-0042\n")]);
+        let reference = json!({"$ref": "examples/sku.yaml"});
+        let param = json!({"name": "sku", "in": "query", "schema": {"type": "string"}, "examples": {"jar": reference}});
+        let schema = json!({"type": "object", "examples": [reference]});
+        let root = json!({"openapi": "3.2.0", "paths": {"/products": {"post": {
+            "parameters": [param],
+            "requestBody": {"content": {"application/json": {"schema": schema, "examples": {"jar": reference}}}},
+            "responses": {"204": {"description": "ok"}}}}}});
+        let mut d = Diagnostics::default();
+        let out = bundle_with(root, Base::new(Some(&dir)), &mut d);
+        assert!(d.is_empty(), "{d:?}");
+        let jar = json!({"summary": "A jar", "value": "ACA-0042"});
+        let post = &out["paths"]["/products"]["post"];
+        assert_eq!(post["parameters"][0]["examples"]["jar"], jar, "{out:#}");
+        let media = &post["requestBody"]["content"]["application/json"];
+        assert_eq!(media["examples"]["jar"], jar, "{out:#}");
+        assert_eq!(media["schema"]["examples"], json!([reference]), "{out:#}");
         std::fs::remove_dir_all(dir).ok();
     }
 
