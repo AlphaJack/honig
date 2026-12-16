@@ -63,6 +63,7 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
         | Kind::IntEnum(_)
         | Kind::Alias(_)
         | Kind::Newtype(_)
+        | Kind::JsonText(_)
         | Kind::Const(_)
         | Kind::Checked(_)
         | Kind::Pending => return None,

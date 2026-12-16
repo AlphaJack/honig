@@ -338,8 +338,8 @@ fn only_a_newtype_decodes_its_json_text() {
     fixed["const"] = json!("1");
     let s = build(&json!({"Text": content, "Fixed": fixed,
         "Order": {"type": "object", "properties": {"text": content, "fixed": fixed}}}));
-    for (name, json_string) in [("Text", true), ("Fixed", false), ("OrderText", true), ("OrderFixed", false)] {
-        assert_eq!(by_name(&s, name).json_string, json_string, "{name}");
+    for (name, json_text) in [("Text", true), ("Fixed", false), ("OrderText", true), ("OrderFixed", false)] {
+        assert_eq!(matches!(by_name(&s, name).kind, Kind::JsonText(_)), json_text, "{name}");
     }
 }
 

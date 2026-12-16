@@ -153,11 +153,11 @@ fn integer(v: &Value, at: &str, min: i128, max: i128) -> Fit {
 
 /// Returns whether `v` decodes as the type `def`.
 fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &str, hops: usize) -> Fit {
-    if def.rust_type.is_some() || def.json_string {
+    if def.rust_type.is_some() || matches!(def.kind, Kind::JsonText(_)) {
         return Fit::Unknown;
     }
     let kind = match &def.kind {
-        Kind::Alias(t) | Kind::Newtype(t) => shape(defs, t, v, at, hops),
+        Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => shape(defs, t, v, at, hops),
         Kind::Checked(c) => fits(defs, &c.base, &c.constraints, v, at, hops),
         Kind::Const(c) if json_equal(c, v) => Fit::Yes,
         Kind::Const(c) => refused(v, at, &format!("is not the `const` `{c}`")),

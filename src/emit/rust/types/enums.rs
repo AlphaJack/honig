@@ -622,6 +622,7 @@ fn object_members(space: &Space<'_>, t: &Ty) -> Option<(Vec<String>, bool)> {
             | Kind::IntEnum(_)
             | Kind::Union(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Pending => None,
         },
@@ -694,7 +695,7 @@ pub(super) fn reads_several_kinds(space: &Space<'_>, t: &Ty) -> bool {
     let end = t.follow(|t| match t {
         Ty::Option(x) | Ty::Indirect(x) => Some(x),
         Ty::Named(id) => match &space.types.get(*id).kind {
-            Kind::Alias(x) | Kind::Newtype(x) => Some(x),
+            Kind::Alias(x) | Kind::Newtype(x) | Kind::JsonText(x) => Some(x),
             Kind::Struct(_)
             | Kind::StrEnum(_)
             | Kind::IntEnum(_)

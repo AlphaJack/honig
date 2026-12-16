@@ -96,8 +96,15 @@ pub(crate) fn documented_examples<'a>(
 ) -> Vec<(&'a String, TokenStream, &'a serde_json::Value, bool)> {
     let mut out = vec![];
     for def in &space.types.defs {
-        if matches!(def.kind, Kind::Struct(_) | Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Union(_) | Kind::Newtype(_))
-        {
+        if matches!(
+            def.kind,
+            Kind::Struct(_)
+                | Kind::StrEnum(_)
+                | Kind::IntEnum(_)
+                | Kind::Union(_)
+                | Kind::Newtype(_)
+                | Kind::JsonText(_)
+        ) {
             let n = type_ident(&def.name);
             for (at, v) in &def.examples {
                 out.push((at, quote!(types::#n), v, false));

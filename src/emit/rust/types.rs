@@ -98,7 +98,7 @@ pub(super) fn emit(
                 let t = ty(space, t, false);
                 items.push(quote! { #doc pub type #name = #t; });
             }
-            Kind::Newtype(t) if def.json_string => json_string(&mut items, &doc, space, def, t),
+            Kind::JsonText(t) => json_string(&mut items, &doc, space, def, t),
             Kind::Newtype(t) => {
                 newtype(&mut items, &doc, space, id, def, t);
             }
@@ -153,7 +153,7 @@ fn item_kind(kind: &Kind) -> Option<ItemKind> {
         Kind::StrEnum(_) | Kind::IntEnum(_) => ItemKind::Enum,
         Kind::Union(_) => ItemKind::Union,
         Kind::Alias(_) => ItemKind::Alias,
-        Kind::Newtype(_) | Kind::Checked(_) => ItemKind::Newtype,
+        Kind::Newtype(_) | Kind::JsonText(_) | Kind::Checked(_) => ItemKind::Newtype,
         Kind::Pending => return None,
     })
 }
@@ -271,13 +271,7 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
             // has the role of the type it was made from: every one of them ends with `Request`.
             let role = base_of[i].map_or_else(|| last_word(i), |base| format!("{} request", last_word(base)));
             // A lenient type stores what the server added (`Other`), so it is no twin of a strict one.
-            let key = format!(
-                "{:?}|{:?}|{}|{}|{role}",
-                canonical_kind(&def.kind, &canon),
-                def.xml,
-                def.json_string,
-                def.lenient
-            );
+            let key = format!("{:?}|{:?}|{}|{role}", canonical_kind(&def.kind, &canon), def.xml, def.lenient);
             let mut hasher = std::hash::DefaultHasher::new();
             std::hash::Hash::hash(&key, &mut hasher);
             keys[i] = Some((std::hash::Hasher::finish(&hasher), key));
@@ -330,7 +324,7 @@ fn canonical_kind(kind: &Kind, canon: &dyn Fn(TypeId) -> TypeId) -> Kind {
                 v.ty = canonical_ty(&v.ty, canon);
             }
         }
-        Kind::Alias(t) | Kind::Newtype(t) => *t = canonical_ty(t, canon),
+        Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => *t = canonical_ty(t, canon),
         Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Const(_) | Kind::Checked(_) | Kind::Pending => {}
     }
     kind
@@ -416,7 +410,9 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
 fn extra_derives(def: &TypeDef, derives: &[(String, Vec<String>)]) -> Option<TokenStream> {
     let serde = ["Serialize", "Deserialize"];
     let builtin: Vec<&str> = match &def.kind {
-        Kind::Struct(_) | Kind::Newtype(_) => [&enums::DATA[..], &["Eq", "Default"], &serde].concat(),
+        Kind::Struct(_) | Kind::Newtype(_) | Kind::JsonText(_) => {
+            [&enums::DATA[..], &["Eq", "Default"], &serde].concat()
+        }
         Kind::StrEnum(_) | Kind::IntEnum(_) => [&enums::PLAIN[..], &serde].concat(),
         Kind::Union(_) => [&enums::DATA[..], &["Eq"], &serde].concat(),
         Kind::Const(_) => [&enums::PLAIN[..], &["Default"], &serde].concat(),
@@ -914,6 +910,7 @@ fn holds_checked(space: &Space<'_>, t: &Ty) -> bool {
             | Kind::IntEnum(_)
             | Kind::Union(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Pending => false,
         },

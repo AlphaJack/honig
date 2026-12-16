@@ -615,6 +615,7 @@ pub(super) fn checks(
             | Kind::IntEnum(_)
             | Kind::Union(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Checked(_)
             | Kind::Pending => TokenStream::new(),

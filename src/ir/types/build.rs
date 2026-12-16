@@ -250,7 +250,6 @@ impl<'a> Builder<'a> {
             rust_type: None,
             examples: vec![],
             deprecated: false,
-            json_string: false,
             component: named_by_description(ptr),
             own: Constraints::default(),
             lenient: false,
@@ -281,8 +280,6 @@ impl<'a> Builder<'a> {
         }
         self.defs[id.0].examples = examples;
         self.defs[id.0].deprecated = schema.get("deprecated") == Some(&Value::Bool(true));
-        self.defs[id.0].json_string = matches!(self.defs[id.0].kind, Kind::Newtype(_))
-            && schema.as_object().is_some_and(|o| json_string_schema(o).is_some());
         // `x-rust-type: crate::domain::Money` reuses your type. So does the object form `{crate, version, path}`
         // when the crate is a dependency: `generate` checks that.
         let (path, krate) = match schema.get("x-rust-type") {
@@ -867,7 +864,7 @@ impl<'a> Builder<'a> {
             return self.union(o, ptr, name);
         }
         if let Some(inner) = json_string_schema(o) {
-            return Some(Kind::Newtype(self.ty(inner, &join(ptr, "contentSchema"), &name.and(&Name::new("Content")))));
+            return Some(Kind::JsonText(self.ty(inner, &join(ptr, "contentSchema"), &name.and(&Name::new("Content")))));
         }
         // `properties` or `items` without `type`: they apply to objects or arrays only, and any other value is valid
         // too (2020-12 section 7.6.1). One variant stores the shape, `Other` the rest.
@@ -984,7 +981,6 @@ impl<'a> Builder<'a> {
                 Some(kind) => {
                     self.defs[id.0].doc = doc_of(s);
                     self.defs[id.0].deprecated = o.get("deprecated") == Some(&Value::Bool(true));
-                    self.defs[id.0].json_string = matches!(kind, Kind::Newtype(_)) && json_string_schema(o).is_some();
                     self.defs[id.0].kind = kind;
                     self.defs[id.0].own = self.constraints_at_ptr(s, ptr);
                     return Ty::Named(id);
@@ -1029,7 +1025,12 @@ impl<'a> Builder<'a> {
                 Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Const(_) => true,
                 // A default of a checked type is built without its checks: the test of the examples checks it.
                 Kind::Checked(c) => self.literal_type(&c.base),
-                Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
+                Kind::Struct(_)
+                | Kind::Union(_)
+                | Kind::Alias(_)
+                | Kind::Newtype(_)
+                | Kind::JsonText(_)
+                | Kind::Pending => false,
             };
         }
         matches!(
