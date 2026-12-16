@@ -165,9 +165,8 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
             }
         });
         let sender = ident(&pascal_with(&name, "Sender"));
-        // A message that only answers a request is no operation of the server's: only its reply sends it.
-        let pushes: Vec<&Message> = from_server.iter().filter(|m| operation(channel, m, false).is_some()).collect();
-        let (open, sender_type) = match server.as_ref().filter(|_| !pushes.is_empty()) {
+        let pushes = pushes(channel);
+        let sender_type = match server.as_ref().filter(|_| !pushes.is_empty()) {
             Some(ty) => {
                 let encode = encode_path(channel, from_server, "ServerMessage");
                 let pushers = pushes.iter().map(|m| {
@@ -191,34 +190,38 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                         }
                     }
                 });
-                let doc = format!(" Sends messages to the client of a connection to `{}`.", channel.address);
-                let open = quote! {
-                    /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
-                    /// An error closes the connection with its code.
-                    fn open(&mut self, _sender: #sender)
-                        -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send {
-                        async { Ok(()) }
-                    }
-                };
-                let sender_type = quote! {
+                let doc = format!(
+                    " Sends messages to the client of a connection to `{}`, from the handshake on: a message sent \
+                     before the connection opens waits for it.",
+                    channel.address
+                );
+                Some(quote! {
                     #[doc = #doc]
                     #[derive(Debug, Clone)]
                     pub struct #sender(::honig::websocket::Sender);
 
                     impl #sender {
                         #(#pushers)*
+
+                        /// Closes the connection with `frame`, such as when the server goes away. Every send after
+                        /// it fails.
+                        ///
+                        /// # Errors
+                        /// The connection is gone.
+                        pub async fn close(&mut self, frame: ::honig::websocket::CloseFrame)
+                            -> Result<(), ::honig::websocket::SocketError> {
+                            self.0.close(frame).await
+                        }
                     }
-                };
-                (Some(open), Some(sender_type))
+                })
             }
-            None => (None, None),
+            None => None,
         };
-        let session = session_fn(channel, role, &socket, sender_type.is_some(), space);
+        let session = session_fn(channel, role, &socket, space);
         let doc = format!(" A connection to `{}`.", channel.address);
         quote! {
             #[doc = #doc]
             pub trait #socket: Send + 'static {
-                #open
                 #(#methods)*
             }
 
@@ -288,16 +291,8 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
 }
 
 /// Returns the loop that runs one connection of `channel` with the `Api`'s connection.
-fn session_fn(
-    channel: &Socket,
-    role: Role,
-    socket: &proc_macro2::Ident,
-    sends: bool,
-    space: &Space<'_>,
-) -> TokenStream {
-    let name = Name::new(&channel.key);
-    let session = ident(&snake_with(&name, "session"));
-    let sender = ident(&pascal_with(&name, "Sender"));
+fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: &Space<'_>) -> TokenStream {
+    let session = ident(&snake_with(&Name::new(&channel.key), "session"));
     let (from_client, from_server) = sides(channel, role);
     let reply_at = correlations(from_server).first().copied();
     let replies = from_client.iter().any(|m| !answers(channel, m).is_empty());
@@ -336,16 +331,8 @@ fn session_fn(
             _ => quote!(Ok(None)),
         },
     };
-    let open = sends.then(|| {
-        quote! {
-            if let Err(close) = connection.open(#sender(socket.sender())).await {
-                socket.close(close).await;
-                return;
-            }
-        }
-    });
     // The connection lives as long as the socket, also when nothing calls it.
-    let connection = if sends || !from_client.is_empty() { quote!(mut connection) } else { quote!(_connection) };
+    let connection = if from_client.is_empty() { quote!(_connection) } else { quote!(mut connection) };
     let body = if from_client.is_empty() {
         quote!(while socket.recv().await.is_some() {})
     } else {
@@ -353,7 +340,6 @@ fn session_fn(
     };
     quote! {
         async fn #session<S: #socket>(#connection: S, mut socket: ::honig::websocket::Socket) {
-            #open
             #body
         }
     }
@@ -387,6 +373,13 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
     }
 }
 
+/// Returns the messages that the server of `channel` sends on its own, through its sender. A message that only answers
+/// a request is no operation of the server's: only its reply sends it.
+pub(crate) fn pushes(channel: &Socket) -> Vec<&Message> {
+    let (_, from_server) = sides(channel, channel.role);
+    from_server.iter().filter(|m| operation(channel, m, false).is_some()).collect()
+}
+
 /// Returns the function of each socket that `dispatch` serves a request routed to its address with: it opens the
 /// socket for a handshake, and answers 426 to any other request. The operation layers ran before, and the handshake
 /// passes the steps of an operation: who sent it, its parameters and the handshake method.
@@ -394,6 +387,10 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
     let fns = api.messaging.sockets.iter().map(|channel| {
         let name = Name::new(&channel.key);
         let (method, session) = (ident(&snake_with(&name, "socket")), ident(&snake_with(&name, "session")));
+        let sending = (!pushes(channel).is_empty()).then(|| {
+            let sender = ident(&pascal_with(&name, "Sender"));
+            quote!(.sending(#sender(accepted.sender())))
+        });
         let arrived = if channel.security.is_empty() {
             quote!(::honig::__private::Arrived::new(routed, call).anonymous())
         } else {
@@ -413,7 +410,7 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
                     Err(answer) => return Ok(answer),
                 };
                 let max_message = call.max_message();
-                let req = #arrived.read_body().await?.decode()?;
+                let req = #arrived.read_body().await?.decode()? #sending;
                 let connection = req.call(api, A::#method).await?.into_inner();
                 Ok(accepted.open(max_message, move |socket| #session(connection, socket)))
             }

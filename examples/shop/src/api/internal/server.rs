@@ -89,14 +89,6 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 /// A connection to `/products/live`.
 pub trait CatalogSocket: Send + 'static {
-    /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
-    /// An error closes the connection with its code.
-    fn open(
-        &mut self,
-        _sender: CatalogSender,
-    ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send {
-        async { Ok(()) }
-    }
     /// Returns a product of the catalog.
     ///
     /// An error closes the connection with its code.
@@ -107,7 +99,7 @@ pub trait CatalogSocket: Send + 'static {
         Output = Result<super::types::Found, ::honig::websocket::CloseFrame>,
     > + Send;
 }
-/// Sends messages to the client of a connection to `/products/live`.
+/// Sends messages to the client of a connection to `/products/live`, from the handshake on: a message sent before the connection opens waits for it.
 #[derive(Debug, Clone)]
 pub struct CatalogSender(::honig::websocket::Sender);
 impl CatalogSender {
@@ -127,15 +119,22 @@ impl CatalogSender {
             })?;
         self.0.send(frame).await
     }
+    /// Closes the connection with `frame`, such as when the server goes away. Every send after
+    /// it fails.
+    ///
+    /// # Errors
+    /// The connection is gone.
+    pub async fn close(
+        &mut self,
+        frame: ::honig::websocket::CloseFrame,
+    ) -> Result<(), ::honig::websocket::SocketError> {
+        self.0.close(frame).await
+    }
 }
 async fn catalog_session<S: CatalogSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
 ) {
-    if let Err(close) = connection.open(CatalogSender(socket.sender())).await {
-        socket.close(close).await;
-        return;
-    }
     while let Some(Ok(message)) = socket.recv().await {
         let message = match ::honig::websocket::decode_json(message) {
             Ok(decoded) => decoded,
@@ -602,7 +601,8 @@ async fn catalog_socket<A: Api>(
         .signed_in(super::operations::catalog_socket::security)?
         .read_body()
         .await?
-        .decode()?;
+        .decode()?
+        .sending(CatalogSender(accepted.sender()));
     let connection = req.call(api, A::catalog_socket).await?.into_inner();
     Ok(accepted.open(max_message, move |socket| catalog_session(connection, socket)))
 }

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
-use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Inbound, Reconnect, SocketError, open};
+use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Inbound, Reconnect, open};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -52,14 +52,18 @@ impl server::Api for Feed {
             ops::feed_socket::Security::Staff(name) => name,
         };
         self.openers.lock().unwrap().push(opener);
-        Ok(Prices { going_away: self.restarting.swap(false, Ordering::SeqCst) })
+        // Before the connection opens: the heartbeat waits for it, and so does the close of a server going away.
+        let mut sender = req.sender;
+        sender.heartbeat(heartbeat()).await?;
+        if self.restarting.swap(false, Ordering::SeqCst) {
+            sender.close(CloseFrame::new(CloseCode::GOING_AWAY, "restarting")).await?;
+        }
+        Ok(Prices)
     }
 }
 
-/// The prices of one connection: it closes with `1001` after its heartbeat when the server goes away.
-struct Prices {
-    going_away: bool,
-}
+/// The prices of one connection. Its handshake sends a heartbeat, and closes it with `1001` when the server goes away.
+struct Prices;
 
 fn heartbeat() -> types::Heartbeat {
     let mut beat = types::Heartbeat::new();
@@ -68,15 +72,6 @@ fn heartbeat() -> types::Heartbeat {
 }
 
 impl server::FeedSocket for Prices {
-    async fn open(&mut self, mut sender: server::FeedSender) -> Result<(), CloseFrame> {
-        let closed = |e: SocketError| CloseFrame::new(CloseCode::INTERNAL, e.to_string());
-        sender.heartbeat(heartbeat()).await.map_err(closed)?;
-        if self.going_away {
-            return Err(CloseFrame::new(CloseCode::GOING_AWAY, "restarting"));
-        }
-        Ok(())
-    }
-
     async fn receive_ping(&mut self, _: types::Ping) -> Result<types::Pong, CloseFrame> {
         Ok(types::Pong::new())
     }

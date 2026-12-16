@@ -2963,6 +2963,7 @@ pub mod export_ready {
 }
 /// The handshake of a connection to `/products/live`.
 pub mod catalog_socket {
+    use super::super::server;
     pub type Security<A> = <A as super::Schemes>::Bearer;
     #[must_use]
     pub fn security<A: super::Schemes>(
@@ -2975,5 +2976,10 @@ pub mod catalog_socket {
             _ => None,
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub type Request<A> = ::honig::HandlerRequest<
+        (),
+        Security<A>,
+        super::Operation,
+        server::CatalogSender,
+    >;
 }

@@ -33,14 +33,6 @@ pub trait Api: Send + Sync + Sized + 'static {
 }
 /// A connection to `/`.
 pub trait FeedSocket: Send + 'static {
-    /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
-    /// An error closes the connection with its code.
-    fn open(
-        &mut self,
-        _sender: FeedSender,
-    ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send {
-        async { Ok(()) }
-    }
     /// Answers the message `ping`.
     ///
     /// An error closes the connection with its code.
@@ -69,7 +61,7 @@ pub trait FeedSocket: Send + 'static {
         Output = Result<super::types::SubscriptionStatus, ::honig::websocket::CloseFrame>,
     > + Send;
 }
-/// Sends messages to the client of a connection to `/`.
+/// Sends messages to the client of a connection to `/`, from the handshake on: a message sent before the connection opens waits for it.
 #[derive(Debug, Clone)]
 pub struct FeedSender(::honig::websocket::Sender);
 impl FeedSender {
@@ -105,15 +97,22 @@ impl FeedSender {
             })?;
         self.0.send(frame).await
     }
+    /// Closes the connection with `frame`, such as when the server goes away. Every send after
+    /// it fails.
+    ///
+    /// # Errors
+    /// The connection is gone.
+    pub async fn close(
+        &mut self,
+        frame: ::honig::websocket::CloseFrame,
+    ) -> Result<(), ::honig::websocket::SocketError> {
+        self.0.close(frame).await
+    }
 }
 async fn feed_session<S: FeedSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
 ) {
-    if let Err(close) = connection.open(FeedSender(socket.sender())).await {
-        socket.close(close).await;
-        return;
-    }
     while let Some(Ok(message)) = socket.recv().await {
         let (message, id) = match ::honig::websocket::decode_correlated(
             &message,
@@ -361,7 +360,8 @@ async fn feed_socket<A: Api>(
         .signed_in(super::operations::feed_socket::security)?
         .read_body()
         .await?
-        .decode()?;
+        .decode()?
+        .sending(FeedSender(accepted.sender()));
     let connection = req.call(api, A::feed_socket).await?.into_inner();
     Ok(accepted.open(max_message, move |socket| feed_session(connection, socket)))
 }

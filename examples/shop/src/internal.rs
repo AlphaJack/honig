@@ -340,20 +340,26 @@ impl api::Api for Shop {
     // ANCHOR: socket
     type CatalogSocket = Watcher;
 
-    /// `verify_bearer` checked the token of the handshake: a service or a member of the staff opened it.
-    async fn catalog_socket(&self, _req: ops::catalog_socket::Request<Self>) -> Result<Watcher, api::ApiError> {
-        let changes = Some(self.catalog.changes.subscribe());
-        Ok(Watcher { products: Arc::clone(&self.catalog.products), changes })
+    /// `verify_bearer` checked the token of the handshake: a service or a member of the staff opened it. Each change
+    /// goes to the client in a task of its own, until the client leaves or falls behind.
+    async fn catalog_socket(&self, req: ops::catalog_socket::Request<Self>) -> Result<Watcher, api::ApiError> {
+        let (mut changes, mut sender) = (self.catalog.changes.subscribe(), req.sender);
+        tokio::spawn(async move {
+            while let Ok(event) = changes.recv().await {
+                if sender.push_change(event).await.is_err() {
+                    return;
+                }
+            }
+        });
+        Ok(Watcher { products: Arc::clone(&self.catalog.products) })
     }
     // ANCHOR_END: socket
 }
 
 // ANCHOR: watcher
-/// One connection to the live catalog: it answers lookups and pushes each change.
+/// One connection to the live catalog: it answers lookups.
 pub struct Watcher {
     products: Arc<Mutex<Products>>,
-    /// The changes since the handshake, until `open` takes them.
-    changes: Option<broadcast::Receiver<types::ProductEvent>>,
 }
 
 impl std::fmt::Debug for Watcher {
@@ -363,19 +369,6 @@ impl std::fmt::Debug for Watcher {
 }
 
 impl api::server::CatalogSocket for Watcher {
-    /// Pushes each change in a task of its own, until the client leaves or falls behind.
-    async fn open(&mut self, mut sender: api::server::CatalogSender) -> Result<(), CloseFrame> {
-        let Some(mut changes) = self.changes.take() else { return Ok(()) };
-        tokio::spawn(async move {
-            while let Ok(event) = changes.recv().await {
-                if sender.push_change(event).await.is_err() {
-                    return;
-                }
-            }
-        });
-        Ok(())
-    }
-
     async fn look_up_product(&mut self, lookup: types::Lookup) -> Result<types::Found, CloseFrame> {
         let products = self.products.lock().unwrap_or_else(PoisonError::into_inner);
         Ok(types::Found { product: products.by_id.get(&lookup.id).cloned(), ..types::Found::new(lookup.id) })

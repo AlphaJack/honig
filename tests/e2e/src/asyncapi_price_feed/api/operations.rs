@@ -79,6 +79,7 @@ impl<A: Schemes> SchemeValue<A> {
 }
 /// The handshake of a connection to `/`.
 pub mod feed_socket {
+    use super::super::server;
     pub enum Security<A: super::Schemes> {
         Key(A::Key),
         Staff(A::Staff),
@@ -113,5 +114,10 @@ pub mod feed_socket {
             _ => None,
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub type Request<A> = ::honig::HandlerRequest<
+        (),
+        Security<A>,
+        super::Operation,
+        server::FeedSender,
+    >;
 }
