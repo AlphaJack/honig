@@ -222,6 +222,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         diagnostics.0.retain(|d| d.level == crate::diag::Level::Error || !filtered(&d.pointer) || reached(&d.pointer));
     }
     diagnostics.0.extend(rust::untagged(api, opts));
+    loaded.messaging.locate(&mut diagnostics);
     let (operations, types) = rust::counts(api, opts);
     Ok(Generated {
         handlers,
@@ -319,6 +320,25 @@ mod tests {
         let warned = made.diagnostics.iter().any(|d| d.pointer.as_str().starts_with("/components/schemas/Size"));
         assert!(warned, "{:?}", made.diagnostics);
         assert!(made.diagnostics.iter().any(|d| d.pointer.as_str() == "/jsonSchemaDialect"), "{:?}", made.diagnostics);
+    }
+
+    /// A warning inside a payload that Honig moved under `components/schemas` points at the payload in the message.
+    #[test]
+    #[cfg(feature = "asyncapi")]
+    fn a_warning_in_a_moved_payload_points_at_its_message() {
+        let doc = serde_json::json!({"asyncapi": "3.1.0", "info": {"title": "Live", "version": "1"},
+            "servers": {"shop": {"host": "shop.example.com", "protocol": "wss"}},
+            "channels": {"stock": {"address": "/stock", "messages": {"level": {"$ref": "#/components/messages/Level"}}}},
+            "operations": {"onLevel": {"action": "send", "channel": {"$ref": "#/channels/stock"}}},
+            "components": {"messages": {"Level": {"payload":
+                {"type": "integer", "enum": [1, 2], "x-enum-varnames": ["Low", "High"]}}}}});
+        let text = doc.to_string();
+        let path = std::path::PathBuf::from("live.json");
+        let opts = crate::emit::Options::default();
+        let made = super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let pointers: Vec<&str> = made.diagnostics.iter().map(|d| d.pointer.as_str()).collect();
+        assert!(pointers.contains(&"/components/messages/Level/payload/x-enum-varnames"), "{pointers:?}");
+        assert!(!pointers.iter().any(|p| p.starts_with("/components/schemas/")), "{pointers:?}");
     }
 
     #[test]

@@ -177,7 +177,8 @@ fn one(
     };
     if crate::asyncapi::read::is_asyncapi(&value) {
         let value = resolve::inline_externals(value, base, specs, diags);
-        let (openapi, read) = crate::asyncapi::read(&value, diags)?;
+        let (openapi, mut read) = crate::asyncapi::read(&value, diags)?;
+        read.written_in(path);
         messaging.extend(read);
         return Some((openapi, true));
     }

@@ -86,6 +86,8 @@ pub(crate) struct Message {
     pub pointer: String,
     /// Where its `headers` are, when it has them.
     pub headers: Option<String>,
+    /// Where its payload is written, when Honig moved it under `components/schemas`.
+    pub payload: Option<String>,
 }
 
 /// How a payload is encoded.
@@ -452,9 +454,9 @@ impl Reader<'_, '_> {
         let kind = kind_of(content);
         let headers = message.get("headers").map(|_| join(&at, "headers"));
         let correlation = self.correlation(&message, &at);
-        let read = |schema| Message { schema, kind, correlation, pointer: at.clone(), headers };
+        let read = |schema, payload| Message { schema, kind, correlation, pointer: at.clone(), headers, payload };
         if kind != Kind::Json {
-            return Some(read(name));
+            return Some(read(name, None));
         }
         let payload = message.get("payload").cloned().unwrap_or_else(|| json!({}));
         if let Some(target) = payload
@@ -463,7 +465,7 @@ impl Reader<'_, '_> {
             .and_then(|r| r.strip_prefix("#/components/schemas/"))
             .filter(|t| !t.contains('/'))
         {
-            return Some(read(unescape_token(target)));
+            return Some(read(unescape_token(target), None));
         }
         let schema = self.payload(&payload, &join(&at, "payload"));
         // A schema of the message's name may be another: the payload then takes the next free number.
@@ -473,7 +475,7 @@ impl Reader<'_, '_> {
             unique = format!("{name}{n}");
         }
         self.schemas.insert(unique.clone(), schema);
-        Some(read(unique))
+        Some(read(unique, Some(join(&at, "payload"))))
     }
 
     /// Returns the payload at `at` as a JSON Schema 2020-12 schema. A schema format Honig does not read warns, and its
