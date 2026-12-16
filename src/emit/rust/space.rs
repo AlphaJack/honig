@@ -17,8 +17,6 @@ pub(crate) struct Space<'a> {
     pub libs: &'a FormatLibs,
     /// Which definitions contain a float somewhere by `TypeId`.
     floats: Vec<bool>,
-    /// Which definitions contain a `Decimal` somewhere by `TypeId`.
-    decimals: Vec<bool>,
     /// The JSON kind of each definition by `TypeId`.
     kinds: Vec<JsonKind>,
     /// The rough size of each definition by `TypeId` ([`Space::approx_size`]).
@@ -63,12 +61,10 @@ impl<'a> Space<'a> {
     /// Creates the view of the emitter on `types` for a crate with `libs`.
     pub(crate) fn new(types: &'a TypeSpace, libs: &'a FormatLibs) -> Self {
         let floats = reaching(types, |d| d.rust_type.is_some() || def_types(&d.kind).iter().any(|t| float_here(t)));
-        let decimals = reaching(types, |d| def_types(&d.kind).iter().any(|t| decimal_here(t)));
         Self {
             types,
             libs,
             floats,
-            decimals,
             kinds: types.kinds(),
             sizes: def_sizes(types),
             cyclic: on_cycle(&types.defs),
@@ -149,12 +145,6 @@ impl<'a> Space<'a> {
         // Any other type has its kind without a definition.
         self.types.kind_of(ty)
     }
-
-    /// Does `ty` contain a `Decimal` anywhere? A union that does decodes from the JSON text: a buffered number is an
-    /// `f64`.
-    pub(crate) fn has_decimal(&self, ty: &Ty) -> bool {
-        reaches(ty, decimal_here, &self.decimals)
-    }
 }
 
 /// Is `ty` itself `here`, or does it refer to a definition that `marks` marks?
@@ -200,11 +190,6 @@ fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool)
 /// Returns whether `ty` contains a float itself. Named types that it refers to do not count.
 fn float_here(ty: &Ty) -> bool {
     matches!(ty, Ty::Leaf(Leaf::F32 | Leaf::F64)) || ty.children().iter().any(float_here)
-}
-
-/// Returns whether `ty` contains a `Decimal` itself. Named types that it refers to do not count.
-fn decimal_here(ty: &Ty) -> bool {
-    matches!(ty, Ty::Leaf(Leaf::Decimal | Leaf::Decimal128)) || ty.children().iter().any(decimal_here)
 }
 
 /// The size of a pointer, and of a variant that is boxed.

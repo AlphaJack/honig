@@ -41,7 +41,6 @@ cargo binstall cargo-honig
 
    cargo add honig@=x.y.z --features client,server,base64,idn,pkce,pattern
    cargo add serde --features derive
-   cargo add serde_json
    cargo honig generate
    ```
 
