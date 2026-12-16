@@ -24,7 +24,7 @@ pub(crate) struct NoLiveCatalog;
 
 impl api::server::CatalogSocket for NoLiveCatalog {
     async fn look_up_product(&mut self, _: types::Lookup) -> Result<types::Found, CloseFrame> {
-        Err(CloseFrame { code: CloseCode::INTERNAL, reason: "no live catalog".to_owned() })
+        Err(CloseFrame::new(CloseCode::INTERNAL, "no live catalog"))
     }
 }
 

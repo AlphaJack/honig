@@ -100,7 +100,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 /// # Errors
                 /// The message does not encode, or the connection is closed and does not open again.
                 pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::ClientError> {
-                    let frame = #encode(#value).map_err(|close| ::honig::ClientError::Encode(close.reason))?;
+                    let frame = #encode(#value).map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
                     self.0.send(frame).await
                 }
             })

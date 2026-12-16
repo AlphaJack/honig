@@ -69,10 +69,10 @@ fn heartbeat() -> types::Heartbeat {
 
 impl server::FeedSocket for Prices {
     async fn open(&mut self, mut sender: server::FeedSender) -> Result<(), CloseFrame> {
-        let closed = |e: SocketError| CloseFrame { code: CloseCode::INTERNAL, reason: e.to_string() };
+        let closed = |e: SocketError| CloseFrame::new(CloseCode::INTERNAL, e.to_string());
         sender.heartbeat(heartbeat()).await.map_err(closed)?;
         if self.going_away {
-            return Err(CloseFrame { code: CloseCode::GOING_AWAY, reason: "restarting".to_owned() });
+            return Err(CloseFrame::new(CloseCode::GOING_AWAY, "restarting"));
         }
         Ok(())
     }

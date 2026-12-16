@@ -183,7 +183,7 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                         /// The connection is closed, or the message does not encode.
                         pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
                             let frame = #encode(#value)
-                                .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
+                                .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason().to_owned()))?;
                             self.0.send(frame).await
                         }
                     }
