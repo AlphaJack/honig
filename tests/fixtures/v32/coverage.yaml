@@ -479,6 +479,17 @@ paths:
             product: {operationId: getProduct, parameters: {productId: '$response.body#/label'}}
             # The body as JSON is apart from the required `body` argument of `addOrderNote`.
             note: {operationId: addOrderNote, parameters: {orderId: '$response.body#/label'}}
+  # The first media type is the fallback, and the range after it also matches it: its check stays.
+  /orders/{orderId}/invoice:
+    get:
+      operationId: getOrderInvoice
+      parameters: [{name: orderId, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '200':
+          description: The invoice.
+          content:
+            application/json: {schema: {type: object, required: [orderId], properties: {orderId: {type: integer}}}}
+            application/*: {}
   /orders/copy:
     get:
       operationId: copyOrder

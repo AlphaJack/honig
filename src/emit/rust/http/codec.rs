@@ -1,5 +1,6 @@
 //! Encoding and decoding bodies as the client and the server write them.
 
+use honig::__private::media_matches;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
@@ -467,19 +468,21 @@ pub(crate) fn decode_contents(
     // "For requests that match multiple keys, only the most specific key is
     // applicable" (3.2 `content`). `text/plain` is tried before `text/*`
     // whatever the document order. The chain is built inside out.
-    // The first content is also the fallback. It needs no check of its own when last.
-    let mut order: Vec<(usize, (&Content, &bool))> = contents.iter().zip(plan).enumerate().collect();
-    order.sort_by_key(|(_, (c, _))| media_rank(&c.media));
-    if order.last().is_some_and(|(i, _)| *i == 0) {
-        order.pop();
-    }
-    // Media types that decode the same way share one condition. One that decodes as the fallback after it needs none.
+    let mut order: Vec<(&Content, &bool)> = contents.iter().zip(plan).collect();
+    order.sort_by_key(|(c, _)| media_rank(&c.media));
+    // Media types that decode the same way share one condition. One that decodes as the fallback needs none, unless a
+    // media type checked after it may match it too (`application/*` after `application/xml`).
     let fallback = fallback.to_string();
     let mut groups: Vec<(Vec<Literal>, TokenStream)> = vec![];
-    for (_, (c, b)) in order.into_iter().rev() {
+    let mut checked: Vec<&str> = vec![];
+    for (c, b) in order.into_iter().rev() {
         let (m, x) = (lit(&c.media), variant(c, wrap(*b, one(c))));
+        let overlaps = checked.iter().any(|a| media_matches(&c.media, a) || media_matches(a, &c.media));
+        if x.to_string() == fallback && !overlaps {
+            continue;
+        }
+        checked.push(&c.media);
         match groups.last_mut() {
-            None if x.to_string() == fallback => {}
             Some((ms, last)) if last.to_string() == x.to_string() => ms.push(m),
             _ => groups.push((vec![m], x)),
         }

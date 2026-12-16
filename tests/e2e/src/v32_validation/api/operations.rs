@@ -967,9 +967,7 @@ pub mod add_customer {
                 &["application/json", "application/x-www-form-urlencoded"],
             )?;
             Ok(Self {
-                body: if media_matches(Message::content_type(req), "application/json") {
-                    Body::Json(json_decode(Incoming, &body)?)
-                } else if media_matches(
+                body: if media_matches(
                     Message::content_type(req),
                     "application/x-www-form-urlencoded",
                 ) {
@@ -1151,9 +1149,7 @@ pub mod add_closed {
                 ],
             )?;
             Ok(Self {
-                body: if media_matches(Message::content_type(req), "application/json") {
-                    Body::Json(json_decode(Incoming, &body)?)
-                } else if media_matches(
+                body: if media_matches(
                     Message::content_type(req),
                     "application/x-www-form-urlencoded",
                 ) {
@@ -1327,11 +1323,6 @@ pub mod add_badge {
                 } else {
                     Some(
                         if media_matches(
-                            Message::content_type(req),
-                            "application/json",
-                        ) {
-                            Body::Json(json_decode(Incoming, &body)?)
-                        } else if media_matches(
                             Message::content_type(req),
                             "application/x-www-form-urlencoded",
                         ) {

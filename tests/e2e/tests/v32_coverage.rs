@@ -483,6 +483,14 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
+    async fn get_order_invoice(
+        &self,
+        req: ops::get_order_invoice::Request<Self>,
+    ) -> Result<ops::get_order_invoice::Response, api::ApiError> {
+        let invoice = types::GetOrderInvoiceOk::new(req.params.order_id);
+        Ok(ops::get_order_invoice::Response::Ok(ops::get_order_invoice::OkBody::Json(invoice)))
+    }
+
     async fn copy_order(&self, _: ops::copy_order::Request<Self>) -> Result<ops::copy_order::Response, api::ApiError> {
         Err(not_implemented())
     }
@@ -608,6 +616,17 @@ async fn each_method_reaches_its_operation() {
     let copy = ops::copy_products::Params::new().x_trace("01234567-89ab-4def-8123-456789abcdef".parse().unwrap());
     assert_eq!(client.copy_products(copy.clone()).await.ok(), Some(ops::copy_products::Response::NoContent));
     assert_eq!(products.last(), Some(copy));
+}
+
+/// A JSON answer decodes as JSON, although `application/*` after it also matches its media type.
+#[tokio::test]
+async fn a_media_type_before_a_range_that_matches_it_keeps_its_decoder() {
+    let products = Arc::new(Products::default());
+    let got = served(&products).get_order_invoice(7).await;
+    let Ok(ops::get_order_invoice::Response::Ok(ops::get_order_invoice::OkBody::Json(invoice))) = got else {
+        panic!("not decoded as JSON: {got:?}");
+    };
+    assert_eq!(invoice.order_id, 7);
 }
 
 /// A required parameter with one allowed value takes no argument: the client sends that value and the server checks it.
