@@ -59,6 +59,12 @@ impl Track {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum OrdersRegion {
+    Eu,
+    Us,
+}
+::honig::str_enum_impls!(OrdersRegion { Eu => "eu", Us => "us" });
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrdersClientMessage {
     Subscribe(Subscribe),

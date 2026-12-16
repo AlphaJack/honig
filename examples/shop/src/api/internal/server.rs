@@ -81,11 +81,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         req: ops::report_stock::Request<Self>,
     ) -> impl Future<Output = Result<ops::report_stock::Response, ApiError>> + Send;
     type CatalogSocket: CatalogSocket;
-    /// Accepts or refuses a connection to `/products/live`: its handshake's head and who sent it, whose credential passed its `security`.
+    /// Accepts or refuses a connection to `/products/live`: `req` is its handshake.
     fn catalog_socket(
         &self,
-        head: &::honig::http::request::Parts,
-        security: super::operations::catalog_socket::Security<Self>,
+        req: super::operations::catalog_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::CatalogSocket, ApiError>> + Send;
 }
 /// A connection to `/products/live`.
@@ -577,33 +576,31 @@ fn dispatch<A: Api>(
         Operation::ReportStock => {
             Box::pin(call.serve(routes, Routes::api, req, report_stock))
         }
-        Operation::CatalogSocket => Box::pin(catalog_socket(routes, req, call)),
+        Operation::CatalogSocket => {
+            Box::pin(call.serve(routes, Routes::api, req, catalog_socket))
+        }
     }
 }
 async fn catalog_socket<A: Api>(
-    routes: ::std::sync::Arc<Routes<A>>,
-    req: ::honig::Request,
+    api: &A,
+    routed: Routed<'_>,
     call: OpCall<A>,
-) -> ::honig::Response {
-    if !::honig::websocket::is_upgrade(&req) {
-        return call.refuse(&req, ::honig::Rejection::UpgradeRequired);
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    if !::honig::websocket::is_upgrade(routed.request) {
+        return Ok(call.refuse(routed.request, ::honig::Rejection::UpgradeRequired));
     }
-    let max_message = call.max_message();
-    let (passed, call) = call.split();
-    let Some(security) = super::operations::catalog_socket::security(passed) else {
-        return call.refuse(&req, ::honig::Rejection::Unauthorized);
+    let accepted = match ::honig::websocket::accept_socket(routed.request) {
+        Ok(accepted) => accepted,
+        Err(answer) => return Ok(answer),
     };
-    let (head, body) = req.into_parts();
-    match routes.api().catalog_socket(&head, security).await {
-        Ok(connection) => {
-            ::honig::websocket::open_socket(
-                ::honig::Request::from_parts(head, body),
-                max_message,
-                move |socket| catalog_session(connection, socket),
-            )
-        }
-        Err(error) => ::honig::websocket::refused_socket(error),
-    }
+    let max_message = call.max_message();
+    let req = Arrived::new(routed, call)
+        .signed_in(super::operations::catalog_socket::security)?
+        .read_body()
+        .await?
+        .decode()?;
+    let connection = req.call(api, A::catalog_socket).await?.into_inner();
+    Ok(accepted.open(max_message, move |socket| catalog_session(connection, socket)))
 }
 type OpCall<A> = Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,

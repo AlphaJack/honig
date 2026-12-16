@@ -38,12 +38,18 @@ impl Client {
         self.max_body_bytes = limit;
         self
     }
-    /// Opens a connection to `/v1/orders`.
+    /// Opens a connection to `/v1/{region}/orders`.
     ///
     /// # Errors
     /// The transport failed or the server did not accept the WebSocket.
-    pub async fn open_orders(&self) -> Result<OrdersClient, ::honig::ClientError> {
-        let uri = format!("{}{}", self.base_url, super::channels::ORDERS_ADDRESS)
+    pub async fn open_orders(
+        &self,
+        region: &str,
+    ) -> Result<OrdersClient, ::honig::ClientError> {
+        let uri = format!(
+            "{}{}", self.base_url,
+            ::honig::websocket::fill(super::channels::ORDERS_ADDRESS, & [region])
+        )
             .parse()
             .map_err(::honig::ClientError::transport)?;
         let session = ::honig::websocket::Session::open(
@@ -54,7 +60,7 @@ impl Client {
         session.await.map(OrdersClient)
     }
 }
-/// A connection to `/v1/orders`, from [`Client`].
+/// A connection to `/v1/{region}/orders`, from [`Client`].
 #[derive(Debug)]
 pub struct OrdersClient(::honig::websocket::Session);
 impl OrdersClient {

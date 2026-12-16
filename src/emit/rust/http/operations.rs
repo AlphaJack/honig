@@ -90,7 +90,7 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         parts.push((Some(Entry { name, kind: ItemKind::Operation, pointer: Some(op.pointer.clone()) }), module));
     }
     if serves {
-        parts.extend(super::server::socket_securities(api).map(|(name, pointer, module)| {
+        parts.extend(super::server::handshake_modules(api, space).map(|(name, pointer, module)| {
             (Some(Entry { name, kind: ItemKind::Operation, pointer: Some(pointer) }), module)
         }));
     }

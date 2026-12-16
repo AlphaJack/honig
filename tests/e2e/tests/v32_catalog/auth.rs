@@ -2,7 +2,6 @@
 
 use honig::ReqwestTransport;
 use honig::http::StatusCode;
-use honig::http::request::Parts;
 use sha2::Digest as _;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -57,8 +56,7 @@ impl api::Api for Server {
 
     async fn catalog_socket(
         &self,
-        _: &Parts,
-        _: ops::catalog_socket::Security<Self>,
+        _req: ops::catalog_socket::Request<Self>,
     ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
         super::shared::no_live_catalog()
     }
@@ -112,8 +110,7 @@ impl api::Api for Gated {
 
     async fn catalog_socket(
         &self,
-        _: &Parts,
-        _: ops::catalog_socket::Security<Self>,
+        _req: ops::catalog_socket::Request<Self>,
     ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
         super::shared::no_live_catalog()
     }
@@ -208,8 +205,7 @@ impl api::Api for Accounts {
 
     async fn catalog_socket(
         &self,
-        _: &Parts,
-        _: ops::catalog_socket::Security<Self>,
+        _req: ops::catalog_socket::Request<Self>,
     ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
         super::shared::no_live_catalog()
     }

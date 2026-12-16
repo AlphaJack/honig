@@ -6,7 +6,8 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::emit::rust::http::security::scope_enum;
-use crate::emit::rust::names::pascal;
+use crate::emit::rust::names::{pascal, snake_with};
+use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
 use crate::ir::http::Operation;
@@ -473,20 +474,34 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
     })
 }
 
-/// Returns, for each channel whose handshake asks for `security`, the module of `operations` with its `Security`: the
-/// name of the module, the channel's pointer and the module.
-pub(crate) fn socket_securities(api: &Api) -> impl Iterator<Item = (String, String, TokenStream)> {
-    api.messaging.sockets.iter().filter(|c| !c.security.is_empty()).map(|channel| {
-        let module = ident(&crate::emit::rust::names::snake_with(&Name::new(&channel.key), "socket"));
-        let (tr, value) = (quote!(Schemes), quote!(SchemeValue));
-        let security = security_type(api, &channel.security, &tr);
-        let of = security_fn(api, &channel.security, &tr, &value);
-        let doc = format!(" Who opened a connection to `{}`.", channel.address);
+/// Returns the module of `operations` of each socket's handshake: its `Params`, the `Request` that its handshake method
+/// receives and, when it asks for `security`, its `Security`. Each with the name of the module and the socket's
+/// pointer.
+pub(crate) fn handshake_modules<'a>(
+    api: &'a Api,
+    space: &'a Space<'_>,
+) -> impl Iterator<Item = (String, String, TokenStream)> + 'a {
+    api.messaging.sockets.iter().map(move |channel| {
+        let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
+        let (params, decode) = crate::emit::rust::ws::server::handshake_params(channel, space);
+        let request = if channel.security.is_empty() {
+            quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation>;)
+        } else {
+            let (tr, value) = (quote!(Schemes), quote!(SchemeValue));
+            let security = security_type(api, &channel.security, &tr);
+            let of = security_fn(api, &channel.security, &tr, &value);
+            quote! {
+                #security
+                #of
+                pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, super::Operation>;
+            }
+        };
+        let doc = format!(" The handshake of a connection to `{}`.", channel.address);
         let item = quote! {
             #[doc = #doc]
             pub mod #module {
-                #security
-                #of
+                #decode
+                #request
             }
         };
         (module.to_string(), channel.pointer.clone(), item)

@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use honig::http::request::Parts;
 use honig::websocket::CloseFrame;
 use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
@@ -342,11 +341,7 @@ impl api::Api for Shop {
     type CatalogSocket = Watcher;
 
     /// `verify_bearer` checked the token of the handshake: a service or a member of the staff opened it.
-    async fn catalog_socket(
-        &self,
-        _: &Parts,
-        (): ops::catalog_socket::Security<Self>,
-    ) -> Result<Watcher, api::ApiError> {
+    async fn catalog_socket(&self, _req: ops::catalog_socket::Request<Self>) -> Result<Watcher, api::ApiError> {
         let changes = Some(self.catalog.changes.subscribe());
         Ok(Watcher { products: Arc::clone(&self.catalog.products), changes })
     }

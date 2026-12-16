@@ -23,6 +23,8 @@ pub(crate) struct Channel {
     pub servers: Vec<Server>,
     /// Its `bindings`, each binding's reference followed.
     pub bindings: Value,
+    /// Its `parameters`, each reference followed.
+    pub parameters: Map<String, Value>,
     /// The messages the application sends.
     pub sends: Vec<Message>,
     /// The messages the application receives.
@@ -331,12 +333,16 @@ impl Reader<'_, '_> {
                 }
             }
         }
+        let parameters = crate::json::members(&channel, "parameters")
+            .filter_map(|(name, p)| Some((name.clone(), self.resolve(p, &join(&join(&at, "parameters"), name))?.0)))
+            .collect();
         let mut read = Channel {
             key: key.to_owned(),
             pointer: at.clone(),
             address: channel.get("address").and_then(Value::as_str).map(str::to_owned),
             servers: self.servers(&channel, &at),
             bindings,
+            parameters,
             sends: vec![],
             receives: vec![],
             replies: vec![],

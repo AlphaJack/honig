@@ -24,7 +24,8 @@ pub(crate) fn dispatch_fns(
 ) -> TokenStream {
     let sig = quote!(routes: std::sync::Arc<Routes<A>>, req: ::honig::Request, call: OpCall<A>);
     let ret = quote!(::honig::__private::BoxFuture<'static, ::honig::Response>);
-    let handshakes = sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(#f(routes, req, call)),));
+    let handshakes =
+        sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(call.serve(routes, Routes::api, req, #f)),));
     // The future of the operation is the one boxed future of the request. A future that contained every operation would
     // be as large as the largest of them.
     let serve = |op: &&Operation| {

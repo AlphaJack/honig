@@ -1,7 +1,6 @@
 //! Whole setups that combine the pieces of the other pages.
 
 use honig::http::StatusCode;
-use honig::http::request::Parts;
 
 use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
@@ -130,8 +129,7 @@ impl api::Api for OnDisk {
 
     async fn catalog_socket(
         &self,
-        _: &Parts,
-        (): ops::catalog_socket::Security<Self>,
+        _req: ops::catalog_socket::Request<Self>,
     ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
         super::shared::no_live_catalog()
     }

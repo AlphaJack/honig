@@ -77,7 +77,7 @@ impl<A: Schemes> SchemeValue<A> {
         }
     }
 }
-/// Who opened a connection to `/`.
+/// The handshake of a connection to `/`.
 pub mod ping_socket {
     pub enum Security<A: super::Schemes> {
         Key(A::Key),
@@ -113,4 +113,5 @@ pub mod ping_socket {
             _ => None,
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
 }

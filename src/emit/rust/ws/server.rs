@@ -5,12 +5,10 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::asyncapi::{Kind, Message, Operation};
-use crate::emit::rust::channels::{
-    client_asks, decode_path, encode_path, json, message_type, parameter_args, schema_type, sides,
-};
+use crate::emit::rust::channels::{client_asks, decode_path, encode_path, json, message_type, schema_type, sides};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
+use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, type_ident};
 use crate::ir::Api;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind as TypeKind, Ty};
@@ -25,11 +23,54 @@ fn correlations(messages: &[Message]) -> Vec<&str> {
     pointers
 }
 
-/// Returns `security: <who>` of the handshake method of `channel` with the module of `operations` from where it is
-/// named, or nothing when its handshake asks for no `security`.
-fn security_param(channel: &Socket, operations: &TokenStream, api_type: &TokenStream) -> Option<TokenStream> {
+/// Returns the type of the `req` of the handshake method of `channel`, with the module of `operations` from where it
+/// is named: `Request<Self>`, without `Self` when its handshake asks for no `security`.
+fn request_ty(channel: &Socket, operations: &TokenStream) -> TokenStream {
     let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
-    (!channel.security.is_empty()).then(|| quote!(security: #operations::#module::Security<#api_type>,))
+    if channel.security.is_empty() {
+        quote!(#operations::#module::Request)
+    } else {
+        quote!(#operations::#module::Request<Self>)
+    }
+}
+
+/// Returns the type of the parameters of the address of `channel` and, when it has any, their `Params` with its
+/// decoder.
+pub(crate) fn handshake_params(channel: &Socket, space: &Space<'_>) -> (TokenStream, Option<TokenStream>) {
+    if channel.parameters.is_empty() {
+        return (quote!(()), None);
+    }
+    let (fields, decodes): (Vec<TokenStream>, Vec<TokenStream>) = channel
+        .parameters
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let name = snake_ident(&Name::new(&p.name));
+            let types = quote!(super::super::types);
+            let ty = p.schema.as_deref().and_then(|s| schema_type(s, &types, space)).unwrap_or_else(|| quote!(String));
+            let (doc, at) = (doc_opt(p.doc.as_deref()), lit(&format!("/path/{}", p.name)));
+            let i = proc_macro2::Literal::usize_unsuffixed(i);
+            let field = quote!(#doc pub #name: #ty,);
+            let decode =
+                quote!(#name: ::honig::__private::path_param(captures, #i, ::honig::__private::Style::Simple, #at)?,);
+            (field, decode)
+        })
+        .unzip();
+    let decode = quote! {
+        /// The parameters of the address.
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub struct Params {
+            #(#fields)*
+        }
+
+        impl ::honig::__private::DecodeRequest for Params {
+            fn decode_request(incoming: ::honig::__private::DecoderInput<'_>) -> Result<Self, ::honig::Rejection> {
+                let ::honig::__private::DecoderInput { captures, .. } = incoming;
+                Ok(Self { #(#decodes)* })
+            }
+        }
+    };
+    (quote!(Params), Some(decode))
 }
 
 /// Returns the items of `Api` for the channels: the type of each channel's connections and its handshake method.
@@ -38,23 +79,13 @@ pub(crate) fn api_items(api: &Api) -> TokenStream {
         let name = Name::new(&channel.key);
         let socket = ident(&pascal_with(&name, "Socket"));
         let method = ident(&snake_with(&name, "socket"));
-        let doc = if channel.security.is_empty() {
-            format!(" Accepts or refuses a connection to `{}`: its handshake's head.", channel.address)
-        } else {
-            format!(
-                " Accepts or refuses a connection to `{}`: its handshake's head and who sent it, whose credential \
-                 passed its `security`.",
-                channel.address
-            )
-        };
-        let security = security_param(channel, &quote!(super::operations), &quote!(Self));
-        let params = parameter_args(channel);
+        let doc = format!(" Accepts or refuses a connection to `{}`: `req` is its handshake.", channel.address);
+        let req = request_ty(channel, &quote!(super::operations));
         quote! {
             type #socket: #socket;
 
             #[doc = #doc]
-            fn #method(&self, head: &::honig::http::request::Parts, #security #(#params: String,)*)
-                -> impl Future<Output = Result<Self::#socket, ApiError>> + Send;
+            fn #method(&self, req: #req) -> impl Future<Output = Result<Self::#socket, ApiError>> + Send;
         }
     });
     quote!(#(#items)*)
@@ -73,13 +104,11 @@ pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<T
             let socket = ident(&pascal_with(&name, "Socket"));
             let connection = ident(&pascal_with(&name, "Connection"));
             let accept = ident(&snake_with(&name, "socket"));
-            let params = parameter_args(channel);
-            let security = security_param(channel, &quote!(ops), &quote!(Self));
+            let req = request_ty(channel, &quote!(ops));
             let item = quote! {
                 type #socket = #connection;
 
-                async fn #accept(&self, head: &::honig::http::request::Parts, #security #(#params: String,)*)
-                    -> Result<#connection, api::ApiError> {
+                async fn #accept(&self, _req: #req) -> Result<#connection, api::ApiError> {
                     Ok(#connection)
                 }
             };
@@ -370,58 +399,35 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
     }
 }
 
-/// Returns the function of each socket that `dispatch` calls with a request routed to its address: it opens the socket
-/// for a handshake, and answers 426 to any other request. The server checked the socket's `security` and ran the
-/// operation layers before.
+/// Returns the function of each socket that `dispatch` serves a request routed to its address with: it opens the
+/// socket for a handshake, and answers 426 to any other request. The operation layers ran before, and the handshake
+/// passes the steps of an operation: who sent it, its parameters and the handshake method.
 pub(crate) fn socket_fns(api: &Api) -> TokenStream {
     let fns = api.messaging.sockets.iter().map(|channel| {
         let name = Name::new(&channel.key);
         let (method, session) = (ident(&snake_with(&name, "socket")), ident(&snake_with(&name, "session")));
-        let params = parameter_args(channel);
-        let count = proc_macro2::Literal::usize_unsuffixed(params.len());
-        let values = (!params.is_empty()).then(|| {
-            quote! {
-                let values = match call.path_values() {
-                    Ok(values) => values,
-                    Err(rejection) => return call.refuse(&req, rejection),
-                };
-                let Ok([#(#params),*]) = <[String; #count]>::try_from(values) else {
-                    return call.refuse(&req, ::honig::Rejection::NotFound);
-                };
-            }
-        });
-        let (take, argument) = if channel.security.is_empty() {
-            (None, None)
+        let arrived = if channel.security.is_empty() {
+            quote!(::honig::__private::Arrived::new(routed, call).anonymous())
         } else {
-            let take = quote! {
-                let (passed, call) = call.split();
-                let Some(security) = super::operations::#method::security(passed) else {
-                    return call.refuse(&req, ::honig::Rejection::Unauthorized);
-                };
-            };
-            (Some(take), Some(quote!(security,)))
+            quote!(::honig::__private::Arrived::new(routed, call).signed_in(super::operations::#method::security)?)
         };
         quote! {
             async fn #method<A: Api>(
-                routes: ::std::sync::Arc<Routes<A>>,
-                req: ::honig::Request,
+                api: &A,
+                routed: ::honig::__private::Routed<'_>,
                 call: OpCall<A>,
-            ) -> ::honig::Response {
-                if !::honig::websocket::is_upgrade(&req) {
-                    return call.refuse(&req, ::honig::Rejection::UpgradeRequired);
+            ) -> Result<::honig::Response, Box<RejectedRequest>> {
+                if !::honig::websocket::is_upgrade(routed.request) {
+                    return Ok(call.refuse(routed.request, ::honig::Rejection::UpgradeRequired));
                 }
-                #values
+                let accepted = match ::honig::websocket::accept_socket(routed.request) {
+                    Ok(accepted) => accepted,
+                    Err(answer) => return Ok(answer),
+                };
                 let max_message = call.max_message();
-                #take
-                let (head, body) = req.into_parts();
-                match routes.api().#method(&head, #argument #(#params,)*).await {
-                    Ok(connection) => ::honig::websocket::open_socket(
-                        ::honig::Request::from_parts(head, body),
-                        max_message,
-                        move |socket| #session(connection, socket),
-                    ),
-                    Err(error) => ::honig::websocket::refused_socket(error),
-                }
+                let req = #arrived.read_body().await?.decode()?;
+                let connection = req.call(api, A::#method).await?.into_inner();
+                Ok(accepted.open(max_message, move |socket| #session(connection, socket)))
             }
         }
     });

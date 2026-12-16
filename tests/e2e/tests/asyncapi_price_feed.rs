@@ -46,12 +46,8 @@ impl server::Api for Feed {
         Ok(Some(Granted::new(credential.to_owned(), vec![scope])))
     }
 
-    async fn ping_socket(
-        &self,
-        _: &http::request::Parts,
-        security: ops::ping_socket::Security<Self>,
-    ) -> Result<Prices, api::ApiError> {
-        let opener = match security {
+    async fn ping_socket(&self, req: ops::ping_socket::Request<Self>) -> Result<Prices, api::ApiError> {
+        let opener = match req.security {
             ops::ping_socket::Security::Key(()) => "a service".to_owned(),
             ops::ping_socket::Security::Staff(name) => name,
         };

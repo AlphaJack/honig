@@ -31,6 +31,8 @@ pub(crate) struct Socket {
     pub pointer: String,
     /// The path the handshake goes to, after the base URL: the address, with `{parameter}` templates.
     pub address: String,
+    /// The `{parameter}`s of the address, in order.
+    pub parameters: Vec<Parameter>,
     /// The side the application is.
     pub role: Role,
     /// The schema of the handshake's query, under `components/schemas`.
@@ -50,6 +52,17 @@ pub(crate) struct Socket {
     pub security: Vec<Vec<crate::requirement::Requirement>>,
 }
 
+/// A `{parameter}` of an address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Parameter {
+    /// Its name in the address.
+    pub name: String,
+    /// Its `description`.
+    pub doc: Option<String>,
+    /// The schema of its `enum` under `components/schemas`. `None` when any text goes.
+    pub schema: Option<String>,
+}
+
 /// Returns the sockets of `channels`, their handshake schemas and message unions added to `schemas`.
 pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags: &mut Diagnostics) -> Vec<Socket> {
     let role = role(channels, diags);
@@ -58,6 +71,7 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
     let mut members: Vec<Vec<&Channel>> = vec![];
     for channel in channels {
         let Some((address, query, headers)) = handshake(channel, schemas, diags) else { continue };
+        let parameters = parameters(channel, &address, schemas);
         let at = match sockets.iter().position(|s| s.address == address) {
             Some(at) => at,
             None => {
@@ -66,6 +80,7 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
                     key: channel.key.clone(),
                     pointer: channel.pointer.clone(),
                     address,
+                    parameters,
                     role,
                     query,
                     headers,
@@ -180,6 +195,26 @@ fn handshake(
     };
     let (query, headers) = (schema("query", "Query"), schema("headers", "Headers"));
     Some((address.clone(), query, headers))
+}
+
+/// Returns the `{parameter}`s of `address`, the address of `channel`, each `enum` added to `schemas` as a string
+/// schema named after the channel and the parameter.
+fn parameters(channel: &Channel, address: &str, schemas: &mut Map<String, Value>) -> Vec<Parameter> {
+    let names = address.split('{').skip(1).filter_map(|p| p.split_once('}')).map(|(name, _)| name);
+    names
+        .map(|name| {
+            let declared = channel.parameters.get(name);
+            let doc = declared.and_then(|p| p.get("description")).and_then(Value::as_str).map(str::to_owned);
+            let schema = declared.and_then(|p| p.get("enum")).map(|values| {
+                let mut chars = name.chars();
+                let first = chars.next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default();
+                let schema = format!("{}{first}{}", channel.key, chars.as_str());
+                schemas.insert(schema.clone(), json!({"type": "string", "enum": values}));
+                schema
+            });
+            Parameter { name: name.to_owned(), doc, schema }
+        })
+        .collect()
 }
 
 /// Returns what the handshake of the socket of `channels` asks for: the `security` of their WebSocket server, else the

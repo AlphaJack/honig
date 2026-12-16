@@ -2961,7 +2961,7 @@ pub mod export_ready {
         }
     }
 }
-/// Who opened a connection to `/products/live`.
+/// The handshake of a connection to `/products/live`.
 pub mod catalog_socket {
     pub type Security<A> = <A as super::Schemes>::Bearer;
     #[must_use]
@@ -2975,4 +2975,5 @@ pub mod catalog_socket {
             _ => None,
         }
     }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
 }

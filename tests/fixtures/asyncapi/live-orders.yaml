@@ -9,7 +9,9 @@ servers:
     protocol: wss
 channels:
   orders:
-    address: /v1/orders
+    address: /v1/{region}/orders
+    parameters:
+      region: {enum: [eu, us], description: The region whose orders the connection follows.}
     messages:
       subscribe: {$ref: '#/components/messages/Subscribe'}
       subscribed: {$ref: '#/components/messages/Subscribed'}
