@@ -154,7 +154,7 @@ fn init_then_generate_writes_a_module_that_check_finds_up_to_date() {
     // `--check` stops: a module without its dependencies does not build.
     let add = format!("cargo add honig@={version} --features {}", SHOP.join(","));
     // The dependencies come last as bare commands: the block pastes into a shell.
-    let paste = format!("\n\n{add}\ncargo add serde --features derive\ncargo add serde_json\n");
+    let paste = format!("\n\n{add}\ncargo add serde --features derive\n");
     let (code, _, err) = in_crate(&dir, &["generate", "--check"]);
     assert_eq!(code, Some(2));
     assert!(err.contains("generated code needs these dependencies") && err.ends_with(&paste), "{err}");

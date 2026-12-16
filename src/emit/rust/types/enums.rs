@@ -184,11 +184,6 @@ fn every(
     let names: Vec<proc_macro2::Ident> =
         u.variants.iter().map(|v| super::super::syntax::snake_ident(&v.name)).collect();
     let tys: Vec<TokenStream> = u.variants.iter().map(|v| ty(space, &v.ty, false)).collect();
-    let buffer = if u.variants.iter().any(|v| space.has_decimal(&v.ty)) {
-        quote!(::honig::__private::Content::exact(d)?)
-    } else {
-        quote!(<::honig::__private::Content<'de> as serde::Deserialize>::deserialize(d)?)
-    };
     let data = data();
     quote! {
         #doc
@@ -207,7 +202,7 @@ fn every(
         }
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let v = #buffer;
+                let v = ::honig::__private::Content::exact(d)?;
                 let out = Self { #(#names: v.decode_ref::<#tys>().ok(),)* };
                 if #(out.#names.is_none())&&* {
                     return Err(::honig::__private::fail(::honig::__private::Keyword::AnyOf, "matches no branch of `anyOf`"));
@@ -218,8 +213,8 @@ fn every(
     }
 }
 
-/// Returns `impl Deserialize`. Tagged unions also implement `::honig::__private::TaggedUnion`. So a
-/// discriminator sent first streams straight into the variant.
+/// Returns `impl Deserialize`: the value is buffered as its JSON text ([`::honig::__private::Content::exact`]), and
+/// each branch it tries decodes from that text with the reader of the body.
 pub(super) fn union_deserialize_impl(
     space: &Space<'_>,
     n: &proc_macro2::Ident,
@@ -228,64 +223,13 @@ pub(super) fn union_deserialize_impl(
     memo: bool,
 ) -> TokenStream {
     let de = union_deserialize(space, def, u, memo);
-    let keyword = union_keyword(u);
-    // A buffered number is an `f64`. So a union that contains a `Decimal` decodes from the JSON text instead. An
-    // untagged one pays one parse per branch that it tries. A tagged one parses its tag and then parses the one branch.
-    let exact = u.variants.iter().any(|v| space.has_decimal(&v.ty));
-    let property = match &u.mode {
-        UnionMode::Tagged { property, .. } if !exact => property,
-        UnionMode::Tagged { .. } | UnionMode::ByKind | UnionMode::Untagged | UnionMode::Every => {
-            let buffer = if exact {
-                quote!(::honig::__private::Content::exact(d)?)
-            } else {
-                quote!(<::honig::__private::Content<'de> as serde::Deserialize>::deserialize(d)?)
-            };
-            if memo {
-                return remembered(n, u, &buffer, &de);
-            }
-            return quote! {
-                impl<'de> serde::Deserialize<'de> for #n {
-                    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                        let v = #buffer;
-                        #de
-                    }
-                }
-            };
-        }
-    };
-    let tagged: Vec<_> = u.variants.iter().filter(|v| !v.tags.is_empty()).collect();
-    let all: Vec<_> = tagged.iter().flat_map(|v| v.tags.iter().map(|t| lit(t))).collect();
-    let knows = if all.is_empty() { quote!(false) } else { quote!(matches!(tag, #(#all)|*)) };
-    let arms = tagged.iter().map(|v| {
-        let tags = v.tags.iter().map(|t| lit(t));
-        let (name, t) = (pascal_ident(&v.name), ty(space, &v.ty, false));
-        let read = match holds(space, &v.ty) {
-            Some(h) => quote!(::honig::__private::formats::read::<_, #t, #h>(d)),
-            None => quote!(<#t as serde::Deserialize>::deserialize(d)),
-        };
-        quote!(#(#tags)|* => #read.map(Self::#name),)
-    });
-    let property = lit(property);
-    let tag_arg = if all.is_empty() { quote!(_tag) } else { quote!(tag) };
-    let d_arg = if all.is_empty() { quote!(_d) } else { quote!(d) };
+    if memo {
+        return remembered(n, u, &de);
+    }
     quote! {
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                ::honig::__private::tagged::<D, Self>(d)
-            }
-        }
-        impl<'de> ::honig::__private::TaggedUnion<'de> for #n {
-            const TAG: &'static str = #property;
-            fn knows(#tag_arg: &str) -> bool {
-                #knows
-            }
-            fn from_tag<D: serde::Deserializer<'de>>(#tag_arg: &str, #d_arg: D) -> Result<Self, D::Error> {
-                match #tag_arg {
-                    #(#arms)*
-                    _ => Err(::honig::__private::fail(#keyword, "unknown discriminator")),
-                }
-            }
-            fn from_content(v: ::honig::__private::Content<'de>) -> Result<Self, serde_json::Error> {
+                let v = ::honig::__private::Content::exact(d)?;
                 #de
             }
         }
@@ -294,7 +238,7 @@ pub(super) fn union_deserialize_impl(
 
 /// Returns `impl Deserialize` of an untagged union whose values can contain one another. It decides each value once
 /// ([`::honig::__private::Memo`]): a decision made before tries only the branch that won, or fails as it failed.
-fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &TokenStream) -> TokenStream {
+fn remembered(n: &proc_macro2::Ident, u: &Union, de: &TokenStream) -> TokenStream {
     let keyword = union_keyword(u);
     let arms = u.variants.iter().enumerate().map(|(i, v)| {
         let (name, i) = (pascal_ident(&v.name), proc_macro2::Literal::usize_unsuffixed(i));
@@ -325,7 +269,7 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, buffer: &TokenStream, de: &Toke
         }
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let v = #buffer;
+                let v = ::honig::__private::Content::exact(d)?;
                 let memo = ::honig::__private::Memo::open::<Self>(&v);
                 let decided = memo.recorded();
                 if let Some(Err(e)) = &decided {

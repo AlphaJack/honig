@@ -332,7 +332,7 @@ impl serde::Serialize for ElementsWithAttributesAndTextOkItem {
 }
 impl<'de> serde::Deserialize<'de> for ElementsWithAttributesAndTextOkItem {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = <Content<'de> as serde::Deserialize>::deserialize(d)?;
+        let v = Content::exact(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null

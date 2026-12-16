@@ -2479,7 +2479,7 @@ fn an_inferred_tag_is_a_required_property() {
         let types =
             common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
                 .to_owned();
-        types.contains("TaggedUnion<'de> for Pick")
+        types.contains(r#"v.tag("kind")"#)
     };
     assert!(tagged(true), "a required `kind` tags the union");
     assert!(!tagged(false), "a `kind` that may be absent does not");
@@ -2842,7 +2842,7 @@ fn a_tag_pinned_deep_in_all_of_is_seen_up_to_the_depth_limit() {
             .to_owned()
     };
     let tagged = item(8);
-    assert!(tagged.contains("pub enum Item {") && tagged.contains("TaggedUnion<'de> for Item {"), "{tagged}");
+    assert!(tagged.contains("pub enum Item {") && tagged.contains(r#"v.tag("kind")"#), "{tagged}");
     let counted = item(9);
     assert!(counted.contains("pub struct Item(pub(super) ItemVariants);"), "{counted}");
 }
