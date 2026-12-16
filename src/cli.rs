@@ -11,6 +11,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 use crate::diag::{Diagnostic, Diagnostics, Level};
 use crate::emit::Options;
 use crate::generate::{self, generate_all};
+use crate::json::Pointer;
 use crate::settings;
 
 #[derive(Parser)]
@@ -142,7 +143,7 @@ fn rendered(group: &[&Diagnostic], sources: &mut BTreeMap<String, Option<String>
         report = match line {
             Some((place, line)) => {
                 let mark = AnnotationKind::Primary.span(span(line, place.column));
-                let mark = if d.pointer.is_empty() { mark } else { mark.label(d.pointer.as_str()) };
+                let mark = if d.pointer.is_root() { mark } else { mark.label(d.pointer.as_str()) };
                 let start = usize::try_from(place.line).unwrap_or(usize::MAX);
                 report.element(Snippet::source(line).line_start(start).path(place.file.as_str()).annotation(mark))
             }
@@ -484,7 +485,7 @@ pub fn generate_files(
             crate::error::Error::Io { path: p.to_path_buf(), source }
         })
     };
-    let text = read(path).map_err(|e| Diagnostics(vec![Diagnostic::error("", e.to_string())]))?;
+    let text = read(path).map_err(|e| Diagnostics(vec![Diagnostic::error(Pointer::root(), e.to_string())]))?;
     let refused = |e: crate::error::Error| Diagnostics(vec![settings::diagnostic(&e, &text, path)]);
     let manifest = settings::Manifest::parse(&text).map_err(refused)?;
     let module = *settings::modules(&manifest, path)

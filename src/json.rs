@@ -88,6 +88,77 @@ pub(crate) fn is_scalar(v: &Value) -> bool {
     v.is_string() || v.is_number() || v.is_boolean()
 }
 
+/// A JSON pointer (RFC 6901) into a document, without the leading `#`: `/paths/~1orders/get`. It is built from the
+/// root with `join`, which escapes each token, or parsed from the fragment of a reference.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Pointer(String);
+
+impl Pointer {
+    /// Returns the pointer of the whole document.
+    pub(crate) fn root() -> Self {
+        Self::default()
+    }
+
+    /// Returns the pointer that `text` spells, its tokens already escaped: the fragment of a reference or a literal
+    /// such as `/components/schemas`.
+    pub(crate) fn from_escaped(text: impl Into<String>) -> Self {
+        Self(text.into())
+    }
+
+    /// Returns the escaped text of the pointer.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Returns the tokens of the pointer, unescaped.
+    pub(crate) fn tokens(&self) -> impl Iterator<Item = String> + '_ {
+        self.0.split('/').skip(1).map(unescape_token)
+    }
+
+    /// Returns the pointer without its last token. `None` for the whole document.
+    pub(crate) fn parent(&self) -> Option<Self> {
+        self.0.rsplit_once('/').map(|(parent, _)| Self(parent.to_owned()))
+    }
+
+    /// Returns whether `self` is `base` or under it.
+    pub(crate) fn starts_with(&self, base: &Self) -> bool {
+        self.0.strip_prefix(&base.0).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    }
+
+    /// Returns `self` followed by `rest`, a pointer inside the value at `self`.
+    pub(crate) fn concat(&self, rest: &Self) -> Self {
+        Self(format!("{}{}", self.0, rest.0))
+    }
+
+    /// Returns the key of the entry of `components.<section>` that the pointer is, unescaped. `None` for any other.
+    pub(crate) fn component_key(&self, section: &str) -> Option<String> {
+        let mut tokens = self.tokens();
+        let (Some(components), Some(s), Some(key), None) = (tokens.next(), tokens.next(), tokens.next(), tokens.next())
+        else {
+            return None;
+        };
+        (components == "components" && s == section).then_some(key)
+    }
+
+    /// Returns whether the pointer is the whole document.
+    pub(crate) fn is_root(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::fmt::Display for Pointer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl From<&Self> for Pointer {
+    fn from(p: &Self) -> Self {
+        p.clone()
+    }
+}
+
 /// Escapes one reference token per RFC 6901.
 pub(crate) fn escape_token(token: &str) -> String {
     let mut out = String::with_capacity(token.len());
@@ -112,12 +183,12 @@ pub(crate) fn unescape_token(token: &str) -> String {
 }
 
 /// Appends a token to a pointer.
-pub(crate) fn join(pointer: &str, token: &str) -> String {
-    let mut out = String::with_capacity(pointer.len() + 1 + token.len());
-    out.push_str(pointer);
+pub(crate) fn join(pointer: &Pointer, token: &str) -> Pointer {
+    let mut out = String::with_capacity(pointer.0.len() + 1 + token.len());
+    out.push_str(&pointer.0);
     out.push('/');
     push_token(&mut out, token);
-    out
+    Pointer(out)
 }
 
 /// Keywords that describe a schema and assert nothing about its value.
@@ -164,11 +235,11 @@ pub(crate) fn sorted_text(v: &Value) -> String {
 }
 
 /// Resolves a JSON pointer (without the leading `#`) inside a value.
-pub(crate) fn pointer<'a>(root: &'a Value, ptr: &str) -> Option<&'a Value> {
-    if ptr.is_empty() {
+pub(crate) fn pointer<'a>(root: &'a Value, ptr: &Pointer) -> Option<&'a Value> {
+    if ptr.is_root() {
         return Some(root);
     }
-    let ptr = ptr.strip_prefix('/')?;
+    let ptr = ptr.0.strip_prefix('/')?;
     let mut cur = root;
     for raw in ptr.split('/') {
         let token = unescape_token(&percent_decode(raw));
@@ -202,9 +273,9 @@ pub(crate) struct Doc {
     /// The whole document.
     pub root: Value,
     /// `$anchor` / `$dynamicAnchor` name to pointer of the schema declaring it.
-    anchors: BTreeMap<String, String>,
+    anchors: BTreeMap<String, Pointer>,
     /// Absolute `$id` to pointer.
-    ids: BTreeMap<String, String>,
+    ids: BTreeMap<String, Pointer>,
     self_uri: Option<String>,
     /// The text of each `externalValue` loaded at load time or why it could not be loaded.
     pub externals: Externals,
@@ -219,7 +290,7 @@ impl Doc {
         let mut anchors = BTreeMap::new();
         let mut ids = BTreeMap::new();
         // `$anchor`, `$dynamicAnchor` and `$id` outside data, each with the pointer of its object.
-        each_object(&root, "", "", &mut |o, ptr| {
+        each_object(&root, &Pointer::root(), "", &mut |o, ptr| {
             for key in ["$anchor", "$dynamicAnchor"] {
                 if let Some(a) = o.get(key).and_then(Value::as_str) {
                     anchors.entry(a.to_owned()).or_insert_with(|| ptr.to_owned());
@@ -234,19 +305,19 @@ impl Doc {
     }
 
     /// Turns a `$ref` string into a local JSON pointer if it points into this document.
-    pub(crate) fn local_pointer(&self, reference: &str) -> Option<String> {
+    pub(crate) fn local_pointer(&self, reference: &str) -> Option<Pointer> {
         let (base, frag) = match reference.split_once('#') {
             Some((b, f)) => (b, f),
             None => (reference, ""),
         };
         let prefix = if base.is_empty() || self.self_uri.as_deref().is_some_and(|s| s.trim_end_matches('#') == base) {
-            String::new()
+            Pointer::root()
         } else {
             let p = self.ids.get(base)?;
             p.clone()
         };
         if frag.is_empty() || frag.starts_with('/') {
-            Some(format!("{prefix}{frag}"))
+            Some(Pointer(format!("{prefix}{frag}")))
         } else {
             self.anchors.get(&percent_decode(frag)).cloned()
         }
@@ -258,9 +329,9 @@ impl Doc {
     pub(crate) fn follow_refs(
         &self,
         mut v: Value,
-        mut ptr: String,
+        mut ptr: Pointer,
         mut hop: impl FnMut(&Value, &mut Value),
-    ) -> Option<(Value, String)> {
+    ) -> Option<(Value, Pointer)> {
         let mut seen = BTreeSet::new();
         while let Some(r) = v.get("$ref").and_then(Value::as_str) {
             ptr = self.local_pointer(r)?;
@@ -313,65 +384,65 @@ impl Doc {
 
 /// Calls `f` with every object of `v` that is not data (examples, enums, defaults) and its pointer, an object before
 /// what it contains. `ptr` is the pointer of `v`, and `parent` the key that `v` is under.
-pub(crate) fn each_object(v: &Value, ptr: &str, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &str)) {
-    fn go(v: &Value, ptr: &mut String, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &str)) {
-        let len = ptr.len();
+pub(crate) fn each_object(v: &Value, ptr: &Pointer, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &Pointer)) {
+    fn go(v: &Value, ptr: &mut Pointer, parent: &str, f: &mut dyn FnMut(&Map<String, Value>, &Pointer)) {
+        let len = ptr.0.len();
         match v {
             Value::Object(o) => {
                 f(o, ptr);
                 for (k, c) in o.iter().filter(|(k, _)| !is_data(parent, k)) {
-                    ptr.push('/');
-                    push_token(ptr, k);
+                    ptr.0.push('/');
+                    push_token(&mut ptr.0, k);
                     go(c, ptr, k, f);
-                    ptr.truncate(len);
+                    ptr.0.truncate(len);
                 }
             }
             Value::Array(a) => {
                 for (i, c) in a.iter().enumerate() {
-                    ptr.push('/');
-                    ptr.push_str(&i.to_string());
+                    ptr.0.push('/');
+                    ptr.0.push_str(&i.to_string());
                     go(c, ptr, parent, f);
-                    ptr.truncate(len);
+                    ptr.0.truncate(len);
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
         }
     }
-    go(v, &mut ptr.to_owned(), parent, f);
+    go(v, &mut ptr.clone(), parent, f);
 }
 
 /// Calls `f` as [`each_object`] does, with each object to change. `f` changes an object before its children are
 /// visited.
 pub(crate) fn each_object_mut(
     v: &mut Value,
-    ptr: &str,
+    ptr: &Pointer,
     parent: &str,
-    f: &mut dyn FnMut(&mut Map<String, Value>, &str),
+    f: &mut dyn FnMut(&mut Map<String, Value>, &Pointer),
 ) {
-    fn go(v: &mut Value, ptr: &mut String, parent: &str, f: &mut dyn FnMut(&mut Map<String, Value>, &str)) {
-        let len = ptr.len();
+    fn go(v: &mut Value, ptr: &mut Pointer, parent: &str, f: &mut dyn FnMut(&mut Map<String, Value>, &Pointer)) {
+        let len = ptr.0.len();
         match v {
             Value::Object(o) => {
                 f(o, ptr);
                 for (k, c) in o.iter_mut().filter(|(k, _)| !is_data(parent, k)) {
-                    ptr.push('/');
-                    push_token(ptr, k);
+                    ptr.0.push('/');
+                    push_token(&mut ptr.0, k);
                     go(c, ptr, k, f);
-                    ptr.truncate(len);
+                    ptr.0.truncate(len);
                 }
             }
             Value::Array(a) => {
                 for (i, c) in a.iter_mut().enumerate() {
-                    ptr.push('/');
-                    ptr.push_str(&i.to_string());
+                    ptr.0.push('/');
+                    ptr.0.push_str(&i.to_string());
                     go(c, ptr, parent, f);
-                    ptr.truncate(len);
+                    ptr.0.truncate(len);
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
         }
     }
-    go(v, &mut ptr.to_owned(), parent, f);
+    go(v, &mut ptr.clone(), parent, f);
 }
 
 /// Returns a keyword's non-negative integer. `2.0` counts as `2` (2020-12: a number with a zero fraction is an
@@ -456,7 +527,7 @@ mod tests {
             "properties": {"example": {}},
         });
         let mut seen = vec![];
-        each_object(&doc, "", "", &mut |_, ptr| seen.push(ptr.to_owned()));
+        each_object(&doc, &Pointer::root(), "", &mut |_, ptr| seen.push(ptr.to_string()));
         assert_eq!(seen, ["", "/a~1b", "/a~1b/items/0", "/properties", "/properties/example"]);
     }
 
@@ -469,8 +540,8 @@ mod tests {
 
     #[test]
     fn pointer_escaping_roundtrips() {
-        assert_eq!(join("", "/orders/{id}"), "/~1orders~1{id}");
-        assert_eq!(join("/a", "x~y"), "/a/x~0y");
+        assert_eq!(join(&Pointer::from_escaped(""), "/orders/{id}"), Pointer::from_escaped("/~1orders~1{id}"));
+        assert_eq!(join(&Pointer::from_escaped("/a"), "x~y"), Pointer::from_escaped("/a/x~0y"));
         assert_eq!(unescape_token("~1orders~0x"), "/orders~x");
     }
 
@@ -497,10 +568,10 @@ mod tests {
     #[test]
     fn an_array_index_is_only_its_plain_digits() {
         let doc = json!({"a": [10, 11]});
-        assert_eq!(pointer(&doc, "/a/0"), Some(&json!(10)));
-        assert_eq!(pointer(&doc, "/a/1"), Some(&json!(11)));
+        assert_eq!(pointer(&doc, &Pointer::from_escaped("/a/0")), Some(&json!(10)));
+        assert_eq!(pointer(&doc, &Pointer::from_escaped("/a/1")), Some(&json!(11)));
         for index in ["01", "+1", "00", "-0", " 1", "1 "] {
-            assert_eq!(pointer(&doc, &format!("/a/{index}")), None, "{index}");
+            assert_eq!(pointer(&doc, &Pointer::from_escaped(format!("/a/{index}"))), None, "{index}");
         }
     }
 

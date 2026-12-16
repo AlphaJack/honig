@@ -13,6 +13,7 @@ use crate::ir::Api;
 use crate::ir::http::{HeaderCodec, Location, Operation, Param};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{Kind, Leaf, Ty};
+use crate::json::Pointer;
 
 /// Returns every parameter's `serializedValue` check.
 pub(crate) fn wire_checks(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
@@ -45,7 +46,7 @@ pub(crate) fn wire_fn() -> TokenStream {
 pub(crate) fn wire_check(
     p: &Param,
     t: &TokenStream,
-    at: &str,
+    at: &Pointer,
     v: &serde_json::Value,
     want: &str,
 ) -> Option<TokenStream> {
@@ -79,7 +80,7 @@ pub(crate) fn wire_check(
             c.join("; ")
         }),
     };
-    let (at, text, want) = (lit(at), lit(&v.to_string()), lit(want));
+    let (at, text, want) = (lit(at.as_str()), lit(&v.to_string()), lit(want));
     Some(quote! {
         let got = serde_json::from_str::<#t>(#text)
             .map_err(|e| ::honig::ClientError::Encode(e.to_string()))
@@ -93,7 +94,7 @@ pub(crate) fn wire_check(
 pub(crate) fn documented_examples<'a>(
     api: &'a Api,
     space: &Space<'a>,
-) -> Vec<(&'a String, TokenStream, &'a serde_json::Value, bool)> {
+) -> Vec<(&'a Pointer, TokenStream, &'a serde_json::Value, bool)> {
     let mut out = vec![];
     for def in &space.types.defs {
         if matches!(
@@ -230,7 +231,7 @@ fn xml_rows(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<TokenStream>
     let (mut shaped, mut rooted) = (vec![], vec![]);
     let contents = api.http.operations.iter().flat_map(Operation::contents);
     for (c, (at, data, text)) in contents.flat_map(|c| c.serialized.iter().map(move |s| (c, s))) {
-        let (t, at, data, text) = (ty(space, &c.ty, true), lit(at), lit(&data.to_string()), lit(text));
+        let (t, at, data, text) = (ty(space, &c.ty, true), lit(at.as_str()), lit(&data.to_string()), lit(text));
         match xml_root(space, c) {
             Some(root) => rooted.push(quote!((#at, #data, #text, xml_root::<#t>, #root))),
             None => shaped.push(quote!((#at, #data, #text, xml::<#t>))),
@@ -254,7 +255,7 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
             uses_value = true;
             quote!(value::<#t>)
         };
-        let (at, json) = (lit(at), lit(&v.to_string()));
+        let (at, json) = (lit(at.as_str()), lit(&v.to_string()));
         rows.push(quote!((#at, #json, #check)));
     }
     let (xmls, rooted) = xml_rows(api, space);

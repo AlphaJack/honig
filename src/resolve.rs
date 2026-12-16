@@ -12,7 +12,8 @@ use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
 use crate::error::Error;
-use crate::json::{escape_token, is_data, pointer};
+use crate::json::Pointer;
+use crate::json::{is_data, join, pointer};
 use crate::walk::{self, Obj, Visit};
 
 /// Can the generator fetch `http(s)` refs: built with `remote-refs` for `x86_64` or `aarch64`?
@@ -64,7 +65,8 @@ impl<'a> Base<'a> {
 
     /// Parses the YAML or JSON file at `path`, read with [`Base::read`].
     pub(crate) fn load(self, path: &Path) -> Result<(Value, crate::parse::Format), crate::diag::Diagnostic> {
-        let text = (self.read)(path).map_err(|e| crate::diag::Diagnostic::error("", format!("cannot open {e}")))?;
+        let text = (self.read)(path)
+            .map_err(|e| crate::diag::Diagnostic::error(Pointer::root(), format!("cannot open {e}")))?;
         crate::parse::parse_str(&text).map_err(|e| e.in_file(path))
     }
 
@@ -108,13 +110,13 @@ pub(crate) fn bundle_with(mut root: Value, base: Base<'_>, diags: &mut Diagnosti
         let existing: Vec<(String, String)> = ["parameters", "requestBodies", "responses", "headers"]
             .iter()
             .flat_map(|k| {
-                (layout.section(k).and_then(|s| root.pointer(&s)).and_then(Value::as_object).into_iter())
+                (layout.section(k).and_then(|s| root.pointer(s.as_str())).and_then(Value::as_object).into_iter())
                     .flat_map(|m| m.keys().map(|n| ((*k).to_owned(), n.clone())))
             })
             .collect();
         let mut hoist =
             Hoist { layout, base, cache: b.cache, diags: b.diags, names: &mut hoisted_names, existing, new: vec![] };
-        changed |= hoist.run(&mut root, "", "", "");
+        changed |= hoist.run(&mut root, "", "", &Pointer::root());
         let hoisted = std::mem::take(&mut hoist.new);
         for (kind, name, value) in hoisted {
             if let Some(map) = layout.section_mut(&mut root, kind) {
@@ -210,7 +212,7 @@ fn security_scheme_uris(
             name
         };
         let Some(name) = name else { continue };
-        if let Some(Value::Object(req)) = root.pointer_mut(&ptr) {
+        if let Some(Value::Object(req)) = root.pointer_mut(ptr.as_str()) {
             // Renaming would replace the scopes of the entry that already has this name. Same scopes lose nothing.
             // Different ones are an error, which refuses generation: the key goes, so nothing else reports it.
             let same = req.get(&name).is_some_and(|own| req.get(&key) == Some(own));
@@ -304,7 +306,7 @@ fn load(
     base: Base<'_>,
     cache: &mut BTreeMap<PathBuf, Value>,
     diags: &mut Diagnostics,
-    at: &str,
+    at: &Pointer,
 ) -> Option<Value> {
     if let Some(v) = cache.get(path) {
         return Some(v.clone());
@@ -345,7 +347,7 @@ fn load(
 /// Rewrites relative refs inside a value copied from `file` so they stay
 /// correct once the value lives in the root document.
 fn rebase(v: &mut Value, file: &str) {
-    crate::json::each_object_mut(v, "", "", &mut |o, _| {
+    crate::json::each_object_mut(v, &Pointer::root(), "", &mut |o, _| {
         // `$dynamicRef` too: in a fetched document it refers to that document as `$ref` does.
         for key in ["$ref", "$dynamicRef"] {
             if let Some(Value::String(r)) = o.get_mut(key) {
@@ -364,7 +366,7 @@ fn fetch(
     base: Base<'_>,
     cache: &mut BTreeMap<PathBuf, Value>,
     diags: &mut Diagnostics,
-    at: &str,
+    at: &Pointer,
 ) -> Option<Value> {
     let (file, frag) = r.split_once('#').unwrap_or((r, ""));
     let path = base.path(file);
@@ -372,7 +374,7 @@ fn fetch(
     // A fragment that is no pointer refers to an `$anchor` of the document.
     let anchored =
         (!frag.is_empty() && !frag.starts_with('/')).then(|| crate::schema_ids::anchor(&doc, frag)).flatten();
-    let Some(target) = pointer(&doc, anchored.as_deref().unwrap_or(frag)) else {
+    let Some(target) = pointer(&doc, &anchored.unwrap_or_else(|| Pointer::from_escaped(frag))) else {
         diags.error(at, format!("`{r}` does not resolve"));
         return None;
     };
@@ -392,7 +394,7 @@ struct Bundler<'a> {
 }
 
 impl Visit for Bundler<'_> {
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         // An external `$dynamicRef` is bundled like a `$ref`: its target becomes a component and keeps its
         // `$dynamicAnchor`, so the reference stays bookended.
         let keyword = if s.get("$ref").is_some() { "$ref" } else { "$dynamicRef" };
@@ -473,7 +475,7 @@ fn adopt_component_files(
     let mut changed = false;
     for kind in ADOPTED {
         let Some(at) = layout.section(kind) else { continue };
-        let Some(section) = root.pointer_mut(&at) else { continue };
+        let Some(section) = root.pointer_mut(at.as_str()) else { continue };
         if let Some(r) = single_external_ref(section, base) {
             *section = fetch(&r, base, cache, diags, &at).unwrap_or_else(|| json!({}));
             changed = true;
@@ -481,7 +483,7 @@ fn adopt_component_files(
         let Some(entries) = section.as_object_mut() else { continue };
         for (name, entry) in entries.iter_mut() {
             let Some(r) = single_external_ref(entry, base) else { continue };
-            let at = format!("{at}/{}", escape_token(name));
+            let at = join(&at, name);
             if let Some(target) = fetch(&r, base, cache, diags, &at) {
                 let key = canonical_key(&r, base);
                 if kind == "schemas" {
@@ -534,7 +536,7 @@ struct Hoist<'a> {
 impl Hoist<'_> {
     /// Hoists the external refs inside `v`, at `ptr`. The value of an `x-` extension is opaque: a `$ref` inside it is no
     /// Reference Object, so it is not loaded.
-    fn run(&mut self, v: &mut Value, container: &str, key: &str, ptr: &str) -> bool {
+    fn run(&mut self, v: &mut Value, container: &str, key: &str, ptr: &Pointer) -> bool {
         let mut changed = false;
         match v {
             Value::Object(o) => {
@@ -559,7 +561,7 @@ impl Hoist<'_> {
                     {
                         for (name, example) in examples.iter_mut() {
                             if let Some(r) = example.as_object().and_then(|e| self.external_ref(e)) {
-                                let at = crate::json::join(&crate::json::join(ptr, k), name);
+                                let at = join(&join(ptr, k), name);
                                 *example =
                                     fetch(&r, self.base, self.cache, self.diags, &at).unwrap_or_else(|| json!({}));
                                 changed = true;
@@ -568,14 +570,14 @@ impl Hoist<'_> {
                         continue;
                     }
                     if !is_data(key, k) && !k.starts_with("x-") {
-                        changed |= self.run(c, key, k, &crate::json::join(ptr, k));
+                        changed |= self.run(c, key, k, &join(ptr, k));
                     }
                 }
             }
             Value::Array(a) => {
                 // Elements live in the array named `key` (`parameters: [...]`).
                 for (i, c) in a.iter_mut().enumerate() {
-                    changed |= self.run(c, key, key, &crate::json::join(ptr, &i.to_string()));
+                    changed |= self.run(c, key, key, &join(ptr, &i.to_string()));
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -589,7 +591,7 @@ impl Hoist<'_> {
     }
 
     /// Names of the component that contains the target of `r`. It is fetched once.
-    fn component(&mut self, r: &str, kind: &'static str, ptr: &str) -> Option<String> {
+    fn component(&mut self, r: &str, kind: &'static str, ptr: &Pointer) -> Option<String> {
         let key = canonical_key(r, self.base);
         if let Some((k, name)) = self.names.get(&key)
             && *k == kind
@@ -630,26 +632,26 @@ impl Layout {
     }
 
     /// Returns JSON pointer of the section containing `kind`; `None` when the version has none.
-    fn section(self, kind: &str) -> Option<String> {
+    fn section(self, kind: &str) -> Option<Pointer> {
         match (self.v20, kind) {
-            (false, _) => Some(format!("/components/{kind}")),
-            (true, "schemas") => Some("/definitions".to_owned()),
-            (true, "parameters" | "responses") => Some(format!("/{kind}")),
+            (false, _) => Some(join(&Pointer::from_escaped("/components"), kind)),
+            (true, "schemas") => Some(Pointer::from_escaped("/definitions")),
+            (true, "parameters" | "responses") => Some(join(&Pointer::root(), kind)),
             (true, _) => None,
         }
     }
 
     /// Returns `$ref` to component `name` of `kind`.
     fn reference(self, kind: &str, name: &str) -> String {
-        let section = self.section(kind).unwrap_or_else(|| format!("/components/{kind}"));
-        format!("#{section}/{}", escape_token(name))
+        let section = self.section(kind).unwrap_or_else(|| join(&Pointer::from_escaped("/components"), kind));
+        format!("#{}", join(&section, name))
     }
 
     /// Returns the section that contains `kind` in the document at `root`. It is created when missing.
     fn section_mut<'d>(self, root: &'d mut Value, kind: &str) -> Option<&'d mut Map<String, Value>> {
         let section = self.section(kind)?;
         let mut cur = root;
-        for token in section.split('/').skip(1) {
+        for token in section.tokens() {
             cur = cur.as_object_mut()?.entry(token).or_insert(json!({}));
         }
         cur.as_object_mut()

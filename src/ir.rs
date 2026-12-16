@@ -187,8 +187,8 @@ fn known_dialect(uri: &str) -> bool {
 /// Warns about a `jsonSchemaDialect` or `$schema` that the generator does not support.
 /// Also warn about `$vocabulary`. Schemas are always interpreted with the OAS dialect.
 fn dialects(root: &serde_json::Value, diags: &mut Diagnostics) {
-    crate::json::each_object(root, "", "", &mut |o, ptr| {
-        for key in ["jsonSchemaDialect", "$schema"].iter().filter(|k| ptr.is_empty() || **k == "$schema") {
+    crate::json::each_object(root, &crate::json::Pointer::root(), "", &mut |o, ptr| {
+        for key in ["jsonSchemaDialect", "$schema"].iter().filter(|k| ptr.is_root() || **k == "$schema") {
             if let Some(uri) = o.get(*key).and_then(serde_json::Value::as_str).filter(|u| !known_dialect(u)) {
                 diags.warning(
                     crate::json::join(ptr, key),

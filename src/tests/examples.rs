@@ -2,6 +2,7 @@
 //! every form: `value`, `dataValue`, `serializedValue` and `externalValue`.
 
 use super::common;
+use crate::json::Pointer;
 
 use serde_json::{Value, json};
 
@@ -38,7 +39,7 @@ fn param_spec(examples: &Value) -> Value {
 }
 
 /// Examples of the request body and the diagnostics.
-fn body_examples(examples: &Value, files: &[(&str, &Value)]) -> (Vec<(String, Value)>, Vec<String>) {
+fn body_examples(examples: &Value, files: &[(&str, &Value)]) -> (Vec<(Pointer, Value)>, Vec<String>) {
     let (api, diags) = common::build(&body_spec(examples), files);
     let body = api.http.operations[0].body.as_ref().expect("body");
     (body.contents[0].examples.clone(), diags)
@@ -66,7 +67,7 @@ fn external_value_is_read_relative_to_the_description() {
     let honey = json!({"name": "Honey"});
     let (ex, diags) = body_examples(&json!({"honey": {"externalValue": "honey.json"}}), &[("honey.json", &honey)]);
     assert_eq!(ex.len(), 1, "{diags:#?}");
-    assert!(ex[0].0.ends_with("/examples/honey/externalValue"), "{ex:?}");
+    assert!(ex[0].0.as_str().ends_with("/examples/honey/externalValue"), "{ex:?}");
     assert_eq!(ex[0].1, honey);
 }
 
@@ -95,7 +96,7 @@ fn serialized_parameter_examples_keep_their_wire_form() {
     let p = &api.http.operations[0].params[0];
     assert_eq!(p.serialized.len(), 1, "{:?}", p.serialized);
     let (at, value, wire) = &p.serialized[0];
-    assert!(at.ends_with("/examples/two/serializedValue"), "{at}");
+    assert!(at.as_str().ends_with("/examples/two/serializedValue"), "{at}");
     assert_eq!(value, &json!(["a", "b"]));
     assert_eq!(wire, "tags=a|b");
 }

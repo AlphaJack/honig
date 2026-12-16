@@ -13,14 +13,14 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::ir::types::scc;
-use crate::json::{Doc, array, escape_token, is_data, join, percent_decode, pointer, unescape_token};
+use crate::json::{Doc, Pointer, array, escape_token, is_data, join, percent_decode, pointer, unescape_token};
 
 /// A `$ref` that a schema applies to its own value.
 struct Edge {
     /// The pointer of the schema that the `$ref` refers to.
-    to: String,
+    to: Pointer,
     /// The pointer of the `$ref`.
-    at: String,
+    at: Pointer,
     /// `oneOf`, `not` or `if` when the `$ref` lies under one: the keyword negates or counts what the `$ref` accepts.
     through: Option<&'static str>,
 }
@@ -58,7 +58,7 @@ pub(crate) fn cut(root: &mut Value, diags: &mut Diagnostics) {
 }
 
 /// Returns the `$ref`s that each schema a `$ref` refers to applies to its own value.
-fn graph(doc: &Doc) -> BTreeMap<String, Vec<Edge>> {
+fn graph(doc: &Doc) -> BTreeMap<Pointer, Vec<Edge>> {
     let mut targets = BTreeSet::new();
     references(&doc.root, "", &mut |r| {
         if let Some(p) = doc.local_pointer(r) {
@@ -91,7 +91,7 @@ fn references(v: &Value, parent: &str, f: &mut dyn FnMut(&str)) {
 }
 
 /// Collects the `$ref`s that `s` at `at` applies to its own value into `out`.
-fn edges(doc: &Doc, s: &Value, at: &str, through: Option<&'static str>, out: &mut Vec<Edge>) {
+fn edges(doc: &Doc, s: &Value, at: &Pointer, through: Option<&'static str>, out: &mut Vec<Edge>) {
     let Some(o) = s.as_object() else { return };
     if let Some(to) = o.get("$ref").and_then(Value::as_str).and_then(|r| doc.local_pointer(r)) {
         out.push(Edge { to, at: join(at, "$ref"), through });
@@ -103,7 +103,7 @@ fn edges(doc: &Doc, s: &Value, at: &str, through: Option<&'static str>, out: &mu
 }
 
 /// Returns the subschemas of `o` at `at` that apply to the same value, with their keyword and pointer.
-fn in_place<'a>(o: &'a Map<String, Value>, at: &str) -> Vec<(&'static str, String, &'a Value)> {
+fn in_place<'a>(o: &'a Map<String, Value>, at: &Pointer) -> Vec<(&'static str, Pointer, &'a Value)> {
     let mut out = vec![];
     for key in ["allOf", "anyOf", "oneOf"] {
         let base = join(at, key);
@@ -120,8 +120,8 @@ fn in_place<'a>(o: &'a Map<String, Value>, at: &str) -> Vec<(&'static str, Strin
 }
 
 /// Returns the groups of schemas that apply each other to the same value in a cycle.
-fn cycles(graph: &BTreeMap<String, Vec<Edge>>) -> Vec<BTreeSet<String>> {
-    let keys: Vec<&String> = graph.keys().collect();
+fn cycles(graph: &BTreeMap<Pointer, Vec<Edge>>) -> Vec<BTreeSet<Pointer>> {
+    let keys: Vec<&Pointer> = graph.keys().collect();
     let id: BTreeMap<&str, usize> = keys.iter().enumerate().map(|(i, k)| (k.as_str(), i)).collect();
     let next: Vec<Vec<usize>> =
         (graph.values()).map(|edges| edges.iter().filter_map(|e| id.get(e.to.as_str()).copied()).collect()).collect();
@@ -146,7 +146,7 @@ const ANNOTATIONS: [&str; 3] = ["title", "description", "$comment"];
 /// into the group or applies none to the value. Each member then accepts what any branch without such a `$ref`
 /// accepts, once each. The first member gets that meaning and each other member a `$ref` to it, so the group grows
 /// with its size and not its square. `None` for any other group, and for one without such a branch.
-fn union(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Option<Vec<(String, Value)>> {
+fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Option<Vec<(Pointer, Value)>> {
     let mut branches = vec![];
     let mut stripped = vec![];
     let mut back = vec![];
@@ -172,7 +172,7 @@ fn union(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Option
         }
     }
     let first = group.first()?;
-    let annotations = |p: &str| -> Map<String, Value> {
+    let annotations = |p: &Pointer| -> Map<String, Value> {
         let o = pointer(&doc.root, p).and_then(Value::as_object).cloned().unwrap_or_default();
         o.into_iter().filter(|(k, _)| ANNOTATIONS.contains(&k.as_str())).collect()
     };
@@ -201,14 +201,14 @@ fn union(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Option
 const COPIES: usize = 4096;
 
 /// Returns each schema of `group` with its least meaning and reports what was cut.
-fn least(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Vec<(String, Value)> {
+fn least(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Vec<(Pointer, Value)> {
     let mut e = Expansion { doc, group, cuts: BTreeSet::new(), left: COPIES, exhausted: false };
     let mut out = vec![];
     for p in group {
         let own = pointer(&doc.root, p).cloned().unwrap_or(Value::Bool(true));
         let least = e.expand(&own, p, &mut vec![p.clone()]);
         if e.exhausted {
-            let first = group.first().map_or("", String::as_str);
+            let first = group.first().cloned().unwrap_or_default();
             diags.error(
                 first,
                 format!(
@@ -238,9 +238,9 @@ fn least(doc: &Doc, group: &BTreeSet<String>, diags: &mut Diagnostics) -> Vec<(S
 /// The expansion of the schemas of one group.
 struct Expansion<'d> {
     doc: &'d Doc,
-    group: &'d BTreeSet<String>,
+    group: &'d BTreeSet<Pointer>,
     /// The pointer of each `$ref` cut.
-    cuts: BTreeSet<String>,
+    cuts: BTreeSet<Pointer>,
     /// How many copies may still be inlined.
     left: usize,
     /// Whether one more copy was needed than [`COPIES`].
@@ -250,7 +250,7 @@ struct Expansion<'d> {
 impl Expansion<'_> {
     /// Returns `s` at `at` with each `$ref` into the group replaced by the schema that it refers to, and each one back
     /// to a schema of `path` cut. `None` when `s` then accepts no value, or when no copy is left.
-    fn expand(&mut self, s: &Value, at: &str, path: &mut Vec<String>) -> Option<Value> {
+    fn expand(&mut self, s: &Value, at: &Pointer, path: &mut Vec<Pointer>) -> Option<Value> {
         let Some(o) = s.as_object() else { return Some(s.clone()) };
         let mut out = o.clone();
         let mut all = vec![];
@@ -326,8 +326,8 @@ fn without_ids(mut s: Value) -> Value {
 }
 
 /// Returns `p` as `serde_json` reads a pointer: each token percent-decoded and escaped once.
-fn canonical(p: &str) -> String {
-    p.split('/').map(|t| escape_token(&unescape_token(&percent_decode(t)))).collect::<Vec<_>>().join("/")
+fn canonical(p: &Pointer) -> String {
+    p.as_str().split('/').map(|t| escape_token(&unescape_token(&percent_decode(t)))).collect::<Vec<_>>().join("/")
 }
 
 #[cfg(test)]

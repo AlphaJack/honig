@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::json::{Doc, Externals};
 use crate::spec::OpenApi;
 use crate::{resolve, spec, upgrade, validate};
@@ -46,7 +47,7 @@ pub(crate) fn load_str(text: &str) -> Loaded {
     match crate::parse::parse_str(text) {
         Ok((v, _)) => process(v, resolve::Base::new(None), diagnostics),
         Err(e) => {
-            diagnostics.push(crate::diag::Diagnostic::error("", e.message));
+            diagnostics.push(crate::diag::Diagnostic::error(Pointer::root(), e.message));
             Loaded::failed(diagnostics)
         }
     }
@@ -95,12 +96,12 @@ fn place(diagnostics: &mut Diagnostics, files: &[&PathBuf], single: bool, read: 
     for (i, file) in files.iter().enumerate() {
         let own = |d: &crate::diag::Diagnostic| {
             d.place.is_none()
-                && match d.pointer.split_once('#') {
-                    Some((name, _)) => Path::new(name) == file.as_path(),
+                && match &d.file {
+                    Some(name) => Path::new(&**name) == file.as_path(),
                     None => single && i == 0,
                 }
         };
-        let pointers: Vec<&str> = diagnostics.iter().filter(|d| own(d)).map(|d| d.pointer.as_str()).collect();
+        let pointers: Vec<&Pointer> = diagnostics.iter().filter(|d| own(d)).map(|d| &d.pointer).collect();
         if pointers.is_empty() {
             continue;
         }
@@ -143,7 +144,7 @@ fn apply_overlay(doc: &mut Value, o: &Value, file: &Path, diags: &mut Diagnostic
 #[cfg(not(feature = "overlays"))]
 fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics) {
     diags.push(crate::diag::Diagnostic::error(
-        "",
+        Pointer::root(),
         format!(
             "{}: this build cannot apply overlays: it was installed without the default `overlays` feature",
             file.display()

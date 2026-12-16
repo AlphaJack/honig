@@ -7,7 +7,7 @@ use super::refs::resolve_value;
 use super::types::Builder;
 use crate::ir::names::Name;
 use crate::json;
-use crate::json::escape_token;
+use crate::json::{Pointer, join};
 
 /// A security scheme.
 #[derive(Debug, Clone)]
@@ -77,7 +77,8 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
     };
     let mut out = vec![];
     for (name, s) in defs {
-        let Some((s, _)) = resolve_value(b, s, &format!("/components/securitySchemes/{}", escape_token(name))) else {
+        let Some((s, _)) = resolve_value(b, s, &join(&Pointer::from_escaped("/components/securitySchemes"), name))
+        else {
             continue;
         };
         let kind = match s.get("type").and_then(Value::as_str) {
@@ -143,7 +144,7 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
             pair.sort_unstable();
             let [first, second] = pair;
             b.diags.error(
-                format!("/components/securitySchemes/{}", escape_token(second)),
+                join(&Pointer::from_escaped("/components/securitySchemes"), second),
                 format!("security schemes `{first}` and `{second}` map to the same item in Rust: rename one"),
             );
         }
@@ -168,16 +169,12 @@ pub(crate) fn one_variant_per_scope(b: &mut Builder<'_>, schemes: &[SecuritySche
             if let Some(first) = seen.insert(Name::new(name).key(), name) {
                 // At the second scope, in the flow that declares it; at the scheme for one that only a requirement
                 // lists.
-                let at = format!("/components/securitySchemes/{}", escape_token(&scheme.name));
-                let flows = json::pointer(&b.doc.root, &format!("{at}/flows")).and_then(Value::as_object);
-                let flow = flows
-                    .into_iter()
-                    .flatten()
-                    .find(|(_, f)| f.pointer(&format!("/scopes/{}", escape_token(name))).is_some());
-                let at = flow.map_or_else(
-                    || at.clone(),
-                    |(f, _)| format!("{at}/flows/{}/scopes/{}", escape_token(f), escape_token(name)),
-                );
+                let at = join(&Pointer::from_escaped("/components/securitySchemes"), &scheme.name);
+                let flows = json::pointer(&b.doc.root, &join(&at, "flows")).and_then(Value::as_object);
+                let flow =
+                    flows.into_iter().flatten().find(|(_, f)| f.get("scopes").and_then(|s| s.get(name)).is_some());
+                let at = flow
+                    .map_or_else(|| at.clone(), |(f, _)| join(&join(&join(&join(&at, "flows"), f), "scopes"), name));
                 b.diags.error(
                     at,
                     format!("the scopes `{first}` and `{name}` are one variant of its scope enum (`{}`)", scheme.name),

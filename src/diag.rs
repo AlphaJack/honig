@@ -3,6 +3,8 @@
 
 use std::fmt;
 
+use crate::json::Pointer;
+
 /// Severity of a diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[non_exhaustive]
@@ -59,7 +61,9 @@ pub struct Diagnostic {
     /// How serious it is.
     pub level: Level,
     /// RFC 6901 JSON pointer into the source document such as `/paths/~1orders/get`.
-    pub pointer: String,
+    pub pointer: Pointer,
+    /// The file that the pointer is in when it is not the description: an overlay, or a document that `merge` joins.
+    pub file: Option<Box<str>>,
     /// What is wrong for humans.
     pub message: String,
     /// The file and the line of the pointer, or of the text that does not parse.
@@ -70,13 +74,27 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     /// Returns an error at `pointer`.
-    pub fn error(pointer: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { level: Level::Error, pointer: pointer.into(), message: message.into(), place: None, refuses: false }
+    pub fn error(pointer: impl Into<Pointer>, message: impl Into<String>) -> Self {
+        Self {
+            level: Level::Error,
+            pointer: pointer.into(),
+            file: None,
+            message: message.into(),
+            place: None,
+            refuses: false,
+        }
     }
 
     /// Returns a warning at `pointer`.
-    pub fn warning(pointer: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { level: Level::Warning, pointer: pointer.into(), message: message.into(), place: None, refuses: false }
+    pub fn warning(pointer: impl Into<Pointer>, message: impl Into<String>) -> Self {
+        Self {
+            level: Level::Warning,
+            pointer: pointer.into(),
+            file: None,
+            message: message.into(),
+            place: None,
+            refuses: false,
+        }
     }
 }
 
@@ -86,10 +104,10 @@ impl fmt::Display for Diagnostic {
         if let Some(place) = &self.place {
             write!(f, "{place}: ")?;
         }
-        match (self.pointer.as_str(), &self.place) {
+        match (self.location().as_str(), &self.place) {
             ("", Some(_)) => {}
             ("", None) => f.write_str("#: ")?,
-            (pointer, _) => write!(f, "{pointer}: ")?,
+            (location, _) => write!(f, "{location}: ")?,
         }
         f.write_str(&self.message)
     }
@@ -106,12 +124,12 @@ impl Diagnostics {
     }
 
     /// Records an error.
-    pub fn error(&mut self, pointer: impl Into<String>, message: impl Into<String>) {
+    pub fn error(&mut self, pointer: impl Into<Pointer>, message: impl Into<String>) {
         self.push(Diagnostic::error(pointer, message));
     }
 
     /// Records a warning.
-    pub fn warning(&mut self, pointer: impl Into<String>, message: impl Into<String>) {
+    pub fn warning(&mut self, pointer: impl Into<Pointer>, message: impl Into<String>) {
         self.push(Diagnostic::warning(pointer, message));
     }
 
@@ -153,6 +171,11 @@ impl Diagnostics {
         self.0.extend(other.0);
     }
 
+    /// Returns the diagnostics with `file` as the file of their pointers.
+    pub(crate) fn in_file(self, file: &str) -> Self {
+        Self(self.0.into_iter().map(|d| Diagnostic { file: Some(file.into()), ..d }).collect())
+    }
+
     /// Returns one group per distinct (level, message) in the order first recorded, each with every diagnostic of it.
     /// `quiet` keeps only errors.
     pub(crate) fn groups(&self, quiet: bool) -> Vec<Vec<&Diagnostic>> {
@@ -187,8 +210,18 @@ impl Diagnostics {
 impl Diagnostic {
     /// Returns where the diagnostic is: its place, then its pointer, `#` for the whole document.
     pub(crate) fn at(&self) -> String {
-        let pointer = if self.pointer.is_empty() { "#" } else { &self.pointer };
-        self.place.as_ref().map_or_else(|| pointer.to_owned(), |p| format!("{p}: {pointer}"))
+        let location = self.location();
+        let location = if location.is_empty() { "#" } else { &location };
+        self.place.as_ref().map_or_else(|| location.to_owned(), |p| format!("{p}: {location}"))
+    }
+
+    /// Returns the pointer, after its file and `#` when it is in another file.
+    #[must_use]
+    pub fn location(&self) -> String {
+        match &self.file {
+            Some(file) => format!("{file}#{}", self.pointer),
+            None => self.pointer.to_string(),
+        }
     }
 }
 
@@ -199,13 +232,16 @@ mod tests {
     #[test]
     fn an_error_or_a_refusing_warning_stops_generation() {
         let mut d = Diagnostics::default();
-        d.warning("/a", "reported only");
+        d.warning(Pointer::from_escaped("/a"), "reported only");
         assert!(!d.refused());
-        d.push(Diagnostic { refuses: true, ..Diagnostic::warning("/b", "a warning that stops it") });
+        d.push(Diagnostic {
+            refuses: true,
+            ..Diagnostic::warning(Pointer::from_escaped("/b"), "a warning that stops it")
+        });
         assert!(d.refused());
         assert!(d.has_errors(), "it is an error once it stops generation");
         let mut d = Diagnostics::default();
-        d.error("/c", "an error");
+        d.error(Pointer::from_escaped("/c"), "an error");
         assert!(d.refused());
     }
 
@@ -213,10 +249,10 @@ mod tests {
     #[test]
     fn a_message_at_several_pointers_prints_once() {
         let d = Diagnostics(vec![
-            Diagnostic::warning("/paths/~1orders/get", "same"),
-            Diagnostic::error("/info", "other"),
-            Diagnostic::warning("/paths/~1products/get", "same"),
-            Diagnostic::error("/servers", "same"),
+            Diagnostic::warning(Pointer::from_escaped("/paths/~1orders/get"), "same"),
+            Diagnostic::error(Pointer::from_escaped("/info"), "other"),
+            Diagnostic::warning(Pointer::from_escaped("/paths/~1products/get"), "same"),
+            Diagnostic::error(Pointer::from_escaped("/servers"), "same"),
         ]);
         assert_eq!(
             d.lines(false),

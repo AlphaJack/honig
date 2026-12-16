@@ -133,7 +133,8 @@ pub(crate) fn scope_enums(api: &Api) -> Vec<Part> {
             let n = lit(n);
             quote!(#n => Some(Self::#v),)
         });
-        let pointer = format!("/components/securitySchemes/{}", crate::json::escape_token(&scheme.name));
+        let pointer =
+            crate::json::join(&crate::json::Pointer::from_escaped("/components/securitySchemes"), &scheme.name);
         let entry = Entry { name: name.to_string(), kind: ItemKind::Enum, pointer: Some(pointer) };
         Some((
             Some(entry),

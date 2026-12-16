@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use super::unsatisfiable::{HIGHS, LOWS};
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::json::{Doc, pointer};
 use crate::version::Version;
 use crate::walk::{Obj, Visit};
@@ -21,10 +22,10 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
     struct Defaults<'a> {
         source: Version,
         diags: &'a mut Diagnostics,
-        beside_ref: Vec<String>,
+        beside_ref: Vec<Pointer>,
     }
     impl Visit for Defaults<'_> {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             let Some(default) = s.get("default") else { return };
             if refused(s, default, self.source, ptr, self.diags) {
                 s.remove("default");
@@ -33,9 +34,9 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
             }
         }
     }
-    struct Drop(BTreeSet<String>);
+    struct Drop(BTreeSet<Pointer>);
     impl Visit for Drop {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             if self.0.contains(ptr) {
                 s.remove("default");
             }
@@ -65,7 +66,7 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
 
 /// Whether the keywords of `s`, the schema at `ptr`, refuse `default`: a warning, or before 3.1 an error for one of
 /// another `type`.
-fn refused(s: &Obj, default: &Value, source: Version, ptr: &str, diags: &mut Diagnostics) -> bool {
+fn refused(s: &Obj, default: &Value, source: Version, ptr: &Pointer, diags: &mut Diagnostics) -> bool {
     let at = crate::json::join(ptr, "default");
     if let Some(why) = super::enum_type::type_refuses(s, "default", default) {
         if matches!(source, Version::V20 | Version::V30) {

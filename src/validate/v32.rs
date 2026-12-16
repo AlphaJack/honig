@@ -13,6 +13,7 @@ use crate::json::Doc;
 use crate::json::join;
 use crate::version::Version;
 
+use crate::json::Pointer;
 use crate::spec::METHODS;
 use crate::spec::{
     Components, Encoding, Entries, Example, Extra, Header, Link, Map, MediaType, OpenApi, Operation, Parameter,
@@ -45,7 +46,7 @@ pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags
 }
 
 /// Returns the error for an `operationId` that the operation at `prev` uses too, with the two ways to rename one.
-pub(super) fn shared_operation_id(id: &str, prev: &str) -> String {
+pub(super) fn shared_operation_id(id: &str, prev: &Pointer) -> String {
     format!(
         "operationId `{id}` is also used at {prev}: rename one of the two, in the description or with an overlay action \
          that updates its `operationId`"
@@ -55,9 +56,9 @@ pub(super) fn shared_operation_id(id: &str, prev: &str) -> String {
 struct V<'a> {
     diags: &'a mut Diagnostics,
     resolved: &'a Doc,
-    op_ids: BTreeMap<String, String>,
+    op_ids: BTreeMap<String, Pointer>,
     /// Link `operationId`s with their pointers. They are checked once every operation is known.
-    links: Vec<(String, String)>,
+    links: Vec<(String, Pointer)>,
     /// Version the document was written in.
     version: Version,
 }
@@ -71,7 +72,7 @@ fn is_component_name(s: &str) -> bool {
 }
 
 impl V<'_> {
-    fn unknown(&mut self, extra: &Extra, ptr: &str) {
+    fn unknown(&mut self, extra: &Extra, ptr: &Pointer) {
         for k in extra.keys() {
             if !k.starts_with("x-") {
                 self.diags.error(join(ptr, k), format!("unknown field `{k}`"));
@@ -83,26 +84,28 @@ impl V<'_> {
         let ok_version =
             d.openapi.strip_prefix("3.2.").and_then(|rest| rest.split('-').next()).is_some_and(crate::text::is_digits);
         if !ok_version && self.version == Version::V32 {
-            self.diags.error("/openapi", format!("`{}` is not a valid 3.2.x version", d.openapi));
+            self.diags
+                .error(Pointer::from_escaped("/openapi"), format!("`{}` is not a valid 3.2.x version", d.openapi));
         }
         if d.paths.is_none() && d.components.is_none() && d.webhooks.is_none() {
-            self.diags.error("", "a document needs at least one of `paths`, `components` or `webhooks`");
+            self.diags.error(Pointer::root(), "a document needs at least one of `paths`, `components` or `webhooks`");
         }
-        self.unknown(&d.extra, "");
-        self.unknown(&d.info.extra, "/info");
+        self.unknown(&d.extra, &Pointer::root());
+        self.unknown(&d.info.extra, &Pointer::from_escaped("/info"));
         if let Some(l) = &d.info.license {
-            self.unknown(&l.extra, "/info/license");
+            self.unknown(&l.extra, &Pointer::from_escaped("/info/license"));
             if l.identifier.is_some() && l.url.is_some() {
-                self.diags.error("/info/license", "`identifier` and `url` are mutually exclusive");
+                self.diags
+                    .error(Pointer::from_escaped("/info/license"), "`identifier` and `url` are mutually exclusive");
             }
         }
         if let Some(c) = &d.info.contact {
-            self.unknown(&c.extra, "/info/contact");
+            self.unknown(&c.extra, &Pointer::from_escaped("/info/contact"));
         }
-        self.servers(d.servers.as_deref(), "/servers");
+        self.servers(d.servers.as_deref(), &Pointer::from_escaped("/servers"));
         let mut tag_names = BTreeSet::new();
         for (i, t) in indexed(d.tags.as_deref()) {
-            let ptr = format!("/tags/{i}");
+            let ptr = join(&Pointer::from_escaped("/tags"), &i.to_string());
             self.unknown(&t.extra, &ptr);
             if !tag_names.insert(t.name.as_str()) {
                 self.diags.error(join(&ptr, "name"), format!("duplicate tag `{}`", t.name));
@@ -113,15 +116,18 @@ impl V<'_> {
             if let Some(p) = &t.parent
                 && !tag_names.contains(p.as_str())
             {
-                self.diags.error(format!("/tags/{i}/parent"), format!("parent tag `{p}` is not defined"));
+                self.diags.error(
+                    join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), "parent"),
+                    format!("parent tag `{p}` is not defined"),
+                );
             }
         }
         let schemes: BTreeSet<String> =
             d.components.iter().flat_map(|c| c.security_schemes.iter().flatten()).map(|(k, _)| k.clone()).collect();
-        self.security(d.security.as_deref(), &schemes, "/security");
+        self.security(d.security.as_deref(), &schemes, &Pointer::from_escaped("/security"));
         if let Some(paths) = &d.paths {
             for (path, item) in paths.iter() {
-                let ptr = join("/paths", path);
+                let ptr = join(&Pointer::from_escaped("/paths"), path);
                 if !path.starts_with('/') {
                     self.diags.error(&ptr, "path must start with `/`");
                 }
@@ -132,7 +138,7 @@ impl V<'_> {
             }
         }
         for (k, item) in d.webhooks.iter().flatten() {
-            self.path_item(item, &join("/webhooks", k), None, &schemes);
+            self.path_item(item, &join(&Pointer::from_escaped("/webhooks"), k), None, &schemes);
         }
         if let Some(c) = &d.components {
             self.components(c, &schemes);
@@ -163,7 +169,10 @@ impl V<'_> {
             for _ in 0..=parents.len() {
                 match parents.get(cur) {
                     Some(&p) if p == t.name => {
-                        self.diags.error(format!("/tags/{i}/parent"), format!("tag `{}` is its own ancestor", t.name));
+                        self.diags.error(
+                            join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), "parent"),
+                            format!("tag `{}` is its own ancestor", t.name),
+                        );
                         break;
                     }
                     Some(&p) => cur = p,
@@ -186,20 +195,26 @@ impl V<'_> {
                 shape.push_str("{}");
                 let Some((var, tail)) = after.split_once('}') else { break };
                 if !vars.insert(var) {
-                    self.diags.error(join("/paths", path), format!("path variable `{var}` appears twice"));
+                    self.diags.error(
+                        join(&Pointer::from_escaped("/paths"), path),
+                        format!("path variable `{var}` appears twice"),
+                    );
                 }
                 rest = tail;
             }
             shape.push_str(rest);
             if let Some(other) = shapes.insert(shape, path) {
-                self.diags.error(join("/paths", path), format!("`{path}` and `{other}` are the same templated path"));
+                self.diags.error(
+                    join(&Pointer::from_escaped("/paths"), path),
+                    format!("`{path}` and `{other}` are the same templated path"),
+                );
             }
         }
     }
 
-    fn servers(&mut self, servers: Option<&[Server]>, ptr: &str) {
+    fn servers(&mut self, servers: Option<&[Server]>, ptr: &Pointer) {
         for (i, s) in indexed(servers) {
-            let ptr = format!("{ptr}/{i}");
+            let ptr = join(ptr, &i.to_string());
             self.unknown(&s.extra, &ptr);
             // The variables' braces are not part of the URL syntax.
             let mut url = s.url.clone();
@@ -228,7 +243,7 @@ impl V<'_> {
         }
     }
 
-    fn security(&mut self, reqs: Option<&[SecurityRequirement]>, schemes: &BTreeSet<String>, ptr: &str) {
+    fn security(&mut self, reqs: Option<&[SecurityRequirement]>, schemes: &BTreeSet<String>, ptr: &Pointer) {
         for (i, req) in indexed(reqs) {
             for name in req.keys() {
                 // URI references (3.2) that resolve were renamed to component
@@ -238,21 +253,21 @@ impl V<'_> {
                 if schemes.contains(name) {
                 } else if name.contains('#') {
                     self.diags.warning(
-                        format!("{ptr}/{i}"),
+                        join(ptr, &i.to_string()),
                         format!(
                             "security scheme `{name}` does not resolve: a generated server would refuse to build. \
                              Define it in `components/securitySchemes`"
                         ),
                     );
                 } else {
-                    self.diags.error(format!("{ptr}/{i}"), format!("security scheme `{name}` is not defined"));
+                    self.diags.error(join(ptr, &i.to_string()), format!("security scheme `{name}` is not defined"));
                 }
             }
         }
     }
 
     fn components(&mut self, c: &Components, schemes: &BTreeSet<String>) {
-        let base = "/components";
+        let base = &Pointer::from_escaped("/components");
         self.unknown(&c.extra, base);
         macro_rules! names {
             ($field:ident, $key:literal) => {
@@ -275,34 +290,34 @@ impl V<'_> {
         names!(path_items, "pathItems");
         names!(media_types, "mediaTypes");
         for (k, s) in c.schemas.iter().flatten() {
-            self.schema(s, &join("/components/schemas", k));
+            self.schema(s, &join(&Pointer::from_escaped("/components/schemas"), k));
         }
         for (k, r) in c.responses.iter().flatten() {
-            self.ref_or(r, &join("/components/responses", k), Self::response);
+            self.ref_or(r, &join(&Pointer::from_escaped("/components/responses"), k), Self::response);
         }
         for (k, p) in c.parameters.iter().flatten() {
-            self.ref_or(p, &join("/components/parameters", k), Self::parameter);
+            self.ref_or(p, &join(&Pointer::from_escaped("/components/parameters"), k), Self::parameter);
         }
         for (k, e) in c.examples.iter().flatten() {
-            self.ref_or(e, &join("/components/examples", k), Self::example);
+            self.ref_or(e, &join(&Pointer::from_escaped("/components/examples"), k), Self::example);
         }
         for (k, b) in c.request_bodies.iter().flatten() {
-            self.ref_or(b, &join("/components/requestBodies", k), Self::request_body);
+            self.ref_or(b, &join(&Pointer::from_escaped("/components/requestBodies"), k), Self::request_body);
         }
         for (k, h) in c.headers.iter().flatten() {
-            self.ref_or(h, &join("/components/headers", k), Self::header);
+            self.ref_or(h, &join(&Pointer::from_escaped("/components/headers"), k), Self::header);
         }
         for (k, m) in c.media_types.iter().flatten() {
-            self.ref_or(m, &join("/components/mediaTypes", k), Self::media_type);
+            self.ref_or(m, &join(&Pointer::from_escaped("/components/mediaTypes"), k), Self::media_type);
         }
         for (k, l) in c.links.iter().flatten() {
-            self.ref_or(l, &join("/components/links", k), Self::link);
+            self.ref_or(l, &join(&Pointer::from_escaped("/components/links"), k), Self::link);
         }
         for (k, s) in c.security_schemes.iter().flatten() {
-            self.ref_or(s, &join("/components/securitySchemes", k), Self::security_scheme);
+            self.ref_or(s, &join(&Pointer::from_escaped("/components/securitySchemes"), k), Self::security_scheme);
         }
         for (k, cb) in c.callbacks.iter().flatten() {
-            let ptr = join("/components/callbacks", k);
+            let ptr = join(&Pointer::from_escaped("/components/callbacks"), k);
             if let RefOr::Item(cb) = cb {
                 for (expr, item) in cb.iter() {
                     self.path_item(item, &join(&ptr, expr), None, schemes);
@@ -312,11 +327,11 @@ impl V<'_> {
             }
         }
         for (k, item) in c.path_items.iter().flatten() {
-            self.path_item(item, &join("/components/pathItems", k), None, schemes);
+            self.path_item(item, &join(&Pointer::from_escaped("/components/pathItems"), k), None, schemes);
         }
     }
 
-    fn check_ref(&mut self, r: Option<&str>, ptr: &str) {
+    fn check_ref(&mut self, r: Option<&str>, ptr: &Pointer) {
         if let Some(r) = r
             && r.starts_with('#')
             && self.resolved.get(r).is_none()
@@ -325,7 +340,7 @@ impl V<'_> {
         }
     }
 
-    fn ref_or<T>(&mut self, r: &RefOr<T>, ptr: &str, f: impl FnOnce(&mut Self, &T, &str)) {
+    fn ref_or<T>(&mut self, r: &RefOr<T>, ptr: &Pointer, f: impl FnOnce(&mut Self, &T, &Pointer)) {
         match r {
             RefOr::Ref(reference) => {
                 self.check_ref(Some(&reference.reference), ptr);
@@ -342,7 +357,7 @@ impl V<'_> {
         }
     }
 
-    fn path_item(&mut self, item: &PathItem, ptr: &str, template: Option<&str>, schemes: &BTreeSet<String>) {
+    fn path_item(&mut self, item: &PathItem, ptr: &Pointer, template: Option<&str>, schemes: &BTreeSet<String>) {
         self.unknown(&item.extra, ptr);
         self.check_ref(item.reference.as_deref(), ptr);
         self.servers(item.servers.as_deref(), &join(ptr, "servers"));
@@ -363,12 +378,11 @@ impl V<'_> {
         self.params(shared, &join(ptr, "parameters"));
         self.querystring_rules(shared, &[], &join(ptr, "parameters"));
         for (method, op) in item.operations() {
-            let key = if METHODS.contains(&method.to_ascii_lowercase().as_str()) {
-                method.to_ascii_lowercase()
+            let optr = if METHODS.contains(&method.to_ascii_lowercase().as_str()) {
+                join(ptr, &method.to_ascii_lowercase())
             } else {
-                format!("additionalOperations/{}", crate::json::escape_token(method))
+                join(&join(ptr, "additionalOperations"), method)
             };
-            let optr = format!("{ptr}/{key}");
             self.operation(op, &optr, shared, template, schemes);
         }
     }
@@ -376,14 +390,14 @@ impl V<'_> {
     fn operation(
         &mut self,
         op: &Operation<PathItem>,
-        ptr: &str,
+        ptr: &Pointer,
         shared: &[RefOr<Parameter>],
         template: Option<&str>,
         schemes: &BTreeSet<String>,
     ) {
         self.unknown(&op.extra, ptr);
         if let Some(id) = &op.operation_id
-            && let Some(prev) = self.op_ids.insert(id.clone(), ptr.to_owned())
+            && let Some(prev) = self.op_ids.insert(id.clone(), ptr.clone())
         {
             self.diags.error(join(ptr, "operationId"), shared_operation_id(id, &prev));
         }
@@ -431,10 +445,10 @@ impl V<'_> {
         }
     }
 
-    fn params(&mut self, ps: &[RefOr<Parameter>], ptr: &str) {
+    fn params(&mut self, ps: &[RefOr<Parameter>], ptr: &Pointer) {
         let mut seen = BTreeSet::new();
         for (i, p) in ps.iter().enumerate() {
-            let pptr = format!("{ptr}/{i}");
+            let pptr = join(ptr, &i.to_string());
             self.ref_or(p, &pptr, Self::parameter);
             if let Some(p) = self.resolve_param(p) {
                 // Names are case sensitive (3.2 4.12.1) except a header's (RFC 9110).
@@ -448,7 +462,7 @@ impl V<'_> {
         }
     }
 
-    fn querystring_rules(&mut self, shared: &[RefOr<Parameter>], own: &[RefOr<Parameter>], ptr: &str) {
+    fn querystring_rules(&mut self, shared: &[RefOr<Parameter>], own: &[RefOr<Parameter>], ptr: &Pointer) {
         // An operation's own parameter overrides a shared one with the same name+in.
         let own_ps: Vec<Parameter> = own.iter().filter_map(|p| self.resolve_param(p)).collect();
         let mut all: Vec<Parameter> = shared
@@ -467,7 +481,7 @@ impl V<'_> {
         }
     }
 
-    fn path_params(&mut self, template: &str, shared: &[RefOr<Parameter>], own: &[RefOr<Parameter>], ptr: &str) {
+    fn path_params(&mut self, template: &str, shared: &[RefOr<Parameter>], own: &[RefOr<Parameter>], ptr: &Pointer) {
         let names: Vec<&str> = template.split('{').skip(1).filter_map(|s| s.split_once('}').map(|(n, _)| n)).collect();
         let declared: Vec<Parameter> = shared
             .iter()
@@ -506,7 +520,7 @@ impl V<'_> {
         }
     }
 
-    fn parameter(&mut self, p: &Parameter, ptr: &str) {
+    fn parameter(&mut self, p: &Parameter, ptr: &Pointer) {
         self.unknown(&p.extra, ptr);
         // 3.2 section 4.12.5 Style Values: "Combinations not represented in this
         // table are not permitted."
@@ -596,7 +610,7 @@ impl V<'_> {
         self.content(p.content.as_ref(), ptr);
     }
 
-    fn header(&mut self, h: &Header<MediaType>, ptr: &str) {
+    fn header(&mut self, h: &Header<MediaType>, ptr: &Pointer) {
         self.unknown(&h.extra, ptr);
         if h.style.is_some_and(|s| s != ParameterStyle::Simple) {
             self.diags.error(join(ptr, "style"), "header `style` must be `simple`");
@@ -611,7 +625,7 @@ impl V<'_> {
         self.content(h.content.as_ref(), ptr);
     }
 
-    fn headers(&mut self, hs: Option<&Map<RefOr<Header<MediaType>>>>, ptr: &str) {
+    fn headers(&mut self, hs: Option<&Map<RefOr<Header<MediaType>>>>, ptr: &Pointer) {
         for (name, h) in hs.into_iter().flatten() {
             let hptr = join(&join(ptr, "headers"), name);
             if !is_token(name) {
@@ -621,7 +635,7 @@ impl V<'_> {
         }
     }
 
-    fn examples(&mut self, example: Option<&Value>, examples: Option<&Map<RefOr<Example>>>, ptr: &str) {
+    fn examples(&mut self, example: Option<&Value>, examples: Option<&Map<RefOr<Example>>>, ptr: &Pointer) {
         if example.is_some() && examples.is_some() {
             self.diags.error(ptr, "`example` and `examples` are mutually exclusive");
         }
@@ -630,7 +644,7 @@ impl V<'_> {
         }
     }
 
-    fn example(&mut self, e: &Example, ptr: &str) {
+    fn example(&mut self, e: &Example, ptr: &Pointer) {
         self.unknown(&e.extra, ptr);
         let pairs = [
             (e.value.is_some(), e.external_value.is_some(), "value", "externalValue"),
@@ -645,7 +659,7 @@ impl V<'_> {
         }
     }
 
-    fn request_body(&mut self, b: &RequestBody, ptr: &str) {
+    fn request_body(&mut self, b: &RequestBody, ptr: &Pointer) {
         self.unknown(&b.extra, ptr);
         if b.content.is_none() {
             self.diags.error(ptr, "a request body needs `content`");
@@ -653,7 +667,7 @@ impl V<'_> {
         self.content(b.content.as_ref(), ptr);
     }
 
-    fn response(&mut self, r: &Response, ptr: &str) {
+    fn response(&mut self, r: &Response, ptr: &Pointer) {
         self.unknown(&r.extra, ptr);
         self.headers(r.headers.as_ref(), ptr);
         self.content(r.content.as_ref(), ptr);
@@ -662,23 +676,23 @@ impl V<'_> {
         }
     }
 
-    fn link(&mut self, l: &Link, ptr: &str) {
+    fn link(&mut self, l: &Link, ptr: &Pointer) {
         self.unknown(&l.extra, ptr);
         if let Some(id) = &l.operation_id {
-            self.links.push((id.clone(), ptr.to_owned()));
+            self.links.push((id.clone(), ptr.clone()));
         }
         if l.operation_id.is_some() && l.operation_ref.is_some() {
             self.diags.error(ptr, "`operationId` and `operationRef` are mutually exclusive");
         }
     }
 
-    fn content(&mut self, c: Option<&Map<RefOr<MediaType>>>, ptr: &str) {
+    fn content(&mut self, c: Option<&Map<RefOr<MediaType>>>, ptr: &Pointer) {
         for (k, m) in c.into_iter().flatten() {
             self.ref_or(m, &join(&join(ptr, "content"), k), Self::media_type);
         }
     }
 
-    fn media_type(&mut self, m: &MediaType, ptr: &str) {
+    fn media_type(&mut self, m: &MediaType, ptr: &Pointer) {
         self.unknown(&m.extra, ptr);
         if m.encoding.is_some() && (m.prefix_encoding.is_some() || m.item_encoding.is_some()) {
             self.diags.error(ptr, "`encoding` cannot be combined with `prefixEncoding` or `itemEncoding`");
@@ -693,14 +707,14 @@ impl V<'_> {
             self.encoding(e, &join(&join(ptr, "encoding"), k));
         }
         for (i, e) in indexed(m.prefix_encoding.as_deref()) {
-            self.encoding(e, &format!("{ptr}/prefixEncoding/{i}"));
+            self.encoding(e, &join(&join(ptr, "prefixEncoding"), &i.to_string()));
         }
         if let Some(e) = &m.item_encoding {
             self.encoding(e, &join(ptr, "itemEncoding"));
         }
     }
 
-    fn encoding(&mut self, e: &Encoding<Header<MediaType>>, ptr: &str) {
+    fn encoding(&mut self, e: &Encoding<Header<MediaType>>, ptr: &Pointer) {
         self.unknown(&e.extra, ptr);
         if e.encoding.is_some() && (e.prefix_encoding.is_some() || e.item_encoding.is_some()) {
             self.diags.error(ptr, "`encoding` cannot be combined with `prefixEncoding` or `itemEncoding`");
@@ -710,14 +724,14 @@ impl V<'_> {
             self.encoding(inner, &join(&join(ptr, "encoding"), k));
         }
         for (i, inner) in indexed(e.prefix_encoding.as_deref()) {
-            self.encoding(inner, &format!("{ptr}/prefixEncoding/{i}"));
+            self.encoding(inner, &join(&join(ptr, "prefixEncoding"), &i.to_string()));
         }
         if let Some(inner) = &e.item_encoding {
             self.encoding(inner, &join(ptr, "itemEncoding"));
         }
     }
 
-    fn security_scheme(&mut self, s: &SecurityScheme, ptr: &str) {
+    fn security_scheme(&mut self, s: &SecurityScheme, ptr: &Pointer) {
         self.unknown(&s.extra, ptr);
         let need = |v: &mut Self, ok: bool, field: &str| {
             if !ok {
@@ -746,7 +760,7 @@ impl V<'_> {
     }
 
     /// Schemas are open (unknown keywords allowed); only OAS dialect objects are checked.
-    fn schema(&mut self, s: &Schema, ptr: &str) {
+    fn schema(&mut self, s: &Schema, ptr: &Pointer) {
         let Schema::Object(o) = s else { return };
         self.check_ref(o.reference.as_deref(), ptr);
         if let Some(x) = &o.xml {

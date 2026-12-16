@@ -5,10 +5,11 @@ use serde_json::Value;
 
 use crate::diag::Diagnostics;
 use crate::json;
+use crate::json::Pointer;
 use crate::walk::{Obj, Visit};
 
 /// Returns (pointer, message) for each `enum` or `const` value of `root` that its `type` does not allow.
-pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
+pub(crate) fn found(root: &Value) -> Vec<(Pointer, String)> {
     crate::walk::findings(root, rule)
 }
 
@@ -18,7 +19,7 @@ pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
 pub(crate) fn drop_refused(doc: &mut Value, diags: &mut Diagnostics) {
     struct Enums<'a>(&'a mut Diagnostics);
     impl Visit for Enums<'_> {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             let Some(Value::Array(values)) = s.get("enum") else { return };
             let refused: Vec<usize> =
                 (0..values.len()).filter(|&i| type_refuses(s, "enum", &values[i]).is_some()).collect();
@@ -65,7 +66,7 @@ fn shown(v: &Value) -> String {
 }
 
 /// Pushes each `enum` or `const` value of `s` that its `type` does not allow.
-fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
+fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
     let listed = json::array(s, "enum").map(|v| ("enum", v));
     for (key, value) in listed.chain(s.get("const").map(|v| ("const", v))) {
         if let Some(why) = type_refuses(s, key, value) {

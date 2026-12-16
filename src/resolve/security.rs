@@ -2,11 +2,11 @@
 
 use serde_json::Value;
 
-use crate::json::escape_token;
+use crate::json::{Pointer, join};
 
 /// Returns the Security Requirement keys that match no `components.securitySchemes` entry
 /// (after bundling) as (pointer of the requirement object, key).
-pub(crate) fn unresolved_security(root: &Value) -> Vec<(String, String)> {
+pub(crate) fn unresolved_security(root: &Value) -> Vec<(Pointer, String)> {
     let mut keys = vec![];
     security_keys(root, &mut keys);
     let schemes = root.pointer("/components/securitySchemes").and_then(Value::as_object);
@@ -34,11 +34,11 @@ fn is_scheme<'a>(root: &'a Value, mut s: &'a Value) -> bool {
 }
 
 /// Visits every Security Requirement key as (pointer of its requirement object, key).
-pub(super) fn security_keys(root: &Value, out: &mut Vec<(String, String)>) {
+pub(super) fn security_keys(root: &Value, out: &mut Vec<(Pointer, String)>) {
     for (ptr, v) in security_values(root) {
         for (i, r) in v.as_array().into_iter().flatten().enumerate() {
             for k in r.as_object().into_iter().flat_map(|r| r.keys()) {
-                out.push((format!("{ptr}/{i}"), k.clone()));
+                out.push((join(&ptr, &i.to_string()), k.clone()));
             }
         }
     }
@@ -46,7 +46,7 @@ pub(super) fn security_keys(root: &Value, out: &mut Vec<(String, String)>) {
 
 /// Returns the pointer of every `security` that is not a list. A `null` (a bare `security:` in YAML) would read as
 /// absent, so the operation would not get the root requirement.
-pub(crate) fn security_not_lists(root: &Value) -> Vec<String> {
+pub(crate) fn security_not_lists(root: &Value) -> Vec<Pointer> {
     security_values(root).into_iter().filter(|(_, v)| !v.is_array()).map(|(p, _)| p).collect()
 }
 
@@ -54,41 +54,41 @@ pub(crate) fn security_not_lists(root: &Value) -> Vec<String> {
 /// structure: the path items of `paths`, `webhooks`, `components.pathItems` and `components.callbacks`, and the
 /// callbacks of each operation. A name that the description chose (a path item called `default`, `example` or `schema`)
 /// is not a keyword.
-fn security_values(root: &Value) -> Vec<(String, &Value)> {
+fn security_values(root: &Value) -> Vec<(Pointer, &Value)> {
     let mut out = vec![];
     if let Some(security) = root.get("security") {
-        out.push(("/security".to_owned(), security));
+        out.push((Pointer::from_escaped("/security"), security));
     }
     for key in ["paths", "webhooks"] {
-        path_items(root.get(key), &format!("/{key}"), &mut out);
+        path_items(root.get(key), &join(&Pointer::root(), key), &mut out);
     }
     let components = root.get("components");
-    path_items(components.and_then(|c| c.get("pathItems")), "/components/pathItems", &mut out);
-    callbacks(components.and_then(|c| c.get("callbacks")), "/components/callbacks", &mut out);
+    path_items(components.and_then(|c| c.get("pathItems")), &Pointer::from_escaped("/components/pathItems"), &mut out);
+    callbacks(components.and_then(|c| c.get("callbacks")), &Pointer::from_escaped("/components/callbacks"), &mut out);
     out
 }
 
 /// Visits the path items of a map of them at `ptr`.
-fn path_items<'a>(map: Option<&'a Value>, ptr: &str, out: &mut Vec<(String, &'a Value)>) {
+fn path_items<'a>(map: Option<&'a Value>, ptr: &Pointer, out: &mut Vec<(Pointer, &'a Value)>) {
     use crate::spec::METHODS;
     for (name, item) in map.and_then(Value::as_object).into_iter().flatten() {
-        let item_ptr = crate::json::join(ptr, name);
+        let item_ptr = join(ptr, name);
         let extra = item.get("additionalOperations").and_then(Value::as_object).into_iter().flatten();
-        let extra = extra.map(|(m, op)| (format!("{item_ptr}/additionalOperations/{}", escape_token(m)), op));
-        let methods = METHODS.iter().filter_map(|m| item.get(m).map(|op| (format!("{item_ptr}/{m}"), op)));
+        let extra = extra.map(|(m, op)| (join(&join(&item_ptr, "additionalOperations"), m), op));
+        let methods = METHODS.iter().filter_map(|m| item.get(m).map(|op| (join(&item_ptr, m), op)));
         for (op_ptr, op) in methods.chain(extra) {
             if let Some(security) = op.get("security") {
-                out.push((crate::json::join(&op_ptr, "security"), security));
+                out.push((join(&op_ptr, "security"), security));
             }
-            callbacks(op.get("callbacks"), &format!("{op_ptr}/callbacks"), out);
+            callbacks(op.get("callbacks"), &join(&op_ptr, "callbacks"), out);
         }
     }
 }
 
 /// Visits the callbacks of a map of them at `ptr`: each is a map of expressions to path items.
-fn callbacks<'a>(map: Option<&'a Value>, ptr: &str, out: &mut Vec<(String, &'a Value)>) {
+fn callbacks<'a>(map: Option<&'a Value>, ptr: &Pointer, out: &mut Vec<(Pointer, &'a Value)>) {
     for (name, callback) in map.and_then(Value::as_object).into_iter().flatten() {
-        path_items(Some(callback), &crate::json::join(ptr, name), out);
+        path_items(Some(callback), &join(ptr, name), out);
     }
 }
 

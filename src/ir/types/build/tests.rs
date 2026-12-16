@@ -1,6 +1,7 @@
 use assert_matches::assert_matches;
 
 use super::*;
+use crate::json::Pointer;
 use serde_json::json;
 
 fn build(schemas: &Value) -> TypeSpace {
@@ -291,7 +292,7 @@ fn diagnostics(schemas: &Value) -> Vec<(String, String)> {
     let mut b = Builder::new(&doc, &mut d, Reserved::default());
     b.components();
     b.finish();
-    d.iter().map(|x| (x.pointer.clone(), x.message.clone())).collect()
+    d.iter().map(|x| (x.pointer.to_string(), x.message.clone())).collect()
 }
 
 /// Runs `check` on a builder of a document with the components `schemas`, before it builds them.
@@ -349,19 +350,24 @@ fn a_schema_at_the_depth_bound_is_still_read() {
     with_builder(&json!({"Code": {"minLength": 1}}), |b| {
         assert!(b.evaluation::<Evaluated>(&json!(true), MAX_SCHEMA_DEPTH, None).is_some());
         assert!(b.evaluation::<Evaluated>(&json!(true), MAX_SCHEMA_DEPTH + 1, None).is_none());
-        let min = |s: Value, depth: usize| b.constraints_at(&s, depth, "/x").min_length;
+        let min = |s: Value, depth: usize| b.constraints_at(&s, depth, &Pointer::from_escaped("/x")).min_length;
         assert_eq!(min(json!({"minLength": 1}), MAX_SCHEMA_DEPTH), Some(1));
         assert_eq!(min(json!({"minLength": 1}), MAX_SCHEMA_DEPTH + 1), None);
         let last = MAX_SCHEMA_DEPTH;
         assert_eq!(min(json!({"allOf": [{"minLength": 1}]}), last), None, "a member is one level deeper");
         assert_eq!(min(json!({"$ref": "#/components/schemas/Code"}), last), None, "a target is one level deeper");
         assert_eq!(min(json!({"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]}), last), None);
-        let items = b.constraints_at(&json!({"type": "array", "items": {"minLength": 1}}), last, "/x").items;
+        let items = b
+            .constraints_at(&json!({"type": "array", "items": {"minLength": 1}}), last, &Pointer::from_escaped("/x"))
+            .items;
         assert!(items.is_none(), "{items:?}");
         b.depth = MAX_TYPE_DEPTH;
-        assert_eq!(b.ty(&json!({"type": "string"}), "/x", &Name::new("X")), Ty::Leaf(Leaf::String));
+        assert_eq!(
+            b.ty(&json!({"type": "string"}), &Pointer::from_escaped("/x"), &Name::new("X")),
+            Ty::Leaf(Leaf::String)
+        );
         b.depth = MAX_TYPE_DEPTH + 1;
-        assert_matches!(b.ty(&json!({"type": "string"}), "/y", &Name::new("Y")), Ty::Named(_));
+        assert_matches!(b.ty(&json!({"type": "string"}), &Pointer::from_escaped("/y"), &Name::new("Y")), Ty::Named(_));
     });
 }
 
@@ -454,10 +460,10 @@ fn a_bookend_is_the_anchor_of_the_target() {
     with_builder(
         &json!({"Tree": {"$dynamicAnchor": "node"}, "Leaf": {"$anchor": "leaf", "$dynamicAnchor": "node"}}),
         |b| {
-            let tree = Some("/components/schemas/Tree".to_owned());
+            let tree = Some(Pointer::from_escaped("/components/schemas/Tree"));
             assert_eq!(b.bookend("#/components/schemas/Tree"), (tree, Some("node".to_owned())));
             assert_eq!(b.bookend("#node").1, Some("node".to_owned()));
-            assert_eq!(b.bookend("#leaf"), (Some("/components/schemas/Leaf".to_owned()), None));
+            assert_eq!(b.bookend("#leaf"), (Some(Pointer::from_escaped("/components/schemas/Leaf")), None));
         },
     );
 }
@@ -475,7 +481,7 @@ fn a_member_without_if_keeps_its_keywords_beside_a_conditional_union() {
         "allOf": [{"dependentSchemas": {"discount": {"required": ["coupon"]}}}],
     });
     with_builder(&json!({"Order": order}), |b| {
-        let c = b.constraints(&order, "/components/schemas/Order");
+        let c = b.constraints(&order, &Pointer::from_escaped("/components/schemas/Order"));
         let names: Vec<_> = c.dependent_schemas.iter().map(|(name, _)| name.as_str()).collect();
         assert_eq!(names, ["coupon", "discount"]);
     });
@@ -533,4 +539,15 @@ fn additional_properties_type_a_map_without_patterns() {
     for (wire, ty) in [("labels", "Map(Leaf(String))"), ("codes", "Map(Leaf(Any))")] {
         assert_eq!(format!("{:?}", field_ty(&s, "Order", wire)), ty, "{wire}");
     }
+}
+
+/// A member of `allOf` under a property whose name has a `/` is numbered by the text of its schema too.
+#[test]
+fn a_member_under_a_name_with_a_slash_is_ranked() {
+    let order = json!({"properties": {"a/b": {"allOf": [{"minLength": 1}, {"maxLength": 1}]}}});
+    with_builder(&json!({"Order": order}), |b| {
+        b.components();
+        let at = Pointer::from_escaped("/components/schemas/Order/properties/a~1b/allOf/0/not");
+        assert_eq!(b.subschema_name(&at).pascal(), "OrderABAllOf1Not");
+    });
 }

@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::json::join;
+use crate::json::{Pointer, join};
 
 /// A JSON object.
 pub(crate) type Obj = Map<String, Value>;
@@ -16,25 +16,25 @@ pub(crate) type Obj = Map<String, Value>;
 /// children are visited. So it may restructure them.
 pub(crate) trait Visit {
     /// Called for every schema object and its subschemas.
-    fn schema(&mut self, _schema: &mut Obj, _ptr: &str) {}
+    fn schema(&mut self, _schema: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Parameter Object.
-    fn parameter(&mut self, _param: &mut Obj, _ptr: &str) {}
+    fn parameter(&mut self, _param: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Header Object.
-    fn header(&mut self, _header: &mut Obj, _ptr: &str) {}
+    fn header(&mut self, _header: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Media Type Object.
-    fn media_type(&mut self, _media: &mut Obj, _ptr: &str) {}
+    fn media_type(&mut self, _media: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Path Item Object (paths, webhooks, callbacks, `components.pathItems`).
-    fn path_item(&mut self, _item: &mut Obj, _ptr: &str) {}
+    fn path_item(&mut self, _item: &mut Obj, _ptr: &Pointer) {}
     /// Called for every Encoding Object by name, by position and nested.
-    fn encoding(&mut self, _encoding: &mut Obj, _ptr: &str) {}
+    fn encoding(&mut self, _encoding: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Example Object (`examples` maps and `components.examples`).
-    fn example(&mut self, _example: &mut Obj, _ptr: &str) {}
+    fn example(&mut self, _example: &mut Obj, _ptr: &Pointer) {}
     /// Called for every Server Object of the document, a path item or an operation.
-    fn server(&mut self, _server: &mut Obj, _ptr: &str) {}
+    fn server(&mut self, _server: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Response Object.
-    fn response(&mut self, _response: &mut Obj, _ptr: &str) {}
+    fn response(&mut self, _response: &mut Obj, _ptr: &Pointer) {}
     /// Called for every inline Security Scheme Object.
-    fn security_scheme(&mut self, _scheme: &mut Obj, _ptr: &str) {}
+    fn security_scheme(&mut self, _scheme: &mut Obj, _ptr: &Pointer) {}
 }
 
 pub(crate) const SCHEMA_MAPS: &[&str] =
@@ -58,29 +58,30 @@ use crate::spec::METHODS;
 /// Visits every schema, parameter and media type of a 3.x document or of a 2.0 one before its upgrade.
 pub(crate) fn walk(doc: &mut Value, v: &mut dyn Visit) {
     let Some(root) = doc.as_object_mut() else { return };
-    servers(root, "", v);
+    servers(root, &Pointer::root(), v);
     if let Some(paths) = root.get_mut("paths").and_then(Value::as_object_mut) {
         for (k, item) in paths.iter_mut() {
             if !k.starts_with("x-") {
-                path_item(item, &join("/paths", k), v);
+                path_item(item, &join(&Pointer::from_escaped("/paths"), k), v);
             }
         }
     }
     if let Some(hooks) = root.get_mut("webhooks").and_then(Value::as_object_mut) {
         for (k, item) in hooks.iter_mut() {
-            path_item(item, &join("/webhooks", k), v);
+            path_item(item, &join(&Pointer::from_escaped("/webhooks"), k), v);
         }
     }
     if let Some(c) = root.get_mut("components").and_then(Value::as_object_mut) {
         components(c, v);
     }
     // The sections of 2.0. Bundling sees them before the upgrade moves them under `components`.
-    each_entry(root, "definitions", "", &mut |s, p| schema(s, p, v));
-    each_entry(root, "parameters", "", &mut |s, p| parameter(s, p, v));
-    each_entry(root, "responses", "", &mut |s, p| response(s, p, v));
+    let root_ptr = Pointer::root();
+    each_entry(root, "definitions", &root_ptr, &mut |s, p| schema(s, p, v));
+    each_entry(root, "parameters", &root_ptr, &mut |s, p| parameter(s, p, v));
+    each_entry(root, "responses", &root_ptr, &mut |s, p| response(s, p, v));
 }
 
-fn each_entry(obj: &mut Obj, key: &str, base: &str, f: &mut dyn FnMut(&mut Value, &str)) {
+fn each_entry(obj: &mut Obj, key: &str, base: &Pointer, f: &mut dyn FnMut(&mut Value, &Pointer)) {
     if let Some(m) = obj.get_mut(key).and_then(Value::as_object_mut) {
         let base = join(base, key);
         for (k, val) in m.iter_mut() {
@@ -92,7 +93,7 @@ fn each_entry(obj: &mut Obj, key: &str, base: &str, f: &mut dyn FnMut(&mut Value
 }
 
 fn components(c: &mut Obj, v: &mut dyn Visit) {
-    let base = "/components";
+    let base = &Pointer::from_escaped("/components");
     each_entry(c, "schemas", base, &mut |s, p| schema(s, p, v));
     each_entry(c, "parameters", base, &mut |s, p| parameter(s, p, v));
     each_entry(c, "headers", base, &mut |s, p| header(s, p, v));
@@ -109,7 +110,7 @@ fn components(c: &mut Obj, v: &mut dyn Visit) {
     });
 }
 
-fn path_item(item: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn path_item(item: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = item.as_object_mut() else { return };
     if !obj.contains_key("$ref") {
         v.path_item(obj, ptr);
@@ -124,16 +125,16 @@ fn path_item(item: &mut Value, ptr: &str, v: &mut dyn Visit) {
     each_entry(obj, "additionalOperations", ptr, &mut |op, p| operation(op, p, v));
 }
 
-fn params_array(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
+fn params_array(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(ps) = obj.get_mut("parameters").and_then(Value::as_array_mut) {
         let base = join(ptr, "parameters");
         for (i, p) in ps.iter_mut().enumerate() {
-            parameter(p, &format!("{base}/{i}"), v);
+            parameter(p, &join(&base, &i.to_string()), v);
         }
     }
 }
 
-fn operation(op: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn operation(op: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = op.as_object_mut() else { return };
     servers(obj, ptr, v);
     params_array(obj, ptr, v);
@@ -144,7 +145,7 @@ fn operation(op: &mut Value, ptr: &str, v: &mut dyn Visit) {
     each_entry(obj, "callbacks", ptr, &mut |cb, p| callback(cb, p, v));
 }
 
-fn callback(cb: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn callback(cb: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = cb.as_object_mut() else { return };
     for (k, item) in obj.iter_mut() {
         if !k.starts_with("x-") && k != "$ref" {
@@ -153,7 +154,7 @@ fn callback(cb: &mut Value, ptr: &str, v: &mut dyn Visit) {
     }
 }
 
-fn parameter(p: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn parameter(p: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = p.as_object_mut() else { return };
     if obj.contains_key("$ref") {
         return;
@@ -162,7 +163,7 @@ fn parameter(p: &mut Value, ptr: &str, v: &mut dyn Visit) {
     header_like(obj, ptr, v);
 }
 
-fn header(h: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn header(h: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = h.as_object_mut() else { return };
     if obj.contains_key("$ref") {
         return;
@@ -171,7 +172,7 @@ fn header(h: &mut Value, ptr: &str, v: &mut dyn Visit) {
     header_like(obj, ptr, v);
 }
 
-fn header_like(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
+fn header_like(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(s) = obj.get_mut("schema") {
         schema(s, &join(ptr, "schema"), v);
     }
@@ -179,13 +180,13 @@ fn header_like(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
     each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
 }
 
-fn body_like(b: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn body_like(b: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(obj) = b.as_object_mut() {
         each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
     }
 }
 
-fn response(r: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn response(r: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = r.as_object_mut() else { return };
     if !obj.contains_key("$ref") {
         v.response(obj, ptr);
@@ -198,7 +199,7 @@ fn response(r: &mut Value, ptr: &str, v: &mut dyn Visit) {
     each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
 }
 
-fn media_type(m: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn media_type(m: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = m.as_object_mut() else { return };
     if obj.contains_key("$ref") {
         return;
@@ -214,7 +215,7 @@ fn media_type(m: &mut Value, ptr: &str, v: &mut dyn Visit) {
     each_entry(obj, "encoding", ptr, &mut |e, p| encoding(e, p, v));
 }
 
-fn encoding(e: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn encoding(e: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = e.as_object_mut() else { return };
     v.encoding(obj, ptr);
     each_entry(obj, "headers", ptr, &mut |h, p| header(h, p, v));
@@ -223,11 +224,11 @@ fn encoding(e: &mut Value, ptr: &str, v: &mut dyn Visit) {
 }
 
 /// Walks the `prefixEncoding` items and `itemEncoding` of a Media Type Object or a nested Encoding Object.
-fn positional_encodings(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
+fn positional_encodings(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(arr) = obj.get_mut("prefixEncoding").and_then(Value::as_array_mut) {
         let base = join(ptr, "prefixEncoding");
         for (i, e) in arr.iter_mut().enumerate() {
-            encoding(e, &format!("{base}/{i}"), v);
+            encoding(e, &join(&base, &i.to_string()), v);
         }
     }
     if let Some(e) = obj.get_mut("itemEncoding") {
@@ -235,26 +236,26 @@ fn positional_encodings(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
     }
 }
 
-fn example(e: &mut Value, ptr: &str, v: &mut dyn Visit) {
+fn example(e: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(obj) = e.as_object_mut().filter(|o| !o.contains_key("$ref")) {
         v.example(obj, ptr);
     }
 }
 
 /// Walks the `servers` list of the document, a path item or an operation.
-fn servers(obj: &mut Obj, ptr: &str, v: &mut dyn Visit) {
+fn servers(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(arr) = obj.get_mut("servers").and_then(Value::as_array_mut) {
         let base = join(ptr, "servers");
         for (i, s) in arr.iter_mut().enumerate() {
             if let Some(s) = s.as_object_mut() {
-                v.server(s, &format!("{base}/{i}"));
+                v.server(s, &join(&base, &i.to_string()));
             }
         }
     }
 }
 
 /// Visits a schema) and every subschema under it.
-pub(crate) fn schema(s: &mut Value, ptr: &str, v: &mut dyn Visit) {
+pub(crate) fn schema(s: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = s.as_object_mut() else { return };
     v.schema(obj, ptr);
     for key in SCHEMA_MAPS {
@@ -264,7 +265,7 @@ pub(crate) fn schema(s: &mut Value, ptr: &str, v: &mut dyn Visit) {
         if let Some(arr) = obj.get_mut(*key).and_then(Value::as_array_mut) {
             let base = join(ptr, key);
             for (i, s) in arr.iter_mut().enumerate() {
-                schema(s, &format!("{base}/{i}"), v);
+                schema(s, &join(&base, &i.to_string()), v);
             }
         }
     }
@@ -274,7 +275,7 @@ pub(crate) fn schema(s: &mut Value, ptr: &str, v: &mut dyn Visit) {
             Some(Value::Array(arr)) if *key == "items" => {
                 let base = join(ptr, key);
                 for (i, s) in arr.iter_mut().enumerate() {
-                    schema(s, &format!("{base}/{i}"), v);
+                    schema(s, &join(&base, &i.to_string()), v);
                 }
             }
             Some(s) => schema(s, &join(ptr, key), v),
@@ -284,7 +285,7 @@ pub(crate) fn schema(s: &mut Value, ptr: &str, v: &mut dyn Visit) {
 }
 
 /// Walks each entry as `each_entry` does, but property names starting with `x-` are real schemas.
-fn each_entry_all(obj: &mut Obj, key: &str, base: &str, f: &mut dyn FnMut(&mut Value, &str)) {
+fn each_entry_all(obj: &mut Obj, key: &str, base: &Pointer, f: &mut dyn FnMut(&mut Value, &Pointer)) {
     if let Some(m) = obj.get_mut(key).and_then(Value::as_object_mut) {
         let base = join(base, key);
         for (k, val) in m.iter_mut() {
@@ -294,10 +295,10 @@ fn each_entry_all(obj: &mut Obj, key: &str, base: &str, f: &mut dyn FnMut(&mut V
 }
 
 /// Runs `rule` on every schema of `root`. It pushes (pointer, message) for what is wrong with a schema.
-pub(crate) fn findings(root: &Value, rule: fn(&Obj, &str, &mut Vec<(String, String)>)) -> Vec<(String, String)> {
-    struct Each(fn(&Obj, &str, &mut Vec<(String, String)>), Vec<(String, String)>);
+pub(crate) fn findings(root: &Value, rule: fn(&Obj, &Pointer, &mut Vec<(Pointer, String)>)) -> Vec<(Pointer, String)> {
+    struct Each(fn(&Obj, &Pointer, &mut Vec<(Pointer, String)>), Vec<(Pointer, String)>);
     impl Visit for Each {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             (self.0)(s, ptr, &mut self.1);
         }
     }
@@ -313,11 +314,11 @@ mod tests {
 
     struct Count(Vec<String>, Vec<String>);
     impl Visit for Count {
-        fn schema(&mut self, _: &mut Obj, ptr: &str) {
-            self.0.push(ptr.to_owned());
+        fn schema(&mut self, _: &mut Obj, ptr: &Pointer) {
+            self.0.push(ptr.to_string());
         }
-        fn parameter(&mut self, _: &mut Obj, ptr: &str) {
-            self.1.push(ptr.to_owned());
+        fn parameter(&mut self, _: &mut Obj, ptr: &Pointer) {
+            self.1.push(ptr.to_string());
         }
     }
 

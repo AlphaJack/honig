@@ -69,7 +69,7 @@ fn a_target_that_selects_nothing_is_warned() {
     };
     let mut missed = doc.clone();
     let d = apply(&mut missed, &overlay("$.paths.*.*[?(@['x-supports-filters'] == true)]"));
-    let out: Vec<String> = d.iter().map(|x| format!("{:?} {}: {}", x.level, x.pointer, x.message)).collect();
+    let out: Vec<String> = d.iter().map(|x| format!("{:?} {}: {}", x.level, x.location(), x.message)).collect();
     assert_eq!(
         out,
         ["Warning overlay.yaml#/actions/0/target: the target selects no nodes: the action does nothing. Fix `target` \
@@ -86,7 +86,7 @@ fn a_target_that_selects_nothing_is_warned() {
 #[test]
 fn an_overlay_needs_actions_an_info_and_targets_from_references() {
     let errors = |overlay: &Value| -> Vec<String> {
-        apply(&mut json!({"info": {}}), overlay).iter().map(|x| format!("{} {}", x.pointer, x.message)).collect()
+        apply(&mut json!({"info": {}}), overlay).iter().map(|x| format!("{} {}", x.location(), x.message)).collect()
     };
     let empty = json!({"overlay": "1.2.0", "info": {"title": "t", "version": "1"}, "actions": []});
     assert_eq!(errors(&empty), ["overlay.yaml#/actions `actions` needs at least one action"]);
@@ -116,7 +116,7 @@ fn extends_and_self_name_whole_documents() {
     };
     let mut doc = json!({"$self": "https://example.com/api/openapi", "info": {"title": "t", "version": "1"}});
     let messages = |doc: &mut Value, o: &Value| -> Vec<String> {
-        apply(doc, o).iter().map(|x| format!("{:?} {}", x.level, x.pointer)).collect()
+        apply(doc, o).iter().map(|x| format!("{:?} {}", x.level, x.location())).collect()
     };
     let ok = overlay("https://example.com/api/openapi", "https://example.com/overlays/public");
     assert_eq!(messages(&mut doc, &ok), Vec::<String>::new());
@@ -159,7 +159,7 @@ fn a_broken_action_is_reported_and_the_rest_still_apply() {
         {"target": "$.info", "update": {"version": "2"}}
     ]});
     let d = apply(&mut doc, &overlay);
-    let pointers: Vec<&str> = d.iter().map(|d| d.pointer.as_str()).collect();
+    let pointers: Vec<String> = d.iter().map(crate::diag::Diagnostic::location).collect();
     assert_eq!(pointers, ["overlay.yaml#/actions/0", "overlay.yaml#/actions/1"]);
     assert_eq!(doc, json!({"info": {"title": "t", "version": "2"}}));
 }
@@ -195,7 +195,7 @@ fn an_overlay_action_that_selects_nothing_fails_generation() {
     let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
     let err = super::common::generate(&doc, &[("secure.overlay.json", &overlay)], &opts).unwrap_err();
     assert!(
-        err.iter().any(|d| d.level == crate::diag::Level::Error && d.pointer.ends_with("/actions/0/target")),
+        err.iter().any(|d| d.level == crate::diag::Level::Error && d.pointer.as_str().ends_with("/actions/0/target")),
         "{:#?}",
         err.0
     );

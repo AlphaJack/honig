@@ -331,7 +331,7 @@ pub(crate) fn diagnostic(e: &Error, text: &str, file: &Path) -> crate::diag::Dia
         }
         (_, None) => format!("{}: {e}", file.display()),
     };
-    crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error("", message) }
+    crate::diag::Diagnostic { place, ..crate::diag::Diagnostic::error(crate::json::Pointer::root(), message) }
 }
 
 /// Returns where `e` is in `text`, the manifest at `file`: the key of its setting, the header of its table, or where

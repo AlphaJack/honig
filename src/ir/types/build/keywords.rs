@@ -9,6 +9,7 @@ use super::super::{Constraints, Evaluated, EvaluatedItems, Format, Int, JsonKind
 use crate::ir::media::MediaKind;
 use crate::ir::names::{Name, reserved, unique_sorted};
 use crate::json;
+use crate::json::Pointer;
 use crate::json::join;
 
 /// The longest array `minItems == maxItems` makes a fixed `[T; N]`: std implements the traits up to 32.
@@ -337,9 +338,9 @@ pub(super) fn typed_dependent_schemas(s: &Value) -> Option<&serde_json::Map<Stri
 }
 
 /// Returns a property schema's `example` and `examples` (an array in JSON Schema).
-pub(crate) fn property_examples(prop: &Value, ptr: &str) -> Vec<(String, Value)> {
+pub(crate) fn property_examples(prop: &Value, ptr: &Pointer) -> Vec<(Pointer, Value)> {
     // A default is a value of the schema too: the test of the documented examples checks it with them.
-    let mut out: Vec<(String, Value)> =
+    let mut out: Vec<(Pointer, Value)> =
         (["example", "default"].iter()).filter_map(|k| prop.get(*k).map(|v| (join(ptr, k), v.clone()))).collect();
     for (i, v) in json::items(prop.get("examples")) {
         out.push((join(&join(ptr, "examples"), &i.to_string()), v.clone()));

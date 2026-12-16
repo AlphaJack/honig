@@ -119,7 +119,7 @@ fn a_pattern_beside_a_typed_format_is_checked_on_its_text() {
         .expect("a valid description generates");
     let types = common::squash(common::file(&made.files, "types.rs"));
     assert!(types.contains("lettext=format_text(&value);check_pattern("), "{types}");
-    assert!(!made.diagnostics.iter().any(|d| d.pointer.ends_with("/pattern")), "{:#?}", made.diagnostics);
+    assert!(!made.diagnostics.iter().any(|d| d.pointer.as_str().ends_with("/pattern")), "{:#?}", made.diagnostics);
 }
 
 /// A type that the `formats` table sets replaces a library for its format. Its text is checked first, as a

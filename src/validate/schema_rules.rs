@@ -1,10 +1,11 @@
 //! Rules for a schema that cannot be what its author meant.
 
+use crate::json::Pointer;
 use serde_json::Value;
 
 /// Returns (pointer, message) for each schema of `root` that cannot be what its author meant: bounds that no value
 /// meets, an `enum` or `const` value that its `type` refuses, a `pattern` that does not compile.
-pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
+pub(crate) fn errors(root: &Value) -> Vec<(Pointer, String)> {
     let mut out = super::unsatisfiable::found(root);
     out.extend(super::enum_type::found(root));
     out.extend(crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, false)));
@@ -14,7 +15,7 @@ pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
 /// Returns (pointer, message) for each pattern of `root` that compiles only without Unicode mode and reads another way
 /// there. Such a pattern is right in a description written for OAS 2.0 or 3.0, which ask for ECMA-262 5.1, a dialect
 /// without Unicode mode; in a later one it is an error.
-pub(crate) fn unicode_only(root: &Value) -> Vec<(String, String)> {
+pub(crate) fn unicode_only(root: &Value) -> Vec<(Pointer, String)> {
     crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, true))
 }
 
@@ -115,7 +116,7 @@ fn differs(pattern: &str) -> Option<String> {
 /// Pushes each `pattern` and `patternProperties` key of `s` that does not compile in Unicode mode: a type that claims a
 /// pattern it cannot check would accept every value. With `unicode_only`, only those that compile without it; else
 /// the others.
-fn patterns(s: &crate::walk::Obj, ptr: &str, out: &mut Vec<(String, String)>, unicode_only: bool) {
+fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>, unicode_only: bool) {
     let own = s.get("pattern").and_then(Value::as_str).map(|p| (crate::json::join(ptr, "pattern"), p));
     let keys = s.get("patternProperties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
     let keys = keys.map(|p| (crate::json::join(&crate::json::join(ptr, "patternProperties"), p), p.as_str()));

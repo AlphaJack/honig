@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use super::names::Name;
 use super::types::{Builder, Kind, Leaf, Ty};
+use crate::json::Pointer;
 use crate::json::join;
 
 pub(crate) use super::encoding::MediaKind;
@@ -21,7 +22,13 @@ pub(crate) fn limits_text(schema: Option<&Value>) -> bool {
 
 /// Warns about each of [`TEXT_KEYWORDS`] in the schema of a binary body: the body is bytes, which no check of the keyword
 /// reads.
-pub(crate) fn unchecked_keywords(b: &mut Builder<'_>, kind: MediaKind, schema: Option<&Value>, ptr: &str, media: &str) {
+pub(crate) fn unchecked_keywords(
+    b: &mut Builder<'_>,
+    kind: MediaKind,
+    schema: Option<&Value>,
+    ptr: &Pointer,
+    media: &str,
+) {
     // A text body is a string: no check reads a schema of another type against it.
     if kind == MediaKind::Text
         && let Some(t) = schema.and_then(|s| s.get("type")).and_then(Value::as_str).filter(|t| *t != "string")
@@ -46,7 +53,13 @@ pub(crate) fn unchecked_keywords(b: &mut Builder<'_>, kind: MediaKind, schema: O
 ///
 /// JSON and bytes become JSON lines: bytes with a warning that the newline framing is assumed. A kind that Honig
 /// decodes as one value keeps its kind, with a warning that the `itemSchema` is not read.
-pub(crate) fn sequence_kind(b: &mut Builder<'_>, kind: MediaKind, items: bool, ptr: &str, media: &str) -> MediaKind {
+pub(crate) fn sequence_kind(
+    b: &mut Builder<'_>,
+    kind: MediaKind,
+    items: bool,
+    ptr: &Pointer,
+    media: &str,
+) -> MediaKind {
     if !items {
         return kind;
     }
@@ -85,7 +98,7 @@ pub(crate) struct XmlRoot {
 
 /// Returns `ty` when XML maps it: an object, a list of objects or values, or a value. Anything else stays the raw text,
 /// `None`, with a warning unless the schema asks for text or bytes or says nothing.
-pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &str, media: &str) -> Option<Ty> {
+pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &Pointer, media: &str) -> Option<Ty> {
     let t = b.unaliased(&ty);
     let why = if matches!(t, Ty::Leaf(Leaf::String | Leaf::Any | Leaf::Bytes | Leaf::Binary)) {
         return None;
@@ -149,7 +162,7 @@ pub(crate) fn xml_root(
     b: &mut Builder<'_>,
     ty: &Ty,
     schema: Option<&Value>,
-    ptr: &str,
+    ptr: &Pointer,
     hint: &Name,
 ) -> Option<XmlRoot> {
     let t = b.unaliased(ty);
@@ -183,6 +196,7 @@ pub(crate) fn xml_root(
 #[cfg(test)]
 mod tests {
     use super::MediaKind;
+    use crate::json::Pointer;
 
     /// A string property and a body agree on which media types are bytes.
     #[test]
@@ -236,11 +250,18 @@ mod tests {
         let mut b = Builder::new(&doc, &mut d, Reserved::default());
         b.components();
         let mut component = |name: &str| {
-            b.ty(&serde_json::json!({"$ref": format!("#/components/schemas/{name}")}), "/body/schema", &Name::new(name))
+            b.ty(
+                &serde_json::json!({"$ref": format!("#/components/schemas/{name}")}),
+                &Pointer::from_escaped("/body/schema"),
+                &Name::new(name),
+            )
         };
         let (code, count) = (component("Code"), component("Count"));
         assert!(matches!(code, Ty::Named(_)), "{code:?}");
-        assert_eq!(super::xml_ty(&mut b, code, "/body", "application/xml"), None);
-        assert_eq!(super::xml_ty(&mut b, count.clone(), "/body", "application/xml"), Some(count));
+        assert_eq!(super::xml_ty(&mut b, code, &Pointer::from_escaped("/body"), "application/xml"), None);
+        assert_eq!(
+            super::xml_ty(&mut b, count.clone(), &Pointer::from_escaped("/body"), "application/xml"),
+            Some(count)
+        );
     }
 }

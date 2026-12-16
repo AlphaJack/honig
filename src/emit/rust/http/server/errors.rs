@@ -13,6 +13,7 @@ use crate::ir::Api;
 use crate::ir::http::{Content, Operation, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Kind, Ty, TypeId};
+use crate::json::join;
 
 /// Does the problem that the server sends by default fit every error body that the description declares? Then `Api`
 /// has a default `error_response`, else your impl writes it, mapping each refusal to the description's body. The
@@ -99,12 +100,7 @@ pub(crate) fn unset_error_headers(api: &Api) -> Vec<crate::diag::Diagnostic> {
         for r in op.responses.iter().filter(|r| r.is_error()) {
             for h in r.headers.iter().filter(|h| !h.ty.is_option()) {
                 out.push(crate::diag::Diagnostic::warning(
-                    format!(
-                        "{}/responses/{}/headers/{}",
-                        op.pointer,
-                        status_key(r.status),
-                        crate::json::escape_token(&h.wire)
-                    ),
+                    join(&join(&join(&join(&op.pointer, "responses"), &status_key(r.status)), "headers"), &h.wire),
                     "a required header of an error response: the requests that the server refuses itself (an \
                      invalid one, a missing credential) go out without it, so a client that requires it cannot decode \
                      them. Set it in a tower layer around the server",
