@@ -1,0 +1,149 @@
+//! | AsyncAPI 1.x | AsyncAPI 2.0 |
+//! | --- | --- |
+//! | The list of `servers` | A map: the first server is `default`, the next `server1`, `server2` and so on |
+//! | A server's `scheme` and `schemeVersion` | Its `protocol` and `protocolVersion` |
+//! | The root `security` | The `security` of each server |
+//! | `topics`, each after `baseTopic` and a `.` | `channels`, each key with its dots as slashes |
+//! | The message of a topic's `publish` or `subscribe` | The `message` of its `publish` or `subscribe` operation |
+//! | A topic's list of `parameters` | A map, each by its `name`, else by the template of the topic at its index |
+//! | `stream`: what a consumer `read`s and `write`s | The channel `/`: `read` is `subscribe`, what the application publishes, and `write` is `publish` |
+//! | `events`: what the application `receive`s and `send`s | The channel `/`: `receive` is `publish`, `send` is `subscribe` |
+//!
+//! What is lost:
+//!
+//! - The `framing` of a stream.
+//! - A topic that is an extension (`x-`).
+
+use serde_json::{Map, Value, json};
+
+use super::Move;
+use crate::diag::Diagnostics;
+use crate::json::{Pointer, join};
+
+type Obj = Map<String, Value>;
+
+/// Returns `doc` as a 2.0 document, its `$ref`s not yet rewritten, with each value that moved.
+pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
+    let Value::Object(mut doc) = doc else { return (doc, vec![]) };
+    let mut moves = vec![];
+    doc.insert("asyncapi".into(), json!("2.0.0"));
+    let security = doc.remove("security");
+    if let Some(Value::Array(servers)) = doc.remove("servers") {
+        let at = Pointer::from_escaped("/servers");
+        let mut named = Obj::new();
+        for (i, mut server) in servers.into_iter().enumerate() {
+            let name = if i == 0 { "default".to_owned() } else { format!("server{i}") };
+            if let Value::Object(server) = &mut server {
+                for (from, to) in [("scheme", "protocol"), ("schemeVersion", "protocolVersion")] {
+                    if let Some(v) = server.remove(from) {
+                        server.insert(to.into(), v);
+                    }
+                }
+                if let Some(security) = &security {
+                    server.insert("security".into(), security.clone());
+                }
+            }
+            moves.push((join(&at, &i.to_string()), join(&at, &name)));
+            named.insert(name, server);
+        }
+        doc.insert("servers".into(), Value::Object(named));
+    }
+    let base = doc.remove("baseTopic");
+    let base = base.as_ref().and_then(Value::as_str).filter(|b| !b.is_empty()).map(|b| format!("{b}."));
+    let channels_at = Pointer::from_escaped("/channels");
+    let mut channels = Obj::new();
+    if let Some(Value::Object(topics)) = doc.remove("topics") {
+        for (topic, mut item) in topics.into_iter().filter(|(t, _)| !t.starts_with("x-")) {
+            let key = format!("{}{topic}", base.as_deref().unwrap_or_default()).replace('.', "/");
+            let (old, new) = (join(&Pointer::from_escaped("/topics"), &topic), join(&channels_at, &key));
+            moves.push((old.clone(), new.clone()));
+            if let Value::Object(item) = &mut item {
+                for kind in ["publish", "subscribe"] {
+                    let Some(message) = item.remove(kind) else { continue };
+                    let (old, new) = (join(&old, kind), join(&join(&new, kind), "message"));
+                    let message = match message {
+                        Value::Array(list) => {
+                            diags.warning(
+                                old.clone(),
+                                "an operation is one message or an object with `oneOf`, not a list: this list is \
+                                 read as `oneOf`",
+                            );
+                            moves.push((old, join(&new, "oneOf")));
+                            json!({"oneOf": list})
+                        }
+                        message => {
+                            moves.push((old, new));
+                            message
+                        }
+                    };
+                    item.insert(kind.into(), json!({"message": message}));
+                }
+                if let Some(Value::Array(list)) = item.remove("parameters") {
+                    let parameters = parameters(list, &key, &old, &new, diags, &mut moves);
+                    item.insert("parameters".into(), Value::Object(parameters));
+                }
+            }
+            channels.insert(key, item);
+        }
+    } else if let Some(stream) = doc.remove("stream") {
+        let sides = [("read", "subscribe"), ("write", "publish")];
+        channels.insert("/".into(), lists(&stream, sides, &Pointer::from_escaped("/stream"), &mut moves));
+    } else if let Some(events) = doc.remove("events") {
+        let sides = [("receive", "publish"), ("send", "subscribe")];
+        channels.insert("/".into(), lists(&events, sides, &Pointer::from_escaped("/events"), &mut moves));
+    }
+    for key in ["stream", "events"] {
+        doc.remove(key);
+    }
+    if !channels.is_empty() {
+        doc.insert("channels".into(), Value::Object(channels));
+    }
+    let shared = doc.get_mut("components").and_then(|c| c.get_mut("parameters")).and_then(Value::as_object_mut);
+    for parameter in shared.into_iter().flat_map(|p| p.values_mut()) {
+        if let Some(parameter) = parameter.as_object_mut() {
+            parameter.remove("name");
+        }
+    }
+    (Value::Object(doc), moves)
+}
+
+/// Returns the channel `/` of the `stream` or `events` object `object` at `at`: each of its lists of messages, by
+/// `sides`, is the `oneOf` of the message of an operation.
+fn lists(object: &Value, sides: [(&str, &str); 2], at: &Pointer, moves: &mut Vec<Move>) -> Value {
+    let channel = Pointer::from_escaped("/channels/~1");
+    let mut out = Obj::new();
+    for (list, kind) in sides {
+        if let Some(messages) = object.get(list) {
+            moves.push((join(at, list), join(&join(&join(&channel, kind), "message"), "oneOf")));
+            out.insert(kind.into(), json!({"message": {"oneOf": messages}}));
+        }
+    }
+    Value::Object(out)
+}
+
+/// Returns the list of parameters `list` of the topic at `old`, whose channel `key` is at `new`, as a map by name.
+fn parameters(
+    list: Vec<Value>,
+    key: &str,
+    old: &Pointer,
+    new: &Pointer,
+    diags: &mut Diagnostics,
+    moves: &mut Vec<Move>,
+) -> Obj {
+    let templates: Vec<&str> = key.split('{').skip(1).filter_map(|s| s.split_once('}')).map(|(t, _)| t).collect();
+    let mut out = Obj::new();
+    for (i, mut parameter) in list.into_iter().enumerate() {
+        let at = join(&join(old, "parameters"), &i.to_string());
+        let name = match parameter.as_object_mut().and_then(|p| p.remove("name")) {
+            Some(Value::String(name)) => Some(name),
+            _ => templates.get(i).map(|t| (*t).to_owned()),
+        };
+        let Some(name) = name else {
+            diags.warning(at, "this parameter has no `name` and its topic no template at its index: it is left out");
+            continue;
+        };
+        moves.push((at, join(&join(new, "parameters"), &name)));
+        out.insert(name, parameter);
+    }
+    out
+}

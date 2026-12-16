@@ -13,7 +13,8 @@ use crate::json::{Pointer, join, unescape_token};
 /// A channel: the messages that go over one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Channel {
-    /// The key of the channel under `channels`.
+    /// The key of the channel under `channels` as a name of `components/schemas` ([`schema_name`]), numbered when an
+    /// earlier channel has that name. The names of its schemas start with it.
     pub key: String,
     /// Where the channel is in the document.
     pub pointer: Pointer,
@@ -129,16 +130,10 @@ pub(crate) fn is_asyncapi(doc: &Value) -> bool {
     doc.get("asyncapi").is_some()
 }
 
-/// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when its version is not 3.
+/// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when Honig reads no document of its version.
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>)> {
-    let version = doc.get("asyncapi").and_then(Value::as_str).unwrap_or_default();
-    if !(version.starts_with("3.0.") || version.starts_with("3.1.")) {
-        diags.error(
-            Pointer::from_escaped("/asyncapi"),
-            format!("unsupported AsyncAPI version `{version}`: Honig reads 3.0 and 3.1"),
-        );
-        return None;
-    }
+    let upgraded = super::upgrade::to_v3(doc, diags)?;
+    let doc: &Value = &upgraded;
     let mut reader =
         Reader { doc, schemas: Map::new(), schemes: Map::new(), servers: std::collections::BTreeMap::new(), diags };
     for (name, schema) in crate::json::members(doc.pointer("/components").unwrap_or(&Value::Null), "schemas") {
@@ -148,7 +143,13 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<C
     }
     let mut channels = vec![];
     for (key, channel) in crate::json::members(doc, "channels") {
-        if let Some(channel) = reader.channel(key, channel) {
+        if let Some(mut channel) = reader.channel(key, channel) {
+            let (name, mut n) = (schema_name(key), 1);
+            channel.key.clone_from(&name);
+            while channels.iter().any(|c: &Channel| c.key == channel.key) {
+                n += 1;
+                channel.key = format!("{name}{n}");
+            }
             channels.push(channel);
         }
     }
@@ -596,9 +597,15 @@ fn merge_patch(target: &mut Value, patch: &Value) {
     }
 }
 
-/// Returns the name of the message at `at`: its key under `components/messages` or under its channel's `messages`.
+/// Returns the name of the message at `at`: its key under `components/messages` or under its channel's `messages`, as a
+/// name of `components/schemas`.
 fn message_name(at: &Pointer) -> String {
-    at.last_token()
+    schema_name(&at.last_token())
+}
+
+/// Returns `key` as a name of `components/schemas`: each character outside `A-Za-z0-9.-_` as `_`.
+fn schema_name(key: &str) -> String {
+    key.chars().map(|c| if c.is_ascii_alphanumeric() || ".-_".contains(c) { c } else { '_' }).collect()
 }
 
 /// Returns how a payload of the media type `media` is encoded.
@@ -711,6 +718,30 @@ components:
         assert_eq!(schemas["Order"]["properties"]["total"]["type"], "number");
         assert_eq!(schemas["Order2"]["properties"]["id"]["type"], "string");
         assert_eq!(channels[0].sends[0].schema, "Order2");
+    }
+
+    /// The keys of channels and messages name schemas, so each character that a schema name cannot have is `_`. A
+    /// channel whose name an earlier one has takes a number.
+    #[test]
+    fn keys_become_schema_names() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Orders, version: 1.0.0}
+channels:
+  orders/{region}:
+    address: /orders/{region}
+    messages:
+      order{id}: {payload: {type: object}}
+  orders_{region}: {address: /orders}
+operations:
+  sendOrder: {action: send, channel: {$ref: '#/channels/orders~1{region}'}}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let keys: Vec<&str> = channels.iter().map(|c| c.key.as_str()).collect();
+        assert_eq!(keys, ["orders__region_", "orders__region_2"]);
+        assert_eq!(channels[0].sends[0].schema, "order_id_");
+        assert!(openapi.pointer("/components/schemas/order_id_").is_some());
     }
 
     /// Every channel stays, whatever its protocol, with its servers, bindings and messages by direction.

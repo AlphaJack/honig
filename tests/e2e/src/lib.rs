@@ -28,6 +28,10 @@ pub mod asyncapi_live_orders {
 pub mod asyncapi_price_feed {
     pub mod api;
 }
+/// Generated from `tests/fixtures/asyncapi/restocks.yaml`.
+pub mod asyncapi_restocks {
+    pub mod api;
+}
 /// Generated from `tests/fixtures/asyncapi/stock-alerts.yaml`.
 pub mod asyncapi_stock_alerts {
     pub mod api;
