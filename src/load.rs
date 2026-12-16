@@ -77,7 +77,8 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
         Ok((mut v, _)) => {
             let mut messaging = crate::asyncapi::Messaging::default();
             if crate::asyncapi::read::is_asyncapi(&v) {
-                match crate::asyncapi::read(&v, &mut diagnostics) {
+                let inlined = resolve::inline_externals(v, base, &[path.to_path_buf()], &mut diagnostics);
+                match crate::asyncapi::read(&inlined, &mut diagnostics) {
                     Some((openapi, read)) => (v, messaging) = (openapi, read),
                     None => return Loaded::failed(diagnostics),
                 }

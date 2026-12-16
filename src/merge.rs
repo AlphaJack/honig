@@ -464,11 +464,10 @@ mod tests {
                 "operations": {"sendTree": {"action": "send", "channel": {"$ref": "#/channels/catalog"}}}
             }),
         );
-        let mut diags = Diagnostics::default();
-        let (v, messaging, _) = merge(&[live], &|p| dir.read(p), &mut diags).unwrap();
-        assert!(!diags.has_errors(), "{diags:?}");
-        assert_eq!(messaging.sockets.len(), 1);
-        let schemas = &v["components"]["schemas"];
+        let loaded = crate::load::load_paths_with(&[live], &[], &|p| dir.read(p));
+        assert!(!loaded.diagnostics.has_errors(), "{:?}", loaded.diagnostics);
+        assert_eq!(loaded.messaging.sockets.len(), 1);
+        let schemas = &loaded.value.unwrap()["components"]["schemas"];
         assert_eq!(schemas["tree"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");
         assert_eq!(schemas["category"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");
     }
