@@ -1105,6 +1105,16 @@ fn fixed_length_arrays_are_rust_arrays() {
     assert_eq!((point, rgb), (Some([1.5, 2.5]), Some([1, 2, 3])));
     let short = json!({"text": "hi", "point": [1.5]});
     assert!(serde_json::from_value::<types::TextNote>(short).is_err(), "a point has exactly 2 numbers");
+    let repeated = json!({"text": "hi", "rgb": [1, 1, 2]});
+    assert!(serde_json::from_value::<types::TextNote>(repeated).is_err(), "`uniqueItems` on a fixed length");
+}
+
+/// A decimal that `format: decimal128` beside its `$ref` restricts refuses more than 34 significant digits.
+#[test]
+fn a_decimal128_beside_the_ref_of_a_decimal_is_checked() {
+    let settle = |amount: &str| serde_json::from_str::<types::Settlement>(&format!(r#"{{"amount":{amount}}}"#)).is_ok();
+    assert!(settle("1.5"));
+    assert!(!settle("12345678901234567890123456789012345"), "35 significant digits");
 }
 
 #[test]
