@@ -612,7 +612,7 @@ fn const_default(space: &Space<'_>, p: &Param) -> bool {
 
 /// Returns `METHOD`, `PATH` and `Params`.
 pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: bool, serves: bool) -> TokenStream {
-    let (method, path) = (lit(&op.method), lit(&op.path));
+    let (method, path) = (lit(op.method.as_str()), lit(&op.path));
     let servers = (!op.servers.is_empty()).then(|| {
         let urls = op.servers.iter().map(server_url);
         quote! {

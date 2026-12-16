@@ -115,7 +115,7 @@ pub(crate) fn route_trie(routes: &[&Operation]) -> (Vec<TrieNode>, Vec<Vec<Token
             groups.push(vec![]);
             groups.len() - 1
         });
-        let (method, v) = (lit(&op.method), operation_variant(op));
+        let (method, v) = (lit(op.method.as_str()), operation_variant(op));
         groups[g].push(quote!((#method, Operation::#v)));
     }
     (nodes, groups)

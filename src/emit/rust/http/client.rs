@@ -378,7 +378,7 @@ fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) ->
         }
         Location::Path | Location::Header | Location::Cookie | Location::Part => None,
     });
-    let method = lit(&op.method);
+    let method = lit(op.method.as_str());
     let headers_and_body = client_headers_and_body(space, op, &m, &bx);
     let accept = if chooses {
         // The success media type asked for, the other success media types at a lower weight and then the own media

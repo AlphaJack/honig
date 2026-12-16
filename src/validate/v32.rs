@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::http::Method;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
@@ -346,10 +347,15 @@ impl V<'_> {
         self.check_ref(item.reference.as_deref(), ptr);
         self.servers(item.servers.as_deref(), &join(ptr, "servers"));
         for (k, _) in item.additional_operations.iter().flatten() {
+            let at = join(&join(ptr, "additionalOperations"), k);
             if METHODS.contains(&k.to_ascii_lowercase().as_str()) {
+                self.diags.error(at, format!("`{k}` must use the fixed `{}` field", k.to_ascii_lowercase()));
+            } else if Method::from_bytes(k.as_bytes()).is_err() {
                 self.diags.error(
-                    join(&join(ptr, "additionalOperations"), k),
-                    format!("`{k}` must use the fixed `{}` field", k.to_ascii_lowercase()),
+                    at,
+                    format!(
+                        "`{k}` is no HTTP method: a request sends it as its method, a token (RFC 9110 section 9.1)"
+                    ),
                 );
             }
         }
