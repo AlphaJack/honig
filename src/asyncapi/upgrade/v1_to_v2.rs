@@ -8,10 +8,11 @@
 //! | A topic's list of `parameters` | A map, each by its `name`, else by the template of the topic at its index |
 //! | `stream`: what a consumer `read`s and `write`s | The channel `/`: `read` is `subscribe`, what the application publishes, and `write` is `publish` |
 //! | `events`: what the application `receive`s and `send`s | The channel `/`: `receive` is `publish`, `send` is `subscribe` |
+//! | A stream `framing` of `type: sse` | `defaultContentType: text/event-stream` |
 //!
 //! What is lost:
 //!
-//! - The `framing` of a stream.
+//! - The `delimiter` of a chunked stream: each message is one JSON line.
 //! - A topic that is an extension (`x-`).
 
 use serde_json::{Map, Value, json};
@@ -86,6 +87,9 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
             channels.insert(key, item);
         }
     } else if let Some(stream) = doc.remove("stream") {
+        if stream.pointer("/framing/type") == Some(&json!("sse")) {
+            doc.insert("defaultContentType".into(), json!("text/event-stream"));
+        }
         let sides = [("read", "subscribe"), ("write", "publish")];
         channels.insert("/".into(), lists(&stream, sides, &Pointer::from_escaped("/stream"), &mut moves));
     } else if let Some(events) = doc.remove("events") {

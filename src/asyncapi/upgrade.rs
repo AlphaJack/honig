@@ -250,6 +250,20 @@ stream:
             doc["operations"].as_object().unwrap().iter().map(|(k, op)| (k.as_str(), &op["action"])).collect();
         assert_eq!(actions, [("/.publish", &json!("receive")), ("/.subscribe", &json!("send"))]);
         assert_eq!(doc["channels"]["/"]["messages"]["subscribe.message.0"], json!({"payload": {"type": "integer"}}));
+        assert!(doc.get("defaultContentType").is_none());
+    }
+
+    /// The messages of a 1.x stream of server-sent events are each the data of an event.
+    #[test]
+    fn an_sse_stream_sends_event_stream_messages() {
+        let (doc, _) = up(r"
+asyncapi: 1.2.0
+info: {title: Stock, version: 1.0.0}
+stream:
+  framing: {type: sse}
+  read: [{payload: {type: integer}}]
+");
+        assert_eq!(doc["defaultContentType"], "text/event-stream");
     }
 
     /// A pre-release of 2.0 is no release.
