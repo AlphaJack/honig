@@ -14,7 +14,9 @@ use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::{Name, shortest_first};
-use crate::ir::types::{Branch, Checked, Constraints, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{
+    Branch, Checked, Constraints, Field, Format, Kind, Leaf, NodeType, Struct, Ty, TypeDef, TypeId,
+};
 
 pub(crate) mod access;
 pub(crate) mod defaults;
@@ -447,11 +449,15 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
         let (inner, list) = xml_inner(space, &f.ty);
         let elem = f.xml.name.as_deref().unwrap_or(&f.wire);
         let item = f.xml.item.as_deref().unwrap_or(elem);
-        let wrapped = list && f.xml.wrapped;
-        let (attribute, text, required) = (f.xml.attribute, f.xml.text, f.required);
+        let node = f.xml.node;
+        let wrapped = list && node == Some(NodeType::Element);
+        let attribute = node == Some(NodeType::Attribute);
+        let text = matches!(node, Some(NodeType::Text | NodeType::Cdata));
+        let cdata = node == Some(NodeType::Cdata);
         // `nodeType: none` on an array means no wrapper (an unwrapped list):
         // only an object's fields sit inline in the parent.
-        let (cdata, inline) = (f.xml.cdata, f.xml.inline && !list);
+        let inline = !list && node == Some(NodeType::None);
+        let required = f.required;
         // An omitted attribute of a property that may be `null` decodes as `null`; an empty element of a free-form
         // object as `{}`.
         let nullable = f.ty.is_option();
