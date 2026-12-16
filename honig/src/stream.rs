@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 
 use crate::checks::InstanceLocation;
 use crate::message::Message;
-use crate::source::{Blob, BodySource, ByteStream, Feed, Slot, Sse, put_slot, take_slot};
+use crate::source::{Blob, BodySource, ByteStream, Feed, Slot, Sse, drive, put_slot, take_slot};
 use crate::text::decode_err;
 use crate::transport::Pending;
 use crate::{Body, ClientError, Request, codec::json_seq_encode, codec::jsonl_encode, codec::sse_encode};
@@ -361,11 +361,10 @@ impl<T> Stream for Produced<T> {
 
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<T>> {
         let this = self.get_mut();
-        let Some(producer) = this.producer.as_mut() else { return Poll::Ready(None) };
-        let done = producer.as_mut().poll(cx).is_ready();
-        if done {
-            this.producer = None;
+        if this.producer.is_none() {
+            return Poll::Ready(None);
         }
+        let done = drive(&mut this.producer, cx);
         match this.take() {
             Some(item) => Poll::Ready(Some(item)),
             None if done => Poll::Ready(None),

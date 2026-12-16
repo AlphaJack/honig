@@ -51,8 +51,9 @@ pub enum ClientError {
     /// A body went past this limit in bytes: a response or an item of a stream past the `max_body_bytes` of a client,
     /// or a request past the `max_body_bytes` of a server while it arrived.
     TooLarge(usize),
-    /// The client has no credentials for any alternative of the operation's `security`, so the request is not sent. The
-    /// text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send.
+    /// The client has no credentials for any alternative of the `security` of an operation or a WebSocket handshake, so
+    /// the request is not sent. The text lists the alternatives: schemes joined with `+` when one needs several, or with
+    /// `or` when one can choose which one to send.
     MissingCredentials(String),
 }
 
@@ -96,7 +97,7 @@ impl fmt::Display for ClientError {
             }
             Self::ErrorResponse { response, .. } => write!(f, "{response}"),
             Self::TooLarge(limit) => write!(f, "body exceeds {limit} bytes"),
-            Self::MissingCredentials(wanted) => write!(f, "the operation needs credentials for {wanted}"),
+            Self::MissingCredentials(wanted) => write!(f, "the request needs credentials for {wanted}"),
         }
     }
 }

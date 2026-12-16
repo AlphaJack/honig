@@ -170,6 +170,13 @@ pub struct Call<C, Id> {
 }
 
 impl<C, Id> Call<C, Id> {
+    /// Returns what the server verified, and the call without it.
+    #[doc(hidden)]
+    pub fn split(self) -> (C, Call<(), Id>) {
+        let Self { config, operation, security, event, matched } = self;
+        (security, Call { config, operation, security: (), event, matched })
+    }
+
     /// Returns the call with `f` of what the server verified: the generated code makes the `Security` of the operation
     /// of it, or `()` for an operation without `security`.
     pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<D, Id> {
@@ -183,6 +190,37 @@ impl<C, Id> Call<C, Id> {
     #[must_use]
     pub fn error_renderer(&self) -> fn(RejectedRequest<Id>) -> Response {
         self.config.errors
+    }
+}
+
+impl<C, Id: Operation> Call<C, Id> {
+    /// Returns the answer to `request` that its operation refuses itself: `rejection`, as the error renderer of the
+    /// server gives it.
+    /// Returns the path variables of the routed request, percent-decoded, in the order of its template.
+    ///
+    /// # Errors
+    /// [`Rejection::Decode`] for a variable that is not UTF-8 once percent-decoded.
+    #[doc(hidden)]
+    pub fn path_values(&self) -> Result<Vec<String>, Rejection> {
+        let path = crate::server::route::normalize_path(self.uri().path());
+        let decode = |capture: &&str| {
+            crate::params::pct_decode(capture)
+                .ok_or_else(|| Rejection::Decode(format!("the path variable `{capture}` is not percent-encoded UTF-8")))
+        };
+        self.captures(&path).iter().map(decode).collect()
+    }
+
+    /// Returns the most bytes that one message of a WebSocket of the operation may have: its body limit.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn max_message(&self) -> usize {
+        self.config.body_limit(self.operation)
+    }
+
+    #[doc(hidden)]
+    #[must_use]
+    pub fn refuse(&self, request: &Request, rejection: Rejection) -> Response {
+        self.config.reject(Some(self.operation), rejection, accept_of(request.headers()))
     }
 }
 
@@ -576,6 +614,7 @@ impl Operation for TestOp {
             error_media: |_| &[],
             produces: &[],
             ranges: false,
+            socket: false,
         };
         &OP
     }

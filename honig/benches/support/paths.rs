@@ -9,6 +9,8 @@ use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
 use honig::http::StatusCode;
+#[cfg(feature = "websockets")]
+use honig::websocket::{Message, accept_key, decode_correlated, encode_correlated, fill};
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
@@ -390,6 +392,12 @@ static LETTERS: __private::Pattern = __private::Pattern::new("^a+$");
 /// An API key in the query: what `check_auth` looks for among the pairs.
 static KEY_IN_QUERY: &[&[__private::Requirement]] =
     &[&[(__private::Scheme::ApiKey("key", __private::KeyIn::Query, "key"), &[])]];
+
+/// An address of `size` bytes: one `{parameter}` segment per 16 bytes, as a channel's template.
+#[cfg(feature = "websockets")]
+fn address(size: usize) -> String {
+    (0..size.div_ceil(16)).map(|i| format!("/{{p{i:011}}}")).collect()
+}
 
 pub(crate) const PATHS: &[Path] = &[
     Path {
@@ -1381,6 +1389,46 @@ pub(crate) const PATHS: &[Path] = &[
                 __private::no_other_entries(&mut d, &["^x-"]).is_ok()
             };
             (size, on(named_object(size), read))
+        },
+    },
+    #[cfg(feature = "websockets")]
+    Path {
+        name: "fill",
+        prepare: |size| {
+            let template = address(size);
+            let values: Vec<String> = (0..size.div_ceil(16)).map(|i| format!("v{i:014}")).collect();
+            let fill = |(t, v): &(String, Vec<String>)| fill(t, &v.iter().map(String::as_str).collect::<Vec<_>>());
+            (template.len(), on((template, values), fill))
+        },
+    },
+    #[cfg(feature = "websockets")]
+    Path {
+        name: "accept_key",
+        prepare: |size| {
+            // A client may send a `Sec-WebSocket-Key` of any length: the server hashes it before it checks it.
+            let key = raw(size);
+            (key.len(), on(key, |k| accept_key(k)))
+        },
+    },
+    #[cfg(feature = "websockets")]
+    Path {
+        name: "decode_correlated",
+        prepare: |size| {
+            let text = String::from_utf8(built(__private::json_encode(&order(size)))).unwrap_or_default();
+            let len = text.len();
+            let message = Message::Text(text);
+            let decode = |m: &Message| decode_correlated::<Order>(m, &["/customer", "/id"]).is_ok();
+            (len, on(message, decode))
+        },
+    },
+    #[cfg(feature = "websockets")]
+    Path {
+        name: "encode_correlated",
+        prepare: |size| {
+            let order = order(size);
+            let len = built(__private::json_encode(&order)).len();
+            let encode = |o: &Order| encode_correlated(o, "/id", Some(Value::from(7))).is_ok();
+            (len, on(order, encode))
         },
     },
 ];

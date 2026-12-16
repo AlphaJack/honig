@@ -49,6 +49,8 @@ mod pattern;
 mod pattern_time;
 mod raw_value;
 mod reject;
+#[cfg(feature = "server")]
+mod request_body;
 mod scalar;
 mod sealed;
 #[cfg(feature = "server")]
@@ -66,6 +68,8 @@ mod unique_keys;
 mod uri;
 mod uri_template;
 mod violation;
+#[cfg(feature = "websockets")]
+pub mod websocket;
 #[cfg(feature = "xml")]
 mod xml;
 #[cfg(feature = "xml")]

@@ -48,6 +48,9 @@ pub enum Rejection {
     Invalid(Violation),
     /// No security requirement was satisfied (401).
     Unauthorized,
+    /// A plain request to the address of a WebSocket: only a handshake opens it (426, RFC 9110 section 15.5.22). The
+    /// response asks for `Upgrade: websocket`.
+    UpgradeRequired,
     /// One of your layers refused the request.
     Layer(ApiError),
     /// The handler returned `Err`.
@@ -85,6 +88,10 @@ impl Rejection {
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
             Self::UnsupportedEncoding(_) => add_header(&mut r, "Accept-Encoding", "identity".into()),
+            Self::UpgradeRequired => {
+                add_header(&mut r, "Upgrade", "websocket".into());
+                add_header(&mut r, "Connection", "Upgrade".into());
+            }
             Self::Layer(e) | Self::Handler(e) => {
                 r.headers_mut().extend(e.headers.as_ref().clone());
             }
@@ -139,6 +146,7 @@ impl Rejection {
             Self::Decode(_) | Self::Unreadable(_) | Self::InvalidTarget | Self::InvalidHost => "bad_request",
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
+            Self::UpgradeRequired => "upgrade_required",
             Self::Layer(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
             Self::Layer(e) if e.status == http::StatusCode::FORBIDDEN => "forbidden",
             Self::Layer(_) => "layer_error",
@@ -162,6 +170,7 @@ impl Rejection {
                 S::BAD_REQUEST
             }
             Self::Unauthorized => S::UNAUTHORIZED,
+            Self::UpgradeRequired => S::UPGRADE_REQUIRED,
             Self::Layer(e) | Self::Handler(e) => e.status,
             Self::Encode(_) => S::INTERNAL_SERVER_ERROR,
         }
@@ -175,6 +184,7 @@ impl Rejection {
             Self::Layer(e) | Self::Handler(e) => e.text(),
             Self::NotFound
             | Self::Unauthorized
+            | Self::UpgradeRequired
             | Self::MethodNotAllowed(_)
             | Self::NotImplemented
             | Self::InvalidTarget
@@ -391,6 +401,7 @@ impl Rejection {
             | Self::Unreadable(_)
             | Self::Invalid(_)
             | Self::Unauthorized
+            | Self::UpgradeRequired
             | Self::Encode(_)) => ApiError::detailed(other.status(), other.detail().unwrap_or_default()),
         }
     }
@@ -416,6 +427,7 @@ impl fmt::Display for Rejection {
             Self::Unreadable(why) => write!(f, "unreadable request body: {why}"),
             Self::Invalid(v) => write!(f, "{}: {}", v.instance_location, v.message),
             Self::Unauthorized => f.write_str("no security requirement is satisfied"),
+            Self::UpgradeRequired => f.write_str("only a WebSocket handshake opens this address"),
             Self::Layer(e) | Self::Handler(e) => e.fmt(f),
         }
     }
@@ -552,6 +564,7 @@ mod tests {
             (Rejection::Unreadable("timed out".into()), 400, "bad_request"),
             (Rejection::invalid("/query/limit", "is not a number"), 400, "invalid"),
             (Rejection::Unauthorized, 401, "unauthorized"),
+            (Rejection::UpgradeRequired, 426, "upgrade_required"),
             (layer(S::UNAUTHORIZED), 401, "unauthorized"),
             (layer(S::FORBIDDEN), 403, "forbidden"),
             (layer(S::TOO_MANY_REQUESTS), 429, "layer_error"),
@@ -588,6 +601,7 @@ mod tests {
             | Rejection::Unreadable(_)
             | Rejection::Invalid(_)
             | Rejection::Unauthorized
+            | Rejection::UpgradeRequired
             | Rejection::Layer(_)
             | Rejection::Handler(_)
             | Rejection::Encode(_) => {}
@@ -663,6 +677,7 @@ mod tests {
             (Rejection::Encode("no text".to_owned()), "no text"),
             (Rejection::Unreadable("reset".to_owned()), "unreadable request body: reset"),
             (Rejection::Unauthorized, "no security requirement is satisfied"),
+            (Rejection::UpgradeRequired, "only a WebSocket handshake opens this address"),
         ];
         for (rejection, text) in shown {
             assert_eq!(rejection.to_string(), text);

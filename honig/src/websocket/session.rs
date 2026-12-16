@@ -1,0 +1,326 @@
+//! The WebSocket of a generated client: opened through the client's transport, it waits for replies and reconnects.
+
+use std::collections::VecDeque;
+use std::fmt;
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use super::{CloseCode, CloseFrame, Message, RefusedError, Socket};
+use crate::ClientError;
+use crate::auth::Requirement;
+use crate::client::auth::{Credentials, apply_auth, resolve_auth};
+use crate::client::transport::BoxTransport;
+use crate::transport::Pending;
+
+/// Whether a close ends the reconnecting, from [`Reconnect::stop_when`].
+type Stop = Arc<dyn Fn(Option<&CloseFrame>) -> bool + Send + Sync>;
+
+/// When a [`Session`] opens its socket again after the socket closed.
+#[derive(Clone)]
+pub struct Reconnect {
+    attempts: u32,
+    retry: Duration,
+    stop: Option<Stop>,
+}
+
+/// The attempts of a [`Reconnect::default`] after each close.
+const ATTEMPTS: u32 = 5;
+/// The most times that the wait between two attempts doubles.
+const MAX_DOUBLINGS: u32 = 6;
+
+impl Default for Reconnect {
+    /// Up to 5 attempts after each close but `1000`, the first after one second and each next one twice as late.
+    fn default() -> Self {
+        Self { attempts: ATTEMPTS, retry: Duration::from_secs(1), stop: None }
+    }
+}
+
+impl fmt::Debug for Reconnect {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Reconnect")
+            .field("attempts", &self.attempts)
+            .field("retry", &self.retry)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Reconnect {
+    /// Never opens the socket again.
+    #[must_use]
+    pub fn never() -> Self {
+        Self { attempts: 0, ..Self::default() }
+    }
+
+    /// Tries at most `attempts` times after each close.
+    #[must_use]
+    pub const fn attempts(mut self, attempts: u32) -> Self {
+        self.attempts = attempts;
+        self
+    }
+
+    /// Waits `retry` before the first attempt. Each next attempt waits twice as long.
+    #[must_use]
+    pub const fn retry(mut self, retry: Duration) -> Self {
+        self.retry = retry;
+        self
+    }
+
+    /// Stops reconnecting after a close for which `stop` returns `true`. It gets the peer's close frame, `None` when
+    /// the connection ended without one.
+    #[must_use]
+    pub fn stop_when(mut self, stop: impl Fn(Option<&CloseFrame>) -> bool + Send + Sync + 'static) -> Self {
+        self.stop = Some(Arc::new(stop));
+        self
+    }
+
+    fn allows(&self, close: Option<&CloseFrame>) -> bool {
+        self.attempts > 0
+            && close.is_none_or(|c| c.code != CloseCode::NORMAL)
+            && self.stop.as_ref().is_none_or(|stop| !stop(close))
+    }
+}
+
+/// Signs a request of a handshake.
+type Sign = Box<dyn Fn(http::Uri) -> Pending<'static, Result<crate::Request, ClientError>> + Send + Sync>;
+
+/// The request of each handshake of a [`Session`]: its URI, and the credentials of the socket's `security` when it has
+/// one. A token source gives them afresh for each handshake, also when the socket opens again.
+#[doc(hidden)]
+pub struct Signer {
+    uri: http::Uri,
+    sign: Option<Sign>,
+}
+
+impl fmt::Debug for Signer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Signer").field("uri", &self.uri).field("signs", &self.sign.is_some()).finish()
+    }
+}
+
+impl Signer {
+    /// Returns the signer of a socket that asks for no credentials.
+    #[must_use]
+    pub const fn unsigned(uri: http::Uri) -> Self {
+        Self { uri, sign: None }
+    }
+
+    /// Returns the signer of a socket whose `security` is `requirements`: it asks a token source of `credentials` for
+    /// `operation`, the handshake of the socket.
+    #[must_use]
+    pub fn signed<Op: Copy + Send + Sync + 'static>(
+        uri: http::Uri,
+        credentials: Credentials<Op>,
+        requirements: &'static [&'static [Requirement]],
+        with: &'static [(&'static str, &'static str)],
+        operation: Op,
+    ) -> Self {
+        let credentials = Arc::new(credentials);
+        let sign: Sign = Box::new(move |uri| {
+            let credentials = Arc::clone(&credentials);
+            Box::pin(async move {
+                let resolved = resolve_auth(&credentials, requirements, with, operation).await?;
+                let mut signed = crate::Request::default();
+                *signed.uri_mut() = uri;
+                apply_auth(&mut signed, &resolved, requirements, with)?;
+                Ok(signed)
+            })
+        });
+        Self { uri, sign: Some(sign) }
+    }
+
+    /// Returns the request of the next handshake.
+    async fn request(&self) -> Result<crate::Request, ClientError> {
+        match &self.sign {
+            Some(sign) => sign(self.uri.clone()).await,
+            None => {
+                let mut request = crate::Request::default();
+                *request.uri_mut() = self.uri.clone();
+                Ok(request)
+            }
+        }
+    }
+}
+
+/// A WebSocket that a generated client opened.
+///
+/// [`Session::recv`] reopens the socket by its [`Reconnect`] when the peer closes it with any code but `1000` or the
+/// connection breaks off. [`Session::request`] sends a message and waits for its reply. What arrives meanwhile waits for
+/// [`Session::recv`].
+pub struct Session {
+    transport: BoxTransport,
+    signer: Signer,
+    max_message: usize,
+    socket: Socket,
+    /// The socket ended and does not open again.
+    ended: bool,
+    /// Messages that arrived while a request waited for its reply.
+    queued: VecDeque<Message>,
+    reconnect: Reconnect,
+}
+
+impl fmt::Debug for Session {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Session").field("uri", &self.signer.uri).field("socket", &self.socket).finish_non_exhaustive()
+    }
+}
+
+/// Opens a socket to `uri` through `transport` over HTTP/1.1: the request body carries the frames this end sends and the
+/// response body brings the peer's. A transport that upgrades the connection after `101` puts its bytes there.
+async fn open(transport: &BoxTransport, signer: &Signer, max_message: usize) -> Result<Socket, ClientError> {
+    let (http::request::Parts { uri, headers, .. }, _) = signer.request().await?.into_parts();
+    let (mut req, mut opening) = super::open(uri, http::Version::HTTP_11).map_err(ClientError::transport)?;
+    req.headers_mut().extend(headers);
+    if let Some(frames) = opening.frames() {
+        *req.body_mut() = frames;
+    }
+    let resp = crate::client::transport::send_streaming(transport, req).await?;
+    let (head, body) = resp.into_parts();
+    // Clones share the stream: the body of a refused handshake is still there to read.
+    let inbound = body.into_stream();
+    match opening.finish(&head, inbound.clone(), max_message) {
+        Ok((socket, _)) => Ok(socket),
+        Err(RefusedError::Status(status)) => {
+            let body = crate::Body::from(inbound).collect_within(max_message).await?;
+            Err(ClientError::UnexpectedStatus { status, headers: head.headers, body })
+        }
+        Err(e @ RefusedError::Accept) => Err(ClientError::transport(e)),
+    }
+}
+
+impl Session {
+    /// Opens a socket through `transport` with the handshake of `signer`, which signs each reconnect again. A message
+    /// longer than `max_message` bytes closes it with `1009`.
+    ///
+    /// # Errors
+    /// The transport failed or the server did not accept the WebSocket.
+    #[doc(hidden)]
+    pub async fn open(transport: BoxTransport, signer: Signer, max_message: usize) -> Result<Self, ClientError> {
+        let socket = open(&transport, &signer, max_message).await?;
+        let reconnect = Reconnect::default();
+        let queued = VecDeque::new();
+        Ok(Self { transport, signer, max_message, socket, ended: false, queued, reconnect })
+    }
+
+    /// Sets when the socket opens again.
+    pub fn set_reconnect(&mut self, reconnect: Reconnect) {
+        self.reconnect = reconnect;
+    }
+
+    /// Opens the socket again after `close`, if the [`Reconnect`] allows. Returns whether it is open.
+    async fn reopen(&mut self, close: Option<&CloseFrame>) -> bool {
+        if self.ended || !self.reconnect.allows(close) {
+            self.ended = true;
+            return false;
+        }
+        for attempt in 0..self.reconnect.attempts {
+            crate::transport::sleep(self.reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
+            if let Ok(socket) = open(&self.transport, &self.signer, self.max_message).await {
+                self.socket = socket;
+                return true;
+            }
+        }
+        self.ended = true;
+        false
+    }
+
+    /// Returns the next message, or `None` once the socket is closed for good.
+    ///
+    /// # Errors
+    /// The peer broke the protocol or the connection failed, and the socket did not open again.
+    pub async fn recv(&mut self) -> Option<Result<Message, ClientError>> {
+        if let Some(message) = self.queued.pop_front() {
+            return Some(Ok(message));
+        }
+        loop {
+            if self.ended {
+                return None;
+            }
+            let failed = match self.socket.recv().await {
+                Some(Ok(message)) => return Some(Ok(message)),
+                Some(Err(e)) => Some(ClientError::transport(e)),
+                None => None,
+            };
+            let close = self.socket.close_frame().cloned();
+            if !self.reopen(close.as_ref()).await {
+                return failed.map(Err);
+            }
+        }
+    }
+
+    /// Returns the next message decoded by `decode`.
+    ///
+    /// # Errors
+    /// As [`Session::recv`], or the message is none that the channel declares.
+    #[doc(hidden)]
+    pub async fn recv_as<T>(&mut self, decode: fn(Message) -> Result<T, CloseFrame>) -> Option<Result<T, ClientError>> {
+        let message = match self.recv().await? {
+            Ok(message) => message,
+            Err(e) => return Some(Err(e)),
+        };
+        Some(decode(message).map_err(|close| ClientError::Decode {
+            status: None,
+            message: close.reason,
+            body: bytes::Bytes::new(),
+            pointer: String::new(),
+        }))
+    }
+
+    /// Sends `message`, after opening the socket again if it closed and the [`Reconnect`] allows.
+    ///
+    /// # Errors
+    /// The socket is closed for good or the connection failed.
+    pub async fn send(&mut self, message: Message) -> Result<(), ClientError> {
+        if self.socket.send(message.clone()).await.is_ok() {
+            return Ok(());
+        }
+        let close = self.socket.close_frame().cloned();
+        if !self.reopen(close.as_ref()).await {
+            return Err(ClientError::transport(super::SocketError::Closed));
+        }
+        self.socket.send(message).await.map_err(ClientError::transport)
+    }
+
+    /// Sends `request` as JSON and returns the first message after it that decodes as `R` and, when `asks_at` points
+    /// at a value of the request, carries that value at `answers_at`: its correlation ID. Other messages wait for
+    /// [`Session::recv`].
+    ///
+    /// # Errors
+    /// The request does not encode, or the socket closed before the reply came: a closed socket's error says its
+    /// close code.
+    #[doc(hidden)]
+    pub async fn request<R: DeserializeOwned>(
+        &mut self,
+        request: &impl Serialize,
+        asks_at: Option<&str>,
+        answers_at: Option<&str>,
+    ) -> Result<R, ClientError> {
+        let request = serde_json::to_value(request).map_err(|e| ClientError::Encode(e.to_string()))?;
+        let id = asks_at.and_then(|at| request.pointer(at)).cloned();
+        self.send(Message::Text(request.to_string())).await?;
+        loop {
+            let message = match self.socket.recv().await {
+                Some(Ok(message)) => message,
+                Some(Err(e)) => return Err(ClientError::transport(e)),
+                None => {
+                    let reason = match self.socket.close_frame() {
+                        Some(close) => format!("the WebSocket closed with {} before the reply came", close.code),
+                        None => "the WebSocket closed before the reply came".to_owned(),
+                    };
+                    return Err(ClientError::Transport(reason));
+                }
+            };
+            if let Message::Text(text) = &message
+                && let Ok(value) = serde_json::from_slice::<Value>(text.as_bytes())
+                && id.as_ref().is_none_or(|id| answers_at.and_then(|at| value.pointer(at)) == Some(id))
+                && let Ok(reply) = R::deserialize(&value)
+            {
+                return Ok(reply);
+            }
+            self.queued.push_back(message);
+        }
+    }
+}

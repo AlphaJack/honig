@@ -31,6 +31,7 @@ Each of these answers goes out before or without your handler:
 | `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold |
 | `413` | The body is larger than `max_body_bytes` |
 | `415` | The `Content-Type` of the body is none that the operation declares |
+| `426` | A request to the address of a WebSocket that is no handshake; `Upgrade: websocket` asks for one |
 | `500` | A handler panicked, or its response could not be encoded |
 | `501` | No operation declares the method of the request; or the `Api` lacks the method, with `server = { allow_unimplemented = true }` |
 | `503` | A generic tower layer added with `operation_layer` failed, such as a timeout |
