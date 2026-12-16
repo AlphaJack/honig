@@ -6,7 +6,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::emit::rust::http::security::scope_enum;
-use crate::emit::rust::names::{pascal, pascal_with, snake_with};
+use crate::emit::rust::names::{pascal, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
@@ -484,10 +484,8 @@ pub(crate) fn handshake_modules<'a>(
     api.messaging.sockets.iter().map(move |channel| {
         let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
         let (params, decode) = crate::emit::rust::asyncapi::ws::server::handshake_params(channel, space);
-        let sender = (!crate::emit::rust::asyncapi::ws::server::pushes(channel).is_empty()).then(|| {
-            let sender = ident(&pascal_with(&Name::new(&channel.key), "Sender"));
-            quote!(, super::super::server::#sender)
-        });
+        let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space);
+        let sender = sender_type.is_some().then(|| quote!(, Sender));
         let request = if channel.security.is_empty() {
             quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation #sender>;)
         } else {
@@ -505,6 +503,7 @@ pub(crate) fn handshake_modules<'a>(
             #[doc = #doc]
             pub mod #module {
                 #decode
+                #sender_type
                 #request
             }
         };

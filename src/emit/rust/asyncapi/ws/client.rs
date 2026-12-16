@@ -89,7 +89,10 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 return Some(request);
             }
             let (ty, arg) = (sent.as_ref()?, argument(m, &quote!(types), space));
-            let (encode, value) = (encode_path(channel, from_client, "ClientMessage"), wrap(ty, from_client, m));
+            let (encode, value) = (
+                encode_path(channel, from_client, "ClientMessage", &quote!(super::channels)),
+                wrap(ty, from_client, m),
+            );
             let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
                 Some(doc) => format!(" {doc}"),
                 None => format!(" Sends the message `{}`.", m.schema),

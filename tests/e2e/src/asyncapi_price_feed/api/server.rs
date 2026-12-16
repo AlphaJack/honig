@@ -61,54 +61,6 @@ pub trait FeedSocket: Send + 'static {
         Output = Result<super::types::SubscriptionStatus, ::honig::websocket::CloseFrame>,
     > + Send;
 }
-/// Sends messages to the client of a connection to `/`, from the handshake on: a message sent before the connection opens waits for it.
-#[derive(Debug, Clone)]
-pub struct FeedSender(::honig::websocket::Sender);
-impl FeedSender {
-    /// Sends the message `heartbeat`.
-    ///
-    /// # Errors
-    /// The connection is closed, or the message does not encode.
-    pub async fn heartbeat(
-        &mut self,
-        message: super::types::Heartbeat,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(
-                super::types::FeedServerMessage::from(message),
-            )
-            .map_err(|close| {
-                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
-            })?;
-        self.0.send(frame).await
-    }
-    /// Sends the message `storeStatus`.
-    ///
-    /// # Errors
-    /// The connection is closed, or the message does not encode.
-    pub async fn store_status(
-        &mut self,
-        message: super::types::StoreStatus,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(
-                super::types::FeedServerMessage::from(message),
-            )
-            .map_err(|close| {
-                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
-            })?;
-        self.0.send(frame).await
-    }
-    /// Closes the connection with `frame`, such as when the server goes away. Every send after
-    /// it fails.
-    ///
-    /// # Errors
-    /// The connection is gone.
-    pub async fn close(
-        &mut self,
-        frame: ::honig::websocket::CloseFrame,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        self.0.close(frame).await
-    }
-}
 async fn feed_session<S: FeedSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
@@ -361,7 +313,7 @@ async fn feed_socket<A: Api>(
         .read_body()
         .await?
         .decode()?
-        .sending(FeedSender(accepted.sender()));
+        .sending(super::operations::feed_socket::Sender(accepted.sender()));
     let connection = req.call(api, A::feed_socket).await?.into_inner();
     Ok(accepted.open(max_message, move |socket| feed_session(connection, socket)))
 }

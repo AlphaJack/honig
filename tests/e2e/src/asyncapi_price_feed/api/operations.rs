@@ -79,7 +79,53 @@ impl<A: Schemes> SchemeValue<A> {
 }
 /// The handshake of a connection to `/`.
 pub mod feed_socket {
-    use super::super::server;
+    /// Sends messages to the client of a connection to `/`, from the handshake on: a message sent before the connection opens waits for it.
+    #[derive(Debug, Clone)]
+    pub struct Sender(pub(crate) ::honig::websocket::Sender);
+    impl Sender {
+        /// Sends the message `heartbeat`.
+        ///
+        /// # Errors
+        /// The connection is closed, or the message does not encode.
+        pub async fn heartbeat(
+            &mut self,
+            message: super::super::types::Heartbeat,
+        ) -> Result<(), ::honig::websocket::SocketError> {
+            let frame = ::honig::websocket::encode_json(
+                    super::super::types::FeedServerMessage::from(message),
+                )
+                .map_err(|close| ::honig::websocket::SocketError::Transport(
+                    close.reason().to_owned(),
+                ))?;
+            self.0.send(frame).await
+        }
+        /// Sends the message `storeStatus`.
+        ///
+        /// # Errors
+        /// The connection is closed, or the message does not encode.
+        pub async fn store_status(
+            &mut self,
+            message: super::super::types::StoreStatus,
+        ) -> Result<(), ::honig::websocket::SocketError> {
+            let frame = ::honig::websocket::encode_json(
+                    super::super::types::FeedServerMessage::from(message),
+                )
+                .map_err(|close| ::honig::websocket::SocketError::Transport(
+                    close.reason().to_owned(),
+                ))?;
+            self.0.send(frame).await
+        }
+        /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
+        ///
+        /// # Errors
+        /// The connection is gone.
+        pub async fn close(
+            &mut self,
+            frame: ::honig::websocket::CloseFrame,
+        ) -> Result<(), ::honig::websocket::SocketError> {
+            self.0.close(frame).await
+        }
+    }
     pub enum Security<A: super::Schemes> {
         Key(A::Key),
         Staff(A::Staff),
@@ -118,6 +164,6 @@ pub mod feed_socket {
         (),
         Security<A>,
         super::Operation,
-        server::FeedSender,
+        Sender,
     >;
 }

@@ -99,38 +99,6 @@ pub trait CatalogSocket: Send + 'static {
         Output = Result<super::types::Found, ::honig::websocket::CloseFrame>,
     > + Send;
 }
-/// Sends messages to the client of a connection to `/products/live`, from the handshake on: a message sent before the connection opens waits for it.
-#[derive(Debug, Clone)]
-pub struct CatalogSender(::honig::websocket::Sender);
-impl CatalogSender {
-    /// Tells the client that a product was created or deleted.
-    ///
-    /// # Errors
-    /// The connection is closed, or the message does not encode.
-    pub async fn push_change(
-        &mut self,
-        message: super::types::ProductEvent,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        let frame = ::honig::websocket::encode_json(
-                super::types::CatalogServerMessage::from(message),
-            )
-            .map_err(|close| {
-                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
-            })?;
-        self.0.send(frame).await
-    }
-    /// Closes the connection with `frame`, such as when the server goes away. Every send after
-    /// it fails.
-    ///
-    /// # Errors
-    /// The connection is gone.
-    pub async fn close(
-        &mut self,
-        frame: ::honig::websocket::CloseFrame,
-    ) -> Result<(), ::honig::websocket::SocketError> {
-        self.0.close(frame).await
-    }
-}
 async fn catalog_session<S: CatalogSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
@@ -602,7 +570,7 @@ async fn catalog_socket<A: Api>(
         .read_body()
         .await?
         .decode()?
-        .sending(CatalogSender(accepted.sender()));
+        .sending(super::operations::catalog_socket::Sender(accepted.sender()));
     let connection = req.call(api, A::catalog_socket).await?.into_inner();
     Ok(accepted.open(max_message, move |socket| catalog_session(connection, socket)))
 }

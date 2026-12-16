@@ -139,15 +139,13 @@ pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<T
         .unzip()
 }
 
-/// Returns the trait, the sender and the connection loop of each channel.
+/// Returns the trait and the connection loop of each channel.
 pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
     let items = api.messaging.sockets.iter().map(|channel| {
         let role = channel.role;
-        let (from_client, from_server) = sides(channel, role);
+        let (from_client, _) = sides(channel, role);
         let name = Name::new(&channel.key);
         let socket = ident(&pascal_with(&name, "Socket"));
-        let server =
-            message_type(channel, from_server, "ServerMessage", &quote!(super::types), &quote!(super::channels), space);
         let methods = from_client.iter().map(|m| {
             let method = method(channel, m, true);
             let arg = argument(m, &quote!(super::types), space);
@@ -164,59 +162,6 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                     -> impl Future<Output = Result<#returns, ::honig::websocket::CloseFrame>> + Send;
             }
         });
-        let sender = ident(&pascal_with(&name, "Sender"));
-        let pushes = pushes(channel);
-        let sender_type = match server.as_ref().filter(|_| !pushes.is_empty()) {
-            Some(ty) => {
-                let encode = encode_path(channel, from_server, "ServerMessage");
-                let pushers = pushes.iter().map(|m| {
-                    let (name, arg) = (method(channel, m, false), argument(m, &quote!(super::types), space));
-                    let value = wrap(ty, from_server, m);
-                    let doc = match operation(channel, m, false).and_then(|op| op.doc.as_deref()) {
-                        Some(doc) => format!(" {doc}"),
-                        None => format!(" Sends the message `{}`.", m.schema),
-                    };
-                    quote! {
-                        #[doc = #doc]
-                        ///
-                        /// # Errors
-                        /// The connection is closed, or the message does not encode.
-                        pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
-                            let frame = #encode(#value)
-                                .map_err(|close| {
-                                    ::honig::websocket::SocketError::Transport(close.reason().to_owned())
-                                })?;
-                            self.0.send(frame).await
-                        }
-                    }
-                });
-                let doc = format!(
-                    " Sends messages to the client of a connection to `{}`, from the handshake on: a message sent \
-                     before the connection opens waits for it.",
-                    channel.address
-                );
-                Some(quote! {
-                    #[doc = #doc]
-                    #[derive(Debug, Clone)]
-                    pub struct #sender(::honig::websocket::Sender);
-
-                    impl #sender {
-                        #(#pushers)*
-
-                        /// Closes the connection with `frame`, such as when the server goes away. Every send after
-                        /// it fails.
-                        ///
-                        /// # Errors
-                        /// The connection is gone.
-                        pub async fn close(&mut self, frame: ::honig::websocket::CloseFrame)
-                            -> Result<(), ::honig::websocket::SocketError> {
-                            self.0.close(frame).await
-                        }
-                    }
-                })
-            }
-            None => None,
-        };
         let session = session_fn(channel, role, &socket, space);
         let doc = format!(" A connection to `{}`.", channel.address);
         quote! {
@@ -225,7 +170,6 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                 #(#methods)*
             }
 
-            #sender_type
             #session
         }
     });
@@ -306,7 +250,7 @@ fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: 
         )
     } else {
         let decode = decode_path(channel, from_client, "ClientMessage");
-        let encode = encode_path(channel, from_server, "ServerMessage");
+        let encode = encode_path(channel, from_server, "ServerMessage", &quote!(super::channels));
         (quote!(message), quote!(#decode(message)), encode)
     };
     let call = |m: &Message| {
@@ -373,6 +317,58 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
     }
 }
 
+/// Returns the `Sender` of the handshake module of `channel`, in that module: what sends the messages that the server
+/// sends on its own. `None` when it sends none.
+pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>) -> Option<TokenStream> {
+    let pushes = pushes(channel);
+    let (_, from_server) = sides(channel, channel.role);
+    let (types, channels) = (quote!(super::super::types), quote!(super::super::channels));
+    let ty =
+        message_type(channel, from_server, "ServerMessage", &types, &channels, space).filter(|_| !pushes.is_empty())?;
+    let encode = encode_path(channel, from_server, "ServerMessage", &channels);
+    let pushers = pushes.iter().map(|m| {
+        let (name, arg, value) = (method(channel, m, false), argument(m, &types, space), wrap(&ty, from_server, m));
+        let doc = match operation(channel, m, false).and_then(|op| op.doc.as_deref()) {
+            Some(doc) => format!(" {doc}"),
+            None => format!(" Sends the message `{}`.", m.schema),
+        };
+        quote! {
+            #[doc = #doc]
+            ///
+            /// # Errors
+            /// The connection is closed, or the message does not encode.
+            pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
+                let frame = #encode(#value)
+                    .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason().to_owned()))?;
+                self.0.send(frame).await
+            }
+        }
+    });
+    let doc = format!(
+        " Sends messages to the client of a connection to `{}`, from the handshake on: a message sent before the \
+         connection opens waits for it.",
+        channel.address
+    );
+    Some(quote! {
+        #[doc = #doc]
+        #[derive(Debug, Clone)]
+        pub struct Sender(pub(crate) ::honig::websocket::Sender);
+
+        impl Sender {
+            #(#pushers)*
+
+            /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
+            ///
+            /// # Errors
+            /// The connection is gone.
+            pub async fn close(&mut self, frame: ::honig::websocket::CloseFrame)
+                -> Result<(), ::honig::websocket::SocketError> {
+                self.0.close(frame).await
+            }
+        }
+    })
+}
+
 /// Returns the messages that the server of `channel` sends on its own, through its sender. A message that only answers
 /// a request is no operation of the server's: only its reply sends it.
 pub(crate) fn pushes(channel: &Socket) -> Vec<&Message> {
@@ -387,10 +383,8 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
     let fns = api.messaging.sockets.iter().map(|channel| {
         let name = Name::new(&channel.key);
         let (method, session) = (ident(&snake_with(&name, "socket")), ident(&snake_with(&name, "session")));
-        let sending = (!pushes(channel).is_empty()).then(|| {
-            let sender = ident(&pascal_with(&name, "Sender"));
-            quote!(.sending(#sender(accepted.sender())))
-        });
+        let sending = (!pushes(channel).is_empty())
+            .then(|| quote!(.sending(super::operations::#method::Sender(accepted.sender()))));
         let arrived = if channel.security.is_empty() {
             quote!(::honig::__private::Arrived::new(routed, call).anonymous())
         } else {

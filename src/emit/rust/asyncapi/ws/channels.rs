@@ -99,12 +99,12 @@ pub(crate) fn decode_path(channel: &Socket, messages: &[Message], suffix: &str) 
 }
 
 /// Returns the function that encodes a message of `messages` as a frame, `suffix` naming their side.
-pub(crate) fn encode_path(channel: &Socket, messages: &[Message], suffix: &str) -> TokenStream {
+pub(crate) fn encode_path(channel: &Socket, messages: &[Message], suffix: &str, channels: &TokenStream) -> TokenStream {
     if json(messages) {
         return quote!(::honig::websocket::encode_json);
     }
     let name = ident(&snake_with(&Name::new(&channel.key), &format!("encode {suffix}")));
-    quote!(super::channels::#name)
+    quote!(#channels::#name)
 }
 
 /// Returns `channels.rs`.
