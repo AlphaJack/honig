@@ -6,6 +6,7 @@
 use super::common;
 
 use crate::emit::Options;
+use crate::ir::http::HeaderCodec;
 use crate::ir::types::{Int, Leaf, Ty};
 use serde_json::{Value, json};
 
@@ -1022,8 +1023,8 @@ fn a_text_plain_response_header_keeps_its_schema() {
     let headers = &api.http.operations[0].responses[0].headers;
     let count = headers.iter().find(|h| h.wire == "X-Count").expect("X-Count");
     assert_eq!(count.ty, Ty::Leaf(Leaf::Int(Int::I64)), "not untyped JSON");
-    assert!(!count.json, "text/plain carries the value's own text");
-    assert!(headers.iter().find(|h| h.wire == "X-Meta").expect("X-Meta").json);
+    assert_eq!(count.codec, HeaderCodec::Simple { explode: false }, "text/plain carries the value's own text");
+    assert_eq!(headers.iter().find(|h| h.wire == "X-Meta").expect("X-Meta").codec, HeaderCodec::Json);
 }
 
 /// 3.2 `components.mediaTypes`: a `content` entry may be a `$ref`.

@@ -203,6 +203,20 @@ pub(crate) const fn range_codes(n: u16) -> std::ops::Range<u16> {
     n * 100..n * 100 + 100
 }
 
+/// How a response header writes its value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HeaderCodec {
+    /// Style `simple`, also for a `content` media type other than JSON and linkset (`text/plain`).
+    Simple {
+        /// `explode`: objects as `k=v,k2=v2` instead of `k,v,k2,v2`.
+        explode: bool,
+    },
+    /// Declared with `content` (a JSON media type): the value is JSON text.
+    Json,
+    /// Declared with `application/linkset` `content` (a `Link` header, RFC 9264). The value is its linkset model.
+    Linkset,
+}
+
 /// One documented response.
 #[derive(Debug, Clone)]
 pub(crate) struct ResponseHeader {
@@ -212,16 +226,12 @@ pub(crate) struct ResponseHeader {
     pub wire: String,
     /// Type, already `Option` when not required.
     pub ty: Ty,
-    /// Declared with `content` (a JSON media type): the value is JSON text.
-    pub json: bool,
-    /// Declared with `application/linkset` `content` (a `Link` header, RFC 9264). The value is its linkset model.
-    pub linkset: bool,
+    /// How the value is written in the header.
+    pub codec: HeaderCodec,
     /// `description`.
     pub doc: Option<String>,
     /// `deprecated: true`.
     pub deprecated: bool,
-    /// `explode` (style `simple`): objects as `k=v,k2=v2` instead of `k,v,k2,v2`.
-    pub explode: bool,
     /// Documented examples: (JSON pointer, value).
     pub examples: Vec<(String, Value)>,
 }
@@ -1114,8 +1124,13 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &str, prefix: &Name) -
             let (mo, mptr) = resolve_value(b, mo, &join(&join(&hptr, "content"), m))?;
             Some((m.clone(), mo, mptr))
         });
-        let json = media.as_ref().is_some_and(|(m, ..)| MediaKind::of(m) == MediaKind::Json);
-        let linkset = media.as_ref().is_some_and(|(m, ..)| MediaKind::of(m) == MediaKind::Linkset);
+        let codec = match media.as_ref().map(|(m, ..)| MediaKind::of(m)) {
+            Some(MediaKind::Json) => HeaderCodec::Json,
+            Some(MediaKind::Linkset) => HeaderCodec::Linkset,
+            Some(_) | None => {
+                HeaderCodec::Simple { explode: h.get("explode").and_then(Value::as_bool).unwrap_or(false) }
+            }
+        };
         let (s, sptr) = match &media {
             Some((_, mo, mptr)) => (json::schema(mo), join(mptr, "schema")),
             None => (json::schema(&h), join(&hptr, "schema")),
@@ -1126,11 +1141,9 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &str, prefix: &Name) -
             name: Name::new(hname),
             wire: hname.clone(),
             ty: if required { ty } else { ty.option() },
-            json,
-            linkset,
+            codec,
             doc: json::string(&h, "description"),
             deprecated: h.get("deprecated") == Some(&Value::Bool(true)),
-            explode: h.get("explode").and_then(Value::as_bool).unwrap_or(false),
             examples: examples_of(b, &h, &hptr, false),
         });
     }
