@@ -190,6 +190,13 @@ mod tests {
             .collect()
     }
 
+    /// Three sources of types that share none are reported too.
+    #[test]
+    fn three_sources_with_none_in_common_are_reported() {
+        let clash = json!({"allOf": [{"type": "string"}, {"type": "integer"}, {"type": "boolean"}]});
+        assert_eq!(found_in(&json!({"Sku": clash})), ["/components/schemas/Sku"]);
+    }
+
     /// Types with none in common are reported where they meet, and not again at a schema that refers there.
     #[test]
     fn types_with_none_in_common_are_reported_once() {

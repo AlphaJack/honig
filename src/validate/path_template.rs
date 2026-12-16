@@ -15,3 +15,15 @@ pub(super) fn path_character(path: &str) -> Option<String> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `{` without its `}` is no template.
+    #[test]
+    fn an_open_brace_alone_is_an_error() {
+        assert_eq!(path_character("/orders/{id}"), None);
+        assert!(path_character("/orders/{id").is_some());
+    }
+}

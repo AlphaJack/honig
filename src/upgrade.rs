@@ -321,6 +321,44 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    /// A YAML 1.1 `no` is `false`. A `$ref` into `/paths` inside a copied path target is copied too.
+    #[test]
+    fn a_yaml_no_is_false_and_a_chain_of_path_refs_is_copied() {
+        let to = |path: &str| json!({"$ref": format!("#/paths/~1{path}/get/responses/200")});
+        let doc = json!({
+            "openapi": "3.0.3", "info": {"title": "t", "version": "1"},
+            "paths": {
+                "/orders": {"get": {"deprecated": "no", "responses": {"200": to("items")}}},
+                "/items": {"get": {"responses": {"200": to("stock")}}},
+                "/stock": {"get": {"responses": {"200": {"description": "in stock"}}}}
+            }
+        });
+        let mut d = Diagnostics::default();
+        let up = to_v32(doc, &mut d).unwrap();
+        let orders = &up["paths"]["/orders"]["get"];
+        assert_eq!(orders["deprecated"], false);
+        assert_eq!(orders["responses"]["200"]["description"], "in stock");
+    }
+
+    /// A `$ref` to a schema inside its own `$recursiveAnchor` resource stays: the recursion lands on that resource.
+    #[test]
+    fn a_reference_inside_its_own_recursive_resource_stays() {
+        let doc = json!({
+            "openapi": "3.1.0", "info": {"title": "t", "version": "1"},
+            "components": {"schemas": {"Category": {
+                "$recursiveAnchor": true, "type": "object",
+                "properties": {
+                    "node": {"type": "object", "properties": {"parent": {"$recursiveRef": "#"}}},
+                    "child": {"$ref": "#/components/schemas/Category/properties/node"}
+                }
+            }}}
+        });
+        let mut d = Diagnostics::default();
+        let up = to_v32(doc, &mut d).unwrap();
+        let child = &up["components"]["schemas"]["Category"]["properties"]["child"];
+        assert!(child.get("allOf").is_none(), "{child:#}");
+    }
+
     /// A schema inside a callback is upgraded as any other: 3.0 `nullable` becomes a `null` type.
     #[test]
     fn a_callback_schema_is_upgraded() {

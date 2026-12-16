@@ -211,7 +211,9 @@ impl Found<'_> {
         let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
         let twin_of = |i: usize| (0..plain.len()).find(|j| *j != i && plain[*j] == plain[i]);
         let pairs = (0..plain.len())
-            .filter_map(|i| twin_of(i).filter(|j| *j < i).map(|j| (name(&branches[j], j), name(&branches[i], i))))
+            .filter_map(|i| {
+                (0..i).find(|j| plain[*j] == plain[i]).map(|j| (name(&branches[j], j), name(&branches[i], i)))
+            })
             .collect();
         (pairs, !plain.is_empty() && (0..plain.len()).all(|i| twin_of(i).is_some()))
     }
@@ -459,6 +461,48 @@ mod tests {
         assert!(refused[0].ends_with("or use `anyOf` to accept a value that matches both"), "{refused:?}");
         let needs_b = json!({"type": "object", "required": ["b"], "properties": {"b": {"type": "string"}}});
         assert_eq!(warnings(union(needs_b)), Vec::<String>::new());
+    }
+
+    /// Only an object branch can tie: one typed otherwise is no object. A scalar branch keeps the union an enum.
+    #[test]
+    fn only_object_branches_tie() {
+        let union =
+            |branches: Value| json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": branches}}}});
+        let (a, b) = (json!({"a": {"type": "string"}}), json!({"b": {"type": "string"}}));
+        assert_eq!(
+            warnings(union(json!([{"properties": a}, {"properties": b}, {"type": "string"}]))).len(),
+            1,
+            "untyped objects tie"
+        );
+        let typed =
+            json!([{"type": "string", "properties": a}, {"type": "object", "properties": b}, {"type": "integer"}]);
+        assert_eq!(warnings(union(typed)), Vec::<String>::new());
+    }
+
+    /// A required property whose types the other branch never gives it tells two branches apart. An `integer` is a
+    /// `number`, and a `type` may list several.
+    #[test]
+    fn a_required_property_of_other_types_tells_branches_apart() {
+        let union = |sku: Value| {
+            json!({"openapi": "3.2.0", "components": {"schemas": {"U": {"anyOf": [
+                {"type": "object", "required": ["sku"], "properties": {"sku": {"type": "integer"}, "a": {"type": "string"}}},
+                {"type": "object", "properties": {"sku": sku, "b": {"type": "string"}}}, {"type": "string"}]}}}})
+        };
+        assert_eq!(warnings(union(json!({"type": "string"}))), Vec::<String>::new());
+        assert_eq!(warnings(union(json!({"type": ["string", "null"]}))), Vec::<String>::new());
+        assert_eq!(warnings(union(json!({"type": "number"}))).len(), 1, "an integer is a number");
+    }
+
+    /// A branch that leaves the tag open ties with each other branch that only the tag tells apart, in a union of any
+    /// size.
+    #[test]
+    fn an_open_tag_ties_with_a_pinned_one() {
+        let item = |tag: Value| json!({"type": "object", "properties": {"kind": tag, "name": {"type": "string"}}});
+        let doc = json!({"openapi": "3.2.0", "components": {"schemas": {"Item": {
+            "oneOf": [item(json!({"const": "candle"})), item(json!({"type": "string"})), item(json!({"const": "jar"}))],
+            "discriminator": {"propertyName": "kind"}}}}});
+        let w = warnings(doc);
+        assert!(matches!(w.as_slice(), [one] if one.starts_with("#0 and #1 differ only by `kind`")), "{w:?}");
     }
 
     #[test]

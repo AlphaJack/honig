@@ -794,6 +794,54 @@ mod tests {
         std::fs::remove_dir_all(dir).ok();
     }
 
+    /// A component that is one file takes its declared name, and other references to the file use it. An external
+    /// request body becomes a request body component.
+    #[test]
+    fn a_component_file_keeps_its_name_and_a_request_body_becomes_a_component() {
+        let dir = files("adopt", &[("order.yaml", "type: object\n"), ("new-order.yaml", "content: {}\n")]);
+        let root = json!({
+            "openapi": "3.2.0",
+            "components": {"schemas": {"Order": {"$ref": "order.yaml"}}},
+            "paths": {"/orders": {"post": {"requestBody": {"$ref": "new-order.yaml"}, "responses": {"200": {
+                "description": "ok", "content": {"application/json": {"schema": {"$ref": "order.yaml"}}}}}}}}
+        });
+        let mut d = Diagnostics::default();
+        let out = bundle_with(root, Base::new(Some(&dir)), &mut d);
+        assert!(d.is_empty(), "{d:?}");
+        assert_eq!(out["components"]["schemas"], json!({"Order": {"type": "object"}}));
+        let post = &out["paths"]["/orders"]["post"];
+        assert_eq!(
+            post["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/Order"
+        );
+        assert_eq!(post["requestBody"]["$ref"], "#/components/requestBodies/new-order");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// An external media type is inlined. When it refers on to another file, the next pass inlines that one.
+    #[test]
+    fn a_media_type_that_refers_on_is_inlined_in_the_next_pass() {
+        let dir = files(
+            "chain",
+            &[("media/sku.yaml", "$ref: plain.yaml\n"), ("media/plain.yaml", "schema: {type: string}\n")],
+        );
+        let param = json!({"name": "sku", "in": "query", "content": {"text/plain": {"$ref": "media/sku.yaml"}}});
+        let root = json!({"openapi": "3.2.0", "paths": {"/products": {"get": {
+            "parameters": [param], "responses": {"204": {"description": "ok"}}}}}});
+        let mut d = Diagnostics::default();
+        let out = bundle_with(root, Base::new(Some(&dir)), &mut d);
+        assert!(d.is_empty(), "{d:?}");
+        let content = &out["paths"]["/products"]["get"]["parameters"][0]["content"];
+        assert_eq!(content["text/plain"], json!({"schema": {"type": "string"}}), "{out:#}");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// A URL that no server answers is an error.
+    #[test]
+    fn a_download_without_a_server_is_an_error() {
+        assert!(download("http://127.0.0.1:9/order.yaml").is_err());
+    }
+
     /// A fresh directory with `files` as (path, text).
     fn files(test: &str, files: &[(&str, &str)]) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("honig-{test}-{}", std::process::id()));

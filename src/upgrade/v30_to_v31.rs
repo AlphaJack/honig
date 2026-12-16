@@ -177,6 +177,13 @@ mod tests {
         doc["components"]["schemas"]["S"].clone()
     }
 
+    /// A list of types gets `null` once.
+    #[test]
+    fn a_nullable_list_of_types_gets_null_once() {
+        assert_eq!(up(&json!({"type": ["string"], "nullable": true}))["type"], json!(["string", "null"]));
+        assert_eq!(up(&json!({"type": ["string", "null"], "nullable": true}))["type"], json!(["string", "null"]));
+    }
+
     /// `allowReserved` on a path parameter is valid in 3.0 and does nothing: it goes with a warning, not an error. On a
     /// query parameter it stays.
     #[test]

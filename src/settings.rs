@@ -949,9 +949,11 @@ mod tests {
         let shop = member(
             "shop",
             "[dependencies]\nuuid = { workspace = true }\ndates = { package = \"jiff\", version = \"0.2\" }\n\
+             stock = { path = \"../stock\" }\n\
              [target.'cfg(unix)'.dependencies]\nurl = \"2\"\n[dev-dependencies]\nregress = \"0.10\"\n",
         );
         member("old", "");
+        member("stock", "");
         let root = dir.join("Cargo.toml");
         std::fs::write(
             &root,
@@ -961,14 +963,15 @@ mod tests {
         .unwrap();
         let workspace = Manifest::load(&root).unwrap();
         assert_eq!(workspace.package_name(), None);
-        assert_eq!(workspace.members().map(<[PathBuf]>::len), Some(1), "`exclude` drops `old`");
+        assert_eq!(workspace.members().map(<[PathBuf]>::len), Some(2), "`exclude` drops `old`");
         let m = Manifest::load(&shop).unwrap();
         assert_eq!(m.package_name(), Some("shop"));
         let uuid = m.dependency("uuid").unwrap();
         assert_eq!(uuid.features, ["v7", "serde"], "`workspace = true` brings the root's features");
         assert_eq!(uuid.req, "^1", "and its version");
         assert!(m.has_dependency("url") && !m.has_dependency("regress"), "target dependencies count, dev ones not");
-        assert_eq!(m.dependency_names(), ["dates", "jiff", "uuid", "url"], "in the order cargo lists them");
+        assert_eq!(m.dependency_names(), ["dates", "jiff", "stock", "uuid", "url"], "in the order cargo lists them");
+        assert_eq!(m.dependency("stock").unwrap().local, None, "only the runtime has its local version");
         assert!(m.has_lib());
         std::fs::remove_dir_all(dir).ok();
     }
@@ -1085,6 +1088,28 @@ mod tests {
         );
         let list = one("operations = [\"getOrder\"]\n").unwrap_err().to_string();
         assert!(list.contains("a table like { ids = [\"getOrder\"], tags = [\"orders\"] }"), "{list}");
+    }
+
+    /// A key of no module, setting or feature is named as a table to write. An empty `descriptions` is an error.
+    #[test]
+    fn an_unknown_key_and_no_description_are_errors() {
+        let unknown = modules_of("[package.metadata.honig]\nshop = 1\n").unwrap_err().to_string();
+        assert!(
+            unknown
+                .ends_with("`shop` is not a module table. Write [package.metadata.honig.shop] with its `descriptions`"),
+            "{unknown}"
+        );
+        let empty = modules_of("[package.metadata.honig.api]\ndescriptions = []\n").unwrap_err().to_string();
+        assert!(empty.contains("`descriptions`"), "{empty}");
+    }
+
+    /// A manifest without `[lib]` has no library target, and a virtual one no package name.
+    #[test]
+    fn the_package_name_and_the_library_target_are_read() {
+        let package = parse("[package]\nname = \"shop\"\n");
+        assert_eq!((package.package_name(), package.has_lib()), (Some("shop"), false));
+        let library = parse("[package]\nname = \"shop\"\n[lib]\npath = \"src/lib.rs\"\n");
+        assert!(library.has_lib());
     }
 
     #[test]

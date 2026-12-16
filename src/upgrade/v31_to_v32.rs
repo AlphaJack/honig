@@ -419,6 +419,43 @@ mod tests {
         (upgrade(doc, &mut d), d)
     }
 
+    fn repaired(schemas: &Value) -> (Value, Diagnostics) {
+        let mut d = Diagnostics::default();
+        let doc = repair_all(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}), &mut d);
+        (doc["components"]["schemas"].clone(), d)
+    }
+
+    /// A 3.2 discriminator whose property a branch may leave out needs `defaultMapping`.
+    #[test]
+    fn an_optional_discriminator_needs_a_default_mapping() {
+        let union = |discriminator: Value| {
+            json!({"Item": {"oneOf": [{"type": "object", "properties": {"kind": {"type": "string"}}}], "discriminator": discriminator},
+                "Other": {"type": "object"}})
+        };
+        let (_, missing) = repaired(&union(json!({"propertyName": "kind"})));
+        assert_eq!(missing.iter().count(), 1, "{missing:?}");
+        let (_, given) =
+            repaired(&union(json!({"propertyName": "kind", "defaultMapping": "#/components/schemas/Other"})));
+        assert_eq!(given.iter().count(), 0, "{given:?}");
+    }
+
+    /// An inline `allOf` of one `$ref` and annotations is that `$ref`. A component, two references or a member with
+    /// keywords of its own stay as written.
+    #[test]
+    fn only_an_inline_lone_ref_is_unwrapped() {
+        let to = |n: &str| json!({"$ref": format!("#/components/schemas/{n}")});
+        let lone = json!({"allOf": [to("Sku")]});
+        let two = json!({"allOf": [to("Sku"), to("Price")]});
+        let own = json!({"allOf": [to("Sku"), {"properties": {"note": {"type": "string"}}}]});
+        let (out, _) = repaired(&json!({
+            "Sku": {"type": "string"}, "Price": {"type": "number"}, "Alias": lone,
+            "Line": {"type": "object", "properties": {"sku": lone, "both": two, "noted": own}}
+        }));
+        assert_eq!(out["Alias"], lone, "a component keeps its `allOf`");
+        let props = &out["Line"]["properties"];
+        assert_eq!((&props["sku"], &props["both"], &props["noted"]), (&to("Sku"), &two, &own));
+    }
+
     /// Every registered `x-oai-*` extension that a 3.1 document can carry on the object that the registry names.
     #[test]
     fn nullable_in_a_3_1_document_is_reported_and_has_no_effect() {

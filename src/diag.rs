@@ -209,20 +209,23 @@ mod tests {
         assert!(d.refused());
     }
 
+    /// A message prints once for each level, with every pointer of it.
     #[test]
     fn a_message_at_several_pointers_prints_once() {
         let d = Diagnostics(vec![
             Diagnostic::warning("/paths/~1orders/get", "same"),
             Diagnostic::error("/info", "other"),
             Diagnostic::warning("/paths/~1products/get", "same"),
+            Diagnostic::error("/servers", "same"),
         ]);
         assert_eq!(
             d.lines(false),
             vec![
                 "warning: same (2 places)\n  at /paths/~1orders/get\n  at /paths/~1products/get".to_owned(),
                 "error: /info: other".to_owned(),
+                "error: /servers: same".to_owned(),
             ]
         );
-        assert_eq!(d.lines(true), vec!["error: /info: other".to_owned()]);
+        assert_eq!(d.lines(true), vec!["error: /info: other".to_owned(), "error: /servers: same".to_owned()]);
     }
 }

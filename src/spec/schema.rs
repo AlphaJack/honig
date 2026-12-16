@@ -35,12 +35,6 @@ impl Schema {
     }
 }
 
-impl From<SchemaObject<Self>> for Schema {
-    fn from(o: SchemaObject<Self>) -> Self {
-        Self::Object(Box::new(o))
-    }
-}
-
 impl Serialize for Schema {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {

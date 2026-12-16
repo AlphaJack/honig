@@ -127,3 +127,17 @@ fn patterns(s: &crate::walk::Obj, ptr: &str, out: &mut Vec<(String, String)>, un
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `\-` stays inside a class only. An escape that ECMA-262 has and a quantifier without a maximum mean the same in
+    /// Unicode mode.
+    #[test]
+    fn a_class_ends_at_its_bracket_and_valid_escapes_and_open_quantifiers_are_kept() {
+        assert_eq!(without_needless_escapes(r"[A\-Z]\-\#"), r"[A\-Z]-#");
+        assert_eq!(differs(r"^\u0041{1,}$"), None);
+        assert!(differs(r"^\q$").is_some());
+    }
+}

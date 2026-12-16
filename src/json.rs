@@ -426,6 +426,20 @@ mod tests {
 
     use super::*;
 
+    /// A key anywhere inside counts, a value of that text does not. A `default` is data except in `responses`, and a
+    /// string schema is text only.
+    #[test]
+    fn mentions_data_and_text_only() {
+        let doc = json!({"allOf": [{"properties": {"sku": {"type": "string"}}}], "title": "discriminator"});
+        assert!(mentions(&doc, "type"));
+        assert!(!mentions(&doc, "discriminator"));
+        assert!(is_data("schema", "default"));
+        assert!(!is_data("responses", "default"));
+        let text = |v: Value| text_only(v.as_object().unwrap());
+        assert!(text(json!({"type": "string", "pattern": "^[A-Z]+$"})));
+        assert!(!text(json!({"type": "integer"})));
+    }
+
     /// A descriptive keyword or an extension describes. Any other keyword does not.
     #[test]
     fn a_descriptive_keyword_or_an_extension_describes() {

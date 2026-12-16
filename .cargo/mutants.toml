@@ -22,6 +22,8 @@ exclude_globs = [
   "honig/src/client/adapters/reqwest/wasm.rs",
   "honig/src/transport/wasm.rs",
   "honig/src/json/plain.rs",
+  # Built only without the default `remote-refs` feature, which `all_features` turns on.
+  "src/resolve/offline.rs",
 ]
 
 # Mutants that change nothing a test can see.
@@ -40,8 +42,12 @@ exclude_re = [
   # Forwards to the wrapped serializer. No format of the runtime uses it.
   'honig/src/(finite|path|integral|no_seq)\.rs:.*is_human_readable',
   'honig/src/path\.rs:\d+:\d+: replace <impl de::VariantAccess<.*>::unit_variant -> ',
-  # Needs a server on the network. The build without `remote-refs` is not mutated.
-  'src/resolve\.rs:.*replace download -> ',
+  # The `apply_overlay` of a build without the default `overlays` feature, which `all_features` turns on.
+  'src/load\.rs:145:\d+: replace apply_overlay with \(\)$',
+  # `Value::Null` is the default `Value`.
+  'src/parse\.rs:\d+:\d+: replace <impl serde::de::Visitor<.*> for UniqueVisitor>::visit_unit -> ',
+  # `objects[i..]` also compares each branch with itself, which keeps itself: no tie either way.
+  'src/validate/overlap\.rs:\d+:\d+: replace \+ with \* in ties$',
   # The 16 MiB default of `max_body_bytes`.
   'honig/src/reject\.rs:\d+:\d+: replace \* with \+$',
   # The same pass walks and hoists what adoption brought in. Another pass after adoption alone finds nothing.

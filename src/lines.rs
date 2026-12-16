@@ -157,6 +157,12 @@ mod tests {
         );
     }
 
+    /// A text of comments alone spans its first line.
+    #[test]
+    fn a_text_of_comments_spans_its_first_line() {
+        assert_eq!(spans("# shop\n", &[""]), [Some((1, 1))]);
+    }
+
     /// An integer past 64 bits is a value too: the lines of the rest stay found.
     #[test]
     fn an_integer_past_64_bits_keeps_the_lines() {
