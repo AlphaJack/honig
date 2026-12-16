@@ -597,6 +597,15 @@ async fn a_query_string_of_another_media_type_arrives_as_sent() {
     assert_eq!(products.last(), Some(sent));
 }
 
+/// A declared `HEAD` operation answers for itself: its empty body says nothing of the `GET`, so it sends no
+/// `Content-Length`.
+#[tokio::test]
+async fn a_declared_head_sends_no_content_length() {
+    let service = api::Server::new(Products::default()).into_service();
+    let answer = service.handle(new_request("HEAD", "/products/9".to_owned(), vec![]).unwrap()).await;
+    assert_eq!((answer.status().as_u16(), answer.headers().get("content-length")), (200, None));
+}
+
 /// The span of a method that the description adds (`COPY`) records that method and not `_OTHER`.
 #[tokio::test]
 #[expect(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
