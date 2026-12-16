@@ -10,7 +10,7 @@ use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::json_type;
-use crate::params::{Pair, QueryMedia, encode_query_value};
+use crate::params::{Explode, Pair, QueryMedia, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{DecodeError, DecodeSide, utf8_body, utf8_text};
 use crate::{
@@ -117,7 +117,7 @@ pub fn form_encode_with<T: Serialize>(
 pub fn form_decode_styled<T: DeserializeOwned, S: DecodeSide>(
     side: S,
     body: &[u8],
-    styles: &[(&'static str, Style, Shape, bool)],
+    styles: &[(&'static str, Style, Shape, Explode)],
 ) -> Result<T, S::Error> {
     form_decode_with(side, body, styles, &[])
 }
@@ -127,7 +127,7 @@ pub fn form_decode_styled<T: DeserializeOwned, S: DecodeSide>(
 pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
     side: S,
     body: &[u8],
-    styles: &[(&'static str, Style, Shape, bool)],
+    styles: &[(&'static str, Style, Shape, Explode)],
     types: &[(&str, &str)],
 ) -> Result<T, S::Error> {
     let fields = form_fields(body, styles, types).map_err(|e| side.fail(e))?;
@@ -147,7 +147,7 @@ pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
 /// media type. Errors: a styled field or a typed one does not decode.
 fn form_fields(
     body: &[u8],
-    styles: &[(&'static str, Style, Shape, bool)],
+    styles: &[(&'static str, Style, Shape, Explode)],
     types: &[(&str, &str)],
 ) -> Result<Map<String, Value>, DecodeError> {
     let text = utf8_body(body)?;
@@ -492,7 +492,10 @@ mod tests {
     /// A field whose `encoding.contentType` is JSON is decoded as JSON. A text field stays text.
     #[test]
     fn a_json_field_is_read_as_json() {
-        let styles = [("meta", Style::Form, Shape::Primitive, true), ("note", Style::Form, Shape::Primitive, true)];
+        let styles = [
+            ("meta", Style::Form, Shape::Primitive, Explode(true)),
+            ("note", Style::Form, Shape::Primitive, Explode(true)),
+        ];
         let types = [("meta", "application/json"), ("note", "text/plain")];
         let got: Value = form_decode_with(None, b"meta=%7B%22a%22%3A1%7D&note=%7B%7D", &styles, &types).unwrap();
         assert_eq!(got, serde_json::json!({"meta": {"a": 1}, "note": "{}"}));
@@ -527,8 +530,10 @@ mod tests {
             "lines%5B0%5D%5Bquantity%5D=1&lines%5B0%5D%5Bsku%5D=JAR-250&lines%5B1%5D%5Bquantity%5D=2\
              &lines%5B1%5D%5Bsku%5D=JAR-500&shipping%5Bcountries%5D%5B%5D=DE&shipping%5Bcountries%5D%5B%5D=FR"
         );
-        let styles =
-            [("lines", Style::DeepObject, Shape::Array, true), ("shipping", Style::DeepObject, Shape::Object, true)];
+        let styles = [
+            ("lines", Style::DeepObject, Shape::Array, Explode(true)),
+            ("shipping", Style::DeepObject, Shape::Object, Explode(true)),
+        ];
         let decoded: Order = form_decode_styled(None, &body, &styles).unwrap();
         assert_eq!(decoded, order);
     }

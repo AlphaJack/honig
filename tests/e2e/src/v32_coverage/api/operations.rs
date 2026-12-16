@@ -210,9 +210,9 @@ impl<A: WebhookSchemes> WebhookSchemeValue<A> {
 }
 pub mod submit_form {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Shape, Style, apply_auth, at_base, check_media,
-        form_decode_styled, form_encode_styled, new_request, new_response,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, at_base,
+        check_media, form_decode_styled, form_encode_styled, new_request, new_response,
         operation_path, response_parts, unexpected_status,
     };
     use ::honig::http;
@@ -433,9 +433,9 @@ pub mod submit_form {
                     Incoming,
                     &body,
                     &[
-                        ("tags", Style::PipeDelimited, Shape::Array, false),
-                        ("filter", Style::DeepObject, Shape::Object, true),
-                        ("note", Style::Form, Shape::Primitive, true),
+                        ("tags", Style::PipeDelimited, Shape::Array, Explode(false)),
+                        ("filter", Style::DeepObject, Shape::Object, Explode(true)),
+                        ("note", Style::Form, Shape::Primitive, Explode(true)),
                     ],
                 )?,
             })
@@ -453,11 +453,11 @@ pub mod submit_form {
 }
 pub mod get_blob {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, at_base, check_media_of, decode_header,
-        encode_header, encode_path, from_param, from_text, header_error, joined_header,
-        new_request, new_response, operation_path, path_param, response_parts, set_blob,
-        trimmed_header, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, at_base, check_media_of,
+        decode_header, encode_header, encode_path, from_param, from_text, header_error,
+        joined_header, new_request, new_response, operation_path, path_param,
+        response_parts, set_blob, trimmed_header, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "get_blob";
@@ -720,7 +720,7 @@ pub mod get_blob {
                                     "/header/ETag",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/ETag",
@@ -736,7 +736,7 @@ pub mod get_blob {
                                     "/header/ETag",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/ETag",
@@ -1462,14 +1462,14 @@ pub mod stream_product_links {
 /// List products
 pub mod list_products {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, StatusSet, Style, apply_auth, at_base, check_media_of,
-        content_type_of, cookie_text, decode_header, decode_query, empty_value,
-        encode_cookie, encode_header, encode_query, form_decode, form_encode, from_list,
-        from_param, from_text, header_error, joined_header, json_decode, json_encode,
-        jsonl_decode, media_matches, new_request, new_response, operation_path,
-        query_list, query_text, response_parts, set_cookies, set_items, trimmed_header,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EmptyValue, EncodeResponse,
+        Explode, IntoArg, Message, Serialization, Shape, StatusSet, Style, apply_auth,
+        at_base, check_media_of, content_type_of, cookie_text, decode_header,
+        decode_query, empty_value, encode_cookie, encode_header, encode_query,
+        form_decode, form_encode, from_list, from_param, from_text, header_error,
+        joined_header, json_decode, json_encode, jsonl_decode, media_matches,
+        new_request, new_response, operation_path, query_list, query_text,
+        response_parts, set_cookies, set_items, trimmed_header, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -2063,7 +2063,7 @@ pub mod list_products {
                                     "/header/X-Next",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-Next",
@@ -2075,7 +2075,7 @@ pub mod list_products {
                                     "/header/X-Total",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-Total",
@@ -2149,7 +2149,7 @@ pub mod list_products {
                         "tags",
                         "/query/tags",
                         Style::PipeDelimited,
-                        false,
+                        Explode(false),
                     )
                     .and_then(|items| from_list(items, "/query/tags"))?,
                 filter: from_param(
@@ -2159,7 +2159,7 @@ pub mod list_products {
                         "/query/filter",
                         Style::DeepObject,
                         Shape::Object,
-                        true,
+                        Explode(true),
                     )?,
                     "/query/filter",
                 )?,
@@ -2170,7 +2170,7 @@ pub mod list_products {
                         "/query/expand",
                         Style::DeepObject,
                         Shape::Array,
-                        true,
+                        Explode(true),
                     )?,
                     "/query/expand",
                 )?,
@@ -2193,10 +2193,9 @@ pub mod list_products {
                             "/query/empty",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?,
-                        false,
-                        true,
+                        EmptyValue::Kept,
                     ),
                     "/query/empty",
                 )?,
@@ -2267,12 +2266,13 @@ pub mod list_products {
 /// See also: <https://example.com/create>
 pub mod create_product {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Shape, Style, apply_auth, at_base, check_media,
-        decode_header, encode_header, from_param, from_text, joined_header, json_decode,
-        json_encode, media_matches, mixed_decode, mixed_encode, multipart_decode,
-        multipart_encode_with, new_request, new_response, operation_path, part_header,
-        response_parts, status_of, trimmed_header, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, at_base,
+        check_media, decode_header, encode_header, from_param, from_text, joined_header,
+        json_decode, json_encode, media_matches, mixed_decode, mixed_encode,
+        multipart_decode, multipart_encode_with, new_request, new_response,
+        operation_path, part_header, response_parts, status_of, trimmed_header,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -2575,7 +2575,7 @@ pub mod create_product {
                         "/body/meta/X-Part",
                         Style::Simple,
                         Shape::Primitive,
-                        false,
+                        Explode(false),
                     )?,
                     "/body/meta/X-Part",
                 )?,
@@ -7560,7 +7560,7 @@ pub mod get_report {
 }
 pub mod get_catalog {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         Serialization, Shape, Style, apply_auth, decode_query, encode_query, from_param,
         from_text, new_request, new_response, query_text, response_parts,
         unexpected_status,
@@ -7754,7 +7754,7 @@ pub mod get_catalog {
                             "/query/rating",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?
                         .or_else(|| Some(serde_json::Value::from(4.5f64))),
                     "/query/rating",
@@ -8424,10 +8424,10 @@ pub mod unarchive {
 }
 pub mod add_note {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, JsonText, Message, Serialization, Shape, Style, apply_auth, check_media,
-        check_media_of, decode_header, encode_header, from_param, header_error,
-        joined_header, json_decode, json_encode, new_request, new_response,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, JsonText, Message, Serialization, Shape, Style, apply_auth,
+        check_media, check_media_of, decode_header, encode_header, from_param,
+        header_error, joined_header, json_decode, json_encode, new_request, new_response,
         response_parts, unexpected_status,
     };
     use ::honig::http;
@@ -8624,7 +8624,7 @@ pub mod add_note {
                                 "/header/X-Count",
                                 Style::Simple,
                                 Shape::Primitive,
-                                false,
+                                Explode(false),
                             )
                             .map_err(|e| header_error(head.status, &body, e))?,
                         "/header/X-Count",
@@ -8636,7 +8636,7 @@ pub mod add_note {
                                 "/header/X-Tags",
                                 Style::Simple,
                                 Shape::Object,
-                                true,
+                                Explode(true),
                             )
                             .map_err(|e| header_error(head.status, &body, e))?,
                         "/header/X-Tags",
@@ -10163,8 +10163,8 @@ pub mod amend_order_lines {
 }
 pub mod get_order_status {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, decode_header, encode_header,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, decode_header, encode_header,
         encode_path, from_param, header_error, joined_header, new_request, new_response,
         path_param, response_parts, unexpected_status,
     };
@@ -10338,7 +10338,7 @@ pub mod get_order_status {
                                 "/header/X-Channel",
                                 Style::Simple,
                                 Shape::Primitive,
-                                false,
+                                Explode(false),
                             )
                             .map_err(|e| header_error(head.status, &body, e))?,
                         "/header/X-Channel",

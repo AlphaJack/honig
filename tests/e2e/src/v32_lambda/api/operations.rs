@@ -7,7 +7,7 @@ pub enum Operation {
 }
 pub mod get_item {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Style, apply_auth, body_response,
         check_media_of, cookie_text, encode_cookie, encode_header, encode_path,
         encode_query, from_list, from_text, joined_header, json_decode,
@@ -204,7 +204,7 @@ pub mod get_item {
             let DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                tag: query_list(query, "tag", "/query/tag", Style::Form, true)
+                tag: query_list(query, "tag", "/query/tag", Style::Form, Explode(true))
                     .and_then(|items| from_list(items, "/query/tag"))?,
                 x_trace: from_text(
                     joined_header(req.headers(), "X-Trace").map(trimmed_header),

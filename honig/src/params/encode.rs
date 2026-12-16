@@ -395,14 +395,14 @@ mod tests {
     #[test]
     fn a_deep_object_array_is_sent_with_empty_brackets() {
         use super::{Serialization, Style, encode_query};
-        use crate::params::{Shape, decode_query, parse_query};
+        use crate::params::{Explode, Shape, decode_query, parse_query};
         let mut query = vec![];
         let deep = Serialization { style: Style::DeepObject, explode: true, allow_reserved: false };
         encode_query(&mut query, "expand", &["customer", "invoice"], deep).unwrap();
         assert_eq!(query, ["expand%5B%5D=customer", "expand%5B%5D=invoice"]);
         let sent = query.join("&");
         let pairs = parse_query(&sent);
-        let decoded = decode_query(&pairs, "expand", "/query/expand", Style::DeepObject, Shape::Array, true);
+        let decoded = decode_query(&pairs, "expand", "/query/expand", Style::DeepObject, Shape::Array, Explode(true));
         assert_eq!(decoded.ok().flatten(), Some(serde_json::json!(["customer", "invoice"])));
     }
 

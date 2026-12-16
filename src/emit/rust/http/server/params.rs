@@ -7,7 +7,7 @@ use crate::emit::rust::http::codec::{Decode, Held};
 use crate::emit::rust::http::codec::{decode_contents, media_rank};
 use crate::emit::rust::http::paths::template;
 use crate::emit::rust::http::shared::Boxing;
-use crate::emit::rust::http::shared::{num, query_media, shape, style};
+use crate::emit::rust::http::shared::{explode_of, num, query_media, shape, style};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
 use crate::emit::rust::syntax::{json_tokens, lit};
@@ -110,7 +110,7 @@ pub(crate) fn param_source(
     vars: &[String],
     s: &TokenStream,
     shape: &TokenStream,
-    explode: bool,
+    explode: &TokenStream,
     wire: &Literal,
     at: &Literal,
     body: &TokenStream,
@@ -130,9 +130,14 @@ pub(crate) fn param_source(
         // non-string types decode an empty value as absent.
         Location::Query if p.allow_empty => {
             let inner = p.ty.non_null();
-            let as_flag = *inner == Ty::Leaf(Leaf::Bool);
-            let text = *inner == Ty::Leaf(Leaf::String);
-            quote!(::honig::__private::empty_value(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?, #as_flag, #text))
+            let empty = if *inner == Ty::Leaf(Leaf::Bool) {
+                quote!(True)
+            } else if *inner == Ty::Leaf(Leaf::String) {
+                quote!(Kept)
+            } else {
+                quote!(Absent)
+            };
+            quote!(::honig::__private::empty_value(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?, ::honig::__private::EmptyValue::#empty))
         }
         Location::Query => quote!(::honig::__private::decode_query(query, #wire, #at, #s, #shape, #explode)?),
         Location::QueryString => {
@@ -176,7 +181,7 @@ pub(crate) fn text_decode(
         return None;
     }
     if list {
-        let explode = p.explode;
+        let explode = explode_of(p.explode);
         let items = quote!(::honig::__private::query_list(query, #wire, #at, #s, #explode));
         return Some(quote!(#items.and_then(|items| ::honig::__private::from_list(items, #at))));
     }
@@ -230,7 +235,7 @@ pub(crate) fn server_params(
         // A parameter with `content` is one encoded string on the wire.
         let shape =
             if p.content.is_some() { quote!(::honig::__private::Shape::Primitive) } else { shape(space, &p.ty) };
-        let (s, explode) = (style(p), p.explode);
+        let (s, explode) = (style(p), explode_of(p.explode));
         // Scalars decode from their text: no `Value` in between.
         // A library type has the text of its format checked first.
         let checked = crate::emit::rust::http::codec::validated_map(space, &p.ty);
@@ -238,7 +243,7 @@ pub(crate) fn server_params(
             let n = snake_ident(&p.name);
             return quote!(#n: #decode #checked?,);
         }
-        let raw = spread_object(space, op, p, param_source(p, &vars, &s, &shape, explode, &wire, &at, &body_expr));
+        let raw = spread_object(space, op, p, param_source(p, &vars, &s, &shape, &explode, &wire, &at, &body_expr));
         let from = if p.content == Some(MediaKind::Json) && p.location != Location::QueryString {
             quote!(::honig::__private::from_json_param)
         } else {

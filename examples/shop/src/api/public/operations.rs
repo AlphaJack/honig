@@ -1630,11 +1630,11 @@ pub mod create_account {
 }
 pub mod sign_in {
     use ::honig::__private::{
-        self, ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
-        body_response, check_media, check_media_of, decode_header, encode_header,
-        encode_header_lines, from_param, header_error, joined_header, json_decode,
-        json_encode_unchecked, new_request, new_response, response_parts,
+        self, ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, JsonText, Message, Serialization, Shape, StatusSet, Style,
+        apply_auth, body_response, check_media, check_media_of, decode_header,
+        encode_header, encode_header_lines, from_param, header_error, joined_header,
+        json_decode, json_encode_unchecked, new_request, new_response, response_parts,
         unexpected_status,
     };
     use ::honig::http;
@@ -1841,7 +1841,7 @@ pub mod sign_in {
                                     "/header/X-CSRF-Token",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/X-CSRF-Token",

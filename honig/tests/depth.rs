@@ -56,7 +56,15 @@ fn a_deep_object_nested_too_deep_is_an_error() {
     let query = ["a", &"[b]".repeat(DEEP), "=1"].concat();
     assert!(small_stack(move || {
         let pairs = runtime::parse_query(&query);
-        runtime::decode_query(&pairs, "a", "/a", runtime::Style::DeepObject, runtime::Shape::Object, true).is_err()
+        runtime::decode_query(
+            &pairs,
+            "a",
+            "/a",
+            runtime::Style::DeepObject,
+            runtime::Shape::Object,
+            runtime::Explode(true),
+        )
+        .is_err()
     }));
 }
 

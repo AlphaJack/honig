@@ -102,6 +102,21 @@ pub enum QueryMedia {
     AsIs,
 }
 
+/// `explode`: one pair per array item or object member, or one value per item in a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Explode(pub bool);
+
+/// What an empty query value becomes (`allowEmptyValue`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmptyValue {
+    /// `true`: the parameter is a flag, such as `?gift`.
+    True,
+    /// The empty string: the parameter is text.
+    Kept,
+    /// No value.
+    Absent,
+}
+
 /// Wire shape of a parameter value, needed to parse it back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
@@ -119,7 +134,7 @@ mod tests {
     use serde_json::Value;
 
     fn query(q: &str, style: Style) -> Option<Value> {
-        decode_query(&parse_query(q), "c", "/query/c", style, Shape::Array, false).expect("one value")
+        decode_query(&parse_query(q), "c", "/query/c", style, Shape::Array, Explode(false)).expect("one value")
     }
 
     #[test]
@@ -138,7 +153,7 @@ mod tests {
         );
         assert_eq!(query("c=a,b&c=c%2Cd", Style::Form), Some(serde_json::json!(["a", "b", "c,d"])));
         let pairs = parse_query("c=size,10%2C5,unit%2C,cm");
-        let object = decode_query(&pairs, "c", "/query/c", Style::Form, Shape::Object, false);
+        let object = decode_query(&pairs, "c", "/query/c", Style::Form, Shape::Object, Explode(false));
         assert_eq!(object, Ok(Some(serde_json::json!({"size": "10,5", "unit,": "cm"}))));
     }
 
@@ -146,7 +161,7 @@ mod tests {
     fn an_empty_value_is_the_empty_list() {
         assert_eq!(query("c=", Style::Form), Some(serde_json::json!([])));
         assert_eq!(
-            decode_header(Some(""), "/header/h", Style::Simple, Shape::Array, false),
+            decode_header(Some(""), "/header/h", Style::Simple, Shape::Array, Explode(false)),
             Ok(Some(serde_json::json!([])))
         );
     }

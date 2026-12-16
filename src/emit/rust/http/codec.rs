@@ -267,7 +267,7 @@ fn form_decode_styles(c: &Content) -> Vec<TokenStream> {
         .map(|(p, st, ex, _, shape)| {
             let shape = ident(shape);
             let (p, st) = (lit(p), style_variant(*st));
-            quote!((#p, #st, ::honig::__private::Shape::#shape, #ex))
+            quote!((#p, #st, ::honig::__private::Shape::#shape, ::honig::__private::Explode(#ex)))
         })
         .collect()
 }

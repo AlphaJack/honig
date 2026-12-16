@@ -708,9 +708,16 @@ pub(crate) const PATHS: &[Path] = &[
             let query = out.join("&");
             let decode = |q: &String| {
                 let pairs = __private::parse_query(q);
-                __private::decode_query(&pairs, "q", "/query/q", __private::Style::Form, __private::Shape::Array, true)
-                    .ok()
-                    .flatten()
+                __private::decode_query(
+                    &pairs,
+                    "q",
+                    "/query/q",
+                    __private::Style::Form,
+                    __private::Shape::Array,
+                    __private::Explode(true),
+                )
+                .ok()
+                .flatten()
             };
             (query.len(), on(query, decode))
         },
@@ -721,7 +728,8 @@ pub(crate) const PATHS: &[Path] = &[
             let query = format!("q={}", long_list(size));
             let decode = |q: &String| {
                 let pairs = __private::parse_query(q);
-                let items = __private::query_list(&pairs, "q", "/query/q", __private::Style::Form, false);
+                let items =
+                    __private::query_list(&pairs, "q", "/query/q", __private::Style::Form, __private::Explode(false));
                 items.ok().flatten().map(|l| l.len())
             };
             (query.len(), on(query, decode))
@@ -844,7 +852,7 @@ pub(crate) const PATHS: &[Path] = &[
     },
     Path {
         name: "header_lines",
-        prepare: |size| (size, on(tag_lines(size), |h| __private::header_lines(h, "x-tag", true))),
+        prepare: |size| (size, on(tag_lines(size), |h| __private::header_lines(h, "x-tag", __private::Shape::Array))),
     },
     Path {
         name: "check_body_media",
@@ -977,7 +985,13 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let raw = format!(".{}", long_list(size));
             let decode = |r: &String| {
-                __private::decode_path(r, "/path/p", __private::Style::Label, __private::Shape::Array, false)
+                __private::decode_path(
+                    r,
+                    "/path/p",
+                    __private::Style::Label,
+                    __private::Shape::Array,
+                    __private::Explode(false),
+                )
             };
             (raw.len(), on(raw, move |r| decode(r).is_ok()))
         },
@@ -1005,8 +1019,14 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let raw = long_list(size);
             let decode = |r: &String| {
-                __private::decode_header(Some(r), "/header/x", __private::Style::Simple, __private::Shape::Array, false)
-                    .is_ok()
+                __private::decode_header(
+                    Some(r),
+                    "/header/x",
+                    __private::Style::Simple,
+                    __private::Shape::Array,
+                    __private::Explode(false),
+                )
+                .is_ok()
             };
             (raw.len(), on(raw, decode))
         },
@@ -1018,7 +1038,7 @@ pub(crate) const PATHS: &[Path] = &[
             let (header, _) = cookies(size);
             let decode = |h: &String| {
                 let (style, shape) = (__private::Style::Form, __private::Shape::Object);
-                __private::decode_cookie(Some(h), "c", "/cookie/c", style, shape, true).is_ok()
+                __private::decode_cookie(Some(h), "c", "/cookie/c", style, shape, __private::Explode(true)).is_ok()
             };
             (header.len(), on(header, decode))
         },
@@ -1125,7 +1145,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "form_decode_styled",
         prepare: |size| {
             let body = built(__private::form_encode(&fields(size)));
-            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, true)];
+            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, __private::Explode(true))];
             (body.len(), on(body, move |b| __private::form_decode_styled::<Value, _>(None, b, &styles).is_ok()))
         },
     },
@@ -1133,7 +1153,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "form_decode_with",
         prepare: |size| {
             let body = built(__private::form_encode(&fields(size)));
-            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, true)];
+            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, __private::Explode(true))];
             (body.len(), on(body, move |b| __private::form_decode_with::<Value, _>(None, b, &styles, &[]).is_ok()))
         },
     },
@@ -1274,7 +1294,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), __private::Content::U64(1)));
             let content = __private::Content::Map(members.collect());
-            (size, on(content, |c| __private::kept_members(c, &["id", "name"], false)))
+            (size, on(content, |c| __private::kept_members(c, __private::Members::Declared(&["id", "name"]))))
         },
     },
     #[cfg(feature = "pattern")]

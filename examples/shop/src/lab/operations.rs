@@ -9,9 +9,10 @@ pub enum Operation {
 /// The certificate of analysis of a batch of honey, as PDF
 pub mod get_certificate {
     use ::honig::__private::{
-        ClientCredentials, IntoArg, Message, Serialization, Shape, Style, apply_auth,
-        check_media_of, decode_header, encode_header, encode_path, from_param,
-        header_error, joined_header, new_request, response_parts, unexpected_status,
+        ClientCredentials, Explode, IntoArg, Message, Serialization, Shape, Style,
+        apply_auth, check_media_of, decode_header, encode_header, encode_path,
+        from_param, header_error, joined_header, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "get_certificate";
@@ -212,7 +213,7 @@ pub mod get_certificate {
                                     "/header/Content-Range",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/Content-Range",

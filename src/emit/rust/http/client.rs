@@ -12,7 +12,7 @@ use super::codec::{Decode, Held};
 use super::codec::{Generality, decode_body, decode_contents, encode_contents, media_rank};
 use super::paths::{path_param, template, value_expr};
 use super::security::Securities;
-use super::shared::{Boxing, VariantShape, operation_variant};
+use super::shared::{Boxing, VariantShape, explode_of, operation_variant};
 use super::shared::{blob, boxing, is_path, op_path, param_enc, shape, status_code, variant_shape, wrap};
 use super::shared::{chooses_media, collapses, ops_import, produces, spec_default, status_enum, types_import};
 use super::shared::{query_media, status_check, status_pattern, status_value};
@@ -84,7 +84,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
                 transport: impl ::honig::Transport,
             ) -> Result<Self, ::honig::ClientError> {
                 Ok(Self {
-                    base_url: ::honig::__private::base_url(base_url, true)?,
+                    base_url: ::honig::__private::base_url(base_url)?,
                     transport: ::honig::__private::BoxTransport::new(transport),
                     max_pattern_time: None,
                     max_body_bytes: ::honig::__private::BODY_LIMIT,
@@ -1045,8 +1045,9 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         };
     }
     let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {
-        let array = matches!(space.kind_of(h.ty.non_null()), JsonKind::Array);
-        quote!(::honig::__private::header_lines(&head.headers, #wire, #array))
+        let shape =
+            if matches!(space.kind_of(h.ty.non_null()), JsonKind::Array) { quote!(Array) } else { quote!(Primitive) };
+        quote!(::honig::__private::header_lines(&head.headers, #wire, ::honig::__private::Shape::#shape))
     } else {
         match h.codec {
             HeaderCodec::Json => {
@@ -1056,6 +1057,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
                 quote!(::honig::__private::linkset_header(::honig::__private::joined_header(&head.headers, #wire).as_deref()))
             }
             HeaderCodec::Simple { explode } => {
+                let explode = explode_of(explode);
                 quote!(::honig::__private::decode_header(::honig::__private::joined_header(&head.headers, #wire).as_deref(), #at, ::honig::__private::Style::Simple, #s, #explode).map_err(#failed)?)
             }
         }

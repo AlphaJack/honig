@@ -161,6 +161,11 @@ pub(crate) fn style_variant(style: Style) -> TokenStream {
     quote!(::honig::__private::Style::#s)
 }
 
+/// Returns `explode` as the decoders of the runtime accept it.
+pub(crate) fn explode_of(explode: bool) -> TokenStream {
+    quote!(::honig::__private::Explode(#explode))
+}
+
 /// Returns `::honig::__private::Serialization` for a style. A named constant for the common defaults. Otherwise
 /// a struct literal whose field names say what each flag means.
 pub(crate) fn enc(style: Style, explode: bool, allow_reserved: bool) -> TokenStream {

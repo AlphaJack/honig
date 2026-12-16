@@ -162,7 +162,7 @@ impl<A: WebhookSchemes> WebhookSchemeValue<A> {
 }
 pub mod list_products {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
         JsonText, Message, Serialization, Shape, StatusSet, Style, apply_auth,
         body_response, check_media_of, decode_header, decode_query, encode_header,
         encode_query, from_param, from_text, header_error, joined_header, json_decode,
@@ -419,7 +419,7 @@ pub mod list_products {
                                 "/header/X-Next",
                                 Style::Simple,
                                 Shape::Primitive,
-                                false,
+                                Explode(false),
                             )
                             .map_err(|e| header_error(head.status, &body, e))?,
                         "/header/X-Next",
@@ -463,7 +463,7 @@ pub mod list_products {
                             "/query/limit",
                             Style::Form,
                             Shape::Primitive,
-                            true,
+                            Explode(true),
                         )?
                         .or_else(|| Some(serde_json::Value::from(20i64))),
                     "/query/limit",
@@ -1765,11 +1765,11 @@ pub mod delete_product {
 }
 pub mod get_product_photo {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        Serialization, Shape, Style, apply_auth, check_media_of, content_type_of,
-        decode_header, encode_header, encode_path, from_param, from_text, header_error,
-        joined_header, new_request, new_response, path_param, response_parts,
-        set_blob_in, trimmed_header, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        Message, Serialization, Shape, Style, apply_auth, check_media_of,
+        content_type_of, decode_header, encode_header, encode_path, from_param,
+        from_text, header_error, joined_header, new_request, new_response, path_param,
+        response_parts, set_blob_in, trimmed_header, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "get_product_photo";
@@ -1984,7 +1984,7 @@ pub mod get_product_photo {
                                     "/header/ETag",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/ETag",
@@ -2000,7 +2000,7 @@ pub mod get_product_photo {
                                     "/header/ETag",
                                     Style::Simple,
                                     Shape::Primitive,
-                                    false,
+                                    Explode(false),
                                 )
                                 .map_err(|e| header_error(head.status, &body, e))?,
                             "/header/ETag",
