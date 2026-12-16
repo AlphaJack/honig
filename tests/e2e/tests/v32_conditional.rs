@@ -5,7 +5,6 @@ use honig::__private::new_request;
 use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::header;
-use std::future::Future;
 
 use e2e::v32_conditional::api::{self, operations as ops, types};
 use serde_json::json;
@@ -34,14 +33,14 @@ fn all_of_with_a_one_of_member_is_one_of_its_branches() {
 struct Accept;
 
 impl api::Api for Accept {
-    fn a(&self, _: ops::a::Request) -> impl Future<Output = Result<ops::a::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::a::Response::NoContent))
+    async fn a(&self, _: ops::a::Request) -> Result<ops::a::Response, api::ApiError> {
+        Ok(ops::a::Response::NoContent)
     }
-    fn b(&self, _: ops::b::Request) -> impl Future<Output = Result<ops::b::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::b::Response::NoContent))
+    async fn b(&self, _: ops::b::Request) -> Result<ops::b::Response, api::ApiError> {
+        Ok(ops::b::Response::NoContent)
     }
-    fn c(&self, _: ops::c::Request) -> impl Future<Output = Result<ops::c::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::c::Response::NoContent))
+    async fn c(&self, _: ops::c::Request) -> Result<ops::c::Response, api::ApiError> {
+        Ok(ops::c::Response::NoContent)
     }
 }
 

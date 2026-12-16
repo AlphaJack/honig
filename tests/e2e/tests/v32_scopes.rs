@@ -7,7 +7,6 @@ use e2e::v32_scopes::api::Problem;
 use honig::__private::new_request;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
-use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
@@ -16,10 +15,6 @@ use e2e::v32_scopes::api::{
     self,
     operations::{self as ops, BearerScope},
 };
-
-fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
-    std::future::ready(Ok(r))
-}
 
 /// Each token is called after what it may do, and is the value of the scheme. A handler refuses `revoked`.
 struct Server;
@@ -45,38 +40,38 @@ impl api::Api for Server {
         Ok(scopes_of(token).map(|scopes| api::Granted::new(token.to_owned(), scopes)))
     }
 
-    fn list_orders(
+    async fn list_orders(
         &self,
         req: ops::list_orders::Request<Self>,
-    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
+    ) -> Result<ops::list_orders::Response, api::ApiError> {
         // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
-        std::future::ready(if req.security == "revoked" {
+        if req.security == "revoked" {
             Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the req.security was revoked")))
         } else {
             Ok(ops::list_orders::Response::NoContent)
-        })
+        }
     }
-    fn create_order(
+    async fn create_order(
         &self,
         _: ops::create_order::Request<Self>,
-    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        ok(ops::create_order::Response::NoContent)
+    ) -> Result<ops::create_order::Response, api::ApiError> {
+        Ok(ops::create_order::Response::NoContent)
     }
-    fn list_refunds(
+    async fn list_refunds(
         &self,
         _: ops::list_refunds::Request<Self>,
-    ) -> impl Future<Output = Result<ops::list_refunds::Response, api::ApiError>> + Send {
-        ok(ops::list_refunds::Response::NoContent)
+    ) -> Result<ops::list_refunds::Response, api::ApiError> {
+        Ok(ops::list_refunds::Response::NoContent)
     }
-    fn create_refund(
+    async fn create_refund(
         &self,
         _: ops::create_refund::Request<Self>,
-    ) -> impl Future<Output = Result<ops::create_refund::Response, api::ApiError>> + Send {
-        ok(ops::create_refund::Response::NoContent)
+    ) -> Result<ops::create_refund::Response, api::ApiError> {
+        Ok(ops::create_refund::Response::NoContent)
     }
-    fn open(&self, _: ops::open::Request) -> impl Future<Output = Result<ops::open::Response, api::ApiError>> + Send {
+    async fn open(&self, _: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
         // An operation without `security` sees no sender.
-        ok(ops::open::Response::NoContent)
+        Ok(ops::open::Response::NoContent)
     }
 }
 

@@ -161,8 +161,6 @@ struct Server {
     presented: Mutex<Vec<String>>,
 }
 
-type Answer<T> = Result<T, api::ApiError>;
-
 /// Who a credential belongs to: the account, and the scheme that the credential came with.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Holder {
@@ -217,44 +215,51 @@ impl api::Api for Server {
     type Basic = String;
     type Mtls = String;
 
-    async fn verify_bearer(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
+    async fn verify_bearer(&self, _: &str, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         Ok(Self::check("bearer", request))
     }
     async fn verify_oauth2(
         &self,
         _: &str,
         request: &api::Request,
-    ) -> Answer<Option<api::Granted<String, Oauth2Scope>>> {
+    ) -> Result<Option<api::Granted<String, Oauth2Scope>>, api::ApiError> {
         Ok(Self::scopes("oauth2", request, Oauth2Scope::from_name))
     }
-    async fn verify_oidc(&self, _: &str, request: &api::Request) -> Answer<Option<api::Granted<String, OidcScope>>> {
+    async fn verify_oidc(
+        &self,
+        _: &str,
+        request: &api::Request,
+    ) -> Result<Option<api::Granted<String, OidcScope>>, api::ApiError> {
         Ok(Self::scopes("oidc", request, OidcScope::from_name))
     }
-    async fn verify_api_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+    async fn verify_api_key(&self, _: &str, request: &api::Request) -> Result<Option<Holder>, api::ApiError> {
         Ok(Self::check("api_key", request).as_deref().and_then(Holder::of))
     }
-    async fn verify_query_key(&self, _: &str, request: &api::Request) -> Answer<Option<String>> {
+    async fn verify_query_key(&self, _: &str, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         Ok(Self::check("query_key", request))
     }
-    async fn verify_cookie_key(&self, _: &str, request: &api::Request) -> Answer<Option<Holder>> {
+    async fn verify_cookie_key(&self, _: &str, request: &api::Request) -> Result<Option<Holder>, api::ApiError> {
         Ok(Self::check("cookie_key", request).as_deref().and_then(Holder::of))
     }
-    async fn verify_basic(&self, _: api::Basic<'_>, request: &api::Request) -> Answer<Option<String>> {
+    async fn verify_basic(&self, _: api::Basic<'_>, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         Ok(Self::check("basic", request))
     }
-    async fn verify_mtls(&self, request: &api::Request) -> Answer<Option<String>> {
+    async fn verify_mtls(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
         Ok(Self::check("mtls", request))
     }
 
-    async fn public(&self, _: ops::public::Request) -> Answer<ops::public::Response> {
+    async fn public(&self, _: ops::public::Request) -> Result<ops::public::Response, api::ApiError> {
         self.record(Seen::Public);
         Ok(ops::public::Response::NoContent)
     }
-    async fn me(&self, req: ops::me::Request<Self>) -> Answer<ops::me::Response> {
+    async fn me(&self, req: ops::me::Request<Self>) -> Result<ops::me::Response, api::ApiError> {
         self.record(Seen::Sender(req.security));
         Ok(ops::me::Response::NoContent)
     }
-    async fn list_deals(&self, req: ops::list_deals::Request<Self>) -> Answer<ops::list_deals::Response> {
+    async fn list_deals(
+        &self,
+        req: ops::list_deals::Request<Self>,
+    ) -> Result<ops::list_deals::Response, api::ApiError> {
         // The sender is owned, as a handler moves it into a task that outlives the request.
         let sender: ops::list_deals::Security<Self> = req.security;
         self.record(match sender {
@@ -263,7 +268,7 @@ impl api::Api for Server {
         });
         Ok(ops::list_deals::Response::NoContent)
     }
-    async fn read(&self, req: ops::read::Request<Self>) -> Answer<ops::read::Response> {
+    async fn read(&self, req: ops::read::Request<Self>) -> Result<ops::read::Response, api::ApiError> {
         let sender = match &req.security {
             ops::read::Security::Oauth2(account) => account.clone(),
             ops::read::Security::ApiKey(holder) => holder.text(),
@@ -272,7 +277,7 @@ impl api::Api for Server {
         *self.presented.lock().unwrap() = api::server::credentials(&req.context).iter().map(shown).collect();
         Ok(ops::read::Response::NoContent)
     }
-    async fn write(&self, req: ops::write::Request<Self>) -> Answer<ops::write::Response> {
+    async fn write(&self, req: ops::write::Request<Self>) -> Result<ops::write::Response, api::ApiError> {
         self.record(Seen::Sender(req.security));
         Ok(ops::write::Response::NoContent)
     }
@@ -288,16 +293,16 @@ impl api::Api for Server {
         self.record(Seen::Sender(app.text()));
         Ok(ops::checkout::Response::NoContent)
     }
-    async fn login(&self, req: ops::login::Request<Self>) -> Answer<ops::login::Response> {
+    async fn login(&self, req: ops::login::Request<Self>) -> Result<ops::login::Response, api::ApiError> {
         let (ops::login::Security::Basic(sender) | ops::login::Security::QueryKey(sender)) = &req.security;
         self.record(Seen::Sender(sender.clone()));
         Ok(ops::login::Response::NoContent)
     }
-    async fn cert(&self, req: ops::cert::Request<Self>) -> Answer<ops::cert::Response> {
+    async fn cert(&self, req: ops::cert::Request<Self>) -> Result<ops::cert::Response, api::ApiError> {
         self.record(Seen::Sender(req.security));
         Ok(ops::cert::Response::NoContent)
     }
-    async fn oidc(&self, req: ops::oidc::Request<Self>) -> Answer<ops::oidc::Response> {
+    async fn oidc(&self, req: ops::oidc::Request<Self>) -> Result<ops::oidc::Response, api::ApiError> {
         self.record(Seen::Sender(req.security));
         Ok(ops::oidc::Response::NoContent)
     }

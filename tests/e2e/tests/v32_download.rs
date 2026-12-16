@@ -36,10 +36,7 @@ struct Server {
 const LAST_MODIFIED: &str = "Fri, 06 Nov 2026 08:49:37 GMT";
 
 impl api::Api for Server {
-    fn get_export(
-        &self,
-        req: ops::get_export::Request,
-    ) -> impl Future<Output = Result<ops::get_export::Response, api::ApiError>> + Send {
+    async fn get_export(&self, req: ops::get_export::Request) -> Result<ops::get_export::Response, api::ApiError> {
         let r = match req.params.id.as_str() {
             "big" => {
                 ops::get_export::Response::Ok(api::Blob::stream(futures_util::stream::iter(CHUNKS.map(<[u8]>::to_vec))))
@@ -57,25 +54,25 @@ impl api::Api for Server {
             })),
             _ => ops::get_export::Response::NotFound,
         };
-        std::future::ready(Ok(r))
+        Ok(r)
     }
 
-    fn count_sections(
+    async fn count_sections(
         &self,
         req: ops::count_sections::Request,
-    ) -> impl Future<Output = Result<ops::count_sections::Response, api::ApiError>> + Send {
+    ) -> Result<ops::count_sections::Response, api::ApiError> {
         let listed = req.params.names == ["summary", "photos"];
-        std::future::ready(if listed {
+        if listed {
             Ok(ops::count_sections::Response::NoContent)
         } else {
             Err(api::ApiError::from(Problem::new(StatusCode::BAD_REQUEST, "other sections")))
-        })
+        }
     }
 
-    fn get_thumbnail(
+    async fn get_thumbnail(
         &self,
         req: ops::get_thumbnail::Request,
-    ) -> impl Future<Output = Result<ops::get_thumbnail::Response, api::ApiError>> + Send {
+    ) -> Result<ops::get_thumbnail::Response, api::ApiError> {
         // `image/*` declares a range: the blob says which image it is.
         let preview = api::Blob::from(PNG.to_vec());
         let preview = match req.params.id.as_str() {
@@ -83,15 +80,15 @@ impl api::Api for Server {
             "zip" => preview.with_media("application/zip"),
             _ => preview,
         };
-        std::future::ready(Ok(ops::get_thumbnail::Response::Ok(preview)))
+        Ok(ops::get_thumbnail::Response::Ok(preview))
     }
 
-    fn get_manifest(
+    async fn get_manifest(
         &self,
         req: ops::get_manifest::Request,
-    ) -> impl Future<Output = Result<ops::get_manifest::Response, api::ApiError>> + Send {
+    ) -> Result<ops::get_manifest::Response, api::ApiError> {
         let found = (req.params.id == "small").then(|| self.manifest.lock().map(|m| m.clone()));
-        std::future::ready(match found {
+        match found {
             Some(Ok((version, files))) => Ok(ops::get_manifest::Response::Ok {
                 body: files,
                 etag: Some(format!("\"v{version}\"")),
@@ -101,7 +98,7 @@ impl api::Api for Server {
                 Err(api::ApiError::from(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "manifest lock poisoned")))
             }
             None => Ok(ops::get_manifest::Response::NotFound),
-        })
+        }
     }
 
     async fn replace_manifest(

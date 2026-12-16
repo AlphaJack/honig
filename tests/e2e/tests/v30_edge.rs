@@ -7,7 +7,6 @@ use honig::__private::new_request;
 use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::header;
-use std::future::Future;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -85,58 +84,49 @@ impl api::Api for Seen {
         Ok(Some(()))
     }
 
-    fn list_orders(
+    async fn list_orders(
         &self,
         req: ops::list_orders::Request<Self>,
-    ) -> impl Future<Output = Result<ops::list_orders::Response, api::ApiError>> + Send {
+    ) -> Result<ops::list_orders::Response, api::ApiError> {
         if let Ok(mut s) = self.0.lock() {
             *s = Some(req.params.limit.get());
         }
-        std::future::ready(Err(api::ApiError::new(
-            StatusCode::IM_A_TEAPOT,
-            &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16()),
-        )))
+        Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16())))
     }
-    fn create_order(
+    async fn create_order(
         &self,
         _: ops::create_order::Request<Self>,
-    ) -> impl Future<Output = Result<ops::create_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(
-            StatusCode::IM_A_TEAPOT,
-            &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16()),
-        )))
+    ) -> Result<ops::create_order::Response, api::ApiError> {
+        Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16())))
     }
-    fn get_order(
-        &self,
-        _: ops::get_order::Request<Self>,
-    ) -> impl Future<Output = Result<ops::get_order::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(
+    async fn get_order(&self, _: ops::get_order::Request<Self>) -> Result<ops::get_order::Response, api::ApiError> {
+        Err(api::ApiError::new(
             StatusCode::NOT_IMPLEMENTED,
             &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
-        )))
+        ))
     }
-    fn upload_document(
+    async fn upload_document(
         &self,
         _: ops::upload_document::Request<Self>,
-    ) -> impl Future<Output = Result<ops::upload_document::Response, api::ApiError>> + Send {
-        std::future::ready(Err(api::ApiError::new(
+    ) -> Result<ops::upload_document::Response, api::ApiError> {
+        Err(api::ApiError::new(
             StatusCode::NOT_IMPLEMENTED,
             &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
-        )))
+        ))
     }
-    fn cookie_form_fa(
+    async fn cookie_form_fa(
         &self,
         req: ops::cookie_form_fa::Request,
-    ) -> impl Future<Output = Result<ops::cookie_form_fa::Response, api::ApiError>> + Send {
+    ) -> Result<ops::cookie_form_fa::Response, api::ApiError> {
         COOKIE.with(|c| *c.borrow_mut() = Some(format!("{:?}", req.params.color)));
-        std::future::ready(Ok(ops::cookie_form_fa::Response::NoContent))
+        Ok(ops::cookie_form_fa::Response::NoContent)
     }
-    fn cookie_form_fo(
+    async fn cookie_form_fo(
         &self,
         req: ops::cookie_form_fo::Request,
-    ) -> impl Future<Output = Result<ops::cookie_form_fo::Response, api::ApiError>> + Send {
+    ) -> Result<ops::cookie_form_fo::Response, api::ApiError> {
         COOKIE.with(|c| *c.borrow_mut() = Some(format!("{:?}", req.params.color)));
-        std::future::ready(Ok(ops::cookie_form_fo::Response::NoContent))
+        Ok(ops::cookie_form_fo::Response::NoContent)
     }
 }
 

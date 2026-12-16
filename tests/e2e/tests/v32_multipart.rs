@@ -9,7 +9,6 @@ use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use honig::http::header;
-use std::future::Future;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_multipart::api::{self, operations as ops, types};
@@ -24,26 +23,17 @@ struct Store {
 }
 
 impl api::Api for Store {
-    fn upload(
-        &self,
-        req: ops::upload::Request,
-    ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
+    async fn upload(&self, req: ops::upload::Request) -> Result<ops::upload::Response, api::ApiError> {
         *self.upload.lock().unwrap() = Some(req.params);
-        std::future::ready(Ok(ops::upload::Response::Created))
+        Ok(ops::upload::Response::Created)
     }
-    fn deploy(
-        &self,
-        req: ops::deploy::Request,
-    ) -> impl Future<Output = Result<ops::deploy::Response, api::ApiError>> + Send {
+    async fn deploy(&self, req: ops::deploy::Request) -> Result<ops::deploy::Response, api::ApiError> {
         *self.deploy.lock().unwrap() = Some(req.params);
-        std::future::ready(Ok(ops::deploy::Response::NoContent))
+        Ok(ops::deploy::Response::NoContent)
     }
-    fn upload_scan(
-        &self,
-        req: ops::upload_scan::Request,
-    ) -> impl Future<Output = Result<ops::upload_scan::Response, api::ApiError>> + Send {
+    async fn upload_scan(&self, req: ops::upload_scan::Request) -> Result<ops::upload_scan::Response, api::ApiError> {
         *self.scan.lock().unwrap() = Some(req.params);
-        std::future::ready(Ok(ops::upload_scan::Response::NoContent))
+        Ok(ops::upload_scan::Response::NoContent)
     }
     /// Every part is decoded before the handler runs: `params.body.name` is the text and `params.body.icon` the bytes.
     async fn put_icon(&self, req: ops::put_icon::Request) -> Result<ops::put_icon::Response, api::ApiError> {

@@ -370,22 +370,22 @@ struct Items;
 
 impl api::Api for Items {
 
-    async fn get_item(&self, _: ops::get_item::Request) -> Result<ops::get_item::Response, honig::ApiError> {
+    async fn get_item(&self, _: ops::get_item::Request) -> Result<ops::get_item::Response, api::ApiError> {
         Ok(ops::get_item::Response::Ok { body: "2024-06-19T08:30:06Z".parse().unwrap(), location: None })
     }
 
-    async fn post_stamp(&self, _: ops::post_stamp::Request) -> Result<ops::post_stamp::Response, honig::ApiError> {
+    async fn post_stamp(&self, _: ops::post_stamp::Request) -> Result<ops::post_stamp::Response, api::ApiError> {
         Ok(ops::post_stamp::Response::NoContent)
     }
 
-    async fn post_days(&self, req: ops::post_days::Request) -> Result<ops::post_days::Response, honig::ApiError> {
+    async fn post_days(&self, req: ops::post_days::Request) -> Result<ops::post_days::Response, api::ApiError> {
         Ok(match req.params.body.collect().await {
             Ok(_) => ops::post_days::Response::NoContent,
             Err(_) => ops::post_days::Response::UnprocessableEntity,
         })
     }
 
-    async fn get_log(&self, _: ops::get_log::Request) -> Result<ops::get_log::Response, honig::ApiError> {
+    async fn get_log(&self, _: ops::get_log::Request) -> Result<ops::get_log::Response, api::ApiError> {
         Ok(ops::get_log::Response::Ok(honig::Items::from(vec![])))
     }
 }
