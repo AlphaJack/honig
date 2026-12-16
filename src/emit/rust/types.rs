@@ -1234,18 +1234,7 @@ fn checked_type(
             let count = converts_into_usize(kind, c).then(|| quote!(, usize));
             quote!(#literal ::honig::checked_num_impls!(#n, #base #count);)
         }
-        Base::Other => {
-            let branches = unchecked_branches(space, c).into_iter().map(|(variant, branch)| {
-                quote! {
-                    impl From<#branch> for #n {
-                        fn from(branch: #branch) -> Self {
-                            Self(#base::#variant(branch))
-                        }
-                    }
-                }
-            });
-            quote!(::honig::checked_impls!(#n, #base); #(#branches)*)
-        }
+        Base::Other => other_impls(space, c, &n, &base),
     };
     let first = space.checked_first(id).map(|first| type_ident(&space.types.get(first).name));
     let text = text_checks(space, c, &path);
@@ -1267,6 +1256,21 @@ fn checked_type(
         #build
         #shared
     });
+}
+
+/// Returns the impls of the checked type `n` over `base`, neither text nor a number, and `From` of each branch of `c`
+/// that converts into it without its check ([`unchecked_branches`]).
+fn other_impls(space: &Space<'_>, c: &Checked, n: &proc_macro2::Ident, base: &TokenStream) -> TokenStream {
+    let conversions = unchecked_branches(space, c).into_iter().map(|(variant, branch)| {
+        quote! {
+            impl From<#branch> for #n {
+                fn from(branch: #branch) -> Self {
+                    Self(#base::#variant(branch))
+                }
+            }
+        }
+    });
+    quote!(::honig::checked_impls!(#n, #base); #(#conversions)*)
 }
 
 /// Returns the variant and type of each branch of the checked union `c` that converts into it without its check. That
@@ -1291,15 +1295,11 @@ fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(proc_macro2::Ident
         .constraints
         .one_of
         .iter()
-        .map(|b| match b {
-            Branch::Schema(i) => match types.subschemas.get(*i) {
-                Some((Ty::Named(id), k)) if *k == Constraints::default() => match &types.get(*id).kind {
-                    Kind::Struct(s) => Some((*id, s)),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Branch::Required(_) => None,
+        .map(|b| {
+            let Branch::Schema(i) = b else { return None };
+            let Some((Ty::Named(id), k)) = types.subschemas.get(*i) else { return None };
+            let Kind::Struct(s) = &types.get(*id).kind else { return None };
+            (*k == Constraints::default()).then_some((*id, s))
         })
         .collect();
     let Some(structs) = structs else { return vec![] };
