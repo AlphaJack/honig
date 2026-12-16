@@ -181,9 +181,7 @@ pub mod create_shipment {
             check_media_of(&head, &body, &["application/xml", "application/json"])?;
             Ok(
                 Response::Created(
-                    if media_matches(ct, "application/xml") {
-                        xml_decode(Some(status), &body)?
-                    } else if media_matches(ct, "application/json") {
+                    if media_matches(ct, "application/json") {
                         json_decode(Some(status), &body)?
                     } else {
                         xml_decode(Some(status), &body)?
@@ -824,9 +822,7 @@ pub mod get_shipment {
                 Ok(
                     Response::Ok(
                         Box::new(
-                            if media_matches(ct, "application/json") {
-                                OkBody::Json(json_decode(Some(status), &body)?)
-                            } else if media_matches(ct, "application/xml") {
+                            if media_matches(ct, "application/xml") {
                                 OkBody::Xml(xml_decode(Some(status), &body)?)
                             } else if media_matches(ct, "text/plain") {
                                 OkBody::Plain(text_decode(Some(status), &body)?)
@@ -841,9 +837,7 @@ pub mod get_shipment {
                 check_media_of(&head, &body, &["application/json", "application/xml"])?;
                 Ok(
                     Response::NotFound(
-                        if media_matches(ct, "application/json") {
-                            json_decode(Some(status), &body)?
-                        } else if media_matches(ct, "application/xml") {
+                        if media_matches(ct, "application/xml") {
                             xml_decode(Some(status), &body)?
                         } else {
                             json_decode(Some(status), &body)?

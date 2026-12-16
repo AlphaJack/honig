@@ -561,9 +561,7 @@ impl Client {
                     )?;
                     Ok(ops::list_products::Response::Default {
                         status: typed,
-                        body: if media_matches(ct, "application/x-www-form-urlencoded") {
-                            form_decode(Some(status), &body)?
-                        } else if media_matches(ct, "application/vnd.shop.error+json")
+                        body: if media_matches(ct, "application/vnd.shop.error+json")
                             || media_matches(ct, "application/problem+json")
                         {
                             json_decode(Some(status), &body)?
@@ -1371,6 +1369,23 @@ impl Client {
                 ops::Operation::GetOrderSummary,
                 encode,
                 ops::get_order_summary::decode_response,
+            )
+            .await
+    }
+    pub async fn get_order_invoice(
+        &self,
+        p: impl IntoArg<'_, ops::get_order_invoice::Params>,
+    ) -> Result<ops::get_order_invoice::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_order_invoice::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetOrderInvoice,
+                encode,
+                ops::get_order_invoice::decode_response,
             )
             .await
     }

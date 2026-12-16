@@ -9151,6 +9151,20 @@ impl GetOrderSummaryOk {
         Self { label: None }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct GetOrderInvoiceOk {
+        #[serde(rename = "orderId")]
+        pub order_id: i64,
+    }
+}
+impl GetOrderInvoiceOk {
+    #[must_use]
+    pub fn new(order_id: impl Into<i64>) -> Self {
+        Self { order_id: order_id.into() }
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct PriceRangePrefixItems0(pub(super) i64);
@@ -76792,6 +76806,55 @@ pub mod builders {
         pub fn build(self) -> super::GetOrderSummaryOk {
             super::GetOrderSummaryOk {
                 label: self.label,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetOrderInvoiceOk<OrderId = ::honig::Unset> {
+        order_id: Option<i64>,
+        __state: ::core::marker::PhantomData<(OrderId,)>,
+    }
+    impl GetOrderInvoiceOk {
+        pub const fn new() -> Self {
+            Self {
+                order_id: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for GetOrderInvoiceOk {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::GetOrderInvoiceOk {
+        pub fn builder() -> GetOrderInvoiceOk {
+            GetOrderInvoiceOk::new()
+        }
+    }
+    impl<OrderId> GetOrderInvoiceOk<OrderId> {
+        fn with_state<OrderIdNext>(self) -> GetOrderInvoiceOk<OrderIdNext> {
+            GetOrderInvoiceOk {
+                order_id: self.order_id,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl GetOrderInvoiceOk<::honig::Unset> {
+        pub fn order_id(
+            mut self,
+            value: impl Into<i64>,
+        ) -> GetOrderInvoiceOk<::honig::Set<i64>> {
+            self.order_id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl GetOrderInvoiceOk<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::GetOrderInvoiceOk {
+            super::GetOrderInvoiceOk {
+                order_id: set_value(self.order_id),
             }
         }
     }

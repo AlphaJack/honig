@@ -1115,9 +1115,7 @@ pub mod export_products {
             check_media_of(&head, &body, &["application/json", "text/csv"])?;
             Ok(
                 Response::Ok(
-                    if media_matches(ct, "application/json") {
-                        OkBody::Json(json_decode(Some(status), &body)?)
-                    } else if media_matches(ct, "text/csv") {
+                    if media_matches(ct, "text/csv") {
                         OkBody::Csv(text_decode(Some(status), &body)?)
                     } else {
                         OkBody::Json(json_decode(Some(status), &body)?)

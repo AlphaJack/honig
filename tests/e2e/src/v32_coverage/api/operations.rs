@@ -91,6 +91,7 @@ pub enum Operation {
     GetOrderStatus,
     GetOrderHistory,
     GetOrderSummary,
+    GetOrderInvoice,
     CopyOrder,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1307,11 +1308,6 @@ pub mod append_blob {
                     Some(
                         if media_matches(
                             Message::content_type(req),
-                            "application/octet-stream",
-                        ) {
-                            Body::OctetStream(::honig::Blob::from_request(body, &stream))
-                        } else if media_matches(
-                            Message::content_type(req),
                             "application/json",
                         ) {
                             Body::Json(json_decode(Incoming, &body)?)
@@ -2054,9 +2050,7 @@ pub mod list_products {
                     &["application/json", "application/jsonl"],
                 )?;
                 Ok(Response::Ok {
-                    body: if media_matches(ct, "application/json") {
-                        OkBody::Json(json_decode(Some(status), &body)?)
-                    } else if media_matches(ct, "application/jsonl") {
+                    body: if media_matches(ct, "application/jsonl") {
                         OkBody::Jsonl(
                             jsonl_decode(Some(status), &body).map(::honig::Items::from)?,
                         )
@@ -2112,9 +2106,7 @@ pub mod list_products {
                 )?;
                 Ok(Response::Default {
                     status: typed,
-                    body: if media_matches(ct, "application/x-www-form-urlencoded") {
-                        form_decode(Some(status), &body)?
-                    } else if media_matches(ct, "application/vnd.shop.error+json")
+                    body: if media_matches(ct, "application/vnd.shop.error+json")
                         || media_matches(ct, "application/problem+json")
                     {
                         json_decode(Some(status), &body)?
@@ -2587,9 +2579,7 @@ pub mod create_product {
                     )?,
                     "/body/meta/X-Part",
                 )?,
-                body: if media_matches(Message::content_type(req), "application/json") {
-                    Body::Json(json_decode(Incoming, &body)?)
-                } else if media_matches(
+                body: if media_matches(
                     Message::content_type(req),
                     "multipart/form-data",
                 ) {
@@ -7492,9 +7482,7 @@ pub mod get_report {
                 Ok(
                     Response::Ok(
                         Box::new(
-                            if media_matches(ct, "application/json") {
-                                OkBody::Json(json_decode(Some(status), &body)?)
-                            } else if media_matches(ct, "application/hal+json") {
+                            if media_matches(ct, "application/hal+json") {
                                 OkBody::HalJson(json_decode(Some(status), &body)?)
                             } else {
                                 OkBody::Json(json_decode(Some(status), &body)?)
@@ -10781,6 +10769,290 @@ pub mod get_order_summary {
                     json_encode_unchecked(body)?,
                 ),
             )
+        }
+    }
+}
+pub mod get_order_invoice {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Style, apply_auth, check_media_of, content_type_of, encode_path,
+        json_decode, json_encode_unchecked, media_matches, new_request, new_response,
+        path_param, response_parts, set_blob_in, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_order_invoice";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/orders/{orderId}/invoice";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub order_id: i64,
+        pub media: Media,
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum Media {
+        Json,
+        Value,
+    }
+    impl Media {
+        pub const ALL: [Self; 2] = [Self::Json, Self::Value];
+        #[must_use]
+        pub const fn from_index(index: usize) -> Self {
+            match index {
+                1 => Self::Value,
+                _ => Self::Json,
+            }
+        }
+        #[must_use]
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Json => "application/json",
+                Self::Value => "application/*",
+            }
+        }
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(order_id: impl Into<i64>) -> Self {
+            Self {
+                order_id: order_id.into(),
+                media: Media::ALL[0],
+            }
+        }
+        #[must_use]
+        pub const fn media(mut self, value: Media) -> Self {
+            self.media = value;
+            self
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset> {
+            order_id: Option<i64>,
+            __state: ::core::marker::PhantomData<(OrderId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId> Params<OrderId> {
+            fn with_state<OrderIdNext>(self) -> Params<OrderIdNext> {
+                Params {
+                    order_id: self.order_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn order_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.order_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    order_id: set_value(self.order_id),
+                    media: super::Media::ALL[0],
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The invoice.
+        Ok(OkBody),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<OkBody, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: OkBody) -> Self {
+            Self::Ok(body)
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum OkBody {
+        Json(types::GetOrderInvoiceOk),
+        Value(::honig::Blob),
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2(v0, v1) => {
+                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/orders/");
+        path.push_str(&encode_path("orderId", &p.order_id, Serialization::SIMPLE)?);
+        path.push_str("/invoice");
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                match p.media {
+                    Media::Json => {
+                        http::HeaderValue::from_static(
+                            "application/json, application/*;q=0.9",
+                        )
+                    }
+                    Media::Value => {
+                        http::HeaderValue::from_static(
+                            "application/*, application/json;q=0.9",
+                        )
+                    }
+                },
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, stream) = response_parts(resp);
+        let status = head.status.as_u16();
+        let ct = content_type_of(&head.headers);
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json", "application/*"])?;
+            Ok(
+                Response::Ok(
+                    if media_matches(ct, "application/json") {
+                        OkBody::Json(json_decode(Some(status), &body)?)
+                    } else if media_matches(ct, "application/*") {
+                        OkBody::Value(
+                            ::honig::Blob::from_response(body, stream)
+                                .with_content_type(ct),
+                        )
+                    } else {
+                        OkBody::Json(json_decode(Some(status), &body)?)
+                    },
+                ),
+            )
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(
+                    Security::ApiKeyAndOauth2(
+                        values.next()?.api_key()?,
+                        values.next()?.oauth2()?,
+                    ),
+                )
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, media, .. } = incoming;
+            Ok(Self {
+                order_id: path_param(captures, 0, Style::Simple, "/path/orderId")?,
+                media: Media::from_index(media),
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                match body {
+                    OkBody::Json(b) => {
+                        Message::set_body(
+                            &mut r,
+                            "application/json",
+                            json_encode_unchecked(&b)?,
+                        );
+                    }
+                    OkBody::Value(b) => {
+                        set_blob_in(&mut r, "application/*", b);
+                    }
+                }
+                r
+            })
         }
     }
 }

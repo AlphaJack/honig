@@ -227,6 +227,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::get_order_summary::Request<Self>,
     ) -> impl Future<Output = Result<ops::get_order_summary::Response, ApiError>> + Send;
+    fn get_order_invoice(
+        &self,
+        req: ops::get_order_invoice::Request<Self>,
+    ) -> impl Future<Output = Result<ops::get_order_invoice::Response, ApiError>> + Send;
     fn copy_order(
         &self,
         req: ops::copy_order::Request<Self>,
@@ -281,6 +285,7 @@ impl ::honig::Operation for Operation {
             Self::GetOrderStatus => &GET_ORDER_STATUS_OP,
             Self::GetOrderHistory => &GET_ORDER_HISTORY_OP,
             Self::GetOrderSummary => &GET_ORDER_SUMMARY_OP,
+            Self::GetOrderInvoice => &GET_ORDER_INVOICE_OP,
             Self::CopyOrder => &COPY_ORDER_OP,
         }
     }
@@ -655,6 +660,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("PUT", Operation::ReplaceOrderLines), ("PATCH", Operation::AmendOrderLines)],
     &[("GET", Operation::GetOrderStatus)],
     &[("GET", Operation::GetOrderHistory)],
+    &[("GET", Operation::GetOrderInvoice)],
 ];
 static ROUTES: &[Node] = &[
     node(
@@ -729,7 +735,13 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 25),
     node(&[], &[], Node::NONE, 26),
     node(
-        &[("lines", 37), ("notes", 36), ("status", 38), ("history", 39)],
+        &[
+            ("lines", 37),
+            ("notes", 36),
+            ("status", 38),
+            ("history", 39),
+            ("invoice", 40),
+        ],
         &[],
         Node::NONE,
         Node::NONE,
@@ -738,6 +750,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 28),
     node(&[], &[], Node::NONE, 29),
     node(&[], &[], Node::NONE, 30),
+    node(&[], &[], Node::NONE, 31),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -897,7 +910,8 @@ fn dispatch<A: Api>(
         Operation::GetOrderStatus => dispatch_1(16, routes, req, call),
         Operation::GetOrderHistory => dispatch_1(17, routes, req, call),
         Operation::GetOrderSummary => dispatch_1(18, routes, req, call),
-        Operation::CopyOrder => dispatch_1(19, routes, req, call),
+        Operation::GetOrderInvoice => dispatch_1(19, routes, req, call),
+        Operation::CopyOrder => dispatch_1(20, routes, req, call),
     }
 }
 fn dispatch_0<A: Api>(
@@ -960,6 +974,7 @@ fn dispatch_1<A: Api>(
         16 => Box::pin(call.serve(routes, Routes::api, req, get_order_status)),
         17 => Box::pin(call.serve(routes, Routes::api, req, get_order_history)),
         18 => Box::pin(call.serve(routes, Routes::api, req, get_order_summary)),
+        19 => Box::pin(call.serve(routes, Routes::api, req, get_order_invoice)),
         _ => Box::pin(call.serve(routes, Routes::api, req, copy_order)),
     }
 }
@@ -1668,6 +1683,23 @@ async fn get_order_summary<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::get_order_summary).await?;
+    done.encode()
+}
+static GET_ORDER_INVOICE_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_0,
+    produces: &["application/json", "application/*"],
+    ranges: true,
+    ..::honig::op!(ops::get_order_invoice)
+};
+async fn get_order_invoice<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::get_order_invoice::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::get_order_invoice).await?;
     done.encode()
 }
 static COPY_ORDER_OP: OperationSpec = OperationSpec {
