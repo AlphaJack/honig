@@ -141,6 +141,16 @@ impl Vehicle {
 }
 ::honig::checked_json!(Vehicle, VehicleVariants);
 ::honig::checked_impls!(Vehicle, VehicleVariants);
+impl From<Car> for Vehicle {
+    fn from(branch: Car) -> Self {
+        Self(VehicleVariants::Car(branch))
+    }
+}
+impl From<Van> for Vehicle {
+    fn from(branch: Van) -> Self {
+        Self(VehicleVariants::Van(branch))
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

@@ -95,3 +95,12 @@ async fn an_undeclared_status_keeps_its_headers() {
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(headers["retry-after"], "60");
 }
+
+/// A branch of a checked union converts into it with `into`: no other branch can match it, so it needs no check. The
+/// union sends it as the branch.
+#[test]
+fn a_branch_converts_into_its_union() {
+    let delivery: types::DeliveryRequest = types::Pickup::builder().kind("pickup").store("north").build().into();
+    let sent = serde_json::json!({"kind": "pickup", "store": "north"});
+    assert_eq!(serde_json::to_value(&delivery).unwrap(), sent);
+}

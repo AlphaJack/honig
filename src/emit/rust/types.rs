@@ -14,7 +14,7 @@ use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::{Name, shortest_first};
-use crate::ir::types::{Checked, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{Branch, Checked, Constraints, Field, Format, Kind, Leaf, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
 pub(crate) mod defaults;
@@ -394,7 +394,7 @@ fn external(items: &mut Vec<TokenStream>, def: &TypeDef, path: &str) {
     });
     // The limits of the schema run on the JSON value before your type parses it.
     let limits = def.own.limits();
-    if limits != crate::ir::types::Constraints::default() {
+    if limits != Constraints::default() {
         let check = format_ident!("{}", pascal_with(&def.name, "Limits"));
         let checks = super::checks::json_checks(&limits, &quote!(json));
         items.push(quote! {
@@ -1071,12 +1071,7 @@ fn newtype(items: &mut Vec<TokenStream>, doc: &TokenStream, space: &Space<'_>, i
 /// Returns `new` for a checked integer whose only limits are its bounds: a `const fn` that returns `None` for a value
 /// outside them, as `NonZeroU8::new` does. `None` when another keyword also limits the value, or a bound is negative
 /// for an unsigned base.
-fn literal_constructor(
-    n: &proc_macro2::Ident,
-    base: &TokenStream,
-    ty: &Ty,
-    c: &crate::ir::types::Constraints,
-) -> Option<TokenStream> {
+fn literal_constructor(n: &proc_macro2::Ident, base: &TokenStream, ty: &Ty, c: &Constraints) -> Option<TokenStream> {
     use super::checks::{Bound, Within, integer_bound, integer_range};
     let mut rest = c.clone();
     let bounds = [
@@ -1085,7 +1080,7 @@ fn literal_constructor(
         (rest.maximum.take(), Bound::AtMost, quote!(<=)),
         (rest.exclusive_maximum.take(), Bound::Below, quote!(<)),
     ];
-    if rest != crate::ir::types::Constraints::default() {
+    if rest != Constraints::default() {
         return None;
     }
     let (mut tests, mut none, mut given_any) = (vec![], false, false);
@@ -1137,7 +1132,7 @@ fn literal_constructor(
 
 /// Returns `from_static` of the string type `n` checked by its length alone ([`defaults::length_only`]): a constant can
 /// hold one.
-fn str_literal_constructor(n: &proc_macro2::Ident, c: &crate::ir::types::Constraints) -> TokenStream {
+fn str_literal_constructor(n: &proc_macro2::Ident, c: &Constraints) -> TokenStream {
     // Every length is `0` or more: a `u64` compared with `>= 0` is a warning in the crate of the user.
     let tests: Vec<TokenStream> = match (c.min_length.filter(|&m| m > 0), c.max_length) {
         (Some(min), Some(max)) if min == max => vec![quote!(n == #min)],
@@ -1239,7 +1234,7 @@ fn checked_type(
             let count = converts_into_usize(kind, c).then(|| quote!(, usize));
             quote!(#literal ::honig::checked_num_impls!(#n, #base #count);)
         }
-        Base::Other => quote!(::honig::checked_impls!(#n, #base);),
+        Base::Other => other_impls(space, c, &n, &base),
     };
     let first = space.checked_first(id).map(|first| type_ident(&space.types.get(first).name));
     let text = text_checks(space, c, &path);
@@ -1261,6 +1256,71 @@ fn checked_type(
         #build
         #shared
     });
+}
+
+/// Returns the impls of the checked type `n` over `base`, neither text nor a number, and `From` of each branch of `c`
+/// that converts into it without its check ([`unchecked_branches`]).
+fn other_impls(space: &Space<'_>, c: &Checked, n: &proc_macro2::Ident, base: &TokenStream) -> TokenStream {
+    let conversions = unchecked_branches(space, c).into_iter().map(|(variant, branch)| {
+        quote! {
+            impl From<#branch> for #n {
+                fn from(branch: #branch) -> Self {
+                    Self(#base::#variant(branch))
+                }
+            }
+        }
+    });
+    quote!(::honig::checked_impls!(#n, #base); #(#conversions)*)
+}
+
+/// Returns the variant and type of each branch of the checked union `c` that converts into it without its check. That
+/// holds when the union's only keyword is the `oneOf` of its branches, beside `type: object`, and every other branch
+/// requires a property that the branch's struct has no field for and no map of other properties to carry: its value
+/// then matches its own branch alone.
+fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(proc_macro2::Ident, TokenStream)> {
+    let types = space.types;
+    let Ty::Named(inner) = &c.base else { return vec![] };
+    let Kind::Union(union) = &types.get(*inner).kind else { return vec![] };
+    let rest = Constraints { one_of: vec![], also: vec![], ..c.constraints.clone() };
+    let object = |i: &usize| {
+        types
+            .subschemas
+            .get(*i)
+            .is_some_and(|(t, k)| *t == Ty::Map(Box::new(Ty::Leaf(Leaf::Any))) && *k == Constraints::default())
+    };
+    if rest != Constraints::default() || !c.constraints.also.iter().all(object) {
+        return vec![];
+    }
+    let structs: Option<Vec<(TypeId, &Struct)>> = c
+        .constraints
+        .one_of
+        .iter()
+        .map(|b| {
+            let Branch::Schema(i) = b else { return None };
+            let Some((Ty::Named(id), k)) = types.subschemas.get(*i) else { return None };
+            let Kind::Struct(s) = &types.get(*id).kind else { return None };
+            (*k == Constraints::default()).then_some((*id, s))
+        })
+        .collect();
+    let Some(structs) = structs else { return vec![] };
+    let excludes = |own: &Struct, other: &Struct| {
+        own.additional.is_none()
+            && own.patterns.is_empty()
+            && other.fields.iter().any(|f| f.spec_required && !own.fields.iter().any(|o| o.wire == f.wire))
+    };
+    union
+        .variants
+        .iter()
+        .filter_map(|v| {
+            let Ty::Named(id) = &v.ty else { return None };
+            let (_, own) = structs.iter().find(|(s, _)| s == id)?;
+            structs
+                .iter()
+                .filter(|(s, _)| s != id)
+                .all(|(_, other)| excludes(own, other))
+                .then(|| (pascal_ident(&v.name), ty(space, &v.ty, false)))
+        })
+        .collect()
 }
 
 /// Returns `TryFrom` and `Deserialize` of the checked text `n` through `checked_text!`: `first` checks for it, or else
