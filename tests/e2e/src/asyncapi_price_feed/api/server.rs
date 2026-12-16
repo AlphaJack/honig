@@ -84,9 +84,9 @@ impl FeedSender {
         let frame = ::honig::websocket::encode_json(
                 super::types::FeedServerMessage::from(message),
             )
-            .map_err(|close| ::honig::websocket::SocketError::Transport(
-                close.reason().to_owned(),
-            ))?;
+            .map_err(|close| {
+                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
+            })?;
         self.0.send(frame).await
     }
     /// Sends the message `storeStatus`.
@@ -100,9 +100,9 @@ impl FeedSender {
         let frame = ::honig::websocket::encode_json(
                 super::types::FeedServerMessage::from(message),
             )
-            .map_err(|close| ::honig::websocket::SocketError::Transport(
-                close.reason().to_owned(),
-            ))?;
+            .map_err(|close| {
+                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
+            })?;
         self.0.send(frame).await
     }
 }

@@ -122,9 +122,9 @@ impl CatalogSender {
         let frame = ::honig::websocket::encode_json(
                 super::types::CatalogServerMessage::from(message),
             )
-            .map_err(|close| ::honig::websocket::SocketError::Transport(
-                close.reason().to_owned(),
-            ))?;
+            .map_err(|close| {
+                ::honig::websocket::SocketError::Transport(close.reason().to_owned())
+            })?;
         self.0.send(frame).await
     }
 }

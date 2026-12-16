@@ -150,7 +150,8 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
             message_type(channel, from_server, "ServerMessage", &quote!(super::types), &quote!(super::channels), space);
         let methods = from_client.iter().map(|m| {
             let method = method(channel, m, true);
-            let (arg, returns) = (argument(m, &quote!(super::types), space), reply_type(channel, m, &quote!(super), space));
+            let arg = argument(m, &quote!(super::types), space);
+            let returns = reply_type(channel, m, &quote!(super), space);
             let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
                 Some(doc) => format!(" {doc}"),
                 None => format!(" Answers the message `{}`.", m.schema),
@@ -183,7 +184,9 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                         /// The connection is closed, or the message does not encode.
                         pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
                             let frame = #encode(#value)
-                                .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason().to_owned()))?;
+                                .map_err(|close| {
+                                    ::honig::websocket::SocketError::Transport(close.reason().to_owned())
+                                })?;
                             self.0.send(frame).await
                         }
                     }
