@@ -3,7 +3,6 @@
 use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, hive, items, manifest};
 use crate::{BENCH_SIZES, Path, Serves};
 use honig::Blob;
-use std::future::Future;
 use std::sync::atomic::Ordering;
 
 use axum::Router;
@@ -20,44 +19,39 @@ use e2e::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validatio
 pub(crate) const SECTIONS: &str =
     "/dl/exports/x/sections?names=summary,photos,prices,stock,orders,returns,reviews,shipping";
 
-fn unused<T>() -> std::future::Ready<Result<T, v32_multipart::api::ApiError>> {
-    std::future::ready(Err(v32_multipart::api::ApiError::from(v32_multipart::api::Problem::new(
+fn unused<T>() -> Result<T, v32_multipart::api::ApiError> {
+    Err(v32_multipart::api::ApiError::from(v32_multipart::api::Problem::new(
         StatusCode::INTERNAL_SERVER_ERROR,
         "not in the sweep",
-    ))))
+    )))
 }
 
 struct Scans;
 
 impl v32_multipart::api::Api for Scans {
-    fn upload(
+    async fn upload(
         &self,
         _: v32_multipart::api::operations::upload::Request,
-    ) -> impl Future<Output = Result<v32_multipart::api::operations::upload::Response, v32_multipart::api::ApiError>> + Send
-    {
+    ) -> Result<v32_multipart::api::operations::upload::Response, v32_multipart::api::ApiError> {
         unused()
     }
-    fn put_icon(
+    async fn put_icon(
         &self,
         _: v32_multipart::api::operations::put_icon::Request,
-    ) -> impl Future<Output = Result<v32_multipart::api::operations::put_icon::Response, v32_multipart::api::ApiError>> + Send
-    {
+    ) -> Result<v32_multipart::api::operations::put_icon::Response, v32_multipart::api::ApiError> {
         unused()
     }
-    fn upload_scan(
+    async fn upload_scan(
         &self,
         req: v32_multipart::api::operations::upload_scan::Request,
-    ) -> impl Future<
-        Output = Result<v32_multipart::api::operations::upload_scan::Response, v32_multipart::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_multipart::api::operations::upload_scan::Response, v32_multipart::api::ApiError> {
         std::hint::black_box(req.params.body.scan.bytes.len());
-        std::future::ready(Ok(v32_multipart::api::operations::upload_scan::Response::NoContent))
+        Ok(v32_multipart::api::operations::upload_scan::Response::NoContent)
     }
-    fn deploy(
+    async fn deploy(
         &self,
         _: v32_multipart::api::operations::deploy::Request,
-    ) -> impl Future<Output = Result<v32_multipart::api::operations::deploy::Response, v32_multipart::api::ApiError>> + Send
-    {
+    ) -> Result<v32_multipart::api::operations::deploy::Response, v32_multipart::api::ApiError> {
         unused()
     }
 }
@@ -85,49 +79,41 @@ impl v32_uploads::api::Api for Files {
 struct Exports;
 
 impl v32_download::api::Api for Exports {
-    fn get_export(
+    async fn get_export(
         &self,
         _: v32_download::api::operations::get_export::Request,
-    ) -> impl Future<Output = Result<v32_download::api::operations::get_export::Response, v32_download::api::ApiError>> + Send
-    {
+    ) -> Result<v32_download::api::operations::get_export::Response, v32_download::api::ApiError> {
         let blob = Blob::stream(futures_util::stream::iter(chunks()));
-        std::future::ready(Ok(v32_download::api::operations::get_export::Response::Ok(blob)))
+        Ok(v32_download::api::operations::get_export::Response::Ok(blob))
     }
-    fn get_manifest(
+    async fn get_manifest(
         &self,
         _: v32_download::api::operations::get_manifest::Request,
-    ) -> impl Future<Output = Result<v32_download::api::operations::get_manifest::Response, v32_download::api::ApiError>>
-    + Send {
-        std::future::ready(Ok(v32_download::api::operations::get_manifest::Response::Ok {
+    ) -> Result<v32_download::api::operations::get_manifest::Response, v32_download::api::ApiError> {
+        Ok(v32_download::api::operations::get_manifest::Response::Ok {
             body: manifest(),
             etag: None,
             last_modified: None,
-        }))
+        })
     }
-    fn replace_manifest(
+    async fn replace_manifest(
         &self,
         req: v32_download::api::operations::replace_manifest::Request,
-    ) -> impl Future<
-        Output = Result<v32_download::api::operations::replace_manifest::Response, v32_download::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_download::api::operations::replace_manifest::Response, v32_download::api::ApiError> {
         std::hint::black_box(req.params.body.len());
-        std::future::ready(Ok(v32_download::api::operations::replace_manifest::Response::NoContent))
+        Ok(v32_download::api::operations::replace_manifest::Response::NoContent)
     }
-    fn count_sections(
+    async fn count_sections(
         &self,
         req: v32_download::api::operations::count_sections::Request,
-    ) -> impl Future<
-        Output = Result<v32_download::api::operations::count_sections::Response, v32_download::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_download::api::operations::count_sections::Response, v32_download::api::ApiError> {
         std::hint::black_box(req.params.names.len());
-        std::future::ready(Ok(v32_download::api::operations::count_sections::Response::NoContent))
+        Ok(v32_download::api::operations::count_sections::Response::NoContent)
     }
-    fn get_thumbnail(
+    async fn get_thumbnail(
         &self,
         _: v32_download::api::operations::get_thumbnail::Request,
-    ) -> impl Future<
-        Output = Result<v32_download::api::operations::get_thumbnail::Response, v32_download::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_download::api::operations::get_thumbnail::Response, v32_download::api::ApiError> {
         unused()
     }
 }
@@ -135,51 +121,42 @@ impl v32_download::api::Api for Exports {
 struct Hives;
 
 impl v32_sse_items::api::Api for Hives {
-    fn hive_stream(
+    async fn hive_stream(
         &self,
         _: v32_sse_items::api::operations::hive_stream::Request,
-    ) -> impl Future<
-        Output = Result<v32_sse_items::api::operations::hive_stream::Response, v32_sse_items::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_sse_items::api::operations::hive_stream::Response, v32_sse_items::api::ApiError> {
         let items = v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
-        std::future::ready(Ok(v32_sse_items::api::operations::hive_stream::Response::Ok(items)))
+        Ok(v32_sse_items::api::operations::hive_stream::Response::Ok(items))
     }
-    fn hive_lines(
+    async fn hive_lines(
         &self,
         _: v32_sse_items::api::operations::hive_lines::Request,
-    ) -> impl Future<Output = Result<v32_sse_items::api::operations::hive_lines::Response, v32_sse_items::api::ApiError>>
-    + Send {
+    ) -> Result<v32_sse_items::api::operations::hive_lines::Response, v32_sse_items::api::ApiError> {
         let items = v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
-        std::future::ready(Ok(v32_sse_items::api::operations::hive_lines::Response::Ok(items)))
+        Ok(v32_sse_items::api::operations::hive_lines::Response::Ok(items))
     }
-    fn hive_updates(
+    async fn hive_updates(
         &self,
         _: v32_sse_items::api::operations::hive_updates::Request,
-    ) -> impl Future<
-        Output = Result<v32_sse_items::api::operations::hive_updates::Response, v32_sse_items::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_sse_items::api::operations::hive_updates::Response, v32_sse_items::api::ApiError> {
         unused()
     }
-    fn support_stream(
+    async fn support_stream(
         &self,
         _: v32_sse_items::api::operations::support_stream::Request,
-    ) -> impl Future<
-        Output = Result<v32_sse_items::api::operations::support_stream::Response, v32_sse_items::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_sse_items::api::operations::support_stream::Response, v32_sse_items::api::ApiError> {
         unused()
     }
-    fn hive_batch(
+    async fn hive_batch(
         &self,
         _: v32_sse_items::api::operations::hive_batch::Request,
-    ) -> impl Future<Output = Result<v32_sse_items::api::operations::hive_batch::Response, v32_sse_items::api::ApiError>>
-    + Send {
+    ) -> Result<v32_sse_items::api::operations::hive_batch::Response, v32_sse_items::api::ApiError> {
         unused()
     }
-    fn hive_top(
+    async fn hive_top(
         &self,
         _: v32_sse_items::api::operations::hive_top::Request,
-    ) -> impl Future<Output = Result<v32_sse_items::api::operations::hive_top::Response, v32_sse_items::api::ApiError>> + Send
-    {
+    ) -> Result<v32_sse_items::api::operations::hive_top::Response, v32_sse_items::api::ApiError> {
         unused()
     }
 }
@@ -191,44 +168,40 @@ impl v32_xml::api::Api for Shipments {
         rejection.json(&v32_xml::api::types::Problem::new(rejection.message()))
     }
 
-    fn create_shipment(
+    async fn create_shipment(
         &self,
         req: v32_xml::api::operations::create_shipment::Request,
-    ) -> impl Future<Output = Result<v32_xml::api::operations::create_shipment::Response, v32_xml::api::ApiError>> + Send
-    {
-        std::future::ready(Ok(v32_xml::api::operations::create_shipment::Response::Created(req.params.body)))
+    ) -> Result<v32_xml::api::operations::create_shipment::Response, v32_xml::api::ApiError> {
+        Ok(v32_xml::api::operations::create_shipment::Response::Created(req.params.body))
     }
 
-    fn list_parcels(
+    async fn list_parcels(
         &self,
         _: v32_xml::api::operations::list_parcels::Request,
-    ) -> impl Future<Output = Result<v32_xml::api::operations::list_parcels::Response, v32_xml::api::ApiError>> + Send
-    {
+    ) -> Result<v32_xml::api::operations::list_parcels::Response, v32_xml::api::ApiError> {
         unused()
     }
 
-    fn label_parcels(
+    async fn label_parcels(
         &self,
         _: v32_xml::api::operations::label_parcels::Request,
-    ) -> impl Future<Output = Result<v32_xml::api::operations::label_parcels::Response, v32_xml::api::ApiError>> + Send
-    {
+    ) -> Result<v32_xml::api::operations::label_parcels::Response, v32_xml::api::ApiError> {
         unused()
     }
 
-    fn get_shipment(
+    async fn get_shipment(
         &self,
         _: v32_xml::api::operations::get_shipment::Request,
-    ) -> impl Future<Output = Result<v32_xml::api::operations::get_shipment::Response, v32_xml::api::ApiError>> + Send
-    {
+    ) -> Result<v32_xml::api::operations::get_shipment::Response, v32_xml::api::ApiError> {
         unused()
     }
 }
 
-fn not_here<T>() -> std::future::Ready<Result<T, v32_validation::api::ApiError>> {
-    std::future::ready(Err(v32_validation::api::ApiError::new(
+fn not_here<T>() -> Result<T, v32_validation::api::ApiError> {
+    Err(v32_validation::api::ApiError::new(
         StatusCode::INTERNAL_SERVER_ERROR,
         &v32_validation::api::types::Refusal::new("not in the sweep"),
-    )))
+    ))
 }
 
 struct Members;
@@ -238,68 +211,54 @@ impl v32_validation::api::Api for Members {
         rejection.response()
     }
 
-    fn create_customer(
+    async fn create_customer(
         &self,
         _: v32_validation::api::operations::create_customer::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::create_customer::Response, v32_validation::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_validation::api::operations::create_customer::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn get_mode(
+    async fn get_mode(
         &self,
         _: v32_validation::api::operations::get_mode::Request,
-    ) -> impl Future<Output = Result<v32_validation::api::operations::get_mode::Response, v32_validation::api::ApiError>>
-    + Send {
+    ) -> Result<v32_validation::api::operations::get_mode::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn create_shipment(
+    async fn create_shipment(
         &self,
         _: v32_validation::api::operations::create_shipment::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::create_shipment::Response, v32_validation::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_validation::api::operations::create_shipment::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn login(
+    async fn login(
         &self,
         _: v32_validation::api::operations::login::Request,
-    ) -> impl Future<Output = Result<v32_validation::api::operations::login::Response, v32_validation::api::ApiError>> + Send
-    {
+    ) -> Result<v32_validation::api::operations::login::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn add_customer(
+    async fn add_customer(
         &self,
         _: v32_validation::api::operations::add_customer::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::add_customer::Response, v32_validation::api::ApiError>,
-    > + Send {
-        std::future::ready(Ok(v32_validation::api::operations::add_customer::Response::Created))
+    ) -> Result<v32_validation::api::operations::add_customer::Response, v32_validation::api::ApiError> {
+        Ok(v32_validation::api::operations::add_customer::Response::Created)
     }
-    fn add_badge(
+    async fn add_badge(
         &self,
         _: v32_validation::api::operations::add_badge::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::add_badge::Response, v32_validation::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_validation::api::operations::add_badge::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn add_closed(
+    async fn add_closed(
         &self,
         _: v32_validation::api::operations::add_closed::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::add_closed::Response, v32_validation::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_validation::api::operations::add_closed::Response, v32_validation::api::ApiError> {
         not_here()
     }
-    fn place_order(
+    async fn place_order(
         &self,
         req: v32_validation::api::operations::place_order::Request,
-    ) -> impl Future<
-        Output = Result<v32_validation::api::operations::place_order::Response, v32_validation::api::ApiError>,
-    > + Send {
+    ) -> Result<v32_validation::api::operations::place_order::Response, v32_validation::api::ApiError> {
         std::hint::black_box(req.params.body.lines.len());
-        std::future::ready(Ok(v32_validation::api::operations::place_order::Response::Created))
+        Ok(v32_validation::api::operations::place_order::Response::Created)
     }
 }
 
