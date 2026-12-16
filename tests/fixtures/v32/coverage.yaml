@@ -530,6 +530,9 @@ components:
       properties: {voucher: {type: string}, default: {type: string}}
       maxProperties: 2
     LabelSet: {type: object, properties: {gift: {type: string}}, additionalProperties: {type: string}}
+    # A keyword beside the `$ref` of `additionalProperties` checks each value, as beside the `$ref` of a property.
+    ShelfStock: {type: object, properties: {shelf: {type: string}}, additionalProperties: {$ref: '#/components/schemas/Units', maximum: 10}}
+    Units: {type: integer}
     # `null` alone, required and optional, in a builder whose setters cannot fail.
     ProductRetirement:
       type: object

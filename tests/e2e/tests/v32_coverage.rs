@@ -1404,6 +1404,14 @@ fn a_map_refuses_a_value_without_its_required_names() {
     assert!(!tagging(json!({"color": "gold"})), "no sku");
 }
 
+/// A `maximum` beside the `$ref` of `additionalProperties` refuses a larger value.
+#[test]
+fn a_keyword_beside_the_ref_of_additional_properties_checks_each_value() {
+    let stock = |v: serde_json::Value| serde_json::from_value::<types::ShelfStock>(v).is_ok();
+    assert!(stock(json!({"shelf": "A1", "honey": 10})));
+    assert!(!stock(json!({"shelf": "A1", "honey": 11})), "over the maximum");
+}
+
 /// An `anyOf` of required-only branches takes a value with at least one of the names.
 #[test]
 fn a_required_only_any_of_takes_one_name_or_more() {
