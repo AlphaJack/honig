@@ -492,7 +492,7 @@ where
             };
         // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
         challenge(&mut resp, op.security);
-        event.finish(for_method(&method, resp))
+        event.finish(for_method(&method, Some(op), resp))
     }
 }
 
@@ -606,7 +606,7 @@ fn refused<Id: crate::Operation>(
     event.fail(&rejection);
     let mut resp = event.span().in_scope(|| config.reject(Some(operation), rejection, accept));
     challenge(&mut resp, op.security);
-    event.finish(for_method(method, resp))
+    event.finish(for_method(method, Some(op), resp))
 }
 
 /// Returns who sent the request: the first alternative of `requirements` whose every scheme the `Api` accepts and whose

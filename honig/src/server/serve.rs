@@ -7,9 +7,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use super::event::Event;
-use super::operation::Operation;
-#[cfg(any(test, doc))]
-use super::operation::OperationSpec;
+use super::operation::{Operation, OperationSpec};
 use crate::{
     ApiError, Body, Context, RejectedRequest, Rejection, Request, Response, auth::Requirement, auth::Scheme,
     params::Query, reject::BODY_LIMIT, server::auth::PresentedCredentials, server::route::Spans,
@@ -98,7 +96,7 @@ impl<Id: Operation> Config<Id> {
         }
         event.fail(&rejection);
         let resp = event.span().in_scope(|| self.reject(None, rejection, accept_of(&head.headers)));
-        event.finish(for_method(&head.method, resp))
+        event.finish(for_method(&head.method, None, resp))
     }
 }
 
@@ -253,14 +251,16 @@ pub(crate) fn accept_of(headers: &http::HeaderMap) -> Option<http::HeaderValue> 
     headers.get(http::header::ACCEPT).cloned()
 }
 
-/// Returns the response as `method` gets it. A `HEAD` gets the headers of the `GET` without its body (RFC 9110 section
-/// 9.3.2). A body in memory keeps its length as `Content-Length`. A streamed one is never consumed.
-pub(crate) fn for_method(method: &http::Method, resp: Response) -> Response {
+/// Returns the response as `method` gets it from `operation`. A `HEAD` gets the headers of the `GET` without its body
+/// (RFC 9110 section 9.3.2). A body in memory keeps its length as `Content-Length`. A streamed one is never consumed.
+/// The body of a declared `HEAD` operation says nothing of the `GET`, so its length is not sent.
+pub(crate) fn for_method(method: &http::Method, operation: Option<&OperationSpec>, resp: Response) -> Response {
     if method != http::Method::HEAD {
         return resp;
     }
     let (mut head, body) = resp.into_parts();
-    if !body.is_streamed() && !head.headers.contains_key(http::header::CONTENT_LENGTH) {
+    let declared = operation.is_some_and(|op| op.method == http::Method::HEAD);
+    if !declared && !body.is_streamed() && !head.headers.contains_key(http::header::CONTENT_LENGTH) {
         head.headers.insert(http::header::CONTENT_LENGTH, http::HeaderValue::from(body.len()));
     }
     Response::from_parts(head, Body::default())
@@ -547,7 +547,7 @@ mod tests {
             if let Some(n) = declared {
                 resp.headers_mut().insert(http::header::CONTENT_LENGTH, http::HeaderValue::from_static(n));
             }
-            let resp = super::for_method(&http::Method::HEAD, resp);
+            let resp = super::for_method(&http::Method::HEAD, None, resp);
             (resp.headers()[http::header::CONTENT_LENGTH].clone(), resp.body().len())
         };
         assert_eq!(head(Some("5")), (http::HeaderValue::from_static("5"), 0));
