@@ -626,7 +626,8 @@ pub(super) fn fits(space: &Space<'_>, t: &Ty, v: &TokenStream) -> Option<TokenSt
             }
             (present || !kinds.is_empty()).then(|| {
                 let (wire, kinds) = (lit(&f.wire), kinds.iter().map(|k| kind_path(*k)));
-                quote!((#wire, #present, &[#(#kinds),*]))
+                let presence = if present { quote!(Required) } else { quote!(Optional) };
+                quote!((#wire, ::honig::__private::Presence::#presence, &[#(#kinds),*]))
             })
         })
         .collect();

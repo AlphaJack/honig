@@ -6,6 +6,7 @@
 mod ascii;
 mod bindings;
 mod book;
+mod bool_args;
 mod duplicates;
 mod errors;
 mod expects;
