@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use honig::__private::{class, reason};
-use honig::http::StatusCode;
+use honig::http::{Method, StatusCode};
 use serde_json::Value;
 
 use super::media::{MediaKind, XmlRoot, limits_text, sequence_kind, unchecked_keywords, xml_root, xml_ty};
@@ -315,7 +315,7 @@ pub(crate) struct Operation {
     /// Name that is unique in the API.
     pub name: Name,
     /// HTTP method. It is uppercase for fixed fields and as written for `additionalOperations`.
-    pub method: String,
+    pub method: Method,
     /// Path template such as `/orders/{id}`.
     pub path: String,
     /// Description or summary.
@@ -461,7 +461,7 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
 struct Found {
     path: String,
     kind: OpKind,
-    method: String,
+    method: Method,
     op_ptr: String,
     item_ptr: String,
     shared: Option<Value>,
@@ -472,23 +472,23 @@ struct Found {
 /// Returns the operations of the path item at `item_ptr`, in the order of `METHODS` and then `additionalOperations`.
 fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &str, kind: &OpKind, qualified: bool) -> Vec<Found> {
     let Some((item, item_ptr)) = resolve_obj(b, item_ptr) else { return vec![] };
-    let mut methods: Vec<(String, String)> = METHODS
-        .iter()
-        .filter(|m| item.get(**m).is_some())
-        .map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)))
-        .collect();
-    if let Some(Value::Object(extra)) = item.get("additionalOperations") {
-        for k in extra.keys() {
-            methods.push((k.clone(), join(&join(&item_ptr, "additionalOperations"), k)));
-        }
-    }
+    let fixed =
+        METHODS.iter().filter(|m| item.get(**m).is_some()).map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)));
+    let extra = item
+        .get("additionalOperations")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|extra| extra.keys().map(|k| (k.clone(), join(&join(&item_ptr, "additionalOperations"), k))));
+    // A fixed field is the method in uppercase. A key that is no method the validator refused at its pointer.
+    let methods: Vec<(Method, String)> =
+        fixed.chain(extra).filter_map(|(m, ptr)| Some((Method::from_bytes(m.as_bytes()).ok()?, ptr))).collect();
     let one_method = methods.len() == 1;
     let shared = item.get("parameters").cloned();
     methods
         .into_iter()
         .map(|(method, op_ptr)| {
             let id = pointer(&b.doc.root, &op_ptr).and_then(|op| op.get("operationId")).and_then(Value::as_str);
-            let wire = id.map_or_else(|| unnamed(kind, path, &method, one_method, qualified), str::to_owned);
+            let wire = id.map_or_else(|| unnamed(kind, path, method.as_str(), one_method, qualified), str::to_owned);
             Found {
                 path: path.to_owned(),
                 kind: kind.clone(),
@@ -645,7 +645,7 @@ fn path_item_doc(b: &Builder<'_>, site: &Site<'_>) -> Option<String> {
 /// Where an operation lives in the document.
 struct Site<'a> {
     name: &'a Name,
-    method: &'a str,
+    method: &'a Method,
     path: &'a str,
     op: &'a Value,
     op_ptr: &'a str,
@@ -670,7 +670,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
     }
     Operation {
         name: site.name.clone(),
-        method: site.method.to_owned(),
+        method: site.method.clone(),
         path: site.path.to_owned(),
         doc: crate::ir::types::with_external_docs(
             crate::ir::types::text_of(op)

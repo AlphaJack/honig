@@ -602,3 +602,21 @@ fn a_path_character_outside_a_url_path_is_an_error() {
         );
     }
 }
+
+/// A key of `additionalOperations` is the method a request sends: one that is no HTTP token fails at its pointer, at
+/// validation and at generation. A request with it could never be sent.
+#[test]
+fn an_additional_operation_key_must_be_an_http_method() {
+    let op = json!({"responses": {"204": {"description": "Copied."}}});
+    let doc = common::spec(
+        "3.2.0",
+        &json!({"/products": {"additionalOperations": {"COPY": op, "COPY ALL": op}}}),
+        &json!({}),
+    );
+    let error = "/paths/~1products/additionalOperations/COPY ALL: `COPY ALL` is no HTTP method";
+    let found = check(&doc);
+    assert!(found.iter().any(|d| d.starts_with("Error") && d.contains(error)), "{found:?}");
+    assert!(!found.iter().any(|d| d.contains("additionalOperations/COPY:")), "{found:?}");
+    let (_, generated) = common::build(&doc, &[]);
+    assert!(generated.iter().any(|d| d.starts_with(error)), "{generated:?}");
+}

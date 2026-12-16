@@ -12,7 +12,7 @@ pub(crate) use errors::*;
 pub(crate) use params::*;
 pub(crate) use router::*;
 
-use honig::http::StatusCode;
+use honig::http::{Method, StatusCode};
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -418,7 +418,7 @@ fn scope_imports(api: &Api, hooks: &[&Operation]) -> Option<TokenStream> {
 fn hook_arms(hooks: &[(&Operation, proc_macro2::Ident)]) -> (Vec<TokenStream>, Vec<TokenStream>, Vec<TokenStream>) {
     let mut out = (vec![], vec![], vec![]);
     for (op, key) in hooks {
-        let (method, v, f) = (lit(&op.method), operation_variant(op), snake_ident(&op.name));
+        let (method, v, f) = (lit(op.method.as_str()), operation_variant(op), snake_ident(&op.name));
         out.0.push(quote!((Webhook::#key, #method) => Ok((Operation::#v, ::honig::__private::Spans::default())),));
         out.1.push(quote!((Webhook::#key, #method)));
         out.2.push(quote!((Webhook::#key, #method) => #f(api, routed, call).await,));
@@ -480,7 +480,7 @@ fn serves_ranges(op: &Operation) -> bool {
     let own_range = op.params.iter().any(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case("range"));
     let binary =
         op.responses.iter().filter(|r| r.is_success()).flat_map(|r| &r.contents).any(|c| c.kind == MediaKind::Bytes);
-    op.method == "GET" && binary && !own_206 && !own_range
+    op.method == Method::GET && binary && !own_206 && !own_range
 }
 
 /// Returns `security`, `decode_request` and `encode_response` of `op` for its module: who sent a request, the parameters
@@ -500,7 +500,8 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
     let op_name = lit(&snake(&op.name));
     let tr = ident("Api");
     let route_text = if op.path.is_empty() { hook_name(op) } else { op.path.clone() };
-    let (method, route, span) = (lit(&op.method), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
+    let (method, route, span) =
+        (lit(op.method.as_str()), lit(&route_text), lit(&format!("{} {route_text}", op.method)));
     let take = taken_media(op).map(|media| {
         let media = media.into_iter().map(|(m, t)| {
             let m = lit(m);
