@@ -6340,6 +6340,11 @@ impl Calculation {
 }
 ::honig::checked_json!(Calculation, CalculationVariants);
 ::honig::checked_impls!(Calculation, CalculationVariants);
+impl From<CalculationCountOrCount> for Calculation {
+    fn from(branch: CalculationCountOrCount) -> Self {
+        Self(CalculationVariants::CountOrCount(branch))
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Fulfillment(pub(super) FulfillmentVariants);

@@ -114,6 +114,16 @@ impl Delivery {
 }
 ::honig::checked_json!(Delivery, DeliveryVariants);
 ::honig::checked_impls!(Delivery, DeliveryVariants);
+impl From<Pickup> for Delivery {
+    fn from(branch: Pickup) -> Self {
+        Self(DeliveryVariants::Pickup(branch))
+    }
+}
+impl From<Courier> for Delivery {
+    fn from(branch: Courier) -> Self {
+        Self(DeliveryVariants::Courier(branch))
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -226,6 +236,16 @@ impl DeliveryRequest {
 }
 ::honig::checked_json!(DeliveryRequest, DeliveryRequestVariants);
 ::honig::checked_impls!(DeliveryRequest, DeliveryRequestVariants);
+impl From<Pickup> for DeliveryRequest {
+    fn from(branch: Pickup) -> Self {
+        Self(DeliveryRequestVariants::Pickup(branch))
+    }
+}
+impl From<Courier> for DeliveryRequest {
+    fn from(branch: Courier) -> Self {
+        Self(DeliveryRequestVariants::Courier(branch))
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum OrderPriorityRequest {
     N1,
