@@ -3,7 +3,6 @@
 use honig::__private::new_request;
 use honig::__private::new_response;
 use honig::http::StatusCode;
-use std::future::Future;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -19,44 +18,35 @@ struct Seen {
 }
 
 impl api::Api for Seen {
-    fn list_items(
-        &self,
-        req: ops::list_items::Request,
-    ) -> impl Future<Output = Result<ops::list_items::Response, api::ApiError>> + Send {
+    async fn list_items(&self, req: ops::list_items::Request) -> Result<ops::list_items::Response, api::ApiError> {
         if let Ok(mut seen) = self.items.lock() {
             *seen = Some(req.params);
         }
-        std::future::ready(Ok(ops::list_items::Response::Ok(vec![])))
+        Ok(ops::list_items::Response::Ok(vec![]))
     }
-    fn upload(
-        &self,
-        req: ops::upload::Request,
-    ) -> impl Future<Output = Result<ops::upload::Response, api::ApiError>> + Send {
+    async fn upload(&self, req: ops::upload::Request) -> Result<ops::upload::Response, api::ApiError> {
         if let Ok(mut seen) = self.upload.lock() {
             *seen = Some(req.params);
         }
-        std::future::ready(Ok(ops::upload::Response::NoContent))
+        Ok(ops::upload::Response::NoContent)
     }
 
-    fn tag(&self, req: ops::tag::Request) -> impl Future<Output = Result<ops::tag::Response, api::ApiError>> + Send {
+    async fn tag(&self, req: ops::tag::Request) -> Result<ops::tag::Response, api::ApiError> {
         if let Ok(mut seen) = self.tag.lock() {
             *seen = Some(req.params);
         }
-        std::future::ready(Ok(ops::tag::Response::NoContent))
+        Ok(ops::tag::Response::NoContent)
     }
 
-    fn rows(&self, req: ops::rows::Request) -> impl Future<Output = Result<ops::rows::Response, api::ApiError>> + Send {
+    async fn rows(&self, req: ops::rows::Request) -> Result<ops::rows::Response, api::ApiError> {
         if let Ok(mut seen) = self.rows.lock() {
             *seen = Some(req.params);
         }
-        std::future::ready(Ok(ops::rows::Response::NoContent))
+        Ok(ops::rows::Response::NoContent)
     }
 
-    fn list_keys(
-        &self,
-        _: ops::list_keys::Request,
-    ) -> impl Future<Output = Result<ops::list_keys::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::list_keys::Response::Ok(keys())))
+    async fn list_keys(&self, _: ops::list_keys::Request) -> Result<ops::list_keys::Response, api::ApiError> {
+        Ok(ops::list_keys::Response::Ok(keys()))
     }
 }
 

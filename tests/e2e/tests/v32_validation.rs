@@ -6,7 +6,6 @@ use honig::Body;
 use honig::Rejection;
 use honig::http::HeaderValue;
 use honig::http::header;
-use std::future::Future;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_validation::api::{self, operations as ops, types};
@@ -191,65 +190,50 @@ impl api::Api for Customers {
         r
     }
 
-    fn login(
-        &self,
-        req: ops::login::Request,
-    ) -> impl Future<Output = Result<ops::login::Response, api::ApiError>> + Send {
+    async fn login(&self, req: ops::login::Request) -> Result<ops::login::Response, api::ApiError> {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = req.params.body;
         let reply = types::Login::builder().user(user).token("t0k").build();
-        std::future::ready(Ok(ops::login::Response::Created(reply)))
+        Ok(ops::login::Response::Created(reply))
     }
-    fn get_mode(
-        &self,
-        _: ops::get_mode::Request,
-    ) -> impl Future<Output = Result<ops::get_mode::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::get_mode::Response::Ok(types::GetModeOk::On)))
+    async fn get_mode(&self, _: ops::get_mode::Request) -> Result<ops::get_mode::Response, api::ApiError> {
+        Ok(ops::get_mode::Response::Ok(types::GetModeOk::On))
     }
-    fn create_shipment(
+    async fn create_shipment(
         &self,
         _: ops::create_shipment::Request,
-    ) -> impl Future<Output = Result<ops::create_shipment::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::create_shipment::Response::Created))
+    ) -> Result<ops::create_shipment::Response, api::ApiError> {
+        Ok(ops::create_shipment::Response::Created)
     }
-    fn create_customer(
+    async fn create_customer(
         &self,
         req: ops::create_customer::Request,
-    ) -> impl Future<Output = Result<ops::create_customer::Response, api::ApiError>> + Send {
+    ) -> Result<ops::create_customer::Response, api::ApiError> {
         tracing::info!(tenant = "acme");
-        std::future::ready(if req.params.body.name.as_str() == "Taken" {
+        if req.params.body.name.as_str() == "Taken" {
             let body = types::Problem::new(types::ProblemCode::Taken, 409, "the name is taken");
             Err(api::ApiError::new(StatusCode::CONFLICT, &body))
         } else {
             Ok(ops::create_customer::Response::Created(Box::new(req.params.body)))
-        })
+        }
     }
-    fn add_customer(
+    async fn add_customer(
         &self,
         req: ops::add_customer::Request,
-    ) -> impl Future<Output = Result<ops::add_customer::Response, api::ApiError>> + Send {
+    ) -> Result<ops::add_customer::Response, api::ApiError> {
         if let Ok(mut imported) = self.imported.lock() {
             imported.push(req.params.body);
         }
-        std::future::ready(Ok(ops::add_customer::Response::Created))
+        Ok(ops::add_customer::Response::Created)
     }
-    fn add_badge(
-        &self,
-        _: ops::add_badge::Request,
-    ) -> impl Future<Output = Result<ops::add_badge::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::add_badge::Response::Created))
+    async fn add_badge(&self, _: ops::add_badge::Request) -> Result<ops::add_badge::Response, api::ApiError> {
+        Ok(ops::add_badge::Response::Created)
     }
-    fn add_closed(
-        &self,
-        _: ops::add_closed::Request,
-    ) -> impl Future<Output = Result<ops::add_closed::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::add_closed::Response::Created))
+    async fn add_closed(&self, _: ops::add_closed::Request) -> Result<ops::add_closed::Response, api::ApiError> {
+        Ok(ops::add_closed::Response::Created)
     }
-    fn place_order(
-        &self,
-        _: ops::place_order::Request,
-    ) -> impl Future<Output = Result<ops::place_order::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::place_order::Response::Created))
+    async fn place_order(&self, _: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
+        Ok(ops::place_order::Response::Created)
     }
 }
 

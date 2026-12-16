@@ -11,27 +11,20 @@ use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
 use honig::http::header;
-use std::future::Future;
 
 use e2e::v32_text_bodies::api::{self, operations as ops, types};
 
 struct Notes;
 
 impl api::Api for Notes {
-    fn add_note(
-        &self,
-        req: ops::add_note::Request,
-    ) -> impl Future<Output = Result<ops::add_note::Response, api::ApiError>> + Send {
+    async fn add_note(&self, req: ops::add_note::Request) -> Result<ops::add_note::Response, api::ApiError> {
         assert_ne!(req.params.body.as_ref(), "panic", "the note store is gone");
         let loud =
             types::AddNoteOk::try_from(req.params.body.as_str().to_uppercase().as_str()).map_err(api::ApiError::from);
-        std::future::ready(loud.map(|body| ops::add_note::Response::ok(body, Some(1))))
+        loud.map(|body| ops::add_note::Response::ok(body, Some(1)))
     }
-    fn set_grade(
-        &self,
-        _: ops::set_grade::Request,
-    ) -> impl Future<Output = Result<ops::set_grade::Response, api::ApiError>> + Send {
-        std::future::ready(Ok(ops::set_grade::Response::NoContent))
+    async fn set_grade(&self, _: ops::set_grade::Request) -> Result<ops::set_grade::Response, api::ApiError> {
+        Ok(ops::set_grade::Response::NoContent)
     }
 }
 

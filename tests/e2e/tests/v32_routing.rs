@@ -5,13 +5,8 @@ use honig::__private::new_request;
 use honig::http::HeaderValue;
 use honig::http::Request;
 use honig::http::header::HOST;
-use std::future::Future;
 
 use e2e::v32_routing::api::{self, operations as ops};
-
-fn ok<T: Send>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send {
-    std::future::ready(Ok(r))
-}
 
 /// `heavy`: `search_orders` keeps a large buffer across an `await` as the state of a real handler can.
 struct Server {
@@ -19,92 +14,69 @@ struct Server {
 }
 
 impl api::Api for Server {
-    fn receipt_in_two_media(
+    async fn receipt_in_two_media(
         &self,
         _: ops::receipt_in_two_media::Request,
-    ) -> impl Future<Output = Result<ops::receipt_in_two_media::Response, api::ApiError>> + Send {
-        ok(ops::receipt_in_two_media::Response::Ok(ops::responses::ReceiptBoth::Plain("r-1".to_owned())))
+    ) -> Result<ops::receipt_in_two_media::Response, api::ApiError> {
+        Ok(ops::receipt_in_two_media::Response::Ok(ops::responses::ReceiptBoth::Plain("r-1".to_owned())))
     }
-    fn receipt_in_one_media(
+    async fn receipt_in_one_media(
         &self,
         _: ops::receipt_in_one_media::Request,
-    ) -> impl Future<Output = Result<ops::receipt_in_one_media::Response, api::ApiError>> + Send {
-        ok(ops::receipt_in_one_media::Response::Ok(api::types::Receipt::new()))
+    ) -> Result<ops::receipt_in_one_media::Response, api::ApiError> {
+        Ok(ops::receipt_in_one_media::Response::Ok(api::types::Receipt::new()))
     }
-    fn own_receipt(
-        &self,
-        _: ops::own_receipt::Request,
-    ) -> impl Future<Output = Result<ops::own_receipt::Response, api::ApiError>> + Send {
-        ok(ops::own_receipt::Response::Ok(api::types::Receipt::new()))
+    async fn own_receipt(&self, _: ops::own_receipt::Request) -> Result<ops::own_receipt::Response, api::ApiError> {
+        Ok(ops::own_receipt::Response::Ok(api::types::Receipt::new()))
     }
-    fn search_orders(
+    async fn search_orders(
         &self,
         _: ops::search_orders::Request,
-    ) -> impl Future<Output = Result<ops::search_orders::Response, api::ApiError>> + Send {
+    ) -> Result<ops::search_orders::Response, api::ApiError> {
         let heavy = self.heavy;
-        async move {
-            if heavy {
-                #[expect(clippy::large_stack_arrays, reason = "the future holds a large buffer across an await")]
-                let buffer = [7u8; 64 * 1024];
-                std::future::ready(()).await;
-                assert_eq!(buffer[buffer.len() - 1], 7);
-            }
-            Ok(ops::search_orders::Response::NoContent)
+        if heavy {
+            #[expect(clippy::large_stack_arrays, reason = "the future holds a large buffer across an await")]
+            let buffer = [7u8; 64 * 1024];
+            std::future::ready(()).await;
+            assert_eq!(buffer[buffer.len() - 1], 7);
         }
+        Ok(ops::search_orders::Response::NoContent)
     }
-    fn update_order(
-        &self,
-        _: ops::update_order::Request,
-    ) -> impl Future<Output = Result<ops::update_order::Response, api::ApiError>> + Send {
-        ok(ops::update_order::Response::NoContent)
+    async fn update_order(&self, _: ops::update_order::Request) -> Result<ops::update_order::Response, api::ApiError> {
+        Ok(ops::update_order::Response::NoContent)
     }
-    fn status_at(
-        &self,
-        _: ops::status_at::Request,
-    ) -> impl Future<Output = Result<ops::status_at::Response, api::ApiError>> + Send {
-        ok(ops::status_at::Response::NoContent)
+    async fn status_at(&self, _: ops::status_at::Request) -> Result<ops::status_at::Response, api::ApiError> {
+        Ok(ops::status_at::Response::NoContent)
     }
-    fn status_by_key(
+    async fn status_by_key(
         &self,
         req: ops::status_by_key::Request,
-    ) -> impl Future<Output = Result<ops::status_by_key::Response, api::ApiError>> + Send {
-        ok(ops::status_by_key::Response::Ok(req.params.key))
+    ) -> Result<ops::status_by_key::Response, api::ApiError> {
+        Ok(ops::status_by_key::Response::Ok(req.params.key))
     }
-    fn latest_meta(
-        &self,
-        _: ops::latest_meta::Request,
-    ) -> impl Future<Output = Result<ops::latest_meta::Response, api::ApiError>> + Send {
-        ok(ops::latest_meta::Response::NoContent)
+    async fn latest_meta(&self, _: ops::latest_meta::Request) -> Result<ops::latest_meta::Response, api::ApiError> {
+        Ok(ops::latest_meta::Response::NoContent)
     }
-    fn file_raw(
-        &self,
-        req: ops::file_raw::Request,
-    ) -> impl Future<Output = Result<ops::file_raw::Response, api::ApiError>> + Send {
-        ok(ops::file_raw::Response::Ok(req.params.dir))
+    async fn file_raw(&self, req: ops::file_raw::Request) -> Result<ops::file_raw::Response, api::ApiError> {
+        Ok(ops::file_raw::Response::Ok(req.params.dir))
     }
-    fn file_ext(
-        &self,
-        req: ops::file_ext::Request,
-    ) -> impl Future<Output = Result<ops::file_ext::Response, api::ApiError>> + Send {
-        ok(ops::file_ext::Response::Ok(format!("{}|{}", req.params.name, req.params.ext)))
+    async fn file_ext(&self, req: ops::file_ext::Request) -> Result<ops::file_ext::Response, api::ApiError> {
+        Ok(ops::file_ext::Response::Ok(format!("{}|{}", req.params.name, req.params.ext)))
     }
-    fn mix_literal_tail(
+    async fn mix_literal_tail(
         &self,
         _: ops::mix_literal_tail::Request,
-    ) -> impl Future<Output = Result<ops::mix_literal_tail::Response, api::ApiError>> + Send {
-        ok(ops::mix_literal_tail::Response::NoContent)
+    ) -> Result<ops::mix_literal_tail::Response, api::ApiError> {
+        Ok(ops::mix_literal_tail::Response::NoContent)
     }
-    fn mix_mixed_tail(
+    async fn mix_mixed_tail(
         &self,
         req: ops::mix_mixed_tail::Request,
-    ) -> impl Future<Output = Result<ops::mix_mixed_tail::Response, api::ApiError>> + Send {
-        ok(ops::mix_mixed_tail::Response::Ok(format!("{}|{}|{}", req.params.a, req.params.b, req.params.c)))
+    ) -> Result<ops::mix_mixed_tail::Response, api::ApiError> {
+        Ok(ops::mix_mixed_tail::Response::Ok(format!("{}|{}|{}", req.params.a, req.params.b, req.params.c)))
     }
-    fn mix_var_tail(
-        &self,
-        _: ops::mix_var_tail::Request,
-    ) -> impl Future<Output = Result<ops::mix_var_tail::Response, api::ApiError>> + Send {
-        ok(ops::mix_var_tail::Response::Accepted)
+    async fn mix_var_tail(&self, _: ops::mix_var_tail::Request) -> Result<ops::mix_var_tail::Response, api::ApiError> {
+        Ok(ops::mix_var_tail::Response::Accepted)
     }
 }
 

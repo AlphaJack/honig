@@ -9,17 +9,9 @@ use honig::Pkce;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
 use honig::http::StatusCode;
-use std::future::Future;
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_mtls::api::{self, operations as ops};
-
-fn ok<T>(r: T) -> impl Future<Output = Result<T, api::ApiError>> + Send
-where
-    T: Send,
-{
-    std::future::ready(Ok(r))
-}
 
 /// Trusts a certificate that its TLS terminator vouched for (`x-client-verify: SUCCESS`) and every other credential.
 struct Server;
@@ -48,23 +40,14 @@ impl api::Api for Server {
         Ok(Some(()))
     }
 
-    fn keyed(
-        &self,
-        _: ops::keyed::Request<Self>,
-    ) -> impl Future<Output = Result<ops::keyed::Response, api::ApiError>> + Send {
-        ok(ops::keyed::Response::NoContent)
+    async fn keyed(&self, _: ops::keyed::Request<Self>) -> Result<ops::keyed::Response, api::ApiError> {
+        Ok(ops::keyed::Response::NoContent)
     }
-    fn private(
-        &self,
-        _: ops::private::Request<Self>,
-    ) -> impl Future<Output = Result<ops::private::Response, api::ApiError>> + Send {
-        ok(ops::private::Response::NoContent)
+    async fn private(&self, _: ops::private::Request<Self>) -> Result<ops::private::Response, api::ApiError> {
+        Ok(ops::private::Response::NoContent)
     }
-    fn token(
-        &self,
-        _: ops::token::Request<Self>,
-    ) -> impl Future<Output = Result<ops::token::Response, api::ApiError>> + Send {
-        ok(ops::token::Response::NoContent)
+    async fn token(&self, _: ops::token::Request<Self>) -> Result<ops::token::Response, api::ApiError> {
+        Ok(ops::token::Response::NoContent)
     }
 }
 
