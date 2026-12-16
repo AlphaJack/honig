@@ -43,19 +43,22 @@ impl server::OrdersSocket for Orders {
     }
 }
 
-/// Sends the handshake of a socket to `path` to the generated router of the fixture serving `shop`.
-async fn handshake(shop: Shop, path: &str) -> (honig::Response, Opening) {
-    let service = Server::new(shop).into_service();
+/// Sends the handshake of a socket to `path` to `server`, the generated router of the fixture, from a web page at
+/// `origin`.
+async fn handshake(server: Server<Shop>, path: &str, origin: Option<&'static str>) -> (honig::Response, Opening) {
     let uri = format!("http://shop.example.com{path}").parse().unwrap();
     let (mut req, mut opening) = open(uri, http::Version::HTTP_11).unwrap();
     *req.body_mut() = opening.frames().unwrap();
     req.headers_mut().insert(http::header::HOST, http::HeaderValue::from_static("shop.example.com"));
-    (tower::ServiceExt::oneshot(service, req).await.unwrap(), opening)
+    if let Some(origin) = origin {
+        req.headers_mut().insert(http::header::ORIGIN, http::HeaderValue::from_static(origin));
+    }
+    (tower::ServiceExt::oneshot(server.into_service(), req).await.unwrap(), opening)
 }
 
 /// Opens a socket to the generated router of the fixture.
 async fn connect() -> Socket {
-    let (resp, opening) = handshake(Shop::default(), "/v1/eu/orders").await;
+    let (resp, opening) = handshake(Server::new(Shop::default()), "/v1/eu/orders", None).await;
     let (head, body) = resp.into_parts();
     opening.finish(&head, body.into_stream(), 1 << 16).unwrap().0
 }
@@ -65,12 +68,25 @@ async fn connect() -> Socket {
 async fn an_address_parameter_arrives_as_its_enum() {
     let shop = Shop::default();
     let regions = Arc::clone(&shop.regions);
-    let (resp, _) = handshake(shop, "/v1/us/orders").await;
+    let (resp, _) = handshake(Server::new(shop), "/v1/us/orders", None).await;
     assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
     let shop = Shop { regions: Arc::clone(&regions) };
-    let (resp, _) = handshake(shop, "/v1/mars/orders").await;
+    let (resp, _) = handshake(Server::new(shop), "/v1/mars/orders", None).await;
     assert_eq!(resp.status(), http::StatusCode::BAD_REQUEST);
     assert_eq!(*regions.lock().unwrap(), [types::OrdersRegion::Us]);
+}
+
+/// A web page of another site gets `403`, and its handshake never reaches the handshake method: a browser sends its
+/// cookies with a handshake from any site.
+#[tokio::test]
+async fn a_handshake_from_another_site_is_refused() {
+    let shop = Shop::default();
+    let regions = Arc::clone(&shop.regions);
+    let (resp, _) = handshake(Server::new(shop), "/v1/eu/orders", Some("https://evil.example")).await;
+    assert_eq!(resp.status(), http::StatusCode::FORBIDDEN);
+    assert!(regions.lock().unwrap().is_empty());
+    let (resp, _) = handshake(Server::new(Shop::default()), "/v1/eu/orders", Some("http://shop.example.com")).await;
+    assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
 }
 
 /// Sends `text` and returns the next message of the server as a subscription status.

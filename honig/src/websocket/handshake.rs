@@ -152,6 +152,32 @@ pub(crate) fn accept<B>(req: &http::Request<B>) -> Result<http::response::Builde
         .header(header::SEC_WEBSOCKET_ACCEPT, accept_key(key.as_bytes())))
 }
 
+/// Returns whether the web page that sent `head` may open a WebSocket: it has no `Origin` (it comes from no browser), or
+/// its `Origin` is the server's own (RFC 6454 section 4): the scheme of the page, and the host and port that the
+/// request names, a default port left out on either side. A browser sends its cookies with a handshake from any site,
+/// and neither CORS nor a CSRF header protects one (RFC 6455 section 10.2).
+#[cfg(feature = "server")]
+pub(crate) fn origin_allowed(head: &http::request::Parts) -> bool {
+    let mut origins = head.headers.get_all(header::ORIGIN).iter();
+    let Some(origin) = origins.next() else { return true };
+    if origins.next().is_some() {
+        return false;
+    }
+    let Ok(origin) = origin.to_str() else { return false };
+    let named = head.uri.authority().map(http::uri::Authority::as_str).or_else(|| {
+        let host = head.headers.get(header::HOST)?;
+        host.to_str().ok()
+    });
+    let (Some((scheme, authority)), Some(named)) = (origin.split_once("://"), named) else { return false };
+    let default = match scheme.to_ascii_lowercase().as_str() {
+        "http" => ":80",
+        "https" => ":443",
+        _ => return false,
+    };
+    let bare = |a: &str| a.strip_suffix(default).unwrap_or(a).to_ascii_lowercase();
+    bare(authority) == bare(named)
+}
+
 #[cfg(feature = "server")]
 fn check_version(headers: &HeaderMap) -> Result<(), HandshakeError> {
     match headers.get(header::SEC_WEBSOCKET_VERSION) {
@@ -350,6 +376,39 @@ impl Opening {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A handshake from a page of the server's own site, or from no browser, opens; one from another site does not.
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_handshake_opens_only_from_its_own_site() {
+        let head = |origins: &[&str]| {
+            let mut req = http::Request::get("/alerts").header(header::HOST, "Shop.example.com");
+            for origin in origins {
+                req = req.header(header::ORIGIN, *origin);
+            }
+            req.body(()).unwrap().into_parts().0
+        };
+        for (origins, opens) in [
+            (&[][..], true),
+            (&["https://shop.example.com"][..], true),
+            (&["http://shop.example.com:80"][..], true),
+            (&["https://shop.example.com:443"][..], true),
+            (&["https://admin.example.com"][..], false),
+            (&["https://shop.example.com:8443"][..], false),
+            (&["https://evil.example"][..], false),
+            (&["null"][..], false),
+            (&["https://shop.example.com", "https://evil.example"][..], false),
+        ] {
+            assert_eq!(origin_allowed(&head(origins)), opens, "{origins:?}");
+        }
+        let h2 = http::Request::get("https://shop.example.com/alerts")
+            .header(header::ORIGIN, "https://shop.example.com")
+            .body(())
+            .unwrap()
+            .into_parts()
+            .0;
+        assert!(origin_allowed(&h2), "the authority of an HTTP/2 request names the server");
+    }
 
     #[test]
     fn the_accept_key_of_rfc_6455_section_1_3() {

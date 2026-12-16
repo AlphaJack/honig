@@ -51,6 +51,9 @@ pub enum Rejection {
     /// A plain request to the address of a WebSocket: only a handshake opens it (426, RFC 9110 section 15.5.22). The
     /// response asks for `Upgrade: websocket`.
     UpgradeRequired,
+    /// A WebSocket handshake from a web page of another site (403, RFC 6455 section 10.2): its `Origin` is not the
+    /// server's own.
+    ForeignOrigin,
     /// One of your layers refused the request.
     Layer(ApiError),
     /// The handler returned `Err`.
@@ -106,6 +109,7 @@ impl Rejection {
             | Self::Unreadable(_)
             | Self::Invalid(_)
             | Self::Unauthorized
+            | Self::ForeignOrigin
             | Self::Encode(_) => {}
         }
         r
@@ -147,6 +151,7 @@ impl Rejection {
             Self::Invalid(_) => "invalid",
             Self::Unauthorized => "unauthorized",
             Self::UpgradeRequired => "upgrade_required",
+            Self::ForeignOrigin => "forbidden",
             Self::Layer(e) if e.status == http::StatusCode::UNAUTHORIZED => "unauthorized",
             Self::Layer(e) if e.status == http::StatusCode::FORBIDDEN => "forbidden",
             Self::Layer(_) => "layer_error",
@@ -171,6 +176,7 @@ impl Rejection {
             }
             Self::Unauthorized => S::UNAUTHORIZED,
             Self::UpgradeRequired => S::UPGRADE_REQUIRED,
+            Self::ForeignOrigin => S::FORBIDDEN,
             Self::Layer(e) | Self::Handler(e) => e.status,
             Self::Encode(_) => S::INTERNAL_SERVER_ERROR,
         }
@@ -185,6 +191,7 @@ impl Rejection {
             Self::NotFound
             | Self::Unauthorized
             | Self::UpgradeRequired
+            | Self::ForeignOrigin
             | Self::MethodNotAllowed(_)
             | Self::NotImplemented
             | Self::InvalidTarget
@@ -402,6 +409,7 @@ impl Rejection {
             | Self::Invalid(_)
             | Self::Unauthorized
             | Self::UpgradeRequired
+            | Self::ForeignOrigin
             | Self::Encode(_)) => ApiError::detailed(other.status(), other.detail().unwrap_or_default()),
         }
     }
@@ -428,6 +436,7 @@ impl fmt::Display for Rejection {
             Self::Invalid(v) => write!(f, "{}: {}", v.instance_location, v.message),
             Self::Unauthorized => f.write_str("no security requirement is satisfied"),
             Self::UpgradeRequired => f.write_str("only a WebSocket handshake opens this address"),
+            Self::ForeignOrigin => f.write_str("a web page of another site may not open this WebSocket"),
             Self::Layer(e) | Self::Handler(e) => e.fmt(f),
         }
     }
@@ -565,6 +574,7 @@ mod tests {
             (Rejection::invalid("/query/limit", "is not a number"), 400, "invalid"),
             (Rejection::Unauthorized, 401, "unauthorized"),
             (Rejection::UpgradeRequired, 426, "upgrade_required"),
+            (Rejection::ForeignOrigin, 403, "forbidden"),
             (layer(S::UNAUTHORIZED), 401, "unauthorized"),
             (layer(S::FORBIDDEN), 403, "forbidden"),
             (layer(S::TOO_MANY_REQUESTS), 429, "layer_error"),
@@ -602,6 +612,7 @@ mod tests {
             | Rejection::Invalid(_)
             | Rejection::Unauthorized
             | Rejection::UpgradeRequired
+            | Rejection::ForeignOrigin
             | Rejection::Layer(_)
             | Rejection::Handler(_)
             | Rejection::Encode(_) => {}
@@ -678,6 +689,7 @@ mod tests {
             (Rejection::Unreadable("reset".to_owned()), "unreadable request body: reset"),
             (Rejection::Unauthorized, "no security requirement is satisfied"),
             (Rejection::UpgradeRequired, "only a WebSocket handshake opens this address"),
+            (Rejection::ForeignOrigin, "a web page of another site may not open this WebSocket"),
         ];
         for (rejection, text) in shown {
             assert_eq!(rejection.to_string(), text);
