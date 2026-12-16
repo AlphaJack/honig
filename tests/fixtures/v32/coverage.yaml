@@ -538,6 +538,9 @@ components:
     # A keyword beside the `$ref` of `additionalProperties` checks each value, as beside the `$ref` of a property.
     ShelfStock: {type: object, properties: {shelf: {type: string}}, additionalProperties: {$ref: '#/components/schemas/Units', maximum: 10}}
     Units: {type: integer}
+    # `format: decimal128` beside the `$ref` of a `format: decimal`: the decimal must fit decimal128.
+    Settlement: {type: object, properties: {amount: {type: number, format: decimal128, allOf: [{$ref: '#/components/schemas/LedgerAmount'}]}}}
+    LedgerAmount: {type: number, format: decimal}
     # `null` alone, required and optional, in a builder whose setters cannot fail.
     ProductRetirement:
       type: object
