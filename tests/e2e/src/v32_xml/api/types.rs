@@ -262,9 +262,8 @@ impl XmlShape for Note {
                     ..XmlField::new("format")
                 },
                 XmlField {
-                    placement: Placement::Text,
+                    placement: Placement::Cdata,
                     required: true,
-                    cdata: true,
                     ..XmlField::new("text")
                 },
             ],

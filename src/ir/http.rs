@@ -75,6 +75,10 @@ pub(crate) enum Style {
 
 /// One parameter of an operation.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "`explode`, `allowReserved`, `allowEmptyValue` and `deprecated` are independent OpenAPI fields"
+)]
 pub(crate) struct Param {
     /// Field name.
     pub name: Name,

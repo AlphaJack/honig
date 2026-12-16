@@ -205,8 +205,6 @@ format_collect = "allow"
 # A module with children is `foo.rs` next to `foo/`. It is never `foo/mod.rs`.
 mod_module_files = "deny"
 similar_names = "allow"
-# Options mirror the switches of `[package.metadata.honig]`.
-struct_excessive_bools = "allow"
 # Matches on booleans look like tables of cases.
 match_bool = "allow"
 single_match_else = "allow"

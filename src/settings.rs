@@ -55,6 +55,7 @@ pub(crate) fn init_table(spec: &str, module: &str) -> String {
 
 /// The settings of one module.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each mirrors one switch of `[package.metadata.honig]`")]
 pub(crate) struct Settings {
     /// The table as the manifest spells it, for messages: `package.metadata.honig.<module>`.
     pub table: String,
@@ -774,6 +775,7 @@ impl NamedType {
 /// The types of string formats: the type features of Honig and the `formats` table. A format with neither is its
 /// checked text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each says whether one crate is enabled: any set of them occurs")]
 pub(crate) struct FormatLibs {
     /// `uuid`: `format: uuid` as `uuid::Uuid`.
     pub uuid: bool,

@@ -224,6 +224,10 @@ pub(crate) enum Branch {
 
 /// Validation keywords of a schema (JSON Schema 2020-12 validation vocabulary).
 #[derive(Debug, Clone, Default, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "`uniqueItems`, the `false` schema, `decimal128` and a closing pattern are independent"
+)]
 pub(crate) struct Constraints {
     /// `minLength` (characters).
     pub min_length: Option<u64>,
@@ -503,6 +507,10 @@ pub(crate) struct Struct {
 
 /// One property of a struct.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "`required` (after `default` and the direction), `deprecated`, the schema's `required` and `null` as absent are independent"
+)]
 pub(crate) struct Field {
     /// Field name.
     pub name: Name,

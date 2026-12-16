@@ -48,7 +48,7 @@ static NOTE: XmlNode = XmlNode {
     name: "note",
     namespace: "",
     prefix: "",
-    fields: &[XmlField { required: true, cdata: true, ..XmlField::new("body") }],
+    fields: &[XmlField { required: true, ..XmlField::new("body") }],
 };
 
 impl XmlShape for Note {
@@ -109,11 +109,31 @@ fn xml_attributes_unescape_and_nil_is_null() {
     assert_eq!(got, Any(json!({"c": {"k": "x\"y"}, "n": null})));
 }
 
+/// A note whose body is its text, written as a CDATA section.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+struct CdataNote {
+    body: String,
+}
+
+static CDATA_NOTE: XmlNode = XmlNode {
+    name: "note",
+    namespace: "",
+    prefix: "",
+    fields: &[XmlField { required: true, placement: Placement::Cdata, ..XmlField::new("body") }],
+};
+
+impl XmlShape for CdataNote {
+    fn xml() -> &'static XmlNode {
+        &CDATA_NOTE
+    }
+}
+
 #[test]
 fn xml_cdata_roundtrips_its_terminator() {
-    let note = Note { body: "a ]]> b <c> & d".into() };
+    let note = CdataNote { body: "a ]]> b <c> & d".into() };
     let bytes = xml_encode(&note).unwrap();
-    assert_eq!(xml_decode::<Note, _>(None, &bytes).unwrap(), note);
+    assert!(std::str::from_utf8(&bytes).unwrap().contains("<![CDATA[a ]]"), "{bytes:?}");
+    assert_eq!(xml_decode::<CdataNote, _>(None, &bytes).unwrap(), note);
 }
 
 const CT: &str = "multipart/form-data; boundary=b";
