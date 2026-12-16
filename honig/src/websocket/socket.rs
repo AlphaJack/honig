@@ -9,7 +9,7 @@ use bytes::{Bytes, BytesMut};
 use futures_util::StreamExt;
 
 use super::decoder::{Decoder, Event, Role, Violation};
-use super::frame::{MASK_LEN, MAX_CONTROL, Opcode, encode, encoded_len};
+use super::frame::{MASK_LEN, Opcode, encode, encoded_len};
 use super::{CloseCode, CloseFrame};
 use crate::source::BodySource;
 #[cfg(feature = "server")]
@@ -154,7 +154,7 @@ impl Socket {
                 Ok(Some(Event::Close(frame))) => {
                     // Section 5.5.1: answer with the code received, then the connection ends.
                     if !self.close_sent {
-                        let code = frame.as_ref().map(|f| f.code.0.to_be_bytes());
+                        let code = frame.as_ref().map(|f| f.code().as_u16().to_be_bytes());
                         let _ignored = self.write(true, Opcode::Close, code.as_ref().map_or(&[], |c| c)).await;
                         self.close_sent = true;
                     }
@@ -165,7 +165,7 @@ impl Socket {
                 Ok(None) if self.done => return None,
                 Ok(None) => {}
                 Err(Violation { code, reason }) => {
-                    self.close(CloseFrame { code, reason: reason.to_owned() }).await;
+                    self.close(CloseFrame::new(code, reason)).await;
                     self.finish();
                     return Some(Err(SocketError::Protocol(code, reason)));
                 }
@@ -214,11 +214,8 @@ impl Socket {
         if self.close_sent {
             return;
         }
-        let mut payload = frame.code.0.to_be_bytes().to_vec();
-        let room = MAX_CONTROL - payload.len();
-        // A reason past 123 bytes is cut at a character boundary.
-        let cut = frame.reason.char_indices().map(|(i, c)| i + c.len_utf8()).take_while(|end| *end <= room).last();
-        payload.extend_from_slice(frame.reason.as_bytes().get(..cut.unwrap_or(0)).unwrap_or_default());
+        let mut payload = frame.code().as_u16().to_be_bytes().to_vec();
+        payload.extend_from_slice(frame.reason().as_bytes());
         let _ignored = self.write(true, Opcode::Close, &payload).await;
         self.close_sent = true;
     }

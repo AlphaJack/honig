@@ -214,12 +214,10 @@ fn close_frame(payload: &[u8]) -> Result<Option<CloseFrame>, Violation> {
             Err(violation(CloseCode::PROTOCOL, "a close frame of one byte"))
         };
     };
-    let code = CloseCode(u16::from_be_bytes(*code));
-    if !code.may_be_sent() {
-        return Err(violation(CloseCode::PROTOCOL, "a close code that no endpoint may send"));
-    }
+    let code = CloseCode::new(u16::from_be_bytes(*code))
+        .ok_or_else(|| violation(CloseCode::PROTOCOL, "a close code that no endpoint may send"))?;
     let reason = std::str::from_utf8(reason).map_err(|_not_utf8| violation(CloseCode::INVALID_DATA, INVALID_UTF8))?;
-    Ok(Some(CloseFrame { code, reason: reason.to_owned() }))
+    Ok(Some(CloseFrame::new(code, reason)))
 }
 
 #[cfg(test)]
@@ -304,7 +302,7 @@ mod tests {
     #[test]
     fn a_close_frame_gives_its_code_and_reason() {
         let bytes = frames(&[(true, Opcode::Close, b"\x03\xE8bye")]);
-        let close = CloseFrame { code: CloseCode::NORMAL, reason: "bye".to_owned() };
+        let close = CloseFrame::new(CloseCode::NORMAL, "bye");
         assert_eq!(decode_all(&bytes).unwrap(), [Event::Close(Some(close))]);
     }
 }

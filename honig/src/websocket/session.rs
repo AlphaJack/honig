@@ -263,7 +263,7 @@ impl Session {
         };
         Some(decode(message).map_err(|close| ClientError::Decode {
             status: None,
-            message: close.reason,
+            message: close.reason().to_owned(),
             body: bytes::Bytes::new(),
             pointer: String::new(),
         }))
@@ -307,7 +307,7 @@ impl Session {
                 Some(Err(e)) => return Err(ClientError::transport(e)),
                 None => {
                     let reason = match self.socket.close_frame() {
-                        Some(close) => format!("the WebSocket closed with {} before the reply came", close.code),
+                        Some(close) => format!("the WebSocket closed with {} before the reply came", close.code()),
                         None => "the WebSocket closed before the reply came".to_owned(),
                     };
                     return Err(ClientError::Transport(reason));

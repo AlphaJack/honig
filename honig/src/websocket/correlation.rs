@@ -19,7 +19,7 @@ pub fn decode_correlated<T: DeserializeOwned>(
         Message::Text(text) => text.as_bytes(),
         Message::Binary(bytes) => bytes,
     };
-    let invalid = |e: serde_json::Error| CloseFrame { code: CloseCode::INVALID_DATA, reason: e.to_string() };
+    let invalid = |e: serde_json::Error| CloseFrame::new(CloseCode::INVALID_DATA, e.to_string());
     let value: Value = serde_json::from_slice(bytes).map_err(invalid)?;
     let id = at.iter().find_map(|at| value.pointer(at)).cloned();
     Ok((T::deserialize(&value).map_err(invalid)?, id))
@@ -31,7 +31,7 @@ pub fn decode_correlated<T: DeserializeOwned>(
 /// `1011`: `reply` does not encode.
 #[doc(hidden)]
 pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
-    let internal = |e: serde_json::Error| CloseFrame { code: CloseCode::INTERNAL, reason: e.to_string() };
+    let internal = |e: serde_json::Error| CloseFrame::new(CloseCode::INTERNAL, e.to_string());
     let mut value = serde_json::to_value(reply).map_err(internal)?;
     if let Some(id) = id {
         set(&mut value, at, id);
@@ -51,7 +51,7 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
         Message::Binary(bytes) => bytes,
     };
     let decoded = serde_json::from_slice(bytes);
-    decoded.map_err(|e| CloseFrame { code: CloseCode::INVALID_DATA, reason: e.to_string() })
+    decoded.map_err(|e| CloseFrame::new(CloseCode::INVALID_DATA, e.to_string()))
 }
 
 /// Encodes a message as JSON in a text message.
@@ -62,7 +62,7 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
 pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
     serde_json::to_string(&message)
         .map(Message::Text)
-        .map_err(|e| CloseFrame { code: CloseCode::INTERNAL, reason: e.to_string() })
+        .map_err(|e| CloseFrame::new(CloseCode::INTERNAL, e.to_string()))
 }
 
 /// Puts `id` at the pointer `at` of `value`, when the object the pointer ends in is there.
