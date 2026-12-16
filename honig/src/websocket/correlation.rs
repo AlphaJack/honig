@@ -60,9 +60,7 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
 /// `1011`: `message` does not encode.
 #[doc(hidden)]
 pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
-    serde_json::to_string(&message)
-        .map(Message::Text)
-        .map_err(|e| CloseFrame::new(CloseCode::INTERNAL, e.to_string()))
+    serde_json::to_string(&message).map(Message::Text).map_err(|e| CloseFrame::new(CloseCode::INTERNAL, e.to_string()))
 }
 
 /// Puts `id` at the pointer `at` of `value`, when the object the pointer ends in is there.

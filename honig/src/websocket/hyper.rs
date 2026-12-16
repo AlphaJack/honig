@@ -131,7 +131,7 @@ where
 ///
 /// It ends once the session's last frame is out and the peer has ended its side. A peer that never ends it keeps the
 /// connection running: put a timeout around it on your executor to bound that.
-pub struct Connection {
+pub(crate) struct Connection {
     on_upgrade: Option<OnUpgrade>,
     io: Option<Upgraded>,
     to_session: Option<Writer>,
@@ -147,30 +147,6 @@ pub struct Connection {
 impl std::fmt::Debug for Connection {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Connection").field("frames_done", &self.frames_done).finish_non_exhaustive()
-    }
-}
-
-/// Returns the bytes that will arrive on an upgraded HTTP/1.1 connection, and what starts copying them.
-///
-/// A client calls it after `101` with `hyper::upgrade::on(&mut response)`, passes the bytes to
-/// [`Opening::finish`](super::Opening::finish), and runs [`Upgrade::connection`] with the frames that it returns.
-pub fn upgraded(on_upgrade: OnUpgrade) -> (Upgrade, crate::ByteStream) {
-    let (to_session, from_peer) = queue();
-    (Upgrade { on_upgrade, to_session }, crate::ByteStream::new(from_peer))
-}
-
-/// An HTTP/1.1 upgrade whose bytes go to a socket, from [`upgraded`].
-#[derive(Debug)]
-pub struct Upgrade {
-    on_upgrade: OnUpgrade,
-    to_session: Writer,
-}
-
-impl Upgrade {
-    /// Returns the task that copies the connection: the bytes that arrive to the socket and `frames` out. Run it on
-    /// your executor.
-    pub fn connection(self, frames: Body) -> Connection {
-        Connection::new(self.on_upgrade, self.to_session, frames)
     }
 }
 

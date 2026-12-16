@@ -1,14 +1,13 @@
 //! WebSocket (RFC 6455) over any HTTP version and any runtime.
 //!
 //! Code generated from an AsyncAPI description calls this module: the server answers a handshake to a channel's
-//! address, and the client's `open_<channel>` returns a handle over a [`Session`]. Your code meets these items:
+//! address, and the client's `open_<channel>` returns a handle of the connection. Your code meets these items:
 //!
 //! | Item | Feature | When |
 //! |---|---|---|
 //! | [`HyperUpgrades`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
 //! | [`CloseFrame`] and [`CloseCode`] | | A method of a channel returns one to close the connection |
 //! | [`Reconnect`] | `client` | When a client's connection opens again after it dropped |
-//! | [`Socket`], [`serve`] and [`open`] | `server` for [`serve`] | A WebSocket without a description |
 //!
 //! A socket is two byte streams: the body of the request brings the peer's frames and the body of the response takes
 //! this end's frames. That is what an extended `CONNECT` over HTTP/2 and HTTP/3 carries (RFC 8441, RFC 9220). A host
@@ -45,13 +44,20 @@ pub use address::fill;
 #[doc(hidden)]
 pub use correlation::{decode_correlated, decode_json, encode_correlated, encode_json};
 #[cfg(feature = "server")]
+#[doc(hidden)]
 pub use handshake::{Accepted, accept_socket, serve};
+#[doc(hidden)]
 pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
 #[cfg(feature = "hyper")]
-pub use hyper::{Connection, HyperUpgrades, HyperUpgradesLayer, Inbound, Upgrade, hyper_upgrades, upgraded};
+pub use hyper::{HyperUpgrades, HyperUpgradesLayer, Inbound, hyper_upgrades};
 #[cfg(feature = "client")]
-pub use session::{Reconnect, Session, Signer};
-pub use socket::{Message, Sender, Socket, SocketError};
+pub use session::Reconnect;
+#[cfg(feature = "client")]
+#[doc(hidden)]
+pub use session::{Session, Signer};
+#[doc(hidden)]
+pub use socket::{Message, Socket};
+pub use socket::{Sender, SocketError};
 
 /// The status code of a close frame (RFC 6455 section 7.4): one that an endpoint may send.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
