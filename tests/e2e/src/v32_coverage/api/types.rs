@@ -524,6 +524,34 @@ impl LabelSet {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ShelfStock {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub shelf: Option<String>,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<
+            String,
+            ShelfStockValueChecked,
+        >,
+    }
+}
+impl ShelfStock {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            shelf: None,
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+pub type Units = i64;
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ProductRetirement {
         pub sku: String,
@@ -6534,6 +6562,7 @@ impl StockShelfKind {
     pub const VALUE: &'static str = "shelf";
 }
 ::honig::const_impls!(StockShelfKind, VALUE);
+pub type ShelfStockValue = Units;
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
@@ -12349,6 +12378,28 @@ impl ContactThenObjectProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
+pub struct ShelfStockValueChecked(pub(super) ShelfStockValue);
+::honig::checked_deserialize!(ShelfStockValueChecked, ShelfStockValue);
+impl TryFrom<ShelfStockValue> for ShelfStockValueChecked {
+    type Error = ::honig::BuildError;
+    fn try_from(value: ShelfStockValue) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        max: Some(10),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(ShelfStockValueChecked, ShelfStockValue);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
 pub struct ShelfLabelSkuChecked(pub(super) ShelfLabelSku);
 ::honig::checked_deserialize!(ShelfLabelSkuChecked, ShelfLabelSku);
 impl TryFrom<ShelfLabelSku> for ShelfLabelSkuChecked {
@@ -14578,6 +14629,43 @@ pub mod builders {
         pub fn build(self) -> super::LabelSet {
             super::LabelSet {
                 gift: self.gift,
+                additional_properties: std::collections::BTreeMap::new(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfStock {
+        shelf: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ShelfStock {
+        pub const fn new() -> Self {
+            Self {
+                shelf: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ShelfStock {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ShelfStock {
+        pub fn builder() -> ShelfStock {
+            ShelfStock::new()
+        }
+    }
+    impl ShelfStock {
+        pub fn shelf(mut self, value: impl Into<String>) -> Self {
+            self.shelf = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ShelfStock {
+            super::ShelfStock {
+                shelf: self.shelf,
                 additional_properties: std::collections::BTreeMap::new(),
             }
         }

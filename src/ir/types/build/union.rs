@@ -78,15 +78,16 @@ impl Builder<'_> {
         self.warn_xml_item_collisions(&fields, ptr);
         // Unknown keys of an open object land in `extra`. So a proxy or a
         // load-modify-store cycle keeps them.
-        let additional = match o.get("additionalProperties") {
+        let (additional, additional_constraints) = match o.get("additionalProperties") {
             Some(ap @ Value::Object(m)) if !m.is_empty() && !o.contains_key("patternProperties") => {
-                Some(self.ty(ap, &join(ptr, "additionalProperties"), &name.and(&Name::new("Value"))))
+                let at = join(ptr, "additionalProperties");
+                (Some(self.ty(ap, &at, &name.and(&Name::new("Value")))), Box::new(self.constraints(ap, &at)))
             }
             // A name that `patternProperties` matches is not additional, so its value need not fit
             // `additionalProperties`: the map stores any value and the run-time check judges each by its name.
-            Some(Value::Bool(true) | Value::Object(_)) => Some(Ty::Leaf(Leaf::Any)),
-            None if self.keep_unknown => Some(Ty::Leaf(Leaf::Any)),
-            _ => None,
+            Some(Value::Bool(true) | Value::Object(_)) => (Some(Ty::Leaf(Leaf::Any)), Box::default()),
+            None if self.keep_unknown => (Some(Ty::Leaf(Leaf::Any)), Box::default()),
+            _ => (None, Box::default()),
         };
         // `additionalProperties: false` (JSON Schema 2020-12 section 10.3.2.3). An
         // undeclared property is refused. `patternProperties` and
@@ -112,7 +113,7 @@ impl Builder<'_> {
             && !o.contains_key("patternProperties")
             && !o.contains_key("unevaluatedProperties")
             && fields.iter().all(|f| f.access == Access::ReadWrite);
-        Struct { fields, additional, closed, patterns: vec![], additional_constraints: Box::default() }
+        Struct { fields, additional, closed, patterns: vec![], additional_constraints }
     }
 
     /// Returns the struct of `o` with `fields` that stores its `patternProperties` `held` ([`struct_patterns`]): a map
