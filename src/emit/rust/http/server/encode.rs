@@ -10,7 +10,7 @@ use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
-use crate::ir::http::{Content, Operation};
+use crate::ir::http::{Content, HeaderCodec, Operation};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{Leaf, Ty};
@@ -66,13 +66,15 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
                 // One line per cookie (RFC 9110 section 5.3).
                 return quote!(for h in ::honig::__private::encode_header_lines(&#n)? { ::honig::__private::Message::set_header(&mut r, #wire, h)?; });
             }
-            let value = if h.json {
-                quote!(::honig::__private::encode_json_header(&::honig::__private::to_value(&#n)?))
-            } else if h.linkset {
-                quote!(::honig::__private::encode_linkset_header(&::honig::__private::to_value(&#n)?))
-            } else {
-                let e = crate::emit::rust::http::shared::enc(crate::ir::http::Style::Simple, h.explode, false);
-                quote!(::honig::__private::encode_header(&#n, #e)?)
+            let value = match h.codec {
+                HeaderCodec::Json => quote!(::honig::__private::encode_json_header(&::honig::__private::to_value(&#n)?)),
+                HeaderCodec::Linkset => {
+                    quote!(::honig::__private::encode_linkset_header(&::honig::__private::to_value(&#n)?))
+                }
+                HeaderCodec::Simple { explode } => {
+                    let e = crate::emit::rust::http::shared::enc(crate::ir::http::Style::Simple, explode, false);
+                    quote!(::honig::__private::encode_header(&#n, #e)?)
+                }
             };
             quote!(if let Some(h) = #value { ::honig::__private::Message::set_header(&mut r, #wire, h)?; })
         });

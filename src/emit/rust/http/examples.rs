@@ -10,7 +10,7 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
 use crate::emit::rust::syntax::{lit, ty};
 use crate::ir::Api;
-use crate::ir::http::{Location, Operation, Param};
+use crate::ir::http::{HeaderCodec, Location, Operation, Param};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{Kind, Leaf, Ty};
 
@@ -130,12 +130,12 @@ pub(crate) fn documented_examples<'a>(
             }
         }
         // Response headers: a header value decoded like a parameter, a JSON one like a parameter with `content`.
-        for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| !h.linkset) {
+        for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| h.codec != HeaderCodec::Linkset) {
             let inner = h.ty.non_null();
             let t =
                 if super::shared::set_cookie(space, h) { quote!(::honig::SetCookie) } else { ty(space, inner, true) };
             for (at, v) in &h.examples {
-                out.push((at, t.clone(), v, !h.json));
+                out.push((at, t.clone(), v, h.codec != HeaderCodec::Json));
             }
         }
         let contents = op.body.iter().flat_map(|b| &b.contents).chain(op.responses.iter().flat_map(|r| &r.contents));

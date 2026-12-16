@@ -22,7 +22,7 @@ use crate::emit::rust::syntax::{doc_opt, lit, mentions, ty};
 use crate::emit::rust::syntax::{holds, names_ident};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
-use crate::ir::http::{Location, Operation, Param, Resp, ResponseHeader, Status};
+use crate::ir::http::{HeaderCodec, Location, Operation, Param, Resp, ResponseHeader, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Leaf, Ty};
 
@@ -1047,18 +1047,26 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
     let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {
         let array = matches!(space.kind_of(h.ty.non_null()), JsonKind::Array);
         quote!(::honig::__private::header_lines(&head.headers, #wire, #array))
-    } else if h.json {
-        quote!(::honig::__private::first_header(&head.headers, #wire).as_deref().map(::honig::__private::json_header))
-    } else if h.linkset {
-        quote!(::honig::__private::linkset_header(::honig::__private::joined_header(&head.headers, #wire).as_deref()))
     } else {
-        let explode = h.explode;
-        quote!(::honig::__private::decode_header(::honig::__private::joined_header(&head.headers, #wire).as_deref(), #at, ::honig::__private::Style::Simple, #s, #explode).map_err(#failed)?)
+        match h.codec {
+            HeaderCodec::Json => {
+                quote!(::honig::__private::first_header(&head.headers, #wire).as_deref().map(::honig::__private::json_header))
+            }
+            HeaderCodec::Linkset => {
+                quote!(::honig::__private::linkset_header(::honig::__private::joined_header(&head.headers, #wire).as_deref()))
+            }
+            HeaderCodec::Simple { explode } => {
+                quote!(::honig::__private::decode_header(::honig::__private::joined_header(&head.headers, #wire).as_deref(), #at, ::honig::__private::Style::Simple, #s, #explode).map_err(#failed)?)
+            }
+        }
     };
     // A library type has the text of its format checked first, as in a request.
     let checked = crate::emit::rust::http::codec::validated_map(space, &h.ty);
-    let from =
-        if h.json { quote!(::honig::__private::from_json_param) } else { quote!(::honig::__private::from_param) };
+    let from = if h.codec == HeaderCodec::Json {
+        quote!(::honig::__private::from_json_param)
+    } else {
+        quote!(::honig::__private::from_param)
+    };
     quote! {
         #n: #from(#raw, #at) #checked
             .map_err(#failed)?,
