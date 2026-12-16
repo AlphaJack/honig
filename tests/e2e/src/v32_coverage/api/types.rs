@@ -261,6 +261,8 @@ impl LegacyChannel {
     pub const VALUE: &'static str = "fax";
 }
 ::honig::const_impls!(LegacyChannel, VALUE);
+pub type ReturnLabels = Vec<ReturnLabelsItem>;
+pub type ShippingLabels = Vec<ShippingLabelsItem>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct MinusOne;
 impl MinusOne {
@@ -6528,6 +6530,44 @@ impl OrderLineBatch2 {
 }
 ::honig::checked_json!(OrderLineBatch2, OrderLineBatch2Variants);
 ::honig::checked_impls!(OrderLineBatch2, OrderLineBatch2Variants);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[deprecated]
+    pub struct ReturnLabelsItem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub width: Option<i64>,
+    }
+}
+impl ReturnLabelsItem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { width: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[deprecated]
+    pub struct ShippingLabelsItem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "::honig::__private::not_null"
+        )]
+        pub width: Option<i64>,
+    }
+}
+impl ShippingLabelsItem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { width: None }
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct StockShelfKind;
 impl StockShelfKind {
@@ -73097,6 +73137,78 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Lease {
             super::Lease { ttl: self.ttl }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnLabelsItem {
+        width: Option<i64>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ReturnLabelsItem {
+        pub const fn new() -> Self {
+            Self {
+                width: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReturnLabelsItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReturnLabelsItem {
+        pub fn builder() -> ReturnLabelsItem {
+            ReturnLabelsItem::new()
+        }
+    }
+    impl ReturnLabelsItem {
+        pub fn width(mut self, value: impl Into<i64>) -> Self {
+            self.width = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ReturnLabelsItem {
+            super::ReturnLabelsItem {
+                width: self.width,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShippingLabelsItem {
+        width: Option<i64>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ShippingLabelsItem {
+        pub const fn new() -> Self {
+            Self {
+                width: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ShippingLabelsItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ShippingLabelsItem {
+        pub fn builder() -> ShippingLabelsItem {
+            ShippingLabelsItem::new()
+        }
+    }
+    impl ShippingLabelsItem {
+        pub fn width(mut self, value: impl Into<i64>) -> Self {
+            self.width = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ShippingLabelsItem {
+            super::ShippingLabelsItem {
+                width: self.width,
+            }
         }
     }
     #[derive(Debug)]
