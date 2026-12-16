@@ -70,6 +70,7 @@ pub enum Operation {
     ImportProducts,
     PutLabel,
     ReportStock,
+    CatalogSocket,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
@@ -2957,6 +2958,21 @@ pub mod export_ready {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::NoContent = &self;
             Ok(new_response(http::StatusCode::NO_CONTENT))
+        }
+    }
+}
+/// Who opened a connection to `/products/live`.
+pub mod catalog_socket {
+    pub type Security<A> = <A as super::Schemes>::Bearer;
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0 => Some(values.next()?.bearer()?),
+            _ => None,
         }
     }
 }

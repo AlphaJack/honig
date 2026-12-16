@@ -1,6 +1,7 @@
 //! A large server split into modules: the `impl` forwards each operation to a function of its part of the API.
 
 use honig::http::StatusCode;
+use honig::http::request::Parts;
 use std::collections::BTreeMap;
 
 use super::{api, ops, types};
@@ -33,6 +34,16 @@ impl api::Api for Split {
     }
 
     type Bearer = ();
+
+    type CatalogSocket = super::shared::NoLiveCatalog;
+
+    async fn catalog_socket(
+        &self,
+        _: &Parts,
+        (): ops::catalog_socket::Security<Self>,
+    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
+        super::shared::no_live_catalog()
+    }
 
     fn error_response(rejection: &api::RejectedRequest) -> types::Error {
         super::shared::error_body(rejection)

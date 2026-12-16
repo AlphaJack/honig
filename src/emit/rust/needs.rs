@@ -8,7 +8,7 @@ use crate::ir::http::Operation;
 use crate::ir::media::MediaKind;
 use crate::ir::security::{SchemeKind, SecurityScheme};
 use crate::ir::types::{Format, Leaf, Ty, def_types};
-use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PATTERN, PKCE, SERVER, XML};
+use crate::settings::{BASE64, CLIENT, FormatLibs, IDN, PATTERN, PKCE, SERVER, WEBSOCKETS, XML};
 
 /// The crates besides Honig that generated code may refer to, each with the features it needs.
 pub(crate) const CRATES: [(&str, &[&str]); 2] = [("serde", &["derive"]), ("serde_json", &[])];
@@ -39,6 +39,7 @@ pub(crate) fn runtime_features(
             || c.encoding.iter().any(|(_, types)| types.split(',').any(|t| MediaKind::of(t) == MediaKind::Xml))
     });
     features.extend(xml.then_some(XML));
+    features.extend((!api.messaging.sockets.is_empty()).then_some(WEBSOCKETS));
     features.extend(format_checks(api, libs));
     if uses.patterns && !features.contains(&PATTERN) {
         features.push(PATTERN);

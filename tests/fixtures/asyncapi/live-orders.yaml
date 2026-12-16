@@ -1,0 +1,53 @@
+asyncapi: 3.1.0
+info:
+  title: Live orders
+  version: 1.0.0
+  description: The status of orders, pushed over one WebSocket. No HTTP paths.
+servers:
+  shop:
+    host: shop.example.com
+    protocol: wss
+channels:
+  orders:
+    address: /v1/orders
+    messages:
+      subscribe: {$ref: '#/components/messages/Subscribe'}
+      subscribed: {$ref: '#/components/messages/Subscribed'}
+      track: {$ref: '#/components/messages/Track'}
+operations:
+  receiveSubscribe:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/subscribe'}]
+    reply:
+      channel: {$ref: '#/channels/orders'}
+      messages: [{$ref: '#/channels/orders/messages/subscribed'}]
+  receiveTrack:
+    action: receive
+    summary: Records that the client looked at an order. Nothing answers it.
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/track'}]
+components:
+  messages:
+    Subscribe:
+      payload:
+        type: object
+        required: [type, orderId]
+        properties:
+          type: {const: subscribe}
+          orderId: {type: string}
+    Subscribed:
+      payload:
+        type: object
+        required: [type, orderId, status]
+        properties:
+          type: {const: subscribed}
+          orderId: {type: string}
+          status: {type: string, enum: [placed, packed, shipped]}
+    Track:
+      payload:
+        type: object
+        required: [type, orderId]
+        properties:
+          type: {const: track}
+          orderId: {type: string}

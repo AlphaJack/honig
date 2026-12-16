@@ -7,7 +7,8 @@ use super::refs::resolve_value;
 use super::types::Builder;
 use crate::ir::names::Name;
 use crate::json;
-use crate::json::{Pointer, join};
+use crate::json::{Pointer, escape_token, join};
+use crate::requirement::Requirement;
 
 /// A security scheme.
 #[derive(Debug, Clone)]
@@ -56,15 +57,6 @@ pub(crate) enum SchemeKind {
     OtherHttp(String),
     /// mutualTLS: handled by the transport.
     MutualTls,
-}
-
-/// One scheme of a security requirement with the scopes that it must grant.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Requirement {
-    /// Key in `components.securitySchemes`.
-    pub scheme: String,
-    /// `OAuth2` / `OpenID` scopes (or roles for other schemes since 3.1).
-    pub scopes: Vec<String>,
 }
 
 /// Returns every scheme in `components.securitySchemes`.

@@ -9,11 +9,12 @@ use serde_json::Value;
 use super::media::{MediaKind, XmlRoot, limits_text, sequence_kind, unchecked_keywords, xml_root, xml_ty};
 use super::names::{Name, reserved, unique, unique_sorted};
 use super::refs::resolve_value;
-use super::security::{Requirement, SecurityScheme, requirements};
+use super::security::{SecurityScheme, requirements};
 use super::types::{Builder, Leaf, Ty, TypeId, TypeSpace, doc_of};
 use crate::json;
 use crate::json::pointer;
 use crate::json::{escape_token, join};
+use crate::requirement::Requirement;
 
 mod links;
 mod not_modified;

@@ -365,10 +365,10 @@ pub(crate) fn is_const(space: &Space<'_>, t: &Ty) -> bool {
     matches!(space.types.unalias(t), Ty::Named(id) if matches!(space.types.get(*id).kind, Kind::Const(_)))
 }
 
-/// Returns `use super::operations as ops;` when `api` has an operation: the client and the server refer to `ops` only
-/// through one.
+/// Returns `use super::operations as ops;` when `api` has an operation or a security scheme: the client and the server
+/// refer to `ops` only through one, or to a scope enum.
 pub(crate) fn ops_import(api: &Api) -> Option<TokenStream> {
-    (!api.http.operations.is_empty()).then(|| {
+    (!api.http.operations.is_empty() || !api.schemes.is_empty()).then(|| {
         quote!(
             use super::operations as ops;
         )

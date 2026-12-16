@@ -1,0 +1,204 @@
+asyncapi: 3.1.0
+info:
+  title: Price feed
+  version: 1.0.0
+  description: Live product prices. Every channel goes over one connection at `/`, and replies come on another channel.
+    A service opens it with its key, a member of the staff with a token that may read the prices.
+servers:
+  feed:
+    host: feed.example.com
+    protocol: wss
+    security:
+      - $ref: '#/components/securitySchemes/key'
+      - $ref: '#/components/securitySchemes/staff'
+channels:
+  ping:
+    address: /
+    messages:
+      ping: {$ref: '#/components/messages/ping'}
+  pong:
+    address: /
+    messages:
+      pong: {$ref: '#/components/messages/pong'}
+  heartbeat:
+    address: /
+    messages:
+      heartbeat: {$ref: '#/components/messages/heartbeat'}
+  storeStatus:
+    address: /
+    messages:
+      storeStatus: {$ref: '#/components/messages/storeStatus'}
+  prices:
+    address: /
+    messages:
+      subscriptionStatus: {$ref: '#/components/messages/subscriptionStatus'}
+      priceInfo: {$ref: '#/components/messages/priceInfo'}
+  subscribe:
+    address: /
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribe'}
+  unsubscribe:
+    address: /
+    messages:
+      unsubscribe: {$ref: '#/components/messages/unsubscribe'}
+operations:
+  receivePing:
+    action: receive
+    channel: {$ref: '#/channels/ping'}
+    reply:
+      channel: {$ref: '#/channels/pong'}
+  heartbeat:
+    action: send
+    channel: {$ref: '#/channels/heartbeat'}
+  storeStatus:
+    action: send
+    channel: {$ref: '#/channels/storeStatus'}
+  subscribe:
+    action: receive
+    channel: {$ref: '#/channels/subscribe'}
+    reply:
+      channel: {$ref: '#/channels/prices'}
+  unsubscribe:
+    action: receive
+    channel: {$ref: '#/channels/unsubscribe'}
+    reply:
+      channel: {$ref: '#/channels/prices'}
+      messages:
+        - $ref: '#/channels/prices/messages/subscriptionStatus'
+components:
+  securitySchemes:
+    key:
+      type: httpApiKey
+      name: X-Feed-Key
+      in: header
+    staff:
+      type: oauth2
+      scopes: ['prices:read']
+      flows:
+        clientCredentials:
+          tokenUrl: https://feed.example.com/token
+          availableScopes:
+            'prices:read': Reads the prices
+            'prices:write': Changes the prices
+  messages:
+    priceInfo:
+      summary: The prices of the subscribed products. A second answer to a subscription.
+      payload:
+        type: object
+        properties:
+          event: {type: string, const: priceInfo}
+          reqid: {$ref: '#/components/schemas/reqid'}
+          data: {type: object}
+        required: [event]
+      correlationId: {location: '$message.payload#/reqid'}
+    ping:
+      payload: {$ref: '#/components/schemas/ping'}
+      correlationId: {location: '$message.payload#/reqid'}
+    pong:
+      payload: {$ref: '#/components/schemas/pong'}
+      correlationId: {location: '$message.payload#/reqid'}
+    subscribe:
+      payload: {$ref: '#/components/schemas/subscribe'}
+      correlationId: {location: '$message.payload#/reqid'}
+    unsubscribe:
+      payload: {$ref: '#/components/schemas/unsubscribe'}
+      correlationId: {location: '$message.payload#/reqid'}
+    subscriptionStatus:
+      payload: {$ref: '#/components/schemas/subscriptionStatus'}
+    storeStatus:
+      payload: {$ref: '#/components/schemas/storeStatus'}
+    heartbeat:
+      payload: {$ref: '#/components/schemas/heartbeat'}
+  schemas:
+    ping:
+      type: object
+      properties:
+        event: {type: string, const: ping}
+        reqid: {$ref: '#/components/schemas/reqid'}
+      required: [event]
+    heartbeat:
+      type: object
+      properties:
+        event: {type: string, const: heartbeat}
+    pong:
+      type: object
+      properties:
+        event: {type: string, const: pong}
+        reqid: {$ref: '#/components/schemas/reqid'}
+    storeStatus:
+      type: object
+      properties:
+        event: {type: string, const: storeStatus}
+        connectionID: {type: integer}
+        status: {$ref: '#/components/schemas/status'}
+        version: {type: string}
+    status:
+      type: string
+      enum: [online, maintenance, closed]
+    subscribe:
+      type: object
+      properties:
+        event: {type: string, const: subscribe}
+        reqid: {$ref: '#/components/schemas/reqid'}
+        products: {$ref: '#/components/schemas/products'}
+        subscription:
+          type: object
+          properties:
+            interval: {$ref: '#/components/schemas/interval'}
+            name: {$ref: '#/components/schemas/name'}
+            snapshot: {$ref: '#/components/schemas/snapshot'}
+          required: [name]
+      required: [event]
+    unsubscribe:
+      type: object
+      properties:
+        event: {type: string, const: unsubscribe}
+        reqid: {$ref: '#/components/schemas/reqid'}
+        products: {$ref: '#/components/schemas/products'}
+        subscription:
+          type: object
+          properties:
+            name: {$ref: '#/components/schemas/name'}
+          required: [name]
+      required: [event]
+    subscriptionStatus:
+      type: object
+      oneOf:
+        - $ref: '#/components/schemas/subscriptionStatusError'
+        - $ref: '#/components/schemas/subscriptionStatusSuccess'
+    subscriptionStatusError:
+      allOf:
+        - properties:
+            errorMessage: {type: string}
+          required: [errorMessage]
+        - $ref: '#/components/schemas/subscriptionStatusCommon'
+    subscriptionStatusSuccess:
+      allOf:
+        - properties:
+            channelID: {type: integer}
+            channelName: {type: string}
+          required: [channelID, channelName]
+        - $ref: '#/components/schemas/subscriptionStatusCommon'
+    subscriptionStatusCommon:
+      type: object
+      required: [event]
+      properties:
+        event: {type: string, const: subscriptionStatus}
+        reqid: {$ref: '#/components/schemas/reqid'}
+        products: {$ref: '#/components/schemas/products'}
+        status: {$ref: '#/components/schemas/status'}
+    interval:
+      type: integer
+      default: 1
+      enum: [1, 5, 15, 60]
+    name:
+      type: string
+      enum: [price, stock, discount]
+    snapshot:
+      type: boolean
+      default: true
+    reqid:
+      type: integer
+    products:
+      type: array
+      items: {type: string}

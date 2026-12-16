@@ -68,6 +68,7 @@ pub struct Loaded {
     doc: crate::json::Doc,
     diagnostics: Diagnostics,
     from_v20: bool,
+    messaging: crate::messaging::Messaging,
 }
 
 /// The types and operations of a description: what [`emit()`] turns into syntax trees.
@@ -126,13 +127,14 @@ fn checked(loaded: &crate::load::Loaded) -> Result<Loaded, Diagnostics> {
         return Err(diagnostics);
     }
     let from_v20 = loaded.source == Some(crate::version::Version::V20);
-    Ok(Loaded { doc, diagnostics, from_v20 })
+    Ok(Loaded { doc, diagnostics, from_v20, messaging: loaded.messaging.clone() })
 }
 
 /// Builds the types and operations of `loaded`.
 pub fn ir(loaded: &Loaded, opts: &Options) -> Ir {
     let mut diagnostics = Diagnostics::default();
-    let api = build_ir(&loaded.doc, loaded.from_v20, opts, &mut diagnostics);
+    let mut api = build_ir(&loaded.doc, loaded.from_v20, opts, &mut diagnostics);
+    api.messaging = loaded.messaging.clone();
     Ir { api, diagnostics }
 }
 
@@ -166,6 +168,9 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     let mut diagnostics = loaded.diagnostics.clone();
     diagnostics.0.extend(built.diagnostics.0);
     let api = &built.api;
+    for (at, message) in rust::ws::ungenerated(api) {
+        diagnostics.warning(at, message);
+    }
     for name in rust::unknown_operations(api, opts) {
         diagnostics.error(
             Pointer::root(),

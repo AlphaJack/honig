@@ -18,6 +18,7 @@ use quote::quote;
 
 use super::security::Securities;
 use super::shared::{boxing, hook_name, is_path, op_path, op_static, operation_variant};
+use crate::emit::rust::channels::socket_variants;
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, snake_ident};
@@ -92,8 +93,16 @@ pub(crate) fn server_trait(op: &Operation) -> &'static str {
 }
 
 /// Returns the enum `name` with one variant per operation of `ops`.
-pub(crate) fn operation_type(name: &proc_macro2::Ident, ops: &[&Operation]) -> TokenStream {
-    let variants = ops.iter().map(|op| operation_variant(op));
+/// Returns the variant of each of `ops` with the static of its `OperationSpec`.
+pub(crate) fn variants(ops: &[&Operation]) -> Vec<(proc_macro2::Ident, proc_macro2::Ident)> {
+    ops.iter().map(|op| (operation_variant(op), op_static(op))).collect()
+}
+
+pub(crate) fn operation_type(
+    name: &proc_macro2::Ident,
+    variants: &[(proc_macro2::Ident, proc_macro2::Ident)],
+) -> TokenStream {
+    let variants = variants.iter().map(|(v, _)| v);
     quote! {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub enum #name { #(#variants),* }
@@ -102,11 +111,12 @@ pub(crate) fn operation_type(name: &proc_macro2::Ident, ops: &[&Operation]) -> T
 
 /// Returns the `impl ::honig::Operation` of the enum `name` and the Honig types typed by it under the names in
 /// `aliases`.
-fn operation_impl(name: &proc_macro2::Ident, ops: &[&Operation], aliases: &[(&str, &str)]) -> TokenStream {
-    let arms = ops.iter().map(|op| {
-        let (v, info) = (operation_variant(op), op_static(op));
-        quote!(Self::#v => &#info,)
-    });
+fn operation_impl(
+    name: &proc_macro2::Ident,
+    variants: &[(proc_macro2::Ident, proc_macro2::Ident)],
+    aliases: &[(&str, &str)],
+) -> TokenStream {
+    let arms = variants.iter().map(|(v, info)| quote!(Self::#v => &#info,));
     let aliases = aliases.iter().map(|(alias, base)| {
         let (alias, base) = (ident(alias), ident(base));
         quote!(pub type #alias = ::honig::#base<#name>;)
@@ -174,10 +184,14 @@ pub(crate) fn server(
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let typed = typed_error(&path_ops, space, twins, filled, &quote!(super::types));
     let router = router(api, live.as_ref(), &renderer(typed.is_some()));
+    let channels = crate::emit::rust::ws::server::api_items(api);
+    let sockets = crate::emit::rust::ws::server::channel_items(api, space);
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
     let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
-    let future = (!path_ops.is_empty()).then(|| {
+    // Channels alone still need the router: a handshake reaches them through it.
+    let routed = !path_ops.is_empty() || !api.messaging.sockets.is_empty();
+    let future = routed.then(|| {
         quote!(
             use ::honig::ApiError;
             use std::future::Future;
@@ -185,44 +199,28 @@ pub(crate) fn server(
     });
     let sec = Securities::new(api);
     let ops = path_ops.iter().map(|op| server_op(api, &sec, op));
-    let op_call = (!path_ops.is_empty()).then(op_call);
+    let op_call = routed.then(op_call);
+    let socket_specs = if routed { socket_specs(api, &sec) } else { vec![] };
     let webhooks = webhooks(api, space, twins, &sec, allow_unimplemented, filled, live.as_ref());
-    let schemes = scheme_types(api, &path_ops);
+    let served = requirements_of(api, &path_ops, true);
+    let schemes = scheme_types(api, &served);
     let values =
-        scheme_impl(api, &path_ops, &quote!(super::operations::Schemes), &quote!(super::operations::SchemeValue));
-    let verify = verify_methods(api, &path_ops, allow_unimplemented);
+        scheme_impl(api, &served, &quote!(super::operations::Schemes), &quote!(super::operations::SchemeValue));
+    let verify = verify_methods(api, &served, allow_unimplemented);
     // The enum is in `operations.rs`, which client and server share.
-    let operations = (!path_ops.is_empty()).then(|| {
+    let operations = routed.then(|| {
+        let all = [variants(&path_ops), socket_variants(api)].concat();
         let impls = operation_impl(
             &ident("Operation"),
-            &path_ops,
+            &all,
             &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
         );
         quote!(use super::operations::Operation; #impls)
     });
-    let error_response =
-        (!path_ops.is_empty()).then(|| error_response_method(&quote!(RejectedRequest), filled, typed.as_ref()));
+    let error_response = routed.then(|| error_response_method(&quote!(RejectedRequest), filled, typed.as_ref()));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
     let error_bodies = error_bodies(api, space, twins);
-    let problem = sends_problem(api).then(|| {
-        quote! {
-            #[derive(Debug, Clone, PartialEq, Eq)]
-            pub struct Problem(pub ::honig::Problem);
-
-            impl Problem {
-                #[must_use]
-                pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
-                    Self(::honig::Problem::new(status, detail))
-                }
-            }
-
-            impl From<Problem> for ::honig::ApiError {
-                fn from(problem: Problem) -> Self {
-                    ::honig::__private::problem_error(problem.0)
-                }
-            }
-        }
-    });
+    let problem = sends_problem(api).then(problem_type);
     quote! {
         #header
         #ops_import
@@ -233,7 +231,10 @@ pub(crate) fn server(
             #error_response
             #verify
             #(#methods)*
+            #channels
         }
+
+        #sockets
 
         #operations
         #credential
@@ -246,7 +247,48 @@ pub(crate) fn server(
         #router
         #op_call
         #(#ops)*
+        #(#socket_specs)*
     }
+}
+
+/// Returns the `Problem` type that a handler returns for an `application/problem+json` error.
+fn problem_type() -> TokenStream {
+    quote! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub struct Problem(pub ::honig::Problem);
+
+        impl Problem {
+            #[must_use]
+            pub fn new(status: ::honig::http::StatusCode, detail: impl Into<String>) -> Self {
+                Self(::honig::Problem::new(status, detail))
+            }
+        }
+
+        impl From<Problem> for ::honig::ApiError {
+            fn from(problem: Problem) -> Self {
+                ::honig::__private::problem_error(problem.0)
+            }
+        }
+    }
+}
+
+/// Returns the `OperationSpec` of each socket's handshake: a `GET` of its address that asks for its `security`.
+fn socket_specs(api: &Api, sec: &Securities) -> Vec<TokenStream> {
+    let variants = socket_variants(api);
+    api.messaging
+        .sockets
+        .iter()
+        .zip(variants)
+        .zip(sec.handshakes(api))
+        .map(|((channel, (variant, info)), security)| {
+            let name = lit(&snake(&Name::new(&variant.to_string())));
+            let (route, span) = (lit(&channel.address), lit(&format!("GET {}", channel.address)));
+            let new = quote!(::honig::__private::OperationSpec::new(#name, "GET", #route, #span));
+            let security = (!channel.security.is_empty()).then(|| quote!(security: #security,));
+            let spec = quote!(::honig::__private::OperationSpec { #security socket: true, ..#new });
+            quote!(static #info: ::honig::__private::OperationSpec = #spec;)
+        })
+        .collect()
 }
 
 /// Returns `OpCall`: what the router passes to the handler of each operation in `Routes`.
@@ -315,24 +357,25 @@ fn webhooks(
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !is_path(o)).collect();
     (!hooks.is_empty()).then(|| {
         let methods = hooks.iter().map(|op| api_method(op, allow_unimplemented));
-        let schemes = scheme_types(api, &hooks);
+        let checked = requirements_of(api, &hooks, false);
+        let schemes = scheme_types(api, &checked);
         let values = scheme_impl(
             api,
-            &hooks,
+            &checked,
             &quote!(super::super::operations::WebhookSchemes),
             &quote!(super::super::operations::WebhookSchemeValue),
         );
-        let value = value_type(api, &hooks, "SchemeValue");
+        let value = value_type(api, &checked, "SchemeValue");
         let typed = typed_error(&hooks, space, twins, filled, &quote!(super::super::types));
         let error_response = error_response_method(&quote!(RejectedRequest), filled, typed.as_ref());
-        let verify = verify_methods(api, &hooks, allow_unimplemented);
-        let dispatch = verify_fn(api, &hooks, &quote!(&*self.api), &quote!(SchemeValue));
+        let verify = verify_methods(api, &checked, allow_unimplemented);
+        let dispatch = verify_fn(api, &checked, &quote!(&*self.api), &quote!(SchemeValue));
         let hook_enum = hook_variants(&hooks);
         let (found, pairs, arms) = hook_arms(&hook_enum);
         // The enum is in `operations.rs`, which client and server share.
         let operations = operation_impl(
             &ident("Operation"),
-            &hooks,
+            &variants(&hooks),
             &[("Context", "Context"), ("RejectedRequest", "RejectedRequest")],
         );
         let webhook = webhook_enum(&hook_enum);
@@ -408,8 +451,10 @@ fn webhooks(
 /// Returns the `use` of the scope enums that the `verify_` methods of `hooks` name: the webhook module imports them from
 /// the operations module.
 fn scope_imports(api: &Api, hooks: &[&Operation]) -> Option<TokenStream> {
-    let scopes: Vec<_> =
-        used_schemes(api, hooks).into_iter().filter_map(|(s, _)| super::security::scope_enum(api, s)).collect();
+    let scopes: Vec<_> = used_schemes(api, &requirements_of(api, hooks, false))
+        .into_iter()
+        .filter_map(|(s, _)| super::security::scope_enum(api, s))
+        .collect();
     (!scopes.is_empty()).then(|| quote!(use super::super::operations::{#(#scopes),*};))
 }
 

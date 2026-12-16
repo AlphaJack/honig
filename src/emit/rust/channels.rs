@@ -1,0 +1,202 @@
+//! `channels.rs`: what the server and the client of the WebSocket channels share. The address of each channel, and
+//! the enums of its text and binary messages with the functions that turn them into frames and back. JSON messages
+//! are the unions of `types.rs` and go through Honig's own functions.
+
+use proc_macro2::TokenStream;
+use quote::quote;
+
+use crate::asyncapi::{Kind, Message};
+use crate::emit::rust::names::{pascal_with, snake_with};
+use crate::emit::rust::space::Space;
+use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
+use crate::ir::Api;
+use crate::ir::names::Name;
+use crate::ws::{Role, Socket};
+
+/// The messages each side of `channel` sends, the client's first.
+pub(crate) fn sides(channel: &Socket, role: Role) -> (&[Message], &[Message]) {
+    match role {
+        Role::Server => (&channel.receives, &channel.sends),
+        Role::Client => (&channel.sends, &channel.receives),
+    }
+}
+
+/// Whether the client asks a request and the server answers it: `asks` is the described application's.
+pub(crate) fn client_asks(role: Role, asks: bool) -> bool {
+    (role == Role::Server) != asks
+}
+
+/// Whether every message of `messages` is JSON.
+pub(crate) fn json(messages: &[Message]) -> bool {
+    messages.iter().all(|m| m.kind == Kind::Json)
+}
+
+/// Returns the type of the schema `name` of `types.rs`, as `#types::Name`: `types` is how the file refers to
+/// `types.rs`.
+pub(crate) fn schema_type(name: &str, types: &TokenStream, space: &Space<'_>) -> Option<TokenStream> {
+    let pointer = format!("/components/schemas/{}", crate::json::escape_token(name));
+    let def = space.types.defs.iter().find(|d| d.pointer.as_deref() == Some(pointer.as_str()))?;
+    let name = type_ident(&def.name);
+    Some(quote!(#types::#name))
+}
+
+/// Returns the type of the messages `messages` of `channel` that one side sends, `suffix` naming it: the union of
+/// `types.rs` for JSON messages, else the enum of `channels.rs`. `types` and `channels` are how the file refers to them.
+pub(crate) fn message_type(
+    channel: &Socket,
+    messages: &[Message],
+    suffix: &str,
+    types: &TokenStream,
+    channels: &TokenStream,
+    space: &Space<'_>,
+) -> Option<TokenStream> {
+    if messages.is_empty() {
+        return None;
+    }
+    if json(messages) {
+        return schema_type(&format!("{}{suffix}", channel.key), types, space);
+    }
+    let name = ident(&pascal_with(&Name::new(&channel.key), suffix));
+    Some(quote!(#channels::#name))
+}
+
+/// Returns the `{parameter}` names of the address of `channel`, in order.
+pub(crate) fn parameters(channel: &Socket) -> Vec<&str> {
+    channel.address.split('{').skip(1).filter_map(|p| p.split_once('}')).map(|(name, _)| name).collect()
+}
+
+/// Returns, for the handshake of each socket, its variant of `Operation` and the static of its `OperationSpec`. A plain
+/// `GET` to the address routes to it, and a token source of the client is asked for it.
+pub(crate) fn socket_variants(api: &Api) -> Vec<(proc_macro2::Ident, proc_macro2::Ident)> {
+    api.messaging
+        .sockets
+        .iter()
+        .map(|channel| {
+            let module = snake_with(&Name::new(&channel.key), "socket");
+            (ident(&pascal_with(&Name::new(&channel.key), "Socket")), ident(&format!("{}_OP", module.to_uppercase())))
+        })
+        .collect()
+}
+
+/// Returns the argument of each `{parameter}` of the address of `channel`, in order.
+pub(crate) fn parameter_args(channel: &Socket) -> Vec<proc_macro2::Ident> {
+    parameters(channel).into_iter().map(|p| snake_ident(&Name::new(p))).collect()
+}
+
+/// Returns the constant of the address of `channel`.
+pub(crate) fn address(channel: &Socket) -> TokenStream {
+    let name = ident(&snake_with(&Name::new(&channel.key), "address").to_uppercase());
+    quote!(super::channels::#name)
+}
+
+/// Returns the function that decodes a frame into a message of `messages`, `suffix` naming their side.
+pub(crate) fn decode_path(channel: &Socket, messages: &[Message], suffix: &str) -> TokenStream {
+    if json(messages) {
+        return quote!(::honig::websocket::decode_json);
+    }
+    let name = ident(&snake_with(&Name::new(&channel.key), &format!("decode {suffix}")));
+    quote!(super::channels::#name)
+}
+
+/// Returns the function that encodes a message of `messages` as a frame, `suffix` naming their side.
+pub(crate) fn encode_path(channel: &Socket, messages: &[Message], suffix: &str) -> TokenStream {
+    if json(messages) {
+        return quote!(::honig::websocket::encode_json);
+    }
+    let name = ident(&snake_with(&Name::new(&channel.key), &format!("encode {suffix}")));
+    quote!(super::channels::#name)
+}
+
+/// Returns `channels.rs`.
+pub(crate) fn emit(api: &Api) -> TokenStream {
+    let items = api.messaging.sockets.iter().map(|channel| {
+        let role = channel.role;
+        let name = Name::new(&channel.key);
+        let constant = ident(&snake_with(&name, "address").to_uppercase());
+        let address = lit(&channel.address);
+        let doc = format!(" The path of the channel `{}`.", channel.key);
+        let (from_client, from_server) = sides(channel, role);
+        let raw = [(from_client, "ClientMessage"), (from_server, "ServerMessage")]
+            .into_iter()
+            .filter(|(m, _)| !m.is_empty() && !json(m))
+            .map(|(m, suffix)| {
+                let ty = ident(&pascal_with(&name, suffix));
+                let decode = ident(&snake_with(&name, &format!("decode {suffix}")));
+                let encode = ident(&snake_with(&name, &format!("encode {suffix}")));
+                let (enum_, decode, encode) =
+                    (raw_enum(&ty, m), decode_fn(&decode, &ty, m), encode_fn(&encode, &ty, m));
+                quote!(#enum_ #decode #encode)
+            });
+        quote! {
+            #[doc = #doc]
+            pub const #constant: &str = #address;
+
+            #(#raw)*
+        }
+    });
+    quote!(#(#items)*)
+}
+
+/// Returns the enum of text and binary messages, told apart by the kind of their frame.
+fn raw_enum(name: &proc_macro2::Ident, messages: &[Message]) -> TokenStream {
+    let variants = messages.iter().map(|m| {
+        let variant = pascal_ident(&Name::new(&m.schema));
+        match m.kind {
+            Kind::Text => quote!(#variant(String)),
+            Kind::Binary | Kind::Json => quote!(#variant(::honig::Bytes)),
+        }
+    });
+    quote! {
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum #name {
+            #(#variants,)*
+        }
+    }
+}
+
+/// Returns the function that decodes a frame as `ty`.
+fn decode_fn(name: &proc_macro2::Ident, ty: &proc_macro2::Ident, messages: &[Message]) -> TokenStream {
+    let arm = |kind: Kind, frame: TokenStream| {
+        let refused = lit(if kind == Kind::Text { "no message is text" } else { "no message is binary" });
+        match messages.iter().find(|m| m.kind == kind) {
+            Some(m) => {
+                let variant = pascal_ident(&Name::new(&m.schema));
+                quote!(::honig::websocket::Message::#frame(value) => Ok(#ty::#variant(value)),)
+            }
+            None => quote! {
+                ::honig::websocket::Message::#frame(_) => Err(::honig::websocket::CloseFrame {
+                    code: ::honig::websocket::CloseCode::UNSUPPORTED,
+                    reason: #refused.to_owned(),
+                }),
+            },
+        }
+    };
+    let (text, binary) = (arm(Kind::Text, quote!(Text)), arm(Kind::Binary, quote!(Binary)));
+    quote! {
+        /// Returns the message a frame carries.
+        ///
+        /// # Errors
+        /// `1003`: no message of this side is carried by its kind of frame.
+        pub fn #name(message: ::honig::websocket::Message) -> Result<#ty, ::honig::websocket::CloseFrame> {
+            match message { #text #binary }
+        }
+    }
+}
+
+/// Returns the function that encodes a message as a frame.
+fn encode_fn(name: &proc_macro2::Ident, ty: &proc_macro2::Ident, messages: &[Message]) -> TokenStream {
+    let arms = messages.iter().map(|m| {
+        let variant = pascal_ident(&Name::new(&m.schema));
+        let frame = if m.kind == Kind::Text { quote!(Text) } else { quote!(Binary) };
+        quote!(#ty::#variant(value) => ::honig::websocket::Message::#frame(value),)
+    });
+    quote! {
+        /// Returns the frame that carries a message.
+        ///
+        /// # Errors
+        /// Never: the result has the shape of the JSON functions.
+        pub fn #name(message: #ty) -> Result<::honig::websocket::Message, ::honig::websocket::CloseFrame> {
+            Ok(match message { #(#arms)* })
+        }
+    }
+}

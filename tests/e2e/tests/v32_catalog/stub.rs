@@ -1,6 +1,7 @@
 //! A client function tested against a stub server: a typed `Api` that returns the answers the test needs, in memory.
 
 use honig::http::StatusCode;
+use honig::http::request::Parts;
 
 use super::{api, ops, types};
 
@@ -32,6 +33,16 @@ impl api::Api for SingleJar {
     // ANCHOR_END: stub
 
     type Bearer = ();
+
+    type CatalogSocket = super::shared::NoLiveCatalog;
+
+    async fn catalog_socket(
+        &self,
+        _: &Parts,
+        (): ops::catalog_socket::Security<Self>,
+    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
+        super::shared::no_live_catalog()
+    }
 
     fn error_response(rejection: &api::RejectedRequest) -> types::Error {
         super::shared::error_body(rejection)

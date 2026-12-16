@@ -13,11 +13,19 @@ use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
+use crate::requirement::Requirement;
 
-/// Returns the schemes that the requirements of `ops` list, each once in the order of the description, with their
+/// Returns the requirements of `ops`, and with `sockets` those of the WebSocket handshakes, which the same `Api`
+/// checks.
+pub(crate) fn requirements_of<'a>(api: &'a Api, ops: &[&'a Operation], sockets: bool) -> Vec<&'a Requirement> {
+    let handshakes = api.messaging.sockets.iter().filter(|_| sockets).flat_map(|s| &s.security).flatten();
+    requirements(ops.iter().copied()).chain(handshakes).collect()
+}
+
+/// Returns the schemes that the requirements `reqs` list, each once in the order of the description, with their
 /// `Credential` variant.
-pub(crate) fn used_schemes<'a>(api: &'a Api, ops: &[&Operation]) -> Vec<(&'a Scheme, String)> {
-    let used: BTreeSet<&str> = requirements(ops.iter().copied()).map(|r| r.scheme.as_str()).collect();
+pub(crate) fn used_schemes<'a>(api: &'a Api, reqs: &[&Requirement]) -> Vec<(&'a Scheme, String)> {
+    let used: BTreeSet<&str> = reqs.iter().map(|r| r.scheme.as_str()).collect();
     api.schemes.iter().zip(credential_variants(api)).filter(|(s, _)| used.contains(s.name.as_str())).collect()
 }
 
@@ -27,11 +35,11 @@ pub(crate) fn verify_name(variant: &str) -> proc_macro2::Ident {
     ident(&format!("verify_{}", crate::emit::rust::names::snake(&Name::new(variant))))
 }
 
-/// Returns one method per scheme that `ops` use: it checks the credential and returns who sent the request, or `None`
+/// Returns one method per scheme that `reqs` list: it checks the credential and returns who sent the request, or `None`
 /// for a credential that is not valid. A scheme with scopes or roles returns the scopes that the credential grants too.
 /// With `allow_unimplemented` each has a default that refuses every credential.
-pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented: bool) -> TokenStream {
-    let methods = used_schemes(api, ops).into_iter().map(|(scheme, variant)| {
+pub(crate) fn verify_methods(api: &Api, reqs: &[&Requirement], allow_unimplemented: bool) -> TokenStream {
+    let methods = used_schemes(api, reqs).into_iter().map(|(scheme, variant)| {
         let name = verify_name(&variant);
         let own = ident(&variant);
         let found = match scope_enum(api, scheme) {
@@ -61,18 +69,18 @@ pub(crate) fn verify_methods(api: &Api, ops: &[&Operation], allow_unimplemented:
     quote!(#(#methods)*)
 }
 
-/// Returns what the server of `ops` carries from the check of a credential to the operation: `values<A>`
-/// (`SchemeValue<A>`), or `()` when `ops` use no scheme.
-pub(crate) fn value_type(api: &Api, ops: &[&Operation], values: &str) -> TokenStream {
+/// Returns what the server of `reqs` carries from the check of a credential to the operation: `values<A>`
+/// (`SchemeValue<A>`), or `()` when `reqs` list no scheme.
+pub(crate) fn value_type(api: &Api, reqs: &[&Requirement], values: &str) -> TokenStream {
     let values = ident(values);
-    if used_schemes(api, ops).is_empty() { quote!(()) } else { quote!(#values<A>) }
+    if used_schemes(api, reqs).is_empty() { quote!(()) } else { quote!(#values<A>) }
 }
 
-/// Returns, for `operations`, the trait `tr` with one associated type per scheme that `ops` use, and the enum
-/// `values` of them. `None` when `ops` use no scheme.
-pub(crate) fn scheme_trait(api: &Api, ops: &[&Operation], tr: &str, values: &str) -> Option<TokenStream> {
-    let value = scheme_value_enum(api, ops, values, tr)?;
-    let (tr, types) = (ident(tr), scheme_types(api, ops));
+/// Returns, for `operations`, the trait `tr` with one associated type per scheme that `reqs` list, and the enum
+/// `values` of them. `None` when `reqs` list no scheme.
+pub(crate) fn scheme_trait(api: &Api, reqs: &[&Requirement], tr: &str, values: &str) -> Option<TokenStream> {
+    let value = scheme_value_enum(api, reqs, values, tr)?;
+    let (tr, types) = (ident(tr), scheme_types(api, reqs));
     Some(quote! {
         #[doc(hidden)]
         pub trait #tr {
@@ -84,14 +92,14 @@ pub(crate) fn scheme_trait(api: &Api, ops: &[&Operation], tr: &str, values: &str
 }
 
 /// Returns the impl of `tr`, the trait of `operations` that [`scheme_trait`] returns, for each `Api`, and the import
-/// of `values`, its enum, as `SchemeValue`. `None` when `ops` use no scheme.
+/// of `values`, its enum, as `SchemeValue`. `None` when `reqs` list no scheme.
 pub(crate) fn scheme_impl(
     api: &Api,
-    ops: &[&Operation],
+    reqs: &[&Requirement],
     tr: &TokenStream,
     values: &TokenStream,
 ) -> Option<TokenStream> {
-    let used = used_schemes(api, ops);
+    let used = used_schemes(api, reqs);
     if used.is_empty() {
         return None;
     }
@@ -108,20 +116,20 @@ pub(crate) fn scheme_impl(
     })
 }
 
-/// Returns one associated type per scheme that `ops` use: what its `verify_` method finds.
-pub(crate) fn scheme_types(api: &Api, ops: &[&Operation]) -> TokenStream {
-    let types = used_schemes(api, ops).into_iter().map(|(_, variant)| {
+/// Returns one associated type per scheme that `reqs` list: what its `verify_` method finds.
+pub(crate) fn scheme_types(api: &Api, reqs: &[&Requirement]) -> TokenStream {
+    let types = used_schemes(api, reqs).into_iter().map(|(_, variant)| {
         let name = ident(&variant);
         quote!(type #name: Clone + Send + Sync + 'static;)
     });
     quote!(#(#types)*)
 }
 
-/// Returns `name<A: tr>`: one variant per scheme that `ops` use with what its `verify_` method found, and a method
+/// Returns `name<A: tr>`: one variant per scheme that `reqs` list with what its `verify_` method found, and a method
 /// per scheme that returns its value. The server carries it from the check of a credential to the operation, which
-/// gets its own `Security` of it. `None` when `ops` use no scheme.
-pub(crate) fn scheme_value_enum(api: &Api, ops: &[&Operation], name: &str, tr: &str) -> Option<TokenStream> {
-    let used = used_schemes(api, ops);
+/// gets its own `Security` of it. `None` when `reqs` list no scheme.
+pub(crate) fn scheme_value_enum(api: &Api, reqs: &[&Requirement], name: &str, tr: &str) -> Option<TokenStream> {
+    let used = used_schemes(api, reqs);
     if used.is_empty() {
         return None;
     }
@@ -164,12 +172,12 @@ pub(crate) fn scheme_value_enum(api: &Api, ops: &[&Operation], name: &str, tr: &
     })
 }
 
-/// Returns the variant of the `Security` of `op` for each alternative of its `security`: the names of its schemes
+/// Returns the variant of the `Security` of `security` for each of its alternatives: the names of its schemes
 /// joined by `And`, `Anonymous` for an empty one. Two alternatives of the same schemes share one.
-fn security_variants(api: &Api, op: &Operation) -> Vec<(String, Vec<String>)> {
+fn security_variants(api: &Api, security: &[Vec<Requirement>]) -> Vec<(String, Vec<String>)> {
     let names: Vec<(&str, String)> =
         api.schemes.iter().map(|s| s.name.as_str()).zip(credential_variants(api)).collect();
-    op.security
+    security
         .iter()
         .map(|alt| {
             let schemes: Vec<String> =
@@ -180,10 +188,10 @@ fn security_variants(api: &Api, op: &Operation) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-/// Returns the scheme of `op` when its `security` has one alternative of one scheme, by its variant: the handler then
+/// Returns the scheme of `security` when it has one alternative of one scheme, by its variant: the handler then
 /// gets the value of that scheme itself, as no other alternative can pass.
-fn single_scheme(api: &Api, op: &Operation) -> Option<String> {
-    let mut variants = security_variants(api, op);
+fn single_scheme(api: &Api, security: &[Vec<Requirement>]) -> Option<String> {
+    let mut variants = security_variants(api, security);
     variants.dedup_by(|a, b| a.0 == b.0);
     match variants.as_mut_slice() {
         [(_, schemes)] if schemes.len() == 1 => schemes.pop(),
@@ -198,20 +206,30 @@ fn trait_of(op: &Operation) -> TokenStream {
     if crate::emit::rust::http::shared::is_path(op) { quote!(Schemes) } else { quote!(WebhookSchemes) }
 }
 
+/// Returns the enum in `operations` of what the `verify_` methods of the trait of `op` found, as [`trait_of`] picks it.
+pub(crate) fn value_of(op: &Operation) -> TokenStream {
+    if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(WebhookSchemeValue) }
+}
+
 /// Returns the `Security` of `op`: one variant per alternative of its `security` with what the `verify_` method of
 /// each of its schemes found. `None` for an operation without `security`.
 pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
-    if op.security.is_empty() {
+    security_type(api, &op.security, &trait_of(op))
+}
+
+/// Returns the `Security` of the requirements `security`, whose schemes are the types of the trait `tr` of
+/// `operations`. `None` when it asks for nothing.
+pub(crate) fn security_type(api: &Api, security: &[Vec<Requirement>], tr: &TokenStream) -> Option<TokenStream> {
+    if security.is_empty() {
         return None;
     }
-    let tr = trait_of(op);
-    if let Some(scheme) = single_scheme(api, op) {
+    if let Some(scheme) = single_scheme(api, security) {
         let scheme = ident(&scheme);
         return Some(quote!(pub type Security<A> = <A as super::#tr>::#scheme;));
     }
     let mut seen: Vec<String> = Vec::new();
     let (mut clones, mut names) = (vec![], vec![]);
-    let variants: Vec<TokenStream> = (security_variants(api, op).into_iter())
+    let variants: Vec<TokenStream> = (security_variants(api, security).into_iter())
         .filter_map(|(variant, schemes)| {
             if seen.contains(&variant) {
                 return None;
@@ -254,9 +272,20 @@ pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
 /// Returns `security` of `op` for its module: who sent a request, its `Security`, from what the server verified.
 /// `None` is 401.
 pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
+    security_fn(api, &op.security, &trait_of(op), &value_of(op))
+}
+
+/// Returns `security` of the requirements `security` for the module that has its `Security`: the trait `tr` and enum
+/// `value` of `operations` name what the `verify_` methods found.
+pub(crate) fn security_fn(
+    api: &Api,
+    security: &[Vec<Requirement>],
+    tr: &TokenStream,
+    value: &TokenStream,
+) -> TokenStream {
     let m = quote!(self);
-    let variants = security_variants(api, op);
-    let single = single_scheme(api, op).is_some();
+    let variants = security_variants(api, security);
+    let single = single_scheme(api, security).is_some();
     let anonymous = variants.iter().any(|(_, s)| s.is_empty());
     // Alternatives of the same schemes (with other scopes) make the same variant: one arm.
     let mut arms: Vec<(Vec<usize>, &String, &Vec<String>)> = Vec::new();
@@ -289,9 +318,6 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
     } else {
         quote!(let passed = passed?;)
     };
-    let tr = trait_of(op);
-    let value =
-        if crate::emit::rust::http::shared::is_path(op) { quote!(SchemeValue) } else { quote!(WebhookSchemeValue) };
     quote! {
         #[must_use]
         pub fn security<A: super::#tr>(
@@ -307,10 +333,10 @@ pub(crate) fn security_of(api: &Api, op: &Operation) -> TokenStream {
     }
 }
 
-/// Returns `::honig::__private::Operations::verify` of the server of `ops`: the `verify_` method of the scheme of the credential,
+/// Returns `::honig::__private::Operations::verify` of the server of `reqs`: the `verify_` method of the scheme of the credential,
 /// on the `Api` that `api` reaches (`&*self.0`), its value a variant of `values` (`SchemeValue`).
-pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, values: &TokenStream) -> TokenStream {
-    let value_type = if used_schemes(api, ops).is_empty() { quote!(()) } else { quote!(#values<A>) };
+pub(crate) fn verify_fn(api: &Api, reqs: &[&Requirement], reach: &TokenStream, values: &TokenStream) -> TokenStream {
+    let value_type = if used_schemes(api, reqs).is_empty() { quote!(()) } else { quote!(#values<A>) };
     let signature = |names: TokenStream| {
         let verified = quote!(::honig::__private::Verdict<#value_type>);
         quote! {
@@ -320,7 +346,7 @@ pub(crate) fn verify_fn(api: &Api, ops: &[&Operation], reach: &TokenStream, valu
             ) -> ::honig::__private::BoxFuture<'r, Result<#verified, ::honig::ApiError>>
         }
     };
-    let used = used_schemes(api, ops);
+    let used = used_schemes(api, reqs);
     if used.is_empty() {
         let signature = signature(quote!(_: &'static str, _: &'r str, _: &'r ::honig::Request));
         return quote!(#signature { Box::pin(std::future::ready(Ok(None))) });
@@ -444,6 +470,26 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
                 })
                 .collect()
         }
+    })
+}
+
+/// Returns, for each channel whose handshake asks for `security`, the module of `operations` with its `Security`: the
+/// name of the module, the channel's pointer and the module.
+pub(crate) fn socket_securities(api: &Api) -> impl Iterator<Item = (String, String, TokenStream)> {
+    api.messaging.sockets.iter().filter(|c| !c.security.is_empty()).map(|channel| {
+        let module = ident(&crate::emit::rust::names::snake_with(&Name::new(&channel.key), "socket"));
+        let (tr, value) = (quote!(Schemes), quote!(SchemeValue));
+        let security = security_type(api, &channel.security, &tr);
+        let of = security_fn(api, &channel.security, &tr, &value);
+        let doc = format!(" Who opened a connection to `{}`.", channel.address);
+        let item = quote! {
+            #[doc = #doc]
+            pub mod #module {
+                #security
+                #of
+            }
+        };
+        (module.to_string(), channel.pointer.clone(), item)
     })
 }
 

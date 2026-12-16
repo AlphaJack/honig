@@ -34,14 +34,18 @@ pub(crate) const LINTS: &[&str] = &[
     "unused_qualifications",
 ];
 
-/// Returns every fixture description under `root` (`<version>/<name>.yaml`) as (module, spec) in path order.
+/// Returns every fixture description under `root` (`<version>/<name>.yaml`, AsyncAPI ones in `asyncapi`) as (module,
+/// spec) in path order.
 ///
 /// # Errors
 /// A folder cannot be listed.
 pub fn fixtures(root: &Path) -> Result<Vec<(String, PathBuf)>, Error> {
     let mut out = vec![];
     for dir in crate::disk::dirs_in(root)? {
-        let Some(version) = dir.file_name().and_then(|n| n.to_str()).filter(|n| n.starts_with('v')) else { continue };
+        let Some(version) = dir.file_name().and_then(|n| n.to_str()).filter(|n| n.starts_with('v') || *n == "asyncapi")
+        else {
+            continue;
+        };
         for spec in crate::disk::files_in(&dir)? {
             let Some(name) =
                 spec.file_stem().and_then(|n| n.to_str()).filter(|_| spec.extension().is_some_and(|e| e == "yaml"))

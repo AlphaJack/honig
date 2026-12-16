@@ -23,11 +23,20 @@ pub(crate) struct Loaded {
     pub externals: Externals,
     /// The version that the document was written in before its upgrade to 3.2.
     pub source: Option<crate::version::Version>,
+    /// The WebSocket channels of the AsyncAPI documents.
+    pub messaging: crate::messaging::Messaging,
 }
 
 impl Loaded {
     fn failed(diagnostics: Diagnostics) -> Self {
-        Self { value: None, model: None, diagnostics, externals: Externals::new(), source: None }
+        Self {
+            value: None,
+            model: None,
+            diagnostics,
+            externals: Externals::new(),
+            source: None,
+            messaging: crate::messaging::Messaging::default(),
+        }
     }
 
     /// Returns a ref-resolving view of the document.
@@ -66,13 +75,20 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
     let mut diagnostics = Diagnostics::default();
     match base.load(path) {
         Ok((mut v, _)) => {
+            let mut messaging = crate::messaging::Messaging::default();
+            if crate::asyncapi::is_asyncapi(&v) {
+                match crate::messaging::read(&v, &mut diagnostics) {
+                    Some((openapi, read)) => (v, messaging) = (openapi, read),
+                    None => return Loaded::failed(diagnostics),
+                }
+            }
             for file in overlays {
                 match base.load(file) {
                     Ok((o, _)) => apply_overlay(&mut v, &o, file, &mut diagnostics),
                     Err(d) => diagnostics.push(d),
                 }
             }
-            process(v, base, diagnostics)
+            Loaded { messaging, ..process(v, base, diagnostics) }
         }
         Err(d) => {
             diagnostics.push(d);
@@ -120,7 +136,9 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
         return load_path_with(path, resolve::Base::new(path.parent()).reading(read), overlays);
     }
     let mut diagnostics = Diagnostics::default();
-    let Some(mut v) = crate::merge::merge(paths, read, &mut diagnostics) else { return Loaded::failed(diagnostics) };
+    let Some((mut v, messaging)) = crate::merge::merge(paths, read, &mut diagnostics) else {
+        return Loaded::failed(diagnostics);
+    };
     if diagnostics.has_errors() {
         return Loaded::failed(diagnostics);
     }
@@ -131,7 +149,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
             Err(d) => diagnostics.push(d),
         }
     }
-    process(v, base, diagnostics)
+    Loaded { messaging, ..process(v, base, diagnostics) }
 }
 
 /// Applies the overlay `o`, loaded from `file`, to `doc`.
@@ -221,11 +239,13 @@ fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) 
         Ok(m) => m,
         Err(d) => {
             push_decode_error(&mut diagnostics, d);
-            return Loaded { value: Some(value), model: None, diagnostics, externals, source };
+            let messaging = crate::messaging::Messaging::default();
+            return Loaded { value: Some(value), model: None, diagnostics, externals, source, messaging };
         }
     };
     let doc = Doc::new(value.clone());
     let version = source.unwrap_or(crate::version::Version::V32);
     validate::v32::validate_as(&model, &doc, version, &mut diagnostics);
-    Loaded { value: Some(value), model: Some(model), diagnostics, externals, source }
+    let messaging = crate::messaging::Messaging::default();
+    Loaded { value: Some(value), model: Some(model), diagnostics, externals, source, messaging }
 }

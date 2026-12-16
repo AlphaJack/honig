@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
+use super::server::{operation_type, requirements_of, scheme_trait, variants};
 use super::shared::{Boxing, VariantShape};
 use super::shared::{
     blob, chooses_media, chooses_part_types, collapses, media_enum, media_field, media_init, param_start,
@@ -66,14 +67,15 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         }
     });
     let paths: Vec<&Operation> = api.http.operations.iter().filter(|o| super::shared::is_path(o)).collect();
-    let operation = (!paths.is_empty()).then(|| super::server::operation_type(&format_ident!("Operation"), &paths));
+    let all = [variants(&paths), crate::emit::rust::channels::socket_variants(api)].concat();
+    let operation = (!all.is_empty()).then(|| operation_type(&format_ident!("Operation"), &all));
     let hooks: Vec<&Operation> = api.http.operations.iter().filter(|o| !super::shared::is_path(o)).collect();
     let hook_operation =
-        (!hooks.is_empty()).then(|| super::server::operation_type(&format_ident!("WebhookOperation"), &hooks));
+        (!hooks.is_empty()).then(|| operation_type(&format_ident!("WebhookOperation"), &variants(&hooks)));
     // The scheme types of the server's `Api` traits, which `Security` refers to without referring to the server.
-    let schemes = serves.then(|| super::server::scheme_trait(api, &paths, "Schemes", "SchemeValue")).flatten();
-    let hook_schemes =
-        serves.then(|| super::server::scheme_trait(api, &hooks, "WebhookSchemes", "WebhookSchemeValue")).flatten();
+    let (served, checked) = (requirements_of(api, &paths, true), requirements_of(api, &hooks, false));
+    let schemes = serves.then(|| scheme_trait(api, &served, "Schemes", "SchemeValue")).flatten();
+    let hook_schemes = serves.then(|| scheme_trait(api, &checked, "WebhookSchemes", "WebhookSchemeValue")).flatten();
     // The XML root of a decoded body refers to `super::types` from inside the function of an operation module.
     let roots = opts.client.is_some()
         && api.http.operations.iter().filter(|op| super::client::has_codec(op)).any(|op| {
@@ -86,6 +88,11 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     for (op, module) in api.http.operations.iter().zip(mods) {
         let name = snake_ident(&op.name).to_string();
         parts.push((Some(Entry { name, kind: ItemKind::Operation, pointer: Some(op.pointer.clone()) }), module));
+    }
+    if serves {
+        parts.extend(super::server::socket_securities(api).map(|(name, pointer, module)| {
+            (Some(Entry { name, kind: ItemKind::Operation, pointer: Some(pointer) }), module)
+        }));
     }
     parts.push((None, quote!(#responses)));
     if let Some(tags) = tags {

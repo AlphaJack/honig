@@ -1,0 +1,776 @@
+//! AsyncAPI 3 documents: every channel as a [`Channel`] and the payloads as `OpenAPI` schemas.
+//!
+//! A document becomes an `OpenAPI` 3.2 document with no paths. Each JSON payload is a schema under
+//! `components/schemas`, named after its message, so the types of payloads build as every other schema does. Each
+//! channel keeps its servers, its bindings and its messages by direction, whatever its protocol: the module of a
+//! protocol (`ws`) decides what it generates.
+
+use serde_json::{Map, Value, json};
+
+use crate::diag::Diagnostics;
+use crate::json::{join, unescape_token};
+
+/// A channel: the messages that go over one address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Channel {
+    /// The key of the channel under `channels`.
+    pub key: String,
+    /// Where the channel is in the document.
+    pub pointer: String,
+    /// Its address with `{parameter}` templates. `None` when it is unknown or dynamic.
+    pub address: Option<String>,
+    /// The servers it runs on: those it lists, or every server when it lists none.
+    pub servers: Vec<Server>,
+    /// Its `bindings`, each binding's reference followed.
+    pub bindings: Value,
+    /// The messages the application sends.
+    pub sends: Vec<Message>,
+    /// The messages the application receives.
+    pub receives: Vec<Message>,
+    /// Each request with the messages that answer it.
+    pub replies: Vec<Reply>,
+    /// Its operations, in document order.
+    pub operations: Vec<Operation>,
+    /// The `security` of each of its operations that lists any.
+    pub security: Vec<Security>,
+}
+
+/// A `security` list: any one of its schemes lets a client in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Security {
+    /// Where it is.
+    pub pointer: String,
+    /// Each scheme that a handshake can carry, by its key under `components/securitySchemes`, with the scopes that
+    /// it asks for. A scheme that no HTTP request carries is left out, with a warning.
+    pub schemes: Vec<(String, Vec<String>)>,
+}
+
+/// An operation of a channel: its key under `operations` and what it covers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Operation {
+    /// Its key under `operations`.
+    pub key: String,
+    /// Its `summary` or else its `description`.
+    pub doc: Option<String>,
+    /// The application receives its messages. Else it sends them.
+    pub receives: bool,
+    /// The schemas of its messages.
+    pub messages: Vec<String>,
+}
+
+/// A server a channel runs on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Server {
+    /// Its `protocol`, lowercase.
+    pub protocol: String,
+    /// Its `pathname`, empty when it has none.
+    pub pathname: String,
+    /// Its `security`, when it lists any.
+    pub security: Option<Security>,
+}
+
+/// A message of a channel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Message {
+    /// Its name, and for a JSON message the name of its payload's schema under `components/schemas`.
+    pub schema: String,
+    /// How its payload is encoded.
+    pub kind: Kind,
+    /// The pointer into the payload that its correlation ID is at.
+    pub correlation: Option<String>,
+    /// Where the message is in the document.
+    pub pointer: String,
+    /// Where its `headers` are, when it has them.
+    pub headers: Option<String>,
+}
+
+/// How a payload is encoded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// JSON.
+    Json,
+    /// Text: a `text/*` media type.
+    Text,
+    /// Bytes: any other media type.
+    Binary,
+}
+
+/// A request and the messages that answer it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Reply {
+    /// The schema of the request.
+    pub request: String,
+    /// The schemas of the answers.
+    pub answers: Vec<String>,
+    /// The application sends the request and its peer answers. Else the peer asks.
+    pub asks: bool,
+}
+
+/// Returns whether `doc` is an AsyncAPI document.
+pub(crate) fn is_asyncapi(doc: &Value) -> bool {
+    doc.get("asyncapi").is_some()
+}
+
+/// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when its version is not 3.
+pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>)> {
+    if cfg!(not(feature = "asyncapi")) {
+        diags.error(
+            "/asyncapi",
+            "this build cannot read AsyncAPI: it was installed without the default `asyncapi` feature",
+        );
+        return None;
+    }
+    let version = doc.get("asyncapi").and_then(Value::as_str).unwrap_or_default();
+    if !(version.starts_with("3.0.") || version.starts_with("3.1.")) {
+        diags.error("/asyncapi", format!("unsupported AsyncAPI version `{version}`: Honig reads 3.0 and 3.1"));
+        return None;
+    }
+    let mut reader =
+        Reader { doc, schemas: Map::new(), schemes: Map::new(), servers: std::collections::BTreeMap::new(), diags };
+    for (name, schema) in crate::json::members(doc.pointer("/components").unwrap_or(&Value::Null), "schemas") {
+        let at = join("/components/schemas", name);
+        let schema = schema_2020(schema, &at, reader.diags);
+        reader.schemas.insert(name.clone(), schema);
+    }
+    let mut channels = vec![];
+    for (key, channel) in crate::json::members(doc, "channels") {
+        if let Some(channel) = reader.channel(key, channel) {
+            channels.push(channel);
+        }
+    }
+    let mut info = doc.get("info").cloned().unwrap_or_else(|| json!({}));
+    if let Some(info) = info.as_object_mut() {
+        info.retain(|k, _| {
+            ["title", "version", "description", "contact", "license", "termsOfService"].contains(&k.as_str())
+        });
+    }
+    let openapi = json!({
+        "openapi": "3.2.0",
+        "info": info,
+        "paths": {},
+        "components": { "schemas": reader.schemas, "securitySchemes": reader.schemes },
+    });
+    Some((openapi, channels))
+}
+
+/// Returns the `OpenAPI` security scheme of the AsyncAPI one `scheme`: an HTTP header, query parameter or cookie.
+/// `None` for a credential that no HTTP request carries, such as a broker's user and password.
+fn http_scheme(scheme: &Value) -> Option<Value> {
+    let mut out = Map::new();
+    let kind = match scheme.get("type").and_then(Value::as_str)? {
+        "httpApiKey" => {
+            out.insert("name".to_owned(), scheme.get("name")?.clone());
+            out.insert("in".to_owned(), scheme.get("in")?.clone());
+            "apiKey"
+        }
+        "http" => {
+            out.insert("scheme".to_owned(), scheme.get("scheme")?.clone());
+            "http"
+        }
+        "oauth2" => {
+            let mut flows = scheme.get("flows")?.clone();
+            for flow in flows.as_object_mut()?.values_mut().filter_map(Value::as_object_mut) {
+                let scopes = flow.remove("availableScopes").unwrap_or_else(|| json!({}));
+                flow.insert("scopes".to_owned(), scopes);
+            }
+            out.insert("flows".to_owned(), flows);
+            "oauth2"
+        }
+        "openIdConnect" => {
+            out.insert("openIdConnectUrl".to_owned(), scheme.get("openIdConnectUrl")?.clone());
+            "openIdConnect"
+        }
+        _ => return None,
+    };
+    out.insert("type".to_owned(), json!(kind));
+    for key in ["description", "bearerFormat"] {
+        if let Some(v) = scheme.get(key) {
+            out.insert(key.to_owned(), v.clone());
+        }
+    }
+    Some(Value::Object(out))
+}
+
+/// The `$ref`s followed before giving up: a chain may loop.
+const MAX_REF_HOPS: usize = 32;
+
+/// Reads one document.
+struct Reader<'d, 'g> {
+    doc: &'d Value,
+    /// The schemas the `OpenAPI` document gets.
+    schemas: Map<String, Value>,
+    /// The security schemes the `OpenAPI` document gets: those a `security` list refers to.
+    schemes: Map<String, Value>,
+    /// Each server read so far, by its pointer: channels share them.
+    servers: std::collections::BTreeMap<String, Server>,
+    diags: &'g mut Diagnostics,
+}
+
+impl Reader<'_, '_> {
+    /// Returns the `security` list `list` at `at`, `None` when it lists none. Each scheme is one of
+    /// `components/securitySchemes`, which the `OpenAPI` document gets as the scheme of the same HTTP credential.
+    fn security(&mut self, list: &Value, at: &str) -> Option<Security> {
+        let list = list.as_array().filter(|l| !l.is_empty())?;
+        let mut schemes = vec![];
+        for (i, item) in list.iter().enumerate() {
+            let item_at = join(at, &i.to_string());
+            let name = item
+                .get("$ref")
+                .and_then(Value::as_str)
+                .and_then(|r| r.strip_prefix("#/components/securitySchemes/"))
+                .filter(|n| !n.contains('/'))
+                .map(unescape_token);
+            let Some(name) = name else {
+                self.diags.warning(
+                    item_at,
+                    "a handshake checks the schemes of `components/securitySchemes` by name: refer to this one from \
+                     there, else it is left out",
+                );
+                continue;
+            };
+            let Some((scheme, scheme_at)) = self.resolve(item, &item_at) else { continue };
+            let Some(openapi) = http_scheme(&scheme) else {
+                let kind = scheme.get("type").and_then(Value::as_str).unwrap_or_default();
+                self.diags.warning(
+                    scheme_at,
+                    format!(
+                        "a WebSocket handshake is an HTTP request, which carries no `{kind}` credential: it is left out"
+                    ),
+                );
+                continue;
+            };
+            let scopes = crate::json::array(&scheme, "scopes").filter_map(Value::as_str).map(str::to_owned).collect();
+            self.schemes.insert(name.clone(), openapi);
+            schemes.push((name, scopes));
+        }
+        Some(Security { pointer: at.to_owned(), schemes })
+    }
+
+    /// Returns the value `value` refers to, followed through every `$ref`, with its pointer.
+    fn resolve(&mut self, value: &Value, at: &str) -> Option<(Value, String)> {
+        let (mut value, mut at) = (value.clone(), at.to_owned());
+        for _ in 0..MAX_REF_HOPS {
+            let Some(reference) = value.get("$ref").and_then(Value::as_str) else { return Some((value, at)) };
+            let Some(pointer) = reference.strip_prefix('#') else {
+                self.diags.error(
+                    join(&at, "$ref"),
+                    format!(
+                        "`{reference}` is not loaded: Honig loads files, and `http(s)` URLs with the `remote-refs` feature"
+                    ),
+                );
+                return None;
+            };
+            let Some(target) = self.doc.pointer(pointer) else {
+                self.diags.error(join(&at, "$ref"), format!("`{reference}` does not resolve"));
+                return None;
+            };
+            (value, at) = (target.clone(), pointer.to_owned());
+        }
+        self.diags.error(at, "the references go round in a loop");
+        None
+    }
+
+    /// Returns `object` at `at` with its `traits` merged in (AsyncAPI 3.1 "Traits Merge Mechanism"): each trait in
+    /// order by JSON Merge Patch (RFC 7386), and no trait over a field of the object itself.
+    fn with_traits(&mut self, object: Value, at: &str) -> Value {
+        let Some(Value::Array(traits)) = object.get("traits") else { return object };
+        let mut merged = json!({});
+        for (i, t) in traits.iter().enumerate() {
+            if let Some((t, _)) = self.resolve(t, &join(&join(at, "traits"), &i.to_string())) {
+                merge_patch(&mut merged, &t);
+            }
+        }
+        let mut own = object;
+        if let Some(own) = own.as_object_mut() {
+            own.remove("traits");
+        }
+        merge_patch(&mut merged, &own);
+        merged
+    }
+
+    /// Returns the servers `channel` at `at` runs on: those it lists, or every server when it lists none.
+    fn servers(&mut self, channel: &Value, at: &str) -> Vec<Server> {
+        let listed: Vec<(Value, String)> = match channel.get("servers").and_then(Value::as_array) {
+            Some(listed) => listed
+                .iter()
+                .enumerate()
+                .map(|(i, s)| (s.clone(), join(&join(at, "servers"), &i.to_string())))
+                .collect(),
+            None => crate::json::members(self.doc, "servers").map(|(k, s)| (s.clone(), join("/servers", k))).collect(),
+        };
+        let mut servers = vec![];
+        for (s, s_at) in listed {
+            let Some((s, s_at)) = self.resolve(&s, &s_at) else { continue };
+            if let Some(read) = self.servers.get(&s_at) {
+                servers.push(read.clone());
+                continue;
+            }
+            let server = Server {
+                protocol: s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase(),
+                pathname: s.get("pathname").and_then(Value::as_str).unwrap_or_default().to_owned(),
+                security: s.get("security").and_then(|l| self.security(l, &join(&s_at, "security"))),
+            };
+            self.servers.insert(s_at, server.clone());
+            servers.push(server);
+        }
+        servers
+    }
+
+    /// Returns the channel `key`.
+    fn channel(&mut self, key: &str, channel: &Value) -> Option<Channel> {
+        let at = join("/channels", key);
+        let (channel, at) = self.resolve(channel, &at)?;
+        let mut bindings = channel.get("bindings").cloned().unwrap_or(Value::Null);
+        if let Some((resolved, _)) = self.resolve(&bindings, &join(&at, "bindings")) {
+            bindings = resolved;
+        }
+        if let Some(each) = bindings.as_object_mut() {
+            for (protocol, binding) in each.iter_mut() {
+                if let Some((resolved, _)) = self.resolve(binding, &format!("{at}/bindings/{protocol}")) {
+                    *binding = resolved;
+                }
+            }
+        }
+        let mut read = Channel {
+            key: key.to_owned(),
+            pointer: at.clone(),
+            address: channel.get("address").and_then(Value::as_str).map(str::to_owned),
+            servers: self.servers(&channel, &at),
+            bindings,
+            sends: vec![],
+            receives: vec![],
+            replies: vec![],
+            operations: vec![],
+            security: vec![],
+        };
+        for (op_at, op) in self.operations_of(&at) {
+            self.operation(&mut read, &op, &op_at);
+        }
+        Some(read)
+    }
+
+    /// Returns the operations whose channel is at `at`, each with its pointer and its traits merged in.
+    fn operations_of(&mut self, at: &str) -> Vec<(String, Value)> {
+        let doc = self.doc;
+        let ops: Vec<(Value, String)> = crate::json::members(doc, "operations")
+            .filter_map(|(k, op)| self.resolve(op, &join("/operations", k)))
+            .filter(|(op, _)| {
+                op.pointer("/channel/$ref").and_then(Value::as_str).is_some_and(|r| r.strip_prefix('#') == Some(at))
+            })
+            .collect();
+        ops.into_iter().map(|(op, op_at)| (op_at.clone(), self.with_traits(op, &op_at))).collect()
+    }
+
+    /// Adds the messages of the operation `op` at `at` to `channel`.
+    fn operation(&mut self, channel: &mut Channel, op: &Value, at: &str) {
+        let receives = match op.get("action").and_then(Value::as_str) {
+            Some("receive") => true,
+            Some("send") => false,
+            other => {
+                self.diags.error(join(at, "action"), format!("`action` is `send` or `receive`, not {other:?}"));
+                return;
+            }
+        };
+        if let Some(security) = op.get("security").and_then(|l| self.security(l, &join(at, "security"))) {
+            channel.security.push(security);
+        }
+        let messages = self.messages(op.get("messages"), &join(at, "messages"), &channel.pointer);
+        let answers = match op.get("reply") {
+            Some(reply) => match self.resolve(reply, &join(at, "reply")) {
+                Some((reply, reply_at)) => {
+                    let over = reply.pointer("/channel/$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
+                    let over = over.unwrap_or(&channel.pointer).to_owned();
+                    self.messages(reply.get("messages"), &join(&reply_at, "messages"), &over)
+                }
+                None => vec![],
+            },
+            None => vec![],
+        };
+        let (requests, replies) = if receives {
+            (&mut channel.receives, &mut channel.sends)
+        } else {
+            (&mut channel.sends, &mut channel.receives)
+        };
+        for m in &messages {
+            if !requests.contains(m) {
+                requests.push(m.clone());
+            }
+        }
+        for m in &answers {
+            if !replies.contains(m) {
+                replies.push(m.clone());
+            }
+        }
+        channel.operations.push(Operation {
+            key: at.rsplit('/').next().unwrap_or(at).replace("~1", "/").replace("~0", "~"),
+            doc: ["summary", "description"].iter().find_map(|k| op.get(*k).and_then(Value::as_str)).map(str::to_owned),
+            receives,
+            messages: messages.iter().map(|m| m.schema.clone()).collect(),
+        });
+        if !answers.is_empty() {
+            for m in &messages {
+                channel.replies.push(Reply {
+                    request: m.schema.clone(),
+                    answers: answers.iter().map(|a| a.schema.clone()).collect(),
+                    asks: !receives,
+                });
+            }
+        }
+    }
+
+    /// Returns the messages `refs` lists, or every message of the channel at `channel` when it lists none.
+    fn messages(&mut self, refs: Option<&Value>, at: &str, channel: &str) -> Vec<Message> {
+        let listed: Vec<(Value, String)> = match refs.and_then(Value::as_array) {
+            Some(refs) => refs.iter().enumerate().map(|(i, r)| (r.clone(), join(at, &i.to_string()))).collect(),
+            None => crate::json::members(self.doc.pointer(channel).unwrap_or(&Value::Null), "messages")
+                .map(|(k, m)| (m.clone(), join(&join(channel, "messages"), k)))
+                .collect(),
+        };
+        listed.into_iter().filter_map(|(m, m_at)| self.message(&m, &m_at)).collect()
+    }
+
+    /// Returns the message at `at`, its traits merged in and its JSON payload added to the schemas.
+    fn message(&mut self, message: &Value, at: &str) -> Option<Message> {
+        let (message, at) = self.resolve(message, at)?;
+        let message = self.with_traits(message, &at);
+        let name = message_name(&at);
+        let content = message
+            .get("contentType")
+            .or_else(|| self.doc.get("defaultContentType"))
+            .and_then(Value::as_str)
+            .unwrap_or("application/json");
+        let kind = kind_of(content);
+        let headers = message.get("headers").map(|_| join(&at, "headers"));
+        let correlation = self.correlation(&message, &at);
+        let read = |schema| Message { schema, kind, correlation, pointer: at.clone(), headers };
+        if kind != Kind::Json {
+            return Some(read(name));
+        }
+        let payload = message.get("payload").cloned().unwrap_or_else(|| json!({}));
+        if let Some(target) = payload
+            .get("$ref")
+            .and_then(Value::as_str)
+            .and_then(|r| r.strip_prefix("#/components/schemas/"))
+            .filter(|t| !t.contains('/'))
+        {
+            return Some(read(unescape_token(target)));
+        }
+        let schema = self.payload(&payload, &join(&at, "payload"));
+        // A schema of the message's name may be another: the payload then takes the next free number.
+        let (mut unique, mut n) = (name.clone(), 1);
+        while self.schemas.get(&unique).is_some_and(|taken| *taken != schema) {
+            n += 1;
+            unique = format!("{name}{n}");
+        }
+        self.schemas.insert(unique.clone(), schema);
+        Some(read(unique))
+    }
+
+    /// Returns the payload at `at` as a JSON Schema 2020-12 schema. A schema format Honig does not read warns, and its
+    /// payload is any JSON value.
+    fn payload(&mut self, payload: &Value, at: &str) -> Value {
+        let Some(format) = payload.get("schemaFormat").and_then(Value::as_str) else {
+            return schema_2020(payload, at, self.diags);
+        };
+        let schema = payload.get("schema").cloned().unwrap_or_else(|| json!({}));
+        match format_of(format) {
+            Some(Format::JsonSchema) => schema_2020(&schema, &join(at, "schema"), self.diags),
+            Some(Format::OpenApi30) => openapi_30(&schema, self.diags),
+            None => {
+                self.diags.warning(
+                    join(at, "schemaFormat"),
+                    format!("Honig reads no `{format}` schemas: this payload is any JSON value"),
+                );
+                json!({})
+            }
+        }
+    }
+
+    /// Returns the pointer into the payload of `message`'s correlation ID.
+    fn correlation(&mut self, message: &Value, at: &str) -> Option<String> {
+        let id = message.get("correlationId")?;
+        let (id, id_at) = self.resolve(id, &join(at, "correlationId"))?;
+        let location = id.get("location").and_then(Value::as_str)?;
+        if let Some(pointer) = location.strip_prefix("$message.payload#") {
+            return Some(pointer.to_owned());
+        }
+        self.diags.warning(
+            join(&id_at, "location"),
+            format!("Honig matches replies by a correlation ID in the payload, not at `{location}`"),
+        );
+        None
+    }
+}
+
+/// A schema format Honig reads (AsyncAPI 3.1 "Schema formats table").
+enum Format {
+    /// The AsyncAPI Schema Object or JSON Schema.
+    JsonSchema,
+    /// The `OpenAPI` 3.0 Schema Object.
+    OpenApi30,
+}
+
+/// Returns the format `format` names, whatever its `+json` or `+yaml` suffix and its parameters.
+fn format_of(format: &str) -> Option<Format> {
+    let essence = format.split(';').next().unwrap_or(format).trim().to_ascii_lowercase();
+    let essence = essence.strip_suffix("+json").or_else(|| essence.strip_suffix("+yaml")).unwrap_or(&essence);
+    match essence {
+        "application/vnd.aai.asyncapi" | "application/schema" => Some(Format::JsonSchema),
+        "application/vnd.oai.openapi" => Some(Format::OpenApi30),
+        _ => None,
+    }
+}
+
+/// Returns the `OpenAPI` 3.0 schema `schema` as JSON Schema 2020-12, upgraded as a 3.0 document's schemas are.
+fn openapi_30(schema: &Value, diags: &mut Diagnostics) -> Value {
+    let doc = json!({
+        "openapi": "3.0.3",
+        "info": { "title": "", "version": "" },
+        "paths": {},
+        "components": { "schemas": { "payload": schema } },
+    });
+    crate::upgrade::to_v32(doc, diags)
+        .and_then(|d| d.pointer("/components/schemas/payload").cloned())
+        .unwrap_or_else(|| json!({}))
+}
+
+/// Applies `patch` to `target` by JSON Merge Patch (RFC 7386).
+fn merge_patch(target: &mut Value, patch: &Value) {
+    let Value::Object(patch) = patch else {
+        target.clone_from(patch);
+        return;
+    };
+    if !target.is_object() {
+        *target = json!({});
+    }
+    if let Value::Object(target) = target {
+        for (k, v) in patch {
+            if v.is_null() {
+                target.remove(k);
+            } else {
+                merge_patch(target.entry(k.clone()).or_insert(Value::Null), v);
+            }
+        }
+    }
+}
+
+/// Returns the name of the message at `at`: its key under `components/messages` or under its channel's `messages`.
+fn message_name(at: &str) -> String {
+    let last = at.rsplit('/').next().unwrap_or(at);
+    unescape_token(last)
+}
+
+/// Returns how a payload of the media type `media` is encoded.
+fn kind_of(media: &str) -> Kind {
+    let essence = media.split(';').next().unwrap_or(media).trim().to_ascii_lowercase();
+    if essence == "application/json" || essence.ends_with("+json") {
+        Kind::Json
+    } else if essence.starts_with("text/") {
+        Kind::Text
+    } else {
+        Kind::Binary
+    }
+}
+
+/// Returns the AsyncAPI schema `schema` at `at` as a JSON Schema 2020-12 schema, its references moved to
+/// `components/schemas`.
+pub(crate) fn schema_2020(schema: &Value, at: &str, diags: &mut Diagnostics) -> Value {
+    let mut out = schema.clone();
+    upgrade_schema(&mut out, at, "", diags);
+    out
+}
+
+/// Rewrites `schema` from the AsyncAPI schema format (a JSON Schema draft-07 superset) to JSON Schema 2020-12.
+/// `parent` is the key `schema` is under.
+fn upgrade_schema(schema: &mut Value, at: &str, parent: &str, diags: &mut Diagnostics) {
+    match schema {
+        Value::Object(obj) => {
+            if let Some(Value::String(reference)) = obj.get_mut("$ref") {
+                if let Some(rest) =
+                    reference.strip_prefix("#/components/messages/").and_then(|r| r.strip_suffix("/payload"))
+                {
+                    *reference = format!("#/components/schemas/{rest}");
+                } else if let Some(rest) = reference.strip_prefix("#/definitions/") {
+                    *reference = format!("#/$defs/{rest}");
+                } else if !reference.starts_with("#/components/schemas/") {
+                    diags.warning(
+                        join(at, "$ref"),
+                        format!(
+                            "Honig resolves schema references under `#/components/schemas` only, not `{reference}`"
+                        ),
+                    );
+                }
+            }
+            if let Some(defs) = obj.remove("definitions") {
+                obj.entry("$defs").or_insert(defs);
+            }
+            if let Some(Value::Array(tuple)) = obj.get("items").cloned() {
+                obj.insert("prefixItems".to_owned(), Value::Array(tuple));
+                match obj.remove("additionalItems") {
+                    Some(rest) => obj.insert("items".to_owned(), rest),
+                    None => obj.remove("items"),
+                };
+            }
+            if let Some(Value::Object(deps)) = obj.remove("dependencies") {
+                let (required, schemas): (Map<String, Value>, Map<String, Value>) =
+                    deps.into_iter().partition(|(_, v)| v.is_array());
+                if !required.is_empty() {
+                    obj.insert("dependentRequired".to_owned(), Value::Object(required));
+                }
+                if !schemas.is_empty() {
+                    obj.insert("dependentSchemas".to_owned(), Value::Object(schemas));
+                }
+            }
+            for (k, v) in obj.iter_mut() {
+                if !crate::json::is_data(parent, k) {
+                    upgrade_schema(v, &join(at, k), k, diags);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (i, v) in items.iter_mut().enumerate() {
+                upgrade_schema(v, &join(at, &i.to_string()), parent, diags);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
+#[cfg(test)]
+#[cfg(feature = "asyncapi")]
+mod tests {
+    use serde_json::json;
+
+    use super::{Kind, Reply, read};
+    use crate::diag::Diagnostics;
+
+    fn doc(text: &str) -> serde_json::Value {
+        crate::parse::parse_str(text).unwrap().0
+    }
+
+    /// A payload written inline under the name of another schema keeps both: the payload takes a number.
+    #[test]
+    fn an_inline_payload_keeps_a_schema_of_its_name() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Orders, version: 1.0.0}
+channels:
+  orders:
+    address: /orders
+    messages:
+      Order: {payload: {type: object, properties: {id: {type: string}}}}
+operations:
+  sendOrder: {action: send, channel: {$ref: '#/channels/orders'}}
+components:
+  schemas:
+    Order: {type: object, properties: {total: {type: number}}}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let schemas = &openapi["components"]["schemas"];
+        assert_eq!(schemas["Order"]["properties"]["total"]["type"], "number");
+        assert_eq!(schemas["Order2"]["properties"]["id"]["type"], "string");
+        assert_eq!(channels[0].sends[0].schema, "Order2");
+    }
+
+    /// Every channel stays, whatever its protocol, with its servers, bindings and messages by direction.
+    #[test]
+    fn every_channel_is_read_on_every_protocol() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Stock, version: 1.0.0}
+servers:
+  broker: {host: broker.example.com, protocol: mqtt, pathname: /stock}
+channels:
+  levels:
+    address: levels/{sku}
+    messages: {level: {payload: {type: integer}}}
+    bindings: {mqtt: {qos: 1}}
+operations:
+  sendLevel: {action: send, channel: {$ref: '#/channels/levels'}}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let [levels] = channels.as_slice() else { panic!("{channels:?}") };
+        assert_eq!(levels.address.as_deref(), Some("levels/{sku}"));
+        assert_eq!((levels.servers[0].protocol.as_str(), levels.servers[0].pathname.as_str()), ("mqtt", "/stock"));
+        assert_eq!(levels.bindings, json!({"mqtt": {"qos": 1}}));
+        assert_eq!(levels.sends[0].schema, "level");
+        assert_eq!(openapi.pointer("/components/schemas/level"), Some(&json!({"type": "integer"})));
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    /// A reply that names a channel takes its messages from it (AsyncAPI 3.1 Operation Reply Object).
+    #[test]
+    fn a_reply_takes_its_messages_from_its_channel() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Quotes, version: 1.0.0}
+channels:
+  ask: {address: /, messages: {quoteRequest: {payload: {type: object}}}}
+  answer: {address: /, messages: {quote: {payload: {type: object}}}}
+operations:
+  receiveQuoteRequest:
+    action: receive
+    channel: {$ref: '#/channels/ask'}
+    reply: {channel: {$ref: '#/channels/answer'}}
+";
+        let mut diags = Diagnostics::default();
+        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let reply = Reply { request: "quoteRequest".into(), answers: vec!["quote".into()], asks: false };
+        assert_eq!(channels[0].replies, [reply]);
+        assert_eq!(channels[0].sends[0].schema, "quote");
+    }
+
+    /// Traits merge in order, and the message's own fields win over them (AsyncAPI 3.1 "Traits Merge Mechanism").
+    #[test]
+    fn traits_merge_under_the_fields_of_their_object() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Orders, version: 1.0.0}
+channels:
+  orders:
+    address: /
+    messages:
+      placed:
+        contentType: text/plain
+        traits:
+          - {contentType: application/json, correlationId: {location: '$message.payload#/first'}}
+          - {correlationId: {location: '$message.payload#/second'}}
+operations:
+  sendPlaced: {action: send, channel: {$ref: '#/channels/orders'}}
+";
+        let mut diags = Diagnostics::default();
+        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let placed = &channels[0].sends[0];
+        assert_eq!((placed.kind, placed.correlation.as_deref()), (Kind::Text, Some("/second")));
+    }
+
+    /// A payload in a JSON Schema or `OpenAPI` 3.0 format is a typed schema. One in another format is any JSON value,
+    /// with a warning.
+    #[test]
+    fn schema_formats_read_or_warn() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Orders, version: 1.0.0}
+channels:
+  orders:
+    address: /
+    messages:
+      draft: {payload: {schemaFormat: 'application/schema+yaml;version=draft-07', schema: {type: object}}}
+      legacy:
+        payload: {schemaFormat: 'application/vnd.oai.openapi;version=3.0.0', schema: {type: string, nullable: true}}
+      record: {payload: {schemaFormat: 'application/vnd.apache.avro;version=1.9.0', schema: {type: record}}}
+operations:
+  sendAll: {action: send, channel: {$ref: '#/channels/orders'}}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, _) = read(&doc(text), &mut diags).unwrap();
+        let schemas = openapi.pointer("/components/schemas").unwrap();
+        assert_eq!(schemas["draft"], json!({"type": "object"}));
+        assert_eq!(schemas["legacy"]["type"], json!(["string", "null"]));
+        assert_eq!(schemas["record"], json!({}));
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(warned, ["/channels/orders/messages/record/payload/schemaFormat"]);
+    }
+}

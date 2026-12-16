@@ -124,7 +124,8 @@ const fn cost(operation: ops::Operation) -> u32 {
         | ops::Operation::GetProduct
         | ops::Operation::ExportProducts
         | ops::Operation::StreamProductEvents
-        | ops::Operation::GetProductPhoto => 1,
+        | ops::Operation::GetProductPhoto
+        | ops::Operation::CatalogSocket => 1,
     }
 }
 

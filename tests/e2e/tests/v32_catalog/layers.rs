@@ -3,6 +3,7 @@
 use honig::__private::new_request;
 use honig::Body;
 use honig::Granted;
+use honig::http::request::Parts;
 use honig::http::{HeaderValue, StatusCode, header};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -144,6 +145,16 @@ struct Named;
 
 impl api::Api for Named {
     type Bearer = ();
+
+    type CatalogSocket = super::shared::NoLiveCatalog;
+
+    async fn catalog_socket(
+        &self,
+        _: &Parts,
+        (): ops::catalog_socket::Security<Self>,
+    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
+        super::shared::no_live_catalog()
+    }
 
     fn error_response(rejection: &api::RejectedRequest) -> types::Error {
         NAMED.lock().unwrap().push(rejection.operation);
