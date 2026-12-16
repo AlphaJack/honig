@@ -15,6 +15,7 @@ import { freeName, listOf } from "./files.ts";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
+import liveYaml from "../../../examples/shop/live.yaml?raw";
 import publicYaml from "../../../examples/shop/public.yaml?raw";
 
 declare const __HONIG_VERSION__: string;
@@ -165,6 +166,11 @@ const unmarked = (text: string) =>
 const EXAMPLES: { label: string; files?: Record<string, string>; url?: string }[] = [
   { label: "Honey Shop (public)", files: { "public.yaml": unmarked(publicYaml) } },
   { label: "Honey Shop (internal)", files: { "internal.yaml": unmarked(internalYaml) } },
+  // An AsyncAPI channel beside the OpenAPI description: one server and one client for both.
+  {
+    label: "Honey Shop (internal + WebSocket)",
+    files: { "internal.yaml": unmarked(internalYaml), "live.yaml": unmarked(liveYaml) },
+  },
   // A public description: it fills the URL bar, so the source of the file stays in view.
   { label: "PokéAPI", url: "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml" },
   {
