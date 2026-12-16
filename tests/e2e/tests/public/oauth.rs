@@ -142,15 +142,16 @@ async fn concurrent_requests_after_expiry_share_one_refresh() {
 /// The request of the authorization page, as the consent page of the shop gets it.
 fn consent_request(url: &str) -> ops::authorize::Params {
     let (_, query) = url.split_once('?').unwrap();
-    ops::authorize::Params {
-        response_type: field(query, "response_type").unwrap(),
-        client_id: field(query, "client_id").unwrap(),
-        redirect_uri: field(query, "redirect_uri").unwrap(),
-        scope: field(query, "scope"),
-        state: field(query, "state"),
-        code_challenge: field(query, "code_challenge"),
-        code_challenge_method: field(query, "code_challenge_method"),
-    }
+    let mut params = ops::authorize::Params::builder()
+        .response_type(field(query, "response_type").unwrap())
+        .client_id(field(query, "client_id").unwrap())
+        .redirect_uri(field(query, "redirect_uri").unwrap())
+        .build();
+    params.scope = field(query, "scope");
+    params.state = field(query, "state");
+    params.code_challenge = field(query, "code_challenge");
+    params.code_challenge_method = field(query, "code_challenge_method");
+    params
 }
 
 #[tokio::test]

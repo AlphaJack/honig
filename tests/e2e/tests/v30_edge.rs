@@ -157,13 +157,13 @@ async fn a_cookie_with_explode_false_joins_its_items_with_commas() {
     let (client, sent) = cookie_client();
     let colors = ["blue", "black", "brown"].map(String::from).to_vec();
     let want = format!("{colors:?}");
-    client.cookie_form_fa(ops::cookie_form_fa::Params { color: colors }).await.expect("204");
+    client.cookie_form_fa(ops::cookie_form_fa::Params::builder().color(colors)).await.expect("204");
     assert_eq!(sent.lock().unwrap().take().as_deref(), Some("color=blue,black,brown"));
     assert_eq!(COOKIE.with(|c| c.borrow_mut().take()), Some(want), "the server decodes what the client wrote");
 
     let rgb: types::CookieFormFoColor = serde_json::from_value(json!({"R": 100, "G": 200, "B": 150})).expect("R, G, B");
     let want = format!("{rgb:?}");
-    client.cookie_form_fo(ops::cookie_form_fo::Params { color: rgb }).await.expect("204");
+    client.cookie_form_fo(ops::cookie_form_fo::Params::builder().color(rgb)).await.expect("204");
     assert_eq!(sent.lock().unwrap().take().as_deref(), Some("color=R,100,G,200,B,150"));
     assert_eq!(COOKIE.with(|c| c.borrow_mut().take()), Some(want), "the server decodes what the client wrote");
 }

@@ -144,7 +144,7 @@ async fn the_server_streams_a_blob_without_buffering_it() {
 #[tokio::test]
 async fn a_body_that_fails_partway_is_an_error_and_not_a_short_body() {
     let c = client();
-    let broken = || ops::get_export::Params { id: "broken".to_owned() };
+    let broken = || "broken".to_owned();
     assert!(c.get_export(broken()).await.is_err(), "the whole body");
     let ops::get_export::Response::Ok(mut chunks) = c.get_export_stream(broken()).await.unwrap() else {
         panic!("200 streams")
@@ -162,26 +162,26 @@ async fn a_body_that_fails_partway_breaks_the_connection() {
     let router = axum::Router::new().fallback_service(service);
     tokio::spawn(async move { axum::serve(listener, router).await });
     let c = api::Client::new(base_url, ReqwestTransport::new()).unwrap();
-    let broken = c.get_export(ops::get_export::Params { id: "broken".to_owned() }).await;
+    let broken = c.get_export("broken".to_owned()).await;
     assert!(broken.is_err(), "{broken:?}");
 }
 
 #[tokio::test]
 async fn the_client_reads_a_blob_whole_or_as_chunks() {
     let c = client();
-    let whole = c.get_export(ops::get_export::Params { id: "big".to_owned() }).await.unwrap();
+    let whole = c.get_export("big".to_owned()).await.unwrap();
     assert_eq!(whole, ops::get_export::Response::Ok(api::Blob::from(CHUNKS.concat())));
-    let small = c.get_export(ops::get_export::Params { id: "small".to_owned() }).await.unwrap();
+    let small = c.get_export("small".to_owned()).await.unwrap();
     assert_eq!(small, ops::get_export::Response::Ok(b"zip".to_vec().into()));
-    let none = c.get_export(ops::get_export::Params { id: "none".to_owned() }).await;
+    let none = c.get_export("none".to_owned()).await;
     assert_eq!(none.ok(), Some(ops::get_export::Response::NotFound), "the declared 404, whole");
     // `get_export_stream` answers the same `Response`, with the blob still arriving: one chunk at a time.
-    let stream = c.get_export_stream(ops::get_export::Params { id: "big".to_owned() }).await.unwrap();
+    let stream = c.get_export_stream("big".to_owned()).await.unwrap();
     let ops::get_export::Response::Ok(blob) = stream else { panic!("200 streams: {stream:?}") };
     let chunks: Vec<_> = futures_util::StreamExt::collect::<Vec<_>>(blob).await;
     let chunks: Vec<Vec<u8>> = chunks.into_iter().map(|c| c.unwrap().to_vec()).collect();
     assert_eq!(chunks, CHUNKS.map(<[u8]>::to_vec), "each chunk as the server sent it");
-    let missing = c.get_export_stream(ops::get_export::Params { id: "none".to_owned() }).await;
+    let missing = c.get_export_stream("none".to_owned()).await;
     assert_matches!(missing, Ok(ops::get_export::Response::NotFound), "{missing:?}");
 }
 
@@ -337,7 +337,7 @@ async fn a_range_goes_out_as_the_media_type_of_the_blob() {
     assert_eq!(sent("png").await.as_deref(), Some("image/png"));
     assert_eq!(sent("zip").await.as_deref(), Some("application/octet-stream"), "not an image");
     assert_eq!(sent("plain").await.as_deref(), Some("application/octet-stream"), "no type");
-    let got = client().get_thumbnail(ops::get_thumbnail::Params { id: "png".to_owned() }).await.unwrap();
+    let got = client().get_thumbnail("png".to_owned()).await.unwrap();
     let ops::get_thumbnail::Response::Ok(blob) = got;
     assert_eq!(blob.media(), Some("image/png"));
 }
@@ -346,7 +346,7 @@ async fn a_range_goes_out_as_the_media_type_of_the_blob() {
 #[tokio::test]
 async fn a_list_in_one_query_parameter_arrives_as_sent() {
     let names = vec!["summary".to_owned(), "photos".to_owned()];
-    let got = client().count_sections(ops::count_sections::Params { id: "x".to_owned(), names }).await;
+    let got = client().count_sections(ops::count_sections::Params::builder().id("x").names(names)).await;
     assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
 }
 
